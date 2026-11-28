@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html)",
+      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -58,6 +58,10 @@
     {
       "source": "/l/:code/:rest*",
       "destination": "/l.html"
+    },
+    {
+      "source": "/buy/:tier",
+      "destination": "/buy.html"
     }
   ]
 }

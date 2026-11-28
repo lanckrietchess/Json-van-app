@@ -27,6 +27,7 @@ const LC88=(()=>{
   /* the guiding blocks, highest priority first. sel: where it lives; kind: shown in the banner's small label */
   const SOURCES=[
     {id:"iab",model:()=>{try{return typeof LC94!=="undefined"?LC94.iabStep():null}catch(e){return null}},kind:"Keep it"},   /* 9.58.0: in an Instagram / TikTok browser, after the first review */
+    {id:"paid",model:()=>{try{return typeof LC113!=="undefined"?LC113.guide():null}catch(e){return null}},kind:"Your purchase"},   /* 9.85.0: a DM purchase waits for the sign-in */
     {id:"claim",sel:"#lc42-claim",kind:"Level up"},
     {id:"note",sel:"#lc19-banners>.lc19-b:not([data-b=quest])",kind:"Coach"},
     {id:"road",sel:"#lc42-strip",kind:"Your road"},
@@ -142,7 +143,9 @@ const LC88=(()=>{
     if(busy)return;busy=true;
     try{
       const on=document.documentElement.classList.contains("lc88-on");if(!on){busy=false;return}
-      const r=route(),list=SOURCES.map(s=>{if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
+      /* 9.85.0: LC113 leaves out sales steps for people who paid (window.__lcSkip) */
+      const skip=id=>{try{return typeof window.__lcSkip==="function"&&window.__lcSkip(id)}catch(e){return false}};
+      const r=route(),list=SOURCES.map(s=>{if(skip(s.id))return Object.assign({},s,{present:false});if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
       const id=NOBAR.test(r)?"":pick(list,graceNow());
       const src=list.filter(s=>s.id===id)[0];
       /* a sheet on screen (a level-up, a guide, anything the player opened) is the one thing to look at: the banner waits behind it */
