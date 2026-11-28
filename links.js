@@ -1,4 +1,10 @@
-/* stripe-links (build 9.20.5): fulfilment for Stripe PAYMENT LINKS.
+/* stripe-links (build 9.85.0, first 9.20.5): fulfilment for Stripe PAYMENT LINKS (the app's links and the DM links of LC113).
+   9.85.0: - every event row keeps where it came from (source: the link's metadata "dm", or "app" when the app sent client_reference_id,
+             else "link"), the tier (pro / vip / ebook), the payment intent and the link id (LC113's DM Sales report);
+           - renewals also read the subscription where API versions from 2025-03 put it (invoice.parent.subscription_details);
+           - customer.subscription.deleted, and .updated to canceled / unpaid / incomplete_expired, end the licence of that subscription
+             (lc113_end_membership; a cancel at the period end only arrives at the end, so the paid period stays);
+           - charge.refunded in full of a one-time payment (the e-book) takes the book grant back (lc113_refund_payment).
    A second webhook endpoint, separate from the `stripe` function (so nothing of the live checkout code is touched).
    - verifies the Stripe signature (HMAC-SHA256, 5 minute tolerance)
    - only handles sessions that come from a Payment Link (payment_link is set); sessions made by the stripe function are ignored here
@@ -68,18 +74,40 @@ async function credit(sql,email,tokens,pack,amount,sessionId){
   return r.length>0;
 }
 async function record(sql,row){
-  const r=await sql`insert into public.lc45_payment_events (session_id,event_id,kind,product,email,amount_cents,subscription_id,customer_id,status)
-    values (${row.session_id},${row.event_id},${row.kind},${row.product},${row.email},${row.amount},${row.sub},${row.customer},'received')
+  const r=await sql`insert into public.lc45_payment_events (session_id,event_id,kind,product,email,amount_cents,subscription_id,customer_id,status,source,tier,payment_intent,link_id)
+    values (${row.session_id},${row.event_id},${row.kind},${row.product},${row.email},${row.amount},${row.sub},${row.customer},'received',${row.source||null},${row.tier||null},${row.pi||null},${row.link||null})
     on conflict (session_id) do nothing returning session_id`;
   return r.length>0;     /* false = we have seen it already */
 }
+/* 9.85.0: where a purchase came from and what tier it is */
+export function sourceOf(s){
+  const m=(s&&s.metadata)||{},src=String(m.source||"").toLowerCase();
+  if(/^[a-z0-9_-]{1,24}$/.test(src))return src;
+  return s&&s.client_reference_id?"app":"link";
+}
+export function tierOf(prod){
+  if(!prod)return null;
+  if(prod.kind==="item")return "ebook";
+  if(prod.kind==="pack")return "tokens";
+  return prod.tier===3?"vip":"pro";
+}
+/* the subscription of an invoice, old and new API versions */
+export function subOfInvoice(inv){
+  if(!inv)return "";
+  if(typeof inv.subscription==="string")return inv.subscription;
+  if(inv.subscription&&inv.subscription.id)return inv.subscription.id;
+  const p=inv.parent&&inv.parent.subscription_details;
+  return p&&(typeof p.subscription==="string"?p.subscription:p.subscription&&p.subscription.id)||"";
+}
+const ENDED=["canceled","unpaid","incomplete_expired"];
 const mark=(sql,id,status,err)=>sql`update public.lc45_payment_events set status=${status},error=${err||null},updated_at=now() where session_id=${id}`;
 
 /* fulfil one purchase (a Payment Link checkout, or a renewal invoice) */
 export async function fulfil(sql,env,o){
   const {id,email,prod,amount,sub,customer,eventId,renewal}=o;   /* o.ship: Stripe shipping details for a printed book */
   /* library items are logged with kind "pack" (the kinds the payment-events table already knows) and product "item:<id>" */
-  const fresh=await record(sql,{session_id:id,event_id:eventId,kind:(prod.kind==="item"?"pack":prod.kind)+(renewal?"_renewal":""),product:prod.pack||prod.name,email:email,amount:amount,sub:sub||null,customer:customer||null});
+  const fresh=await record(sql,{session_id:id,event_id:eventId,kind:(prod.kind==="item"?"pack":prod.kind)+(renewal?"_renewal":""),product:prod.pack||prod.name,email:email,amount:amount,sub:sub||null,customer:customer||null,
+    source:o.source||null,tier:tierOf(prod),pi:o.pi||null,link:o.link||null});
   if(!fresh){
     const st=await sql`select status from public.lc45_payment_events where session_id=${id}`;
     if(st[0]&&st[0].status==="done")return{ok:true,duplicate:true};
@@ -122,23 +150,38 @@ export async function handle(req,ctx){
       if(s.payment_status!=="paid"&&s.payment_status!=="no_payment_required")return J({ok:true,ignored:"unpaid"});
       const email=emailOf(s),prod=productFor(s,env);
       if(!prod||!email){
-        await record(sql,{session_id:s.id,event_id:ev.id,kind:"unmatched",product:null,email:email||null,amount:Number(s.amount_subtotal||s.amount_total||0),sub:s.subscription||null,customer:s.customer||null});
+        await record(sql,{session_id:s.id,event_id:ev.id,kind:"unmatched",product:null,email:email||null,amount:Number(s.amount_subtotal||s.amount_total||0),sub:s.subscription||null,customer:s.customer||null,
+          source:sourceOf(s),tier:null,pi:s.payment_intent||null,link:s.payment_link||null});
         await mark(sql,s.id,"needs_attention",!prod?"unknown product (amount "+(s.amount_subtotal||s.amount_total)+" "+s.mode+")":"no email on the session");
         return J({ok:true,needs_attention:true});
       }
       const sh=(s.collected_information&&s.collected_information.shipping_details)||s.shipping_details||null;
-      const r=await fulfil(sql,env,{id:s.id,email:email,prod:prod,amount:Number(s.amount_subtotal||s.amount_total||0),sub:s.subscription,customer:s.customer,eventId:ev.id,ship:sh});
+      const r=await fulfil(sql,env,{id:s.id,email:email,prod:prod,amount:Number(s.amount_subtotal||s.amount_total||0),sub:s.subscription,customer:s.customer,eventId:ev.id,ship:sh,
+        source:sourceOf(s),pi:typeof s.payment_intent==="string"?s.payment_intent:null,link:s.payment_link});
       return J(Object.assign({ok:true},r));
     }
     if(type==="invoice.paid"){
-      const inv=obj;
-      if(!inv||inv.billing_reason!=="subscription_cycle"||!inv.subscription)return J({ok:true,ignored:"not_a_renewal"});
-      const known=await sql`select email,product from public.lc45_payment_events where subscription_id=${inv.subscription} and kind in ('plan') order by created_at limit 1`;
+      const inv=obj,isub=subOfInvoice(inv);
+      if(!inv||inv.billing_reason!=="subscription_cycle"||!isub)return J({ok:true,ignored:"not_a_renewal"});
+      const known=await sql`select email,product,source from public.lc45_payment_events where subscription_id=${isub} and kind in ('plan') order by created_at limit 1`;
       if(!known.length)return J({ok:true,ignored:"unknown_subscription"});
       const name=known[0].product,prod={pro_yearly:AMOUNTS.subscription[19950],pro_monthly:AMOUNTS.subscription[3900],vip_yearly:AMOUNTS.subscription[29950],vip_monthly:AMOUNTS.subscription[5900]}[name];
       if(!prod)return J({ok:true,ignored:"unknown_product"});
-      const r=await fulfil(sql,env,{id:"inv_"+inv.id,email:known[0].email,prod:prod,amount:Number(inv.amount_paid||0),sub:inv.subscription,customer:inv.customer,eventId:ev.id,renewal:true});
+      const r=await fulfil(sql,env,{id:"inv_"+inv.id,email:known[0].email,prod:prod,amount:Number(inv.amount_paid||0),sub:isub,customer:inv.customer,eventId:ev.id,renewal:true,source:known[0].source||null});
       return J(Object.assign({ok:true},r));
+    }
+    if(type==="customer.subscription.deleted"||type==="customer.subscription.updated"){
+      const sb=obj;
+      if(!sb||!sb.id)return J({ok:true,ignored:"no_subscription"});
+      if(type==="customer.subscription.updated"&&ENDED.indexOf(String(sb.status))<0)return J({ok:true,ignored:"still_running"});
+      const g=await sql`select public.lc113_end_membership(${sb.id},${type==="customer.subscription.deleted"?"deleted":String(sb.status)}) as r`;
+      return J({ok:true,ended:g[0]&&g[0].r});
+    }
+    if(type==="charge.refunded"){
+      const ch=obj,pi=ch&&(typeof ch.payment_intent==="string"?ch.payment_intent:ch.payment_intent&&ch.payment_intent.id);
+      if(!pi||!(Number(ch.amount_refunded||0)>=Number(ch.amount||0)))return J({ok:true,ignored:"partial_or_unknown"});
+      const g=await sql`select public.lc113_refund_payment(${pi},${"refunded"}) as r`;
+      return J({ok:true,refund:g[0]&&g[0].r});
     }
     return J({ok:true,ignored:type||"none"});
   }catch(e){
