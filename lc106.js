@@ -161,7 +161,10 @@ const LC106=(()=>{
   function css(){if(Q("#lc106-css"))return;const st=D.createElement("style");st.id="lc106-css";st.textContent=CSS;D.head.appendChild(st)}
   function paintHome(){
     const v=Q("#view");if(!v||!HOME[cur])return;
-    let box=Q("[data-lc106-home]",v);const h=cardHTML(false);
+    let box=Q("[data-lc106-home]",v);
+    /* 9.85.0: no Sprint card for Pro / VIP (its prize is a discount on a purchase they made): LC113 */
+    try{if(typeof window.__lcSkip==="function"&&window.__lcSkip("sprint")){if(box)box.remove();return}}catch(e){}
+    const h=cardHTML(false);
     if(!h){if(box)box.remove();return}
     if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc106-home","");box.style.marginBottom="12px";
       /* Home: right under the guide banner; the quest board (#quests, where Home leads while the quest levels run): under the board */
