@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('[data-eg-open$=\"|learn\"]').click()"); pg.wait_for_selector('.lc60-say', timeout=10000); pg.wait_for_timeout(600)
     n = pg.evaluate("document.querySelectorAll('.lc60-say').length"); bar = pg.evaluate("[!!document.querySelector('.lc60-bar .lc60-all'), document.querySelector('.lc60-stop').hidden]")
     out('endgame lesson [speaker buttons on the voiced paragraphs, "Listen to this lesson" bar, Stop hidden, index read once]', [n >= 3, bar, hits['index']])
-    big = pg.evaluate("(() => { const b = document.querySelector('.lc60-say'); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [Math.round(r.width) >= 28, e === b || b.contains(e)]; })()")
+    big = pg.evaluate("(() => { const b = document.querySelector('.lc60-say'); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [Math.round(r.width) >= 28, e === b || b.contains(e)]; })()")
     out('speaker button [at least 28 px wide, really tappable]', big)
     pg.click('.lc60-say >> nth=0'); pg.wait_for_function("document.querySelector('.lc60-say.is-on')", timeout=5000)
     on_state = pg.evaluate("[document.querySelector('.lc60-say.is-on').getAttribute('aria-pressed'), !!document.querySelector('.lc60-now'), !document.querySelector('.lc60-stop').hidden]")

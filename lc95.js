@@ -95,7 +95,8 @@ const LC95=(()=>{
   async function loadList(tab,tier,eco){
     /* 9.65.0 (LC100): a set of positions by id (the Hall of Fame, the Theory examples) or one phase (the Middlegame / Endgame cards);
        a free player plays them inside the same 3 a day */
-    if(S.ids&&S.ids.length){const r=await rpc("mg_by_ids",{p_ids:S.ids});if(missing(r)){C.state="nosql";return[]}const l=Array.isArray(r.data)?r.data:[];return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
+    /* 9.86.0: a list (a Gem, a course card, the Lab's key moments) is played in ITS order, the one clicked first, to the end */
+    if(S.ids&&S.ids.length){const r=await rpc("mg_by_ids",{p_ids:S.ids});if(missing(r)){C.state="nosql";return[]}const l=(Array.isArray(r.data)?r.data:[]).slice().sort((a,b)=>S.ids.indexOf(String(a.id))-S.ids.indexOf(String(b.id)));return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
     if(S.phase){const r=await rpc("mg_puzzles",{p_kinds:GOOD,p_tier:null,p_phase:S.phase,p_eco:null,p_limit:pro()?40:FREE_N,p_offset:0,p_seed:today()+"ph"+S.phase});if(missing(r)){C.state="nosql";return[]}const l=Array.isArray(r.data)?r.data:[];return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
     if(!pro()){if(tab!=="find")return[];const r=await rpc("mg_daily",{p_n:FREE_N});return Array.isArray(r.data)?r.data:[]}
     const kinds=tab==="mist"?BAD:tab==="open"?GOOD.concat(BAD):GOOD;
@@ -211,6 +212,12 @@ const LC95=(()=>{
     try{FeatureChecklist.mark("mspc")}catch(e){}try{if(clean&&!S.misses&&!S.hints)V6.addXp("think",10)}catch(e){}
     try{Telemetry.log({e:"q",x:"lc95-"+p.kind+(clean&&!S.misses?"-ok":"-seen")})}catch(e){}
   }
+  /* the end of a list: say so, never slide into random positions */
+  function listDone(){
+    const b=Q("[data-lc95-body]",S.view);if(!b)return;S.board=null;
+    b.innerHTML='<div class="panel pad lc95-done"><p class="lc95-tag">'+E(S.label||"This list")+'</p><h2>'+ic("flag-checkered")+" List finished</h2><p class=\"muted\">You played all "+S.list.length+(S.list.length===1?" position":" positions")+" of this list.</p>"
+      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc95="again">'+ic("rotate")+' Play the list again</button><button type="button" class="btn btn-ghost" data-lc95-tab="find">All positions</button></div></div>';
+  }
   function hint(){
     const p=S.list[S.i];if(!p||S.done)return;S.hints++;const m=uciToMove(target(p));
     if(S.hints===1){const t=String(sanLine(p.fen,[target(p)],1)[0]||"");fb("hint","Hint",BAD.indexOf(p.kind)>=0?"I played "+(p.played_san||"something else")+". What did that allow? The better move is a "+(/[+#]/.test(t)?"check":/x/.test(t)?"capture":"quiet move")+".":"It is a "+(/[+#]/.test(t)?"check":/x/.test(t)?"capture":"quiet move")+". Look at your checks, captures and attacks first.")}
@@ -236,7 +243,8 @@ const LC95=(()=>{
     if(b.hasAttribute("data-lc95-eco")){S.eco=b.getAttribute("data-lc95-eco");body();return}
     if(b.hasAttribute("data-lc95-k"))return mspcStep(b.getAttribute("data-lc95-k"));
     const a=b.getAttribute("data-lc95");
-    if(a==="next"){S.i++;if(S.i>=S.list.length){if(!pro()){body();return}S.i=0}show();return}
+    if(a==="next"){S.i++;if(S.i>=S.list.length){if(S.ids.length||S.phase){listDone();return}if(!pro()){body();return}S.i=0}show();return}
+    if(a==="again"){body();return}
     if(a==="hint")return hint();
     if(a==="show"){S.misses=2;solved(false);return}
     if(a==="pro"){try{LC90.open({from:"kgames"})}catch(x){location.hash="#upgrades"}return}
