@@ -37,7 +37,8 @@ const LC113=(()=>{
   const eur=c=>{c=Math.round(+c||0);return"€"+(c%100===0?String(c/100):(c/100).toFixed(2))};
   const day=t=>{try{return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}catch(e){return""}};
   const K_PAID="lc113-paid",DAY=864e5;
-  const TIERS={pro:"Pro",vip:"VIP",ebook:"The 2000+ Blueprint"};
+  const TIERS={pro:"Pro",vip:"VIP",ebook:"The 2000+ Blueprint"},BOOK="blueprint-2000";
+  const email=()=>{try{const a=LC26.sync.session();return a&&a.email||""}catch(e){return""}};
 
   /* ---------- who paid ---------- */
   function tier(){
@@ -68,8 +69,10 @@ const LC113=(()=>{
       return t;
     }catch(e){return null}
   }
-  async function claim(){
+  async function claim(t){
     try{
+      /* 9.86.0: the e-book has no licence, so "signed in" was taken as "owned": ask the library itself (lc70_open) */
+      if(t==="ebook"){if(!sess())return false;const r=await LC26.sync.rpc("lc70_open",{p_id:BOOK});return !!(r&&r.ok&&r.access)}
       if(typeof LC30==="undefined"||typeof deviceId!=="function"||!sess())return false;
       if(tier()!=="free")return true;
       const r=await LC30.authed("lc36_claim_my_licence",{p_device:deviceId()});
@@ -85,18 +88,18 @@ const LC113=(()=>{
   }
   function welcomeHTML(t,signedIn,on){
     const nm=TIERS[t]||"Pro",book=t==="ebook";
-    if(signedIn&&(on||book))return'<p><b>'+(book?"Your book is in your library.":nm+" is on for this account.")+"</b> "+(book?"":"Pro and VIP include the e-book too.")+"</p>"
+    if(signedIn&&on)return'<p><b>'+(book?"Your book is in your library.":nm+" is on for this account.")+"</b> "+(book?"":"Pro and VIP include the e-book too.")+"</p>"
       +"<p class=\"small\">Three steps and you're training:</p>"+setupHTML(t)
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc113-close>'+ic("play")+" Let's go</button></div>";
     return'<p><b>Payment received.</b> Sign in with the same e-mail you used at checkout: '+(book?"the book":nm)+" unlocks on its own, on every device.</p>"
-      +(signedIn?'<p class="small lc113-warn">'+ic("triangle-exclamation")+" This account has no "+E(nm)+" yet. It can take a minute after paying; if you paid with another e-mail, sign in with that one.</p>":"")
+      +(signedIn?'<p class="small lc113-warn">'+ic("triangle-exclamation")+" This account ("+E(email())+") has no "+E(nm)+" yet. It can take a minute after paying; if you paid with another e-mail, sign in with that one.</p>":"")
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc113-signin>'+ic("right-to-bracket")+(signedIn?" Sign in with another e-mail":" Sign in now")+"</button>"
       +(signedIn?'<button type="button" class="btn btn-ghost" data-lc113-again>'+ic("rotate")+" Check again</button>":"")+"</div>"
       +'<p class="small muted">Paid with an e-mail you don\'t use to sign in? <a href="#coach-chat" data-lc113-close>Message Kyenzo</a> with both addresses: he moves it to your account.</p>';
   }
   async function welcome(t){
     t=t||(pending()||{}).tier;if(!TIERS[t])return;
-    let on=false;if(sess())on=await claim();
+    let on=false;if(sess())on=await claim(t);
     try{openSheet({title:t==="ebook"?"Your book is ready":"Welcome to "+TIERS[t],html:'<div class="lc113-w" data-lc113-w="'+t+'">'+welcomeHTML(t,!!sess(),on)+"</div>",noFocus:true})}catch(e){}
   }
   /* LC88: one step until the licence is on */
@@ -181,7 +184,7 @@ const LC113=(()=>{
     const m=t.closest("[data-lc113-move]");if(m){move(m.getAttribute("data-lc113-move"),m.getAttribute("data-email"));return}
     const ed=t.closest("[data-lc113-edit]");if(ed){edit(ed.getAttribute("data-lc113-edit"),ed.getAttribute("data-url"));return}
     if(t.closest("[data-lc113-signin]")){try{closeSheet()}catch(x){}signIn();return}
-    if(t.closest("[data-lc113-again]")){(async()=>{const w=Q("[data-lc113-w]");const k=w&&w.getAttribute("data-lc113-w");const on=await claim();if(w)w.innerHTML=welcomeHTML(k,!!sess(),on)})();return}
+    if(t.closest("[data-lc113-again]")){(async()=>{const w=Q("[data-lc113-w]");const k=w&&w.getAttribute("data-lc113-w");const on=await claim(k);if(w)w.innerHTML=welcomeHTML(k,!!sess(),on)})();return}
     if(t.closest("[data-lc113-close]")){try{closeSheet()}catch(x){}}
   }
   function onChange(e){if(e.target&&e.target.matches&&e.target.matches("[data-lc113-days]"))load()}

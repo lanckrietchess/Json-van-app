@@ -130,4 +130,20 @@ const va=LC79.visOf(pt);pt.tracks[1].hidden=false;pt.tracks[0].hidden=true;LC79.
   ok(!LC79.capFit(cc,beep).bad&&JSON.stringify(LC79.retimeCaps(cc,beep))===JSON.stringify(cc),'a beep track (no voice) never squeezes the captions: they are left as they are')}
  ok(LC79.autoZone("split",9/16).y===.6&&LC79.autoZone("pip",9/16).y<.2&&LC79.autoZone("classic",9/16)===null,'auto places: the seam in Split, the top in Bubble, the project look in Classic');
 }
+
+// 9.86.0: automatic caption place: a caption steps out of a callout on screen at the same moment, never off the frame
+{
+  const fake=()=>{let font="800 40px Sora";return{save(){},restore(){},set font(v){font=v},get font(){return font},measureText(t){const m=/(\d+)px/.exec(font);return{width:String(t).length*(m?+m[1]:20)*.55}},setTransform(){}}};
+  const g=fake(),W=1080,H=1920,take={id:"t1",captions:[{s:0,e:2,t:"Look at this fork"}]},ln=take.captions[0];
+  const p={cap:{y:.78},tracks:[{id:"V2"}],callouts:[{id:"c1",track:"V2",t:0,dur:3,x:.5,y:.78,text:"FREE COURSE IN BIO",bg:"#38bdf8",fg:"#000"}]};
+  const st=LC79.capAuto(g,W,H,p,take,1,1,ln);
+  const cb=LC79.calloutBox(g,W,H,p.callouts[0],1),bx=LC79.drawCaption(g,W,H,ln,st,1,true);
+  const over=!(bx.x+bx.w<=cb.x||cb.x+cb.w<=bx.x||bx.y+bx.h<=cb.y||cb.y+cb.h<=bx.y);
+  ok(st.y!==.78&&!over,'caption moved off the callout (y '+st.y+')');
+  ok(bx.y>=0&&bx.y+bx.h<=H&&bx.x>=0&&bx.x+bx.w<=W,'caption stays on the frame');
+  const later=LC79.capAuto(g,W,H,p,take,1,5,ln);ok(later.y===.78,'callout gone: the caption keeps its own place');
+  ok(LC79.capAuto(g,W,H,Object.assign({},p,{capAutoOff:true}),take,1,1,ln).y===.78,'Auto place off keeps it where it is set');
+  const long={s:0,e:1,t:"Supercalifragilisticexpialidocious-ultralongword"};const lb=LC79.drawCaption(g,540,960,long,{x:.5,y:.8,w:.86,scale:1},.5,true);
+  ok(lb.x>=0&&lb.x+lb.w<=540,'one very long word shrinks instead of running off a 540 px frame ('+Math.round(lb.w)+' px)');
+}
 console.log('RESULT',pass,'passed',fail,'failed');process.exit(fail?1:0);

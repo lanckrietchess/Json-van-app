@@ -127,6 +127,14 @@
     if(pr.x!=null&&pr.aim==="keep"){c.x=pr.x;c.y=pr.y;c.ax=pr.ax;c.ay=pr.ay}
     return c;
   }
+  /* 9.86.0: the box a callout takes on the frame (same geometry as drawCallout), so captions can step out of its way */
+  function calloutBox(g,W,H,c,lt){
+    if(!c||!(lt>=0)||lt>c.dur)return null;
+    const fs=Math.round(Math.min(W,H)*.052*clamp(+c.scale||1,.5,2.2)),sfs=Math.round(fs*.5);
+    g.save();g.font=(FONTS[c.font]||FONTS.sora).replace("{s}",fs);const tw=g.measureText(c.text||" ").width;let sw=0;if(c.sub){g.font=FONTS.sora.replace("800","600").replace("{s}",sfs);sw=g.measureText(c.sub).width}g.restore();
+    const padX=fs*.6,padY=fs*.36,bw=Math.max(tw,sw)+padX*2,bh=padY*2+fs*1.02+(c.sub?sfs*1.3:0),cx=bw+8>=W?W/2:clamp(c.x*W,bw/2+4,W-bw/2-4),cy=clamp(c.y*H,bh/2+4,H-bh/2-4);
+    return{x:cx-bw/2,y:cy-bh/2,w:bw,h:bh};
+  }
   function drawCallout(g,W,H,c,lt){
     if(!c||!(lt>=0)||lt>c.dur)return;
     const out=lt>c.dur-.25?clamp((c.dur-lt)/.25,0,1):1,alpha=clamp(lt/.1,0,1)*out;if(alpha<=0)return;
@@ -306,10 +314,11 @@
     p.capGroups=p.capGroups.filter(x=>x===g||(x.ranges||[]).length)}
   function capLine(take,ct){if(!take||!Array.isArray(take.captions))return null;   /* 9.55.0: T1's eye decides (capsOff), not the old Render-edit switch */return take.captions.filter(c=>ct>=c.s&&ct<c.e)[0]||null}
   /* draws one caption line in its box; returns the box (canvas pixels) for dragging */
-  function drawCaption(g,W,H,line,st,ct){
+  function drawCaption(g,W,H,line,st,ct,dry){
     if(!line||!String(line.t||"").trim())return null;
-    const size=Math.max(8,Math.round(Math.min(W,H)*(W<H?.052:.04)*clamp(+st.scale||1,.4,3)));
+    let size=Math.max(8,Math.round(Math.min(W,H)*(W<H?.052:.04)*clamp(+st.scale||1,.4,3)));
     g.save();g.font=(FONTS[st.font]||FONTS.sora).replace("{s}",size);g.textAlign="left";g.textBaseline="middle";
+    try{const lim=W*clamp(+st.w||.86,.3,.98)-size*1.1,big=Math.max.apply(null,String(line.t).split(/\s+/).map(t=>g.measureText(st.upper?t.toUpperCase():t).width));if(big>lim&&lim>0){size=Math.max(8,Math.floor(size*lim/big));g.font=(FONTS[st.font]||FONTS.sora).replace("{s}",size)}}catch(e){}
     let words=null;try{const L=api()&&api().lc33;if(st.karaoke&&L&&L.wordTimes&&line.s!=null)words=L.wordTimes(line)}catch(e){words=null}
     if(!Array.isArray(words)||!words.length)words=String(line.t).split(/\s+/).filter(Boolean).map(t=>({t:t}));
     words=words.map(x=>({t:x.t,s:x.s,e:x.e,d:st.upper?String(x.t).toUpperCase():String(x.t)}));
@@ -317,6 +326,7 @@
     words.forEach(x=>{x.w=g.measureText(x.d).width;if(cur.length&&cw+sp+x.w>maxW){rows.push({ws:cur,w:cw});cur=[];cw=0}cw+=(cur.length?sp:0)+x.w;cur.push(x)});if(cur.length)rows.push({ws:cur,w:cw});
     const lh=size*1.28,bh=rows.length*lh+size*.5,bw=Math.min(W-4,Math.max.apply(null,rows.map(r=>r.w))+size*1.1);
     const x0=clamp(clamp(+st.x,0,1)*W-bw/2,2,Math.max(2,W-bw-2)),y0=clamp(clamp(+st.y,0,1)*H-bh/2,2,Math.max(2,H-bh-2)),cx=x0+bw/2;
+    if(dry){g.restore();return{x:x0,y:y0,w:bw,h:bh,size:size}}
     if(st.box){g.globalAlpha=clamp(+st.bgA,0,1);g.fillStyle=st.bg||"#05070a";rr(g,x0,y0,bw,bh,size*.4);g.fill();g.globalAlpha=1}
     else if(!st.stroke){g.shadowColor="rgba(0,0,0,.85)";g.shadowBlur=size*.35}
     rows.forEach((row,i)=>{let x=cx-row.w/2;const y=y0+size*.25+lh*(i+.5);
@@ -324,11 +334,26 @@
         g.fillStyle=st.karaoke&&wd.s!=null&&ct>=wd.s&&ct<wd.e?(st.hl||"#fbbf24"):(st.fg||"#fff");g.fillText(wd.d,x,y);x+=wd.w+sp})});
     g.restore();return{x:x0,y:y0,w:bw,h:bh,size:size};
   }
+  /* 9.86.0: automatic caption place. The caption keeps its own place (project > scene > cluster) unless something else is on the
+     frame there at that moment (a callout / CTA on a visible track, the watermark CTA); then it moves to the nearest free band
+     (lower third, bottom, top, upper third, middle), and never off the frame. "Auto place" off (p.capAutoOff) keeps it exactly where it is set. */
+  const CAP_BANDS=[.86,.72,.14,.28,.5];
+  function capAuto(g,W,H,p,take,ct,Tp,ln){
+    const st=capStyleAt(p,W,H,take,ct,ln);if(!ln||(p&&p.capAutoOff))return st;
+    const obs=[];try{if(p)coOrder(p).forEach(c=>{if(!coOn(p,c))return;const b=calloutBox(g,W,H,c,Tp-c.t);if(b)obs.push(b)})}catch(e){}
+    try{if(p&&p.wmcta&&p.wmcta.on){const b=wmcBox(g,W,H,p,Tp);if(b)obs.push(b)}}catch(e){}
+    if(!obs.length)return st;
+    const hit=b=>obs.reduce((a,o)=>{const ix=Math.max(0,Math.min(b.x+b.w,o.x+o.w)-Math.max(b.x,o.x)),iy=Math.max(0,Math.min(b.y+b.h,o.y+o.h)-Math.max(b.y,o.y));return a+ix*iy},0);
+    const b0=drawCaption(g,W,H,ln,st,ct,true);if(!b0||!hit(b0))return st;
+    let best=st,bestHit=hit(b0);
+    for(const y of CAP_BANDS.slice().sort((a,b)=>Math.abs(a-st.y)-Math.abs(b-st.y))){const t=Object.assign({},st,{y:y}),b=drawCaption(g,W,H,ln,t,ct,true);const h=b?hit(b):1e12;if(h<bestHit){best=t;bestHit=h}if(!h)break}
+    best._auto=best!==st;return best;
+  }
   function drawFrame(g,W,H,v,take,ct,p,Tp,noOverlay){
     g.fillStyle="#000";g.fillRect(0,0,W,H);
     if(v&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(W/vw,H/vh),w=vw*k,h=vh*k;try{g.drawImage(v,(W-w)/2,(H-h)/2,w,h)}catch(e){}}
     if(noOverlay)return;
-    if(!(p&&p.capsOff))try{const ln=capLine(take,ct);drawCaption(g,W,H,ln,capStyleAt(p,W,H,take,ct,ln),ct)}catch(e){}
+    if(!(p&&p.capsOff))try{const ln=capLine(take,ct);drawCaption(g,W,H,ln,capAuto(g,W,H,p,take,ct,Tp,ln),ct)}catch(e){}
     if(p)coOrder(p).forEach(c=>{if(!coOn(p,c))return;try{drawCallout(g,W,H,c,Tp-c.t)}catch(e){}});
     if(p&&p.wmcta&&p.wmcta.on)try{drawWmCta(g,W,H,p,Tp)}catch(e){}
   }
@@ -355,7 +380,8 @@
     if(wm&&wm.w>0){cx=wm.x+wm.w/2;y=wm.y+wm.h/2>H/2?wm.y-gap-bh:wm.y+wm.h+gap}
     return{x:Math.round(clamp(cx-bw/2,m,Math.max(m,W-m-bw))),y:Math.round(clamp(y,m,Math.max(m,H-m-bh)))};
   }
-  function drawWmCta(g,W,H,p,Tp){
+  function wmcBox(g,W,H,p,Tp){const r={};drawWmCta(g,W,H,p,Tp,r);return r.box||null}
+  function drawWmCta(g,W,H,p,Tp,measure){
     const w=wmcNorm(p.wmcta),a=wmcActive(w,Tp,projTotal(p));if(!a)return;
     const text=w.texts[w.set];if(!text)return;
     let wm=null;try{const t=T(),spec=t&&t.Tier&&t.Tier.wm();if(spec&&t.wmGeom)wm=t.wmGeom(W,H,spec)}catch(e){wm=null}
@@ -368,6 +394,7 @@
         if(tw+fs*1.6>maxW){fs=Math.max(10,Math.floor(fs*(maxW-fs*1.6)/tw));g.font="700 "+fs+"px Sora,system-ui,sans-serif"}}}
     tw=Math.max.apply(null,lines.map(l=>g.measureText(l).width));
     const lh=Math.round(fs*1.25),bw=Math.round(tw+fs*1.6),bh=Math.round(lh*lines.length+fs*.7),pos=wmcPlace(W,H,wm,bw,bh);
+    if(measure){measure.box={x:pos.x,y:pos.y,w:bw,h:bh};g.restore();return}
     const fade=Math.min(1,a.age/.3,Math.max(0,(a.d-a.age)/.3)),rise=Math.round((1-Math.min(1,a.age/.3))*fs*.4);
     g.globalAlpha=clamp(fade,0,1);
     g.shadowColor="rgba(0,229,255,.35)";g.shadowBlur=fs*.8;rr(g,pos.x,pos.y+rise,bw,bh,bh/2);g.fillStyle="rgba(10,14,20,.93)";g.fill();
@@ -1044,7 +1071,7 @@
     cv.width=ED.base.width;cv.height=ED.base.height;const g=cv.getContext("2d");g.drawImage(ED.base,0,0);
     const capSel=!!(ED.sel&&/^(cap|cg|csc)$/.test(ED.sel.kind)),bi=ED.baseInfo||{};ED.capRect=null;ED.capLn=null;
     if(!p.capsOff||capSel){let line=capLine(bi.take,bi.ct);ED.capLn=line;if(!line&&capSel)line={t:"Your captions appear here"};
-      let st=capStyleAt(p,cv.width,cv.height,bi.take,bi.ct,ED.capLn);
+      let st=capSel||!ED.capLn?capStyleAt(p,cv.width,cv.height,bi.take,bi.ct,ED.capLn):capAuto(g,cv.width,cv.height,p,bi.take,bi.ct,ED.T,ED.capLn);   /* 9.86.0: the viewer shows the auto place the export uses; while a caption is selected it shows its own place to drag */
       if(!ED.capLn&&ED.sel&&ED.sel.kind==="cg"){const g=(p.capGroups||[]).filter(x=>x.id===ED.sel.id)[0];if(g){st=capStyle(p,cv.width,cv.height);CG_KEYS.forEach(k=>{if(g.st&&g.st[k]!=null)st[k]=g.st[k]})}}
       ED.capSrc=st._src;
       try{ED.capRect=drawCaption(g,cv.width,cv.height,line,st,bi.ct)}catch(e){ED.capRect=null}
@@ -3006,7 +3033,7 @@ BCLOSE);
     window.addEventListener("hashchange",()=>{if(route()!=="studio")["lc79-ed","lc79-ai","lc79-ctaset"].forEach(id=>closeLayer(id,true))});
     window.addEventListener("pointerdown",()=>{if(route()==="studio"&&Date.now()-lastTick>1500)loopTick()},true);   /* watchdog */
   }
-  return{camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
+  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
     segments:segments,run:run,envThr:envThr,findQuiet:findQuiet,envDt:envDt,speechRanges:speechRanges,minus:minus,complement:complement,clipsFor:clipsFor,splitClip:splitClip,splitAt:splitAt,trimClip:trimClip,deleteClip:deleteClip,cutSilences:cutSilences,autoSilence:autoSilence,envOf:envOf,capStyle:capStyle,capLine:capLine,drawCaption:drawCaption,nle:nle,undo:undo,drawCallout:drawCallout,makeCallout:makeCallout,wmcNorm:wmcNorm,wmcActive:wmcActive,wmcPlace:wmcPlace,drawWmCta:drawWmCta,WMC_DEF:WMC_DEF,drawFrame:drawFrame,motifOf:motifOf,socratic:socratic,trimmedPgn:trimmedPgn,buildPrompt:buildPrompt,pawnCheck:pawnCheck,BCLOSE:BCLOSE,boardSVG:boardSVG,sfx:sfx,
     BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
 })(); /*@@end lc79*/

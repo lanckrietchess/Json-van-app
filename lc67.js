@@ -9,7 +9,8 @@
      C. gate  Ranked Entry Gate: before the Shuffle Trainer and the Ranked pages a fresh pre-game MSPC puzzle (Lichess, never one seen before on this device;
               a course position when Lichess cannot be reached) is solved with the four MSPC steps. While it is solved the shuffle pool finishes loading.
               It is asked once a day (the daily ritual, with its own streak), and again only when the pool is not ready yet.
-     D. flow  Opening trainer: no manual "Drill it" / "Next line". A new line is learned twice, then drilled; a line with a wrong move goes to the back of the
+     D. flow  Opening trainer: no manual "Drill it" / "Next line". 9.86.0: a chapter level is learned whole: every line once, every line a
+              second time (never the same line twice in a row), then drilled line by line (chapterLearn, lc67-lq). A single line is learned twice, then drilled; a line with a wrong move goes to the back of the
               queue and is learned and drilled again when the level is done. Uses the Auto-next switch (lc25-auto): OFF = the old manual buttons.
      E. lens  MSPC inside the openings: on every move of the student the drill panel offers Coach Lanckriet's four questions with facts read from the position. */
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>[].slice.call((r||document).querySelectorAll(s));
@@ -362,6 +363,12 @@
       const key=c.line.id+"|"+(c.learn?1:0);
       if(flow.handled===key)return;flow.handled=key;
       if(c.only||!autoOn())return;
+      if(c.learn&&c.topic&&c.set&&c.set.length>1){             /* 9.86.0: a chapter is learned as a whole, twice, then drilled */
+        const pre=flow.pre[c.line.id];delete flow.pre[c.line.id];
+        const lp=rd("lc67-lp",{})||{};lp[c.line.id]=(+lp[c.line.id]||0)+1;wr("lc67-lp",lp);
+        if(flow.phase&&flow.phase.now===c.line.id){flow.note(c,"<b>Seen again.</b> Now drill it from memory.");flow.later(c,()=>c.start(c.line,false));return}
+        return flow.chapterLearn(c);
+      }
       if(c.learn){
         const pre=flow.pre[c.line.id];delete flow.pre[c.line.id];
         const lp=rd("lc67-lp",{})||{},had=lp[c.line.id]!==undefined;lp[c.line.id]=(+lp[c.line.id]||0)+1;wr("lc67-lp",lp);
@@ -392,6 +399,26 @@
       if(!queue.length){if(nx)clickNext();return}           /* other unproven lines first; a clean level: the next level / chapter button stays manual */
       flow.phase={key:ids.join(","),queue:queue,tries:{},now:""};
       flow.nextWeak(c,flow.phase);
+    },
+    /* the chapter learn queue: every line of the level once (pass 1), every line once more (pass 2, never the line just seen first),
+       then the drill starts on the first line and the drill flow below takes over. Kept per chapter level in lc67-lq, so leaving and
+       coming back carries on where the player was. */
+    lqKey(c){return c.set.map(l=>l.id).join(",")},
+    chapterLearn(c){
+      const ids=c.set.map(l=>l.id),key=flow.lqKey(c),all=rd("lc67-lq",{})||{};
+      let q=all[key];if(!q||q.v!==1)q={v:1,pass:1,seen:[],at:Date.now()};
+      if(q.seen.indexOf(c.line.id)<0)q.seen.push(c.line.id);
+      const left=()=>ids.filter(i=>q.seen.indexOf(i)<0);
+      const after=(from,list)=>{const k=ids.indexOf(from);for(let d=1;d<=ids.length;d++){const i=ids[(k+d)%ids.length];if(list.indexOf(i)>=0)return i}return list[0]};
+      let nx=null,msg="";
+      if(left().length){nx=after(c.line.id,left());msg="<b>Learn pass "+q.pass+" of 2:</b> line "+(q.seen.length+1)+" of "+ids.length+" next."}
+      else if(q.pass===1){q.pass=2;q.seen=[];nx=after(c.line.id,ids.filter(i=>i!==c.line.id));msg="<b>Every line of this chapter seen once.</b> Pass 2 of 2: all of them again."}
+      else{delete all[key];wr("lc67-lq",all);const first=c.set[0];flow.note(c,"<b>Learned the whole chapter twice.</b> Now drill it from memory, line by line.");flow.later(c,()=>c.start(first,false));return}
+      q.at=Date.now();all[key]=q;
+      const keys=Object.keys(all);if(keys.length>40)keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-40).forEach(k=>delete all[k]);
+      wr("lc67-lq",all);
+      const l=c.set.filter(x=>x.id===nx)[0];if(!l)return;
+      flow.note(c,msg);flow.later(c,()=>c.start(l,true));
     },
     nextWeak(c,ph){
       if(!ph.queue.length){
