@@ -12,8 +12,11 @@
      /cron      header x-social-key     -> refresh tokens, sync posts + views, publish what is due, decide the winner rules
    What runs without any review: Instagram for an account with a role on the app (Standard Access: publish reels, read media + insights);
    TikTok in the sandbox / unaudited: read your videos, upload a video as a DRAFT to your TikTok inbox (you post it from the TikTok app).
-   Public TikTok posting by the API needs TikTok's audit (TIKTOK_DIRECT=1 after it). */
+   Public TikTok posting by the API needs TikTok's audit (TIKTOK_DIRECT=1 after it).
+   9.87.0 (LC121): /webhook/instagram, /webhook/tiktok, /deauth/instagram, /delete/instagram, /delete/status and /member/* live in
+   webhooks.js and are answered first (see its header; secrets in functions/social/.env.example). */
 
+import { route as webhookRoute } from "./webhooks.js";
 export const APP_URL = "https://lanckrietchesstrainerhub.vercel.app/app.html";
 const IG_SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments";
 const TT_SCOPES = "user.info.basic,video.list,video.upload";
@@ -262,6 +265,9 @@ export async function handle(req, ctx) {
   if (req.method === "OPTIONS") return J({ ok: true });
   const url = new URL(req.url), path = url.pathname.replace(/^.*\/social/, "") || "/";
   try {
+    /* 9.87.0 (LC121): webhooks, Meta's deauthorize / data-deletion callbacks and the member scaffold (functions/social/webhooks.js) */
+    const w = await webhookRoute(req, ctx, path, url);
+    if (w) return w;
     if (req.method === "GET" && path.startsWith("/callback/")) {
       const platform = path.split("/")[2], back = (q) => Response.redirect(APP_URL + "#my-socials?" + q, 302);
       if (platform !== "instagram" && platform !== "tiktok") return back("error=platform");
