@@ -16,6 +16,7 @@
    Events are stored raw in public.social_webhook_events (service role only) and handled later by the cron (nothing acts on them yet).
    Secrets (Supabase > Edge Functions > Secrets, never in the repo): IG_APP_SECRET, IG_WEBHOOK_VERIFY_TOKEN, TIKTOK_CLIENT_SECRET,
    optional MEMBER_SOCIAL=on, optional SOCIAL_STATE_SECRET. See functions/social/.env.example. */
+import { ingest as smmIngest } from "./smm.js";
 
 const enc = new TextEncoder();
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" } });
@@ -107,6 +108,8 @@ export async function route(req, ctx, path, url) {
     let body = {}; try { body = JSON.parse(raw); } catch (e) { body = { raw: raw.slice(0, 2000) }; }
     const kind = platform === "instagram" ? String((body.entry && body.entry[0] && body.entry[0].changes && body.entry[0].changes[0] && body.entry[0].changes[0].field) || body.object || "event") : String(body.event || "event");
     await store(sql, platform, kind, body, true);
+    /* 9.88.0 (LC122): the Social Media Manager reads comments and DMs at once (its own dedup, guards and test mode); a failure never fails the webhook */
+    if (platform === "instagram" && body.object === "instagram") { try { await smmIngest(ctx, body); } catch (e) { console.error("smm ingest", e); } }
     return J({ ok: true });
   }
   if (req.method === "POST" && (path === "/deauth/instagram" || path === "/delete/instagram")) {
@@ -115,6 +118,7 @@ export async function route(req, ctx, path, url) {
     if (!data || !data.user_id) return J({ ok: false, error: "signed_request" }, 400);
     const ext = String(data.user_id), code = "del-" + crypto.randomUUID().slice(0, 13);
     try { await sql`delete from public.social_member_links where platform = 'instagram' and external_id = ${ext}`; } catch (e) { console.error("social deauth", e); }
+    if (path.startsWith("/delete")) { try { await sql`delete from public.smm_leads where platform = 'instagram' and ext_user_id = ${ext}`; } catch (e) { console.error("smm delete", e); } }
     await store(sql, "instagram", path.startsWith("/deauth") ? "deauthorize" : "data_deletion", { user_id: ext, code: code }, true);
     if (path.startsWith("/deauth")) return J({ ok: true });
     return J({ url: String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/delete/status?code=" + code, confirmation_code: code });

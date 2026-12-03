@@ -1,0 +1,392 @@
+/* social / smm.js (build 9.88.0, LC122): the Social Media Manager's server side. All of it runs inside the `social` Edge Function,
+   so tokens and AI keys never reach a browser. The data model, the guards, the timer and the KPIs are SQL
+   (sql/20261204100000_lc122_social_media_manager.sql); this file talks to Instagram and the AI providers.
+
+   ingest(ctx, body)       an Instagram webhook (called by webhooks.js after the signature check):
+                             comments  -> lead (comment_keyword) + the comment automation: public reply + ONE private-reply DM
+                             messages  -> lead (inbound_dm) + message in + the opener automation for a new thread
+                             echoes    -> our own sent DMs (the app, the Instagram app): message out, step words move the stage
+                           Guards on every automated send: the event is seen once (_smm_event), never our own account / an echo
+                           (loop guard), _smm_guard (cooldown per person, daily cap per automation and in total, a per-minute burst
+                           cap), and test mode: an automation that is not "live" writes a draft and a "would send" log line.
+   Routes (under /functions/v1/social/smm, a member session; the workspace role is checked in SQL-backed helpers here):
+     POST /smm/connect {ws, platform}   the consent URL for that workspace (state = HMAC of ws + time, 15 minutes)
+     GET  /smm/callback/instagram       the code -> a long-lived token in smm_tokens, the account in smm_accounts
+     POST /smm/sync {ws}                profile numbers + the last 30 posts (likes, comments) into smm_accounts / smm_posts
+     POST /smm/send {ws, draft}         a draft sent by the API when Instagram allows it (24 h after their last message, or a
+                                        private reply to a comment); otherwise {manual:true} and the app offers Copy & open
+     POST /smm/ai {ws, action}          test (lists models, saves the result) | rephrase {text} | analyze {days} | draft {lead}
+     POST /smm/capture {key, handle, event, platform, post, topic, name}   another tool reporting a follow / like (workspace
+                                        capture key), -> the same lead card + opener draft as an import
+   cron(ctx): refreshes long-lived Instagram tokens of the workspaces (called by social's /cron every 15 minutes). */
+
+const GRAPH = "https://graph.instagram.com/v21.0";
+const enc = new TextEncoder();
+const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" } });
+const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function hmac(secret, msg) { const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)))); }
+const same = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+async function jfetch(F, url, opt, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
+  try { const r = await F(url, Object.assign({}, opt || {}, { signal: c.signal })); let d = null; try { d = await r.json(); } catch (e) { d = null; } return { ok: r.ok, status: r.status, data: d }; }
+  catch (e) { return { ok: false, status: 0, data: { error: { message: String(e && e.message || e) } } }; }
+  finally { clearTimeout(t); }
+}
+const errOf = (r) => String((r && r.data && (r.data.error && (r.data.error.message || r.data.error.error_user_msg) || r.data.message)) || ("HTTP " + (r && r.status))).slice(0, 300);
+export const IG_SMM_SCOPES = "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments,instagram_business_manage_insights";
+const APP = "https://lanckrietchesstrainerhub.vercel.app/app.html";
+
+/* ---------------- pure helpers (tests/smm.test.mjs) ---------------- */
+export function fill(tpl, v) {
+  const first = String(v.first_name || "").trim().split(/\s+/)[0] || "there";
+  return String(tpl || "").replace(/\{first_name\}/g, first).replace(/\{handle\}/g, v.handle ? "@" + v.handle : "there").replace(/\{topic\}/g, v.topic || "chess")
+    .replace(/\{keyword\}/g, v.keyword || "").replace(/\{roadmap_link\}/g, v.roadmap_link || "").replace(/\{offer_link\}/g, v.offer_link || "").replace(/[ \t]{2,}/g, " ").trim();
+}
+/* does a comment match the rule: any comment, or one of the keywords as a whole word (RM, roadmap, "review") */
+export function matchKeyword(text, keywords, any) {
+  const t = " " + String(text || "").toLowerCase().replace(/[^\p{L}\p{N}#@ ]+/gu, " ") + " ";
+  for (const k of keywords || []) { const w = String(k || "").toLowerCase().trim(); if (w && t.indexOf(" " + w + " ") >= 0) return w; }
+  return any ? "*" : null;
+}
+const pick = (a, seed) => (a && a.length ? a[Math.abs(seed) % a.length] : "");
+const seedOf = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+/* what Instagram lets an app send to a person: 'open' (24 h window), 'human' (24 h - 7 days, HUMAN_AGENT tag, a person pressing Send),
+   'comment' (one private reply to a comment within 7 days), or 'closed' */
+export function dmWindow(lead, now, comment) {
+  now = now || Date.now();
+  const lastIn = lead && lead.last_in_at ? Date.parse(lead.last_in_at) : 0;
+  if (lastIn && now - lastIn < 24 * 3600e3) return "open";
+  if (comment && comment.id && now - comment.at < 7 * 86400e3 && !comment.used) return "comment";
+  if (lastIn && now - lastIn < 7 * 86400e3) return "human";
+  return "closed";
+}
+/* leave names, handles, links, e-mails and phone numbers out of what goes to an AI provider */
+export function scrub(s) {
+  return String(s || "").replace(/https?:\/\/\S+/g, "[link]").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]").replace(/@[\w.]{2,30}/g, "@[user]").replace(/\+?\d[\d \-]{7,}\d/g, "[phone]");
+}
+/* the steps where most leads drop: the analysis rules the app also shows without AI */
+export function diagnose(an) {
+  const out = []; const f = (an && an.funnel) || [];
+  f.forEach((s) => { const drop = s.mature ? 1 - (s.next || 0) / Math.max(1, s.mature) : null; s.drop = drop; });
+  const ranked = f.filter((s) => s.mature >= 3 && s.drop != null).sort((a, b) => b.drop - a.drop);
+  if (ranked[0]) out.push({ kind: "drop", stage: ranked[0].stage, name: ranked[0].name, drop: Math.round(ranked[0].drop * 100) });
+  const obj = (an && an.objections) || {}; const top = Object.keys(obj).sort((a, b) => obj[b] - obj[a])[0];
+  if (top) out.push({ kind: "objection", objection: top, leads: obj[top], stage: (an.objection_stage || {})[top] || null });
+  const src = ((an && an.by_source) || []).filter((x) => x.leads >= 3).map((x) => Object.assign({ rate: x.replied / x.leads }, x)).sort((a, b) => b.rate - a.rate);
+  if (src.length > 1) out.push({ kind: "source", best: src[0].source, best_rate: Math.round(src[0].rate * 100), worst: src[src.length - 1].source, worst_rate: Math.round(src[src.length - 1].rate * 100) });
+  return out;
+}
+
+/* ---------------- who is asking ---------------- */
+async function uidOf(ctx, req) {
+  const { env } = ctx, F = ctx.fetch || fetch;
+  const tok = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!tok) return null;
+  const r = await jfetch(F, String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/auth/v1/user", { headers: { Authorization: "Bearer " + tok, apikey: env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY || "" } });
+  return r.ok && r.data && r.data.id ? String(r.data.id) : null;
+}
+const RANK = { viewer: 1, editor: 2, owner: 3 };
+async function roleOf(sql, uid, ws) {
+  if (!uid || !/^[0-9a-f-]{36}$/.test(String(ws || ""))) return 0;
+  const a = await sql`select 1 from public.admin_users where user_id = ${uid}::uuid`;
+  if (a.length) return 3;
+  const m = await sql`select role from public.smm_members where workspace_id = ${ws}::uuid and user_id = ${uid}::uuid`;
+  return m.length ? RANK[m[0].role] || 0 : 0;
+}
+const stateKey = (env) => String(env.SOCIAL_STATE_SECRET || env.SOCIAL_CRON_KEY || env.SUPABASE_SERVICE_ROLE_KEY || "");
+export async function wsState(env, platform, ws, now) { const b = "w." + platform + "." + ws + "." + Math.floor((now || Date.now()) / 1000); return b + "." + (await hmac(stateKey(env), b)); }
+export async function wsCheck(env, platform, state, now) {
+  const p = String(state || "").split("."); if (p.length !== 5 || p[0] !== "w" || p[1] !== platform || !/^[0-9a-f-]{36}$/.test(p[2])) return null;
+  if (!same(await hmac(stateKey(env), p.slice(0, 4).join(".")), p[4])) return null;
+  const age = Math.floor((now || Date.now()) / 1000) - Number(p[3]); return age >= 0 && age <= 900 ? p[2] : null;
+}
+
+/* ---------------- tokens and the AI key ---------------- */
+async function igToken(sql, ws) {
+  const r = await sql`select a.id, a.external_id, a.username, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'instagram' and a.status = 'connected'`;
+  if (r.length) return { token: r[0].access_token, igId: r[0].external_id, username: r[0].username, accountId: r[0].id };
+  /* the owner's workspace may use the account connected in LC114 (#my-socials) */
+  const o = await sql`select 1 from public.smm_workspaces where id = ${ws}::uuid and kind = 'owner'`;
+  if (!o.length) return null;
+  try { const s = await sql`select access_token, account_id, username from public.social_tokens where platform = 'instagram'`; if (s.length) return { token: s[0].access_token, igId: s[0].account_id, username: s[0].username, accountId: null }; } catch (e) {}
+  return null;
+}
+async function aiKey(sql, ws) {
+  const r = await sql`select a.provider, a.model, s.decrypted_secret as key from public.smm_ai a join vault.decrypted_secrets s on s.id = a.secret_id where a.workspace_id = ${ws}::uuid`;
+  return r.length ? r[0] : null;
+}
+export async function aiCall(F, ai, system, user, max) {
+  const p = ai.provider, key = ai.key;
+  if (p === "anthropic") {
+    const r = await jfetch(F, "https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: ai.model || "claude-sonnet-4-5", max_tokens: max || 900, system, messages: [{ role: "user", content: user }] }) }, 30000);
+    return r.ok ? { ok: true, text: ((r.data && r.data.content) || []).map((c) => c.text || "").join("").trim() } : { ok: false, error: errOf(r) };
+  }
+  if (p === "openai") {
+    const r = await jfetch(F, "https://api.openai.com/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: ai.model || "gpt-4o-mini", max_tokens: max || 900, messages: [{ role: "system", content: system }, { role: "user", content: user }] }) }, 30000);
+    return r.ok ? { ok: true, text: String(r.data.choices[0].message.content || "").trim() } : { ok: false, error: errOf(r) };
+  }
+  if (p === "gemini") {
+    const r = await jfetch(F, "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(ai.model || "gemini-2.0-flash") + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { maxOutputTokens: max || 900 } }) }, 30000);
+    return r.ok ? { ok: true, text: (((r.data.candidates || [])[0] || {}).content || { parts: [] }).parts.map((x) => x.text || "").join("").trim() } : { ok: false, error: errOf(r) };
+  }
+  return { ok: false, error: "provider" };
+}
+async function aiModels(F, ai) {
+  if (ai.provider === "anthropic") { const r = await jfetch(F, "https://api.anthropic.com/v1/models?limit=20", { headers: { "x-api-key": ai.key, "anthropic-version": "2023-06-01" } }); return r.ok ? { ok: true, models: (r.data.data || []).map((m) => m.id) } : { ok: false, error: errOf(r) }; }
+  if (ai.provider === "openai") { const r = await jfetch(F, "https://api.openai.com/v1/models", { headers: { Authorization: "Bearer " + ai.key } }); return r.ok ? { ok: true, models: (r.data.data || []).map((m) => m.id).filter((x) => /^(gpt|o\d)/.test(x)).sort() } : { ok: false, error: errOf(r) }; }
+  if (ai.provider === "gemini") { const r = await jfetch(F, "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(ai.key)); return r.ok ? { ok: true, models: (r.data.models || []).filter((m) => (m.supportedGenerationMethods || []).indexOf("generateContent") >= 0).map((m) => String(m.name).replace(/^models\//, "")) } : { ok: false, error: errOf(r) }; }
+  return { ok: false, error: "provider" };
+}
+const SYS_DM = "You write Instagram DMs for a chess coach (Kyenzo, Lanckriet Chess). Plain, warm, short (max 3 sentences), no emojis spam, no hype, never promise a rating, keep every link and every {placeholder} exactly. Answer with the message only.";
+
+/* ---------------- Instagram calls ---------------- */
+async function igSend(F, tk, recipient, text, tag) {
+  const body = { recipient, message: { text: String(text).slice(0, 1000) } };
+  if (tag) { body.messaging_type = "MESSAGE_TAG"; body.tag = tag; }
+  return jfetch(F, GRAPH + "/" + (tk.igId || "me") + "/messages", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+async function igReply(F, tk, commentId, text) {
+  return jfetch(F, GRAPH + "/" + encodeURIComponent(commentId) + "/replies", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify({ message: String(text).slice(0, 300) }) });
+}
+
+/* ---------------- the webhook engine ---------------- */
+async function wsOfAccount(sql, igId) {
+  const r = await sql`select workspace_id from public.smm_accounts where platform = 'instagram' and external_id = ${String(igId)} and status = 'connected' limit 1`;
+  if (r.length) return r[0].workspace_id;
+  try { const o = await sql`select w.id from public.smm_workspaces w, public.social_tokens s where w.kind = 'owner' and s.platform = 'instagram' and s.account_id = ${String(igId)} limit 1`; if (o.length) return o[0].id; } catch (e) {}
+  return null;
+}
+async function automation(sql, ws, kind) { const r = await sql`select enabled, live, config from public.smm_automations where workspace_id = ${ws}::uuid and kind = ${kind}`; return r[0] || null; }
+async function settingsOf(sql, ws) { const r = await sql`select settings from public.smm_workspaces where id = ${ws}::uuid`; return (r[0] && r[0].settings) || {}; }
+async function log(sql, ws, kind, lead, detail, meta) { await sql`select public._smm_log(${ws}::uuid, ${kind}, ${lead}::uuid, ${String(detail || "").slice(0, 500)}, ${sql.json(meta || {})})`; }
+
+async function phrase(ctx, ws, a, text) {
+  if (!a.config || !a.config.ai_phrasing) return text;
+  try { const ai = await aiKey(ctx.sql, ws); if (!ai) return text; const r = await aiCall(ctx.fetch || fetch, ai, SYS_DM, "Rephrase this DM so it sounds natural and personal, same meaning:\n\n" + text, 300); return r.ok && r.text && r.text.length < 900 ? r.text : text; } catch (e) { return text; }
+}
+/* send or (test mode / no token) draft: one function for every automated message */
+async function autoSend(ctx, ws, kind, a, leadId, recipient, text, extra) {
+  const { sql } = ctx, F = ctx.fetch || fetch;
+  const g = (await sql`select public._smm_guard(${ws}::uuid, ${kind}, ${leadId}::uuid) as g`)[0].g;
+  if (g !== "ok") { await log(sql, ws, g === "cooldown" ? "skipped_dup" : g === "off" ? "skipped_guard" : "skipped_cap", leadId, kind + ": " + g, { auto: kind }); return { sent: false, why: g }; }
+  const tk = await igToken(sql, ws);
+  if (!a.live || !tk) {
+    await sql`select public._smm_draft(${ws}::uuid, ${leadId}::uuid, 'opener', ${text}, ${(a.live ? "No Instagram connection: " : "Test mode: ") + kind.replace("_", " ")}, ${(extra && extra.test) || null}::uuid, ${(extra && extra.variant) || null})`;
+    await log(sql, ws, "would_send", leadId, (a.live ? "No connection, drafted: " : "Test mode, would send: ") + text.slice(0, 160), { auto: kind });
+    return { sent: false, why: a.live ? "no_token" : "test" };
+  }
+  const r = await igSend(F, tk, recipient, text);
+  if (!r.ok) { await log(sql, ws, "error", leadId, kind + " DM failed: " + errOf(r), { auto: kind }); await sql`select public._smm_draft(${ws}::uuid, ${leadId}::uuid, 'opener', ${text}, ${"Instagram refused: " + errOf(r).slice(0, 120)}, null, null)`; return { sent: false, why: "api" }; }
+  const mid = r.data && (r.data.message_id || r.data.id);
+  await sql`select public._smm_msg(${ws}::uuid, ${leadId}::uuid, 'out', ${text}, ${mid ? String(mid) : null}, true, ${(extra && extra.variant) || null})`;
+  if (extra && extra.test) await sql`update public.smm_leads set abtest_id = ${extra.test}::uuid, variant = ${extra.variant} where id = ${leadId}::uuid and abtest_id is null`;
+  await log(sql, ws, "sent", leadId, kind + ": " + text.slice(0, 160), { auto: kind, variant: (extra && extra.variant) || null });
+  return { sent: true };
+}
+
+export async function ingest(ctx, body) {
+  const { sql } = ctx, out = [];
+  for (const entry of (body && body.entry) || []) {
+    const igId = String(entry.id || ""), ws = await wsOfAccount(sql, igId);
+    if (!ws) { out.push("no_workspace"); continue; }
+    const s = await settingsOf(sql, ws), vars0 = { roadmap_link: s.roadmap_link || "", offer_link: s.offer_link || "" };
+    /* comments */
+    for (const ch of entry.changes || []) {
+      if (ch.field !== "comments" && ch.field !== "live_comments") continue;
+      const v = ch.value || {}, from = v.from || {};
+      if (!v.id || !from.id) continue;
+      if (String(from.id) === igId || (from.username && s.own_username && from.username === s.own_username)) { out.push("own_comment"); continue; }   /* loop guard */
+      if (!(await sql`select public._smm_event(${ws}::uuid, 'instagram', 'comment', ${"c:" + v.id}, ${sql.json(v)}) as n`)[0].n) { await log(sql, ws, "skipped_dup", null, "Comment seen before", { comment: v.id }); out.push("dup"); continue; }
+      const a = await automation(sql, ws, "comment_reply"); const cfg = (a && a.config) || {};
+      const kw = matchKeyword(v.text, cfg.keywords, !!cfg.any_comment);
+      let topic = ""; try { const p = await sql`select caption from public.smm_posts where workspace_id = ${ws}::uuid and post_id = ${String((v.media && v.media.id) || "")}`; topic = p.length ? String(p[0].caption || "").split("\n")[0].slice(0, 80) : ""; } catch (e) {}
+      if (!kw) { out.push("no_match"); continue; }
+      const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, 'instagram', ${String(from.id)}, ${String(from.username || "")}, 'comment_keyword', ${kw === "*" ? String((v.media && v.media.id) || "") : kw}, ${topic || (kw === "*" ? "" : kw)}) as id`)[0].id;
+      await sql`update public.smm_leads set intents = (select array(select distinct unnest(intents || public._smm_intents(${ws}::uuid, ${String(v.text || "")})))) where id = ${lid}::uuid`;
+      await log(sql, ws, "trigger", lid, "Comment" + (kw === "*" ? "" : " with \"" + kw + "\"") + ": " + String(v.text || "").slice(0, 120), { comment: v.id });
+      if (!a || !a.enabled) { out.push("comment_off"); continue; }
+      const vars = Object.assign({ handle: from.username, keyword: kw === "*" ? "" : kw, topic }, vars0);
+      if (cfg.public_reply && a.live) {
+        const tk = await igToken(sql, ws);
+        if (tk) { const r = await igReply(ctx.fetch || fetch, tk, v.id, fill(pick(cfg.public_templates, seedOf(v.id)), vars)); await log(sql, ws, r.ok ? "sent" : "error", lid, r.ok ? "Public reply posted" : "Public reply failed: " + errOf(r), { auto: "comment_public" }); }
+      }
+      const ab = (await sql`select public._smm_variant(${ws}::uuid, 'opener', null, ${lid}::uuid) as v`)[0].v;
+      const text = await phrase(ctx, ws, a, fill((ab && ab.text) || cfg.dm_template, vars));
+      out.push((await autoSend(ctx, ws, "comment_reply", a, lid, { comment_id: v.id }, text, ab ? { test: ab.test, variant: ab.variant } : null)).sent ? "comment_sent" : "comment_drafted");
+    }
+    /* direct messages and our own echoes */
+    for (const m of entry.messaging || []) {
+      const msg = m.message; if (!msg || msg.is_deleted || msg.is_unsupported) continue;
+      const echo = !!msg.is_echo, other = String(echo ? (m.recipient && m.recipient.id) : (m.sender && m.sender.id) || "");
+      if (!other || other === igId) continue;
+      const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, 'instagram', ${other}, '', ${echo ? "manual" : "inbound_dm"}, '', '') as id`)[0].id;
+      const text = String(msg.text || (msg.attachments ? "[attachment]" : ""));
+      const isNew = (await sql`select public._smm_msg(${ws}::uuid, ${lid}::uuid, ${echo ? "out" : "in"}, ${text}, ${String(msg.mid || "")}, false, null) as n`)[0].n;
+      if (!isNew) { out.push("dup_msg"); continue; }
+      if (echo) { out.push("echo"); continue; }   /* loop guard: our own messages never trigger an automation */
+      await log(sql, ws, "trigger", lid, "DM: " + text.slice(0, 120), {});
+      const a = await automation(sql, ws, "dm_opener"); if (!a || !a.enabled) { out.push("dm_off"); continue; }
+      const L = (await sql`select opener_at, (select count(*) from public.smm_messages where lead_id = ${lid}::uuid and dir = 'out') as outs, handle, display_name from public.smm_leads where id = ${lid}::uuid`)[0];
+      if ((a.config || {}).only_new_threads !== false && (L.opener_at || Number(L.outs) > 0)) { await log(sql, ws, "skipped_dup", lid, "Opener not sent: this thread already had a message from you", { auto: "dm_opener" }); out.push("not_new"); continue; }
+      const ab = (await sql`select public._smm_variant(${ws}::uuid, 'opener', null, ${lid}::uuid) as v`)[0].v;
+      const t2 = await phrase(ctx, ws, a, fill((ab && ab.text) || (a.config || {}).template, Object.assign({ handle: L.handle, first_name: L.display_name }, vars0)));
+      out.push((await autoSend(ctx, ws, "dm_opener", a, lid, { id: other }, t2, ab ? { test: ab.test, variant: ab.variant } : null)).sent ? "opener_sent" : "opener_drafted");
+    }
+  }
+  return out;
+}
+
+/* ---------------- routes ---------------- */
+export async function route(req, ctx, path, url) {
+  if (!path.startsWith("/smm/")) return null;
+  const { env, sql } = ctx, F = ctx.fetch || fetch;
+  if (req.method === "GET" && path === "/smm/callback/instagram") {
+    const back = (q) => Response.redirect(APP + "#smm?" + q, 302);
+    if (url.searchParams.get("error")) return back("error=" + encodeURIComponent(String(url.searchParams.get("error_description") || url.searchParams.get("error")).slice(0, 120)));
+    const ws = await wsCheck(env, "instagram", url.searchParams.get("state")); if (!ws) return back("error=state");
+    const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
+    const a = await jfetch(F, "https://api.instagram.com/oauth/access_token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.IG_APP_ID || "", client_secret: env.IG_APP_SECRET || "", grant_type: "authorization_code", redirect_uri: redirect, code: String(url.searchParams.get("code") || "") }).toString() });
+    const first = a.data && (a.data.data ? a.data.data[0] : a.data);
+    if (!a.ok || !first || !first.access_token) return back("error=" + encodeURIComponent(errOf(a)));
+    const l = await jfetch(F, "https://graph.instagram.com/access_token?" + new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: env.IG_APP_SECRET || "", access_token: first.access_token }));
+    const tok = (l.ok && l.data && l.data.access_token) || first.access_token, exp = Number((l.data && l.data.expires_in) || 3600);
+    const me = await jfetch(F, GRAPH + "/me?" + new URLSearchParams({ fields: "user_id,username,followers_count,follows_count,media_count", access_token: tok }));
+    const ext = String((me.data && (me.data.user_id || me.data.id)) || first.user_id || ""), name = String((me.data && me.data.username) || "");
+    const taken = await sql`select workspace_id from public.smm_accounts where platform = 'instagram' and external_id = ${ext} and workspace_id <> ${ws}::uuid and status = 'connected'`;
+    if (ext && taken.length) return back("error=" + encodeURIComponent("This Instagram account is already connected to another workspace."));
+    const acc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, scopes, stats, connected_at, last_sync_at, last_error, updated_at)
+      values (${ws}::uuid, 'instagram', ${ext}, ${name}, 'connected', ${String(first.permissions || IG_SMM_SCOPES)}, ${sql.json(me.data || {})}, now(), now(), null, now())
+      on conflict (workspace_id, platform) do update set external_id = excluded.external_id, username = excluded.username, status = 'connected', scopes = excluded.scopes, stats = excluded.stats, connected_at = now(), last_sync_at = now(), last_error = null, updated_at = now() returning id`)[0].id;
+    await sql`insert into public.smm_tokens (account_id, access_token, expires_at, updated_at) values (${acc}::uuid, ${tok}, ${new Date(Date.now() + exp * 1000).toISOString()}, now())
+      on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, updated_at = now()`;
+    await sql`update public.smm_workspaces set settings = settings || ${sql.json({ own_username: name })} where id = ${ws}::uuid`;
+    await log(sql, ws, "sync", null, "Instagram @" + name + " connected", {});
+    return back("connected=instagram");
+  }
+  if (req.method === "POST" && path === "/smm/capture") {
+    let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
+    const key = String(b.key || ""); if (key.length < 20) return J({ ok: false, error: "key" }, 401);
+    const w = await sql`select id from public.smm_workspaces where capture_key = ${key}`; if (!w.length) return J({ ok: false, error: "key" }, 401);
+    const ws = w[0].id, ev = b.event === "like" ? "like" : "follow", plat = ["instagram", "tiktok", "youtube", "facebook", "other"].indexOf(b.platform) >= 0 ? b.platform : "instagram";
+    const handle = String(b.handle || "").replace(/^@/, "").slice(0, 60); if (!/^[\w.]{1,60}$/.test(handle)) return J({ ok: false, error: "handle" }, 400);
+    if ((await sql`select count(*) as n from public.smm_events where workspace_id = ${ws}::uuid and kind = 'capture' and at > now() - interval '1 hour'`)[0].n >= 600) return J({ ok: false, error: "rate" }, 429);
+    const fresh = (await sql`select public._smm_event(${ws}::uuid, ${plat}, 'capture', ${"cap:" + ev + ":" + handle.toLowerCase() + ":" + String(b.post || "")}, ${sql.json({ ev, handle, post: b.post || "", topic: b.topic || "" })}) as n`)[0].n;
+    if (!fresh) return J({ ok: true, duplicate: true });
+    const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, ${plat}, '', ${handle}, ${ev + "_draft"}, ${String(b.post || "").slice(0, 200)}, ${String(b.topic || "").slice(0, 120)}) as id`)[0].id;
+    if (b.name) await sql`update public.smm_leads set display_name = ${String(b.name).slice(0, 80)} where id = ${lid}::uuid and display_name = ''`;
+    const a = await automation(sql, ws, ev + "_draft");
+    if (a && a.enabled) { const ab = (await sql`select public._smm_variant(${ws}::uuid, 'opener', null, ${lid}::uuid) as v`)[0].v; await sql`select public._smm_draft(${ws}::uuid, ${lid}::uuid, 'opener', ${(ab && ab.text) || a.config.template || ""}, ${"New " + ev + (b.topic ? " on " + String(b.topic).slice(0, 60) : "")}, ${(ab && ab.test) || null}::uuid, ${(ab && ab.variant) || null})`; }
+    return J({ ok: true, lead: lid });
+  }
+  /* everything else: a signed-in member with a role in the workspace */
+  if (req.method !== "POST") return J({ ok: false, error: "method" }, 405);
+  let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
+  const uid = await uidOf(ctx, req); if (!uid) return J({ ok: false, error: "sign_in" }, 401);
+  const ws = String(b.ws || ""), role = await roleOf(sql, uid, ws);
+  if (!role) return J({ ok: false, error: "not_allowed" }, 403);
+  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2 }[path] || 3;
+  if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
+  if (path === "/smm/connect") {
+    if (b.platform !== "instagram") return J({ ok: false, error: "This platform has no DM API for this app yet: keep it as a manual account (stats by hand, leads by import)." });
+    if (!env.IG_APP_ID || !env.IG_APP_SECRET) return J({ ok: false, error: "IG_APP_ID / IG_APP_SECRET are not set on the social function yet." });
+    const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
+    return J({ ok: true, url: "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirect, response_type: "code", scope: IG_SMM_SCOPES, state: await wsState(env, "instagram", ws) }).toString() });
+  }
+  if (path === "/smm/sync") {
+    const tk = await igToken(sql, ws);
+    if (!tk) { await log(sql, ws, "sync", null, "Sync skipped: Instagram is not connected", {}); return J({ ok: false, error: "not_connected" }); }
+    const me = await jfetch(F, GRAPH + "/me?" + new URLSearchParams({ fields: "user_id,username,followers_count,follows_count,media_count", access_token: tk.token }));
+    const med = await jfetch(F, GRAPH + "/me/media?" + new URLSearchParams({ fields: "id,caption,permalink,timestamp,like_count,comments_count,media_product_type", limit: "30", access_token: tk.token }));
+    const err = !me.ok ? errOf(me) : !med.ok ? errOf(med) : null;
+    if (me.ok) await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, stats, last_sync_at, last_error, connected_at) values (${ws}::uuid, 'instagram', ${String(me.data.user_id || me.data.id || tk.igId || "")}, ${String(me.data.username || "")}, 'connected', ${sql.json(me.data)}, now(), ${err}, now())
+      on conflict (workspace_id, platform) do update set stats = excluded.stats, username = excluded.username, last_sync_at = now(), last_error = ${err}, status = 'connected', external_id = case when smm_accounts.external_id = '' then excluded.external_id else smm_accounts.external_id end, updated_at = now()`;
+    else await sql`update public.smm_accounts set last_error = ${err}, status = 'error', updated_at = now() where workspace_id = ${ws}::uuid and platform = 'instagram'`;
+    let n = 0;
+    for (const p of (med.ok && med.data && med.data.data) || []) {
+      await sql`insert into public.smm_posts (workspace_id, platform, post_id, caption, permalink, posted_at, likes, comments, synced_at) values (${ws}::uuid, 'instagram', ${String(p.id)}, ${String(p.caption || "").slice(0, 2000)}, ${String(p.permalink || "")}, ${p.timestamp || null}, ${p.like_count == null ? null : Number(p.like_count)}, ${p.comments_count == null ? null : Number(p.comments_count)}, now())
+        on conflict (workspace_id, platform, post_id) do update set caption = excluded.caption, likes = excluded.likes, comments = excluded.comments, synced_at = now()`; n++;
+    }
+    await log(sql, ws, err ? "error" : "sync", null, err ? "Sync: " + err : "Synced profile and " + n + " posts", {});
+    return J({ ok: !err, error: err, posts: n, stats: me.ok ? me.data : null });
+  }
+  if (path === "/smm/send") {
+    const d = (await sql`select d.*, l.ext_user_id, l.last_in_at, l.handle, l.platform from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where d.id = ${String(b.draft || "")}::uuid and d.workspace_id = ${ws}::uuid`)[0];
+    if (!d) return J({ ok: false, error: "not_found" });
+    if (d.status !== "pending") return J({ ok: false, error: "done" });
+    const text = String(b.text || d.body || "").slice(0, 1000);
+    const manual = (why) => J({ ok: false, manual: true, error: why, open: d.platform === "instagram" && d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null });
+    if (d.platform !== "instagram") return manual("This platform has no DM API: copy the message and send it in the app, then press “I sent it”.");
+    if (!d.ext_user_id) return manual("This person has not messaged you yet, so Instagram does not let an app write first: copy the message, send it in Instagram, then press “I sent it”.");
+    const w = dmWindow({ last_in_at: d.last_in_at });
+    if (w === "closed") return manual("Their last message is more than 7 days old: Instagram only lets you write in the app now.");
+    const tk = await igToken(sql, ws); if (!tk) return manual("Instagram is not connected for this workspace.");
+    const r = await igSend(F, tk, { id: d.ext_user_id }, text, w === "human" ? "HUMAN_AGENT" : null);
+    if (!r.ok) { await log(sql, ws, "error", d.lead_id, "Send failed: " + errOf(r), {}); return J({ ok: false, manual: true, error: "Instagram refused: " + errOf(r), open: "https://ig.me/m/" + encodeURIComponent(d.handle || "") }); }
+    const mid = r.data && (r.data.message_id || r.data.id);
+    await sql`update public.smm_drafts set status = 'sent', body = ${text}, done_at = now() where id = ${d.id}::uuid`;
+    await sql`select public._smm_msg(${ws}::uuid, ${d.lead_id}::uuid, 'out', ${text}, ${mid ? String(mid) : null}, false, ${d.variant})`;
+    if (d.kind === "opener" && d.abtest_id) await sql`update public.smm_leads set abtest_id = ${d.abtest_id}::uuid, variant = ${d.variant} where id = ${d.lead_id}::uuid and abtest_id is null`;
+    if (d.kind === "follow_up") await sql`update public.smm_leads set pinned = false, pinned_reason = '' where id = ${d.lead_id}::uuid`;
+    await log(sql, ws, "sent", d.lead_id, "Sent by API: " + d.kind + (w === "human" ? " (human agent)" : ""), { draft: d.id, variant: d.variant });
+    return J({ ok: true });
+  }
+  if (path === "/smm/ai") {
+    const ai = await aiKey(sql, ws); if (!ai) return J({ ok: false, error: "no_key" });
+    const act = String(b.action || "");
+    if (act === "test") {
+      const m = await aiModels(F, ai);
+      if (!m.ok) { await sql`update public.smm_ai set last_error = ${m.error}, validated_at = null where workspace_id = ${ws}::uuid`; return J({ ok: false, error: m.error }); }
+      const model = ai.model && m.models.indexOf(ai.model) >= 0 ? ai.model : (m.models.find((x) => /sonnet|gpt-4o-mini|flash/.test(x)) || m.models[0] || ai.model);
+      const r = await aiCall(F, Object.assign({}, ai, { model }), "Answer with one word.", "Say OK.", 20);
+      await sql`update public.smm_ai set model = ${model || ""}, validated_at = ${r.ok ? new Date().toISOString() : null}, last_error = ${r.ok ? null : r.error} where workspace_id = ${ws}::uuid`;
+      await log(sql, ws, "ai", null, r.ok ? "AI key works (" + model + ")" : "AI key test failed: " + r.error, {});
+      return J({ ok: r.ok, model, models: m.models.slice(0, 40), error: r.ok ? null : r.error });
+    }
+    if (act === "rephrase") {
+      const r = await aiCall(F, ai, SYS_DM, "Rewrite this DM" + (b.goal ? " (" + String(b.goal).slice(0, 200) + ")" : "") + ":\n\n" + String(b.text || "").slice(0, 1500), 400);
+      await log(sql, ws, "ai", null, r.ok ? "Draft rephrased" : "Rephrase failed: " + r.error, {}); return J(r);
+    }
+    if (act === "analyze") {
+      /* smm_analysis checks the caller's role through auth.uid(): run it as the signed-in member */
+      const days = Math.max(7, Math.min(365, Number(b.days) || 60));
+      const an = await sql.begin(async (t) => { await t`select set_config('request.jwt.claims', ${JSON.stringify({ sub: uid, role: "authenticated" })}, true)`; return (await t`select public.smm_analysis(${ws}::uuid, ${days}) as a`)[0].a; });
+      if (!an || an.ok === false) return J({ ok: false, error: (an && an.error) || "analysis" });
+      const st = await sql`select n, name, script, followup from public.smm_stages where workspace_id = ${ws}::uuid order by n`;
+      const rules = diagnose(an);
+      const facts = { funnel: an.funnel, objections: an.objections, objection_stage: an.objection_stage, by_source: an.by_source, rules, scripts: st,
+        samples: (an.samples || []).slice(0, 60).map((x) => ({ stage: x.stage, dir: x.dir, body: scrub(x.body) })) };
+      const r = await aiCall(F, ai, "You are a DM sales coach for a chess coaching business. Use only the numbers and messages given. Be concrete and short.",
+        "Here are the DM pipeline numbers, the scripts per step and anonymised recent messages (JSON):\n" + JSON.stringify(facts).slice(0, 24000) +
+        "\n\nAnswer in this format:\n1. What works (2-3 bullets, with the numbers)\n2. What does not work (2-3 bullets, with the numbers)\n3. The step to fix first and why\n4. A rewrite of that step's message (and of the opener if its reply rate is under 30%)\n5. How to answer the most common objection", 1400);
+      await log(sql, ws, "ai", null, r.ok ? "Script analysis written" : "Analysis failed: " + r.error, {});
+      return J(Object.assign({ rules }, r));
+    }
+    if (act === "draft") {
+      const L = await sql`select l.*, (select coalesce(json_agg(json_build_object('dir', dir, 'body', left(body, 400)) order by at), '[]') from (select * from public.smm_messages where lead_id = l.id order by at desc limit 12) m) as msgs,
+        (select name from public.smm_stages where workspace_id = l.workspace_id and n = l.stage) as stage_name, (select script from public.smm_stages where workspace_id = l.workspace_id and n = l.stage) as script
+        from public.smm_leads l where l.id = ${String(b.lead || "")}::uuid and l.workspace_id = ${ws}::uuid`;
+      if (!L.length) return J({ ok: false, error: "not_found" });
+      const l = L[0];
+      const r = await aiCall(F, ai, SYS_DM, "The lead is at step " + l.stage + " (" + (l.stage_name || "") + "). Intents: " + (l.intents || []).join(", ") + ". The step's script: " + (l.script || "-") +
+        "\nThe conversation, oldest first (anonymised):\n" + (l.msgs || []).reverse().map((m) => (m.dir === "in" ? "Them: " : "Me: ") + scrub(m.body)).join("\n") + "\n\nWrite the next message I should send.", 400);
+      await log(sql, ws, "ai", l.id, r.ok ? "Next message drafted" : "Draft failed: " + r.error, {}); return J(r);
+    }
+    return J({ ok: false, error: "action" });
+  }
+  return J({ ok: false, error: "route" }, 404);
+}
+
+/* long-lived Instagram tokens last 60 days: refresh the ones with less than 10 days left */
+export async function cron(ctx) {
+  const { sql } = ctx, F = ctx.fetch || fetch, out = [];
+  let rows = []; try { rows = await sql`select account_id, access_token from public.smm_tokens where expires_at < now() + interval '10 days' limit 50`; } catch (e) { return ["no_tables"]; }
+  for (const t of rows) {
+    const r = await jfetch(F, "https://graph.instagram.com/refresh_access_token?" + new URLSearchParams({ grant_type: "ig_refresh_token", access_token: t.access_token }));
+    if (r.ok && r.data && r.data.access_token) { await sql`update public.smm_tokens set access_token = ${r.data.access_token}, expires_at = ${new Date(Date.now() + Number(r.data.expires_in || 5184000) * 1000).toISOString()}, updated_at = now() where account_id = ${t.account_id}::uuid`; out.push("refreshed"); }
+    else { await sql`update public.smm_accounts set last_error = ${"Token refresh: " + errOf(r)}, status = 'error' where id = ${t.account_id}::uuid`; out.push("error"); }
+  }
+  return out;
+}
