@@ -1005,7 +1005,7 @@ EXPECT['smm988'] = [
   'activity\\ \\[digest\\ chips,\\ error\\ row\\]:\\ \\[4,\\ 1\\]',
   'no\\ sideways\\ scroll:\\ 0',
   'data\\ briefing\\ \\[no\\ Paying\\ share\\ card,\\ DM\\ Sales\\ card\\ filled\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True\\]',
-  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.88\\.0'\\]",
+  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.89\\.0'\\]",
   'ERRORS\\ 0',
 ]
 ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc102', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988']
