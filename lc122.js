@@ -15,8 +15,13 @@ const LC122=(()=>{
      per comment (private reply); follows and likes have no webhook (import, or the capture endpoint); TikTok has no DM API (manual).
      Automations start in Test mode: they write drafts and "would send" lines until switched to Live.
      The Data Briefing's old "Paying share" card is replaced by this module's DM Sales card ([data-lc122-kpi]).
-     Suite: python tests/run.py smm988; engine: node tests/smm.test.mjs; SQL: python3 tests/lc122_sql.test.py. */
-  const VERSION="9.88.0",ROUTE="smm";
+     9.89.0 (LC122b): the full DM history (Sync all DMs through the Instagram API, Import DM export: Instagram / TikTok "Download your
+     data" JSON, CSV, paste; parsed here, stored with their real times and deduplicated by smm_import_dms), the DM Corpus tab (the
+     snapshots of /smm/corpus: what works, what stalls and why per step, compared over time) and Champion vs Challenger (A = the locked
+     champion, B = the challenger proposed by the corpus analysis with its hypothesis; launch only by "Approve & Launch", a winner only
+     after the minimum sample; history log), on the Overview and in the Data Briefing's DM Sales card too.
+     Suite: python tests/run.py smm988; engine: node tests/smm.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py. */
+  const VERSION="9.89.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -44,7 +49,7 @@ const LC122=(()=>{
 
   /* ---------------- pure helpers (tests) ---------------- */
   const STEPN={1:"Opener sent",2:"Elo asked",3:"Goal / gap",4:"Roadmap shared",5:"Offer",6:"Won / stalled"};
-  const SRC={inbound_dm:"Inbound DM",comment_keyword:"Comment keyword",follow_draft:"New follow",like_draft:"Post like",manual:"Manual",import:"Import",capture:"Capture"};
+  const SRC={inbound_dm:"Inbound DM",comment_keyword:"Comment keyword",follow_draft:"New follow",like_draft:"Post like",manual:"Manual",import:"Import",capture:"Capture",dm_sync:"DM sync",dm_import:"DM import"};
   const AUTO=[["comment_reply","Comment → public reply + DM","Someone comments a keyword: a public reply under the comment and ONE private DM (Instagram's private reply, also when they never wrote you)."],
     ["dm_opener","Inbound DM → first reply","Someone writes you first: your opener goes out once per new conversation."],
     ["follow_draft","New follow → draft","Instagram has no follow webhook: imported or captured follows get a lead card and an opener draft. Never sent by itself."],
@@ -117,13 +122,18 @@ const LC122=(()=>{
       else if(t==="ab"){V.ab=await rpc("smm_abtests_report",{p_ws:WS})}
       else if(t==="analysis"){V.an=await rpc("smm_analysis",{p_ws:WS,p_days:+(V.days||60)})}
       else if(t==="log"){V.log=await rpc("smm_log_list",{p_ws:WS,p_kinds:V.lkind?[V.lkind]:null,p_limit:300})}
+      else if(t==="corpus"){const [l,sy]=await Promise.all([rpc("smm_snapshot_list",{p_ws:WS}),rpc("smm_sync_list",{p_ws:WS})]);V.snaps=l;V.sync=sy;
+        const first=((l&&l.snapshots)||[])[0],id=V.snapId&&((l&&l.snapshots)||[]).some(x=>x.id===V.snapId)?V.snapId:first&&first.id;
+        if(id&&!(V.snap&&V.snap.snapshot&&V.snap.snapshot.id===id)){V.snapId=id;V.snap=await rpc("smm_snapshot_get",{p_ws:WS,p_id:id})}
+        if(V.cmpId&&!(V.cmp&&V.cmp.snapshot&&V.cmp.snapshot.id===V.cmpId))V.cmp=await rpc("smm_snapshot_get",{p_ws:WS,p_id:V.cmpId})}
+      else if(t==="accounts"||t==="import"){V.sync=await rpc("smm_sync_list",{p_ws:WS})}
     }catch(e){console.error("lc122",e)}
     if(my===busy&&t===tab)paint();
   }
 
   /* ---------------- HTML ---------------- */
   const card=(label,value,sub,cls)=>'<div class="lc122-kc '+(cls||"")+'"><small>'+E(label)+"</small><b>"+value+"</b>"+(sub?"<span>"+sub+"</span>":"")+"</div>";
-  const TABS=[["overview","chart-line","Overview"],["leads","users","Leads"],["drafts","inbox","Drafts"],["automations","bolt","Automations"],["steps","list-ol","Steps & timers"],["ab","flask","Scripts & A/B"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
+  const TABS=[["overview","chart-line","Overview"],["leads","users","Leads"],["drafts","inbox","Drafts"],["automations","bolt","Automations"],["steps","list-ol","Steps & timers"],["ab","flask","Scripts & A/B"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
   function head(){
     const list=(B&&B.workspaces)||[],c=(S&&S.counts)||{};
     return'<header class="lc122-top"><div><p class="lc122-k">Business</p><h1>'+ic("comments")+' Social Media Manager</h1><p class="muted small">DMs, comments and leads in one pipeline. Tokens and AI keys stay on the server.</p></div>'
@@ -150,6 +160,7 @@ const LC122=(()=>{
       +card("Won / booked",nf(k.won),k.purchases!=null?"DM purchases (Stripe): "+nf(k.purchases):"","is-good")
       +card("Follow-ups","<span>"+nf(k.followups_pending)+" pending</span>",nf(k.followups_sent)+" sent · "+nf(k.pinned)+" pinned",k.followups_pending?"is-warn":"")
       +card("Response time",mins(k.response_minutes),"median, their message → your reply")+card("Pipeline velocity",k.velocity_days==null?"–":k.velocity_days+" d","opener → won")+card("Stalled",nf(k.stalled))+"</div>";
+    h+='<section class="lc122-card lc122-ov-cc"><div class="lc122-h"><h2>'+ic("chess-king")+' Champion vs Challenger</h2><button type="button" class="btn btn-ghost btn-sm" data-lc122-tab="ab">Open Scripts & A/B</button></div>'+championPanel(false)+"</section>"+analyzeBar(true);
     h+='<div class="lc122-two"><section class="lc122-card"><h2>Active leads by step</h2>'+[1,2,3,4,5].map(n=>'<div class="lc122-st"><span>'+n+". "+E(stepName(n))+'</span><i style="width:'+Math.round(100*(+st[n]||0)/maxSt)+'%"></i><b>'+nf(st[n]||0)+"</b></div>").join("")+"</section>"
       +'<section class="lc122-card"><h2>Goals</h2>'+goalsHTML()+"</section></div>";
     const rules=diagnose(V.an||{});
@@ -175,7 +186,7 @@ const LC122=(()=>{
       :r.kind==="objection"?ic("comment-slash")+" Most common objection: <b>"+E(r.objection)+"</b> ("+nf(r.leads)+" leads"+(r.stage?", mostly at step "+r.stage:"")+"). Answer it in the script before they raise it."
       :ic("filter")+" <b>"+E(SRC[r.best]||r.best)+"</b> replies "+r.best_rate+"%, <b>"+E(SRC[r.worst]||r.worst)+"</b> "+r.worst_rate+"%. Put more effort into the first.")+"</li>").join("")+"</ul>";
   }
-  const LOGK={trigger:"Trigger",stage:"Step",pin:"Pinned",draft:"Draft",sent:"Sent",would_send:"Would send (test)",skipped_dup:"Skipped: duplicate",skipped_cap:"Skipped: cap",skipped_window:"Skipped: window",skipped_guard:"Skipped: off",tag:"Tag",sync:"Sync",ai:"AI",error:"Error",setting:"Setting"};
+  const LOGK={trigger:"Trigger",stage:"Step",pin:"Pinned",draft:"Draft",sent:"Sent",would_send:"Would send (test)",skipped_dup:"Skipped: duplicate",skipped_cap:"Skipped: cap",skipped_window:"Skipped: window",skipped_guard:"Skipped: off",tag:"Tag",sync:"Sync",ai:"AI",error:"Error",setting:"Setting",analysis:"Analysis",ab:"A/B"};
   const digestHTML=d=>'<div class="lc122-chips">'+Object.keys(d).sort((a,b)=>d[b]-d[a]).map(k=>'<span class="lc122-chip k-'+E(k)+'">'+E(LOGK[k]||k)+" "+nf(d[k])+"</span>").join("")+(Object.keys(d).length?"":'<span class="muted small">Nothing happened.</span>')+"</div>";
   const logRow=g=>'<div class="lc122-log k-'+E(g.kind)+'"><small>'+E(ago(g.at))+" · "+E(LOGK[g.kind]||g.kind)+(g.handle?' · <a href="#" data-lc122-lead="'+E(g.lead)+'">@'+E(g.handle)+"</a>":"")+"</small><span>"+E(g.detail)+"</span></div>";
 
@@ -255,20 +266,25 @@ const LC122=(()=>{
       +(canEdit()?'<button class="btn btn-primary" type="submit">Save steps</button>':"")+"</form>";
   }
   function abHTML(){
-    const T=(V.ab&&V.ab.tests)||[];
-    let h=canEdit()?'<details class="lc122-card lc122-det"'+(T.length?"":" open")+'><summary><b>'+ic("plus")+' New A/B test</b></summary><form data-lc122-abnew class="lc122-form"><div class="lc122-grid"><label>Name<input name="name" maxlength="80" placeholder="Opener: question vs offer"></label>'
+    const T0=(V.ab&&V.ab.tests)||[],T=T0.filter(t=>t.kind!=="challenger"&&t.status!=="done"&&t.status!=="rejected"),st=(V.ab&&V.ab.settings)||{};
+    let h=analyzeBar(true);
+    if(V.ab&&V.ab.ok!==false)h+='<section class="lc122-card"><div class="lc122-h"><h2>'+ic("chess-king")+' Champion vs Challenger</h2></div><p class="small muted">The proven script is the Champion (A, locked). A Challenger (B) comes from the DM corpus analysis with its hypothesis, and goes live only after your OK. A winner can only be declared when both versions reached the minimum sample.</p>'
+      +(canEdit()?'<form class="lc122-bar" data-lc122-abset><label>Leads per version before a winner<input type="number" name="min_n" min="5" max="5000" value="'+E(st.ab_min_n||30)+'"></label><label>Minimum lift<input type="number" name="min_lift" min="0" max="50" step="0.5" value="'+E(st.ab_min_lift==null?5:st.ab_min_lift)+'"> points</label><label class="lc122-ck"><input type="checkbox" name="loop"'+(st.ab_loop===false?"":" checked")+'> After a winner, offer the next challenger</label><button class="btn btn-ghost btn-sm" type="submit">Save</button></form>':"")
+      +championPanel(true)+"</section>";
+    h+=canEdit()?'<details class="lc122-card lc122-det"'+(T.length?"":" open")+'><summary><b>'+ic("plus")+' New manual A/B test</b></summary><form data-lc122-abnew class="lc122-form"><div class="lc122-grid"><label>Name<input name="name" maxlength="80" placeholder="Opener: question vs offer"></label>'
       +'<label>What<select name="target"><option value="opener">Opener (first message)</option><option value="stage">A step\'s script</option><option value="followup">A step\'s follow-up</option></select></label>'
       +'<label>Step<select name="stage">'+[1,2,3,4,5].map(n=>'<option value="'+n+'">'+n+". "+E(stepName(n))+"</option>").join("")+'</select></label><label>Share of A<input name="split" type="number" min="10" max="90" value="50"> %</label></div>'
       +'<label>A<textarea name="a_text" rows="3" required></textarea></label><label>B<textarea name="b_text" rows="3" required></textarea></label>'
       +'<p class="small muted">Each lead gets one version for good (by its id). Openers: the automations and the follow / like drafts use it. Steps and follow-ups: the step timer\'s drafts use it. One running test per target and step: a new one pauses the old one.</p><button class="btn btn-primary btn-sm" type="submit">Start the test</button></form></details>':"";
     if(!V.ab)return h+'<p class="muted">Loading…</p>';
     if(V.ab.ok===false)return h+'<p class="lc122-err">'+E(why(V.ab))+"</p>";
-    h+=T.length?T.map(t=>{const n=t.numbers||{},A=n.A||{},Bv=n.B||{},v=abVerdict(A,Bv,30);
+    h+=T.length?T.map(t=>{const n=t.numbers||{},A=n.A||{},Bv=n.B||{},v=abJudge(t,st);
       const col=(x,lab,txt)=>'<div class="lc122-abv'+(t.winner===lab?" is-win":"")+'"><b>'+lab+(t.winner===lab?" "+ic("trophy"):"")+'</b><p>'+E(txt)+'</p><table class="lc122-tbl"><tr><td>Sent</td><td>'+nf(x.sent)+"</td></tr><tr><td>Replied</td><td>"+nf(x.replied)+" ("+(pct(x.replied,x.sent)==null?"–":pct(x.replied,x.sent)+"%")+")</td></tr><tr><td>Went further</td><td>"+nf(x.progressed)+" ("+(pct(x.progressed,x.sent)==null?"–":pct(x.progressed,x.sent)+"%")+")</td></tr><tr><td>Stalled</td><td>"+nf(x.stalled)+"</td></tr><tr><td>Won</td><td>"+nf(x.won)+"</td></tr></table></div>";
       return'<section class="lc122-card"><div class="lc122-h"><h2>'+E(t.name||"Test")+"</h2><small>"+E(t.target==="opener"?"Opener":(t.target==="stage"?"Step ":"Follow-up of step ")+t.stage)+" · "+E(t.status)+" · A "+Math.round(100*(+t.split||.5))+"%</small></div>"
         +'<div class="lc122-ab">'+col(A,"A",t.a_text)+col(Bv,"B",t.b_text)+"</div>"
-        +'<p class="small">'+(t.status==="done"?"Winner "+E(t.winner)+" is now the template.":v.ready?(v.sure?"<b>"+v.lead+" replies more, and the gap is real</b> (z = "+v.z+").":"No clear winner yet (z = "+v.z+"): keep it running."):"Sample: "+nf(+A.sent||0)+" + "+nf(+Bv.sent||0)+" sent. "+nf(v.need)+" more before the numbers say anything (30 per version)."+(v.lead?" "+v.lead+" leads so far.":""))+"</p>"
-        +(canEdit()&&t.status!=="done"?'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-win="'+E(t.id)+'|A">Declare A the winner</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-win="'+E(t.id)+'|B">Declare B the winner</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-abst="'+E(t.id)+"|"+(t.status==="running"?"paused":"running")+'">'+(t.status==="running"?"Pause":"Resume")+"</button></div>":"")+"</section>"}).join(""):'<p class="muted">No tests yet.</p>';
+        +'<p class="small">'+(t.status==="done"?"Winner "+E(t.winner)+" is now the template.":v.ready?(v.sure?"<b>"+v.lead+" replies more, and the gap is real</b> (z = "+v.z+").":"No clear winner yet (z = "+v.z+"): keep it running."):"Sample: "+nf(+A.sent||0)+" + "+nf(+Bv.sent||0)+" sent. "+nf(v.need)+" more before the numbers say anything ("+v.minN+" per version)."+(v.lead?" "+v.lead+" leads so far.":""))+"</p>"
+        +(canEdit()&&t.status!=="done"?'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-win="'+E(t.id)+'|A"'+(v.canDeclare?"":" disabled")+'>Declare A the winner</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-win="'+E(t.id)+'|B"'+(v.canDeclare?"":" disabled")+'>Declare B the winner</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-abst="'+E(t.id)+"|"+(t.status==="running"?"paused":"running")+'">'+(t.status==="running"?"Pause":"Resume")+"</button></div>":"")+"</section>"}).join(""):'<p class="muted small">No manual tests running.</p>';
+    h+='<section class="lc122-card"><h2>'+ic("clock-rotate-left")+" A/B history</h2>"+historyHTML()+"</section>";
     return h;
   }
   function analysisHTML(){
@@ -299,6 +315,7 @@ const LC122=(()=>{
       +(noMsg?'<small class="lc122-err">Connected without DM permission: Reconnect to allow messages.</small>':"")+"</div>"
       +'<div class="btn-row">'+(canOwn()?'<button type="button" class="btn '+(ig&&ig.status==="connected"?"btn-ghost":"btn-primary")+' btn-sm" data-lc122-connect="instagram">'+ic("plug")+(ig?" Reconnect":" Connect")+"</button>":"")
       +(ig&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync>'+ic("rotate")+" Sync</button>":"")+(ig&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="instagram">Disconnect</button>':"")+"</div></div>";
+    h+=syncCard();
     if(!ig&&w.kind==="owner")h+='<p class="small muted">Until you connect here, the owner workspace uses the Instagram account of My Instagram & TikTok (reconnect it there once so it includes messages).</p>';
     ["tiktok","youtube","facebook"].forEach(p=>{const a=acc(p),nm={tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[p];
       h+='<form class="lc122-acc" data-lc122-manual="'+p+'"><div><b>'+E(nm)+'</b> <span class="muted small">manual: no DM API for this app</span><small>'+(a&&a.stats&&a.stats.followers!=null?nf(a.stats.followers)+" followers · updated "+E(ago(a.last_sync_at)):"Enter your numbers to keep them with the rest.")+"</small></div>"
@@ -321,10 +338,271 @@ const LC122=(()=>{
       +(!V.log?'<p class="muted">Loading…</p>':V.log.ok===false?'<p class="lc122-err">'+E(why(V.log))+"</p>":L.length?L.map(logRow).join(""):'<p class="muted">Nothing yet.</p>');
   }
   function importHTML(){
-    return'<form class="lc122-card lc122-form" data-lc122-import><h2>Import follows and likes</h2><p class="small muted">One person per line: <code>username, follow|like, topic, name</code> (only the username is needed; a profile link works). Or pick a CSV. Each new person gets a lead card and an opener draft; people already in the pipeline are skipped.</p>'
+    return dmImportHTML()+'<form class="lc122-card lc122-form" data-lc122-import><h2>Import follows and likes</h2><p class="small muted">One person per line: <code>username, follow|like, topic, name</code> (only the username is needed; a profile link works). Or pick a CSV. Each new person gets a lead card and an opener draft; people already in the pipeline are skipped.</p>'
       +'<label>Default event<select name="event"><option value="follow">Follow</option><option value="like">Like</option></select></label>'
       +'<textarea name="rows" rows="8" placeholder="anna.chess, like, The Vienna trap&#10;bob_1200"></textarea><input type="file" accept=".csv,.txt" data-lc122-file>'
       +'<div class="btn-row"><button class="btn btn-primary" type="submit"'+(canEdit()?"":" disabled")+'>'+ic("file-import")+" Import</button></div><p class=\"form-msg\" data-lc122-impmsg></p></form>";
+  }
+  /* ================= 9.89.0 (LC122b): full DM history, the DM Corpus, Champion vs Challenger ================= */
+  /* --- DM export parsers (pure, _t) --- */
+  const fixMoji=s=>{s=String(s==null?"":s);if(!/[\u00c2-\u00f4][\u0080-\u00bf]/.test(s))return s;try{return decodeURIComponent(escape(s))}catch(e){return s}};
+  /* a time from an export: epoch (s / ms), ISO, "YYYY-MM-DD HH:MM[:SS]" (TikTok: UTC; typed: local) or the European "DD/MM/YYYY HH:MM" (day first) */
+  function tsOf(v,utc){
+    if(typeof v==="number")return v>1e12?v:v*1000;
+    const s=String(v||"").trim();if(!s)return 0;
+    if(/^\d{10,13}$/.test(s))return tsOf(+s);
+    let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T,]+(\d{1,2}):(\d\d)(?::(\d\d))?)?$/);
+    if(m){const a=[+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)];return utc?Date.UTC.apply(null,a):new Date(a[0],a[1],a[2],a[3],a[4],a[5]).getTime()}
+    m=s.match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?$/);
+    if(m){const a=[+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)];return utc?Date.UTC.apply(null,a):new Date(a[0],a[1],a[2],a[3],a[4],a[5]).getTime()}
+    const t=Date.parse(s);return isNaN(t)?0:t;
+  }
+  /* one Instagram "Download your information" messages file (inbox/<name>_<id>/message_1.json) */
+  function igThread(o){
+    if(!o||!Array.isArray(o.messages)||!Array.isArray(o.participants))return null;
+    const slug=(String(o.thread_path||"").split("/").pop()||"").replace(/_\d+$/,"");
+    return{kind:"ig",title:fixMoji(o.title||""),parts:o.participants.map(p=>fixMoji(p&&p.name)),slug:slug,
+      msgs:o.messages.map(m=>({from:fixMoji(m.sender_name),at:+m.timestamp_ms||0,body:m.content!=null?fixMoji(m.content):(m.photos||m.videos||m.audio_files||m.share||m.files||m.gifs||m.sticker)?"[attachment]":""})).filter(m=>m.at&&m.body)};
+  }
+  /* TikTok "Download your data" (user_data.json): Direct Messages > ChatHistory > "Chat History with <user>:" */
+  function ttThreads(o){
+    let ch=null;const walk=(x,d)=>{if(!x||typeof x!=="object"||d>7||ch)return;if(!Array.isArray(x)&&Object.keys(x).some(k=>/^chat history with/i.test(k))){ch=x;return}for(const k of Object.keys(x))walk(x[k],d+1)};
+    walk(o,0);if(!ch)return[];
+    return Object.keys(ch).map(k=>({kind:"tt",title:k.replace(/^chat history with\s*/i,"").replace(/:\s*$/,"").trim(),slug:"",parts:[],
+      msgs:(Array.isArray(ch[k])?ch[k]:[]).map(m=>({from:String(m.From||m.from||""),at:tsOf(m.Date||m.date,true),body:String(m.Content||m.content||m.Message||"")})).filter(m=>m.at&&m.body)}));
+  }
+  function csvRows(text){
+    const lines=String(text||"").replace(/\r/g,"").split("\n").filter(l=>l.trim());if(!lines.length)return[];
+    const d=[",",";","\t","|"].map(c=>[c,lines[0].split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+    const split=l=>{const out=[];let cur="",q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'&&l[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"'&&!cur.trim())q=true;else if(c===d){out.push(cur);cur=""}else cur+=c}out.push(cur);return out.map(x=>x.trim())};
+    return lines.map(l=>{const r=split(l);r.delim=d;return r});
+  }
+  /* CSV / paste: handle, direction (me / them), date and time, text [, name, outcome]; a header row may name the columns */
+  function csvMsgs(text){
+    const rows=csvRows(text);if(!rows.length)return[];
+    const H=rows[0].map(x=>x.toLowerCase()),at=re=>H.findIndex(h=>re.test(h));
+    let ix={h:at(/^(handle|username|user|lead|contact|thread|conversation|chat)/),d:at(/^(direction|dir|who|sender|from|side)/),t:at(/^(timestamp|date|time|at|created|sent)/),b:at(/^(text|message|body|content)/),n:at(/^(name|display)/),o:at(/^(outcome|result)/)},head=ix.h>=0&&ix.b>=0;
+    return rows.slice(head?1:0).map(r=>{const body=head?(r[ix.b]||""):r.slice(3).join(r.delim===","?", ":r.delim);
+      return{handle:String((head?r[ix.h]:r[0])||"").replace(/^@/,"").replace(/^https?:\/\/(www\.)?(instagram|tiktok)\.com\/@?/i,"").replace(/[/?#].*$/,""),dir:String((head?(ix.d>=0?r[ix.d]:""):r[1])||""),at:tsOf(head?(ix.t>=0?r[ix.t]:""):r[2]),body:body,
+        name:head&&ix.n>=0?r[ix.n]||"":"",outcome:head&&ix.o>=0?r[ix.o]||"":""}}).filter(x=>x.handle&&x.at&&x.body);
+  }
+  const OUTW=/^(me|i|out|outgoing|sent|you|yours?|mine|ik|owner|coach)$/i,INW=/^(them|they|in|incoming|received|lead|contact|client)$/i;
+  /* every source -> threads for smm_import_dms; "me" = your name(s) in the export (detected: the one person in every conversation) */
+  function buildThreads(raw,meIn,platform){
+    const me=new Set((meIn||[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean)),conv=raw.filter(t=>t.kind!=="csv"),stats={threads:0,messages:0,first:0,last:0,groups:0,me:[...me],detected:false};
+    if(!me.size&&conv.length>=2){const n=new Map();conv.forEach(t=>new Set((t.parts.length?t.parts:t.msgs.map(m=>m.from)).map(x=>String(x).toLowerCase())).forEach(x=>n.set(x,(n.get(x)||0)+1)));
+      const all=[...n].filter(([,k])=>k===conv.length).map(([x])=>x);if(all.length===1){me.add(all[0]);stats.me=[all[0]];stats.detected=true}}
+    const map=new Map();
+    const put=(key,obj)=>{const k=key.toLowerCase();let t=map.get(k);if(!t){t={handle:key,name:obj.name||"",platform:platform,outcome:obj.outcome||"",messages:[]};map.set(k,t)}if(obj.outcome)t.outcome=obj.outcome;return t};
+    for(const t of raw){
+      if(t.kind==="csv"){for(const m of t.rows){const th=put(m.handle,{name:m.name,outcome:m.outcome});const dir=OUTW.test(m.dir)?"out":INW.test(m.dir)?"in":me.has(String(m.dir).toLowerCase())?"out":"in";th.messages.push({dir:dir,at:new Date(m.at).toISOString(),body:m.body.slice(0,4000)})}continue}
+      const others=(t.parts.length?t.parts:[...new Set(t.msgs.map(m=>m.from))]).filter(p=>!me.has(String(p).toLowerCase()));
+      if(others.length>1&&t.parts.length>2){stats.groups++;continue}
+      const other=others[0]||t.title||"";
+      const key=(t.slug||String(other).toLowerCase().replace(/[^\p{L}\p{N}._]+/gu,"")).slice(0,60);if(!key)continue;
+      const th=put(key,{name:t.kind==="ig"?other:""});
+      for(const m of t.msgs)th.messages.push({dir:me.has(String(m.from).toLowerCase())?"out":"in",at:new Date(m.at).toISOString(),body:String(m.body).slice(0,4000)});
+    }
+    const threads=[...map.values()].filter(t=>t.messages.length);
+    threads.forEach(t=>{t.messages.sort((a,b)=>a.at<b.at?-1:1);stats.messages+=t.messages.length;const f=Date.parse(t.messages[0].at),l=Date.parse(t.messages[t.messages.length-1].at);stats.first=stats.first?Math.min(stats.first,f):f;stats.last=Math.max(stats.last,l)});
+    stats.threads=threads.length;stats.noMe=!me.size&&conv.length>0;
+    return{threads:threads,stats:stats};
+  }
+  function parseSources(files,paste){
+    const raw=[],bad=[];
+    for(const f of files){
+      const txt=String(f.text||"");
+      if(/\.json$/i.test(f.name)||/^\s*[\[{]/.test(txt)){
+        let o=null;try{o=JSON.parse(txt)}catch(e){bad.push(f.name+": not valid JSON");continue}
+        const ig=igThread(o);if(ig){raw.push(ig);continue}
+        const tt=ttThreads(o);if(tt.length){raw.push(...tt);continue}
+        if(Array.isArray(o)&&o.length&&o[0].messages){o.forEach(x=>{const r=igThread(x);if(r)raw.push(r)});continue}
+        bad.push(f.name+": no messages found");
+      }else{const rows=csvMsgs(txt);if(rows.length)raw.push({kind:"csv",rows:rows});else bad.push(f.name+": no rows (handle, direction, date, text)")}
+    }
+    if(String(paste||"").trim()){const rows=csvMsgs(paste);if(rows.length)raw.push({kind:"csv",rows:rows});else bad.push("Pasted text: no rows (handle, direction, date, text)")}
+    return{raw:raw,bad:bad};
+  }
+  function chunks(threads,maxT,maxM){const out=[];let cur=[],n=0;for(const t of threads){const m=t.messages.slice(-5000);if(cur.length&&(cur.length>=maxT||n+m.length>maxM)){out.push(cur);cur=[];n=0}cur.push(Object.assign({},t,{messages:m}));n+=m.length}if(cur.length)out.push(cur);return out}
+
+  /* --- Champion vs Challenger: judge a test (pure, _t) --- */
+  function abJudge(t,st){
+    const n=t.numbers||{},A=n.A||{},Bv=n.B||{},minN=+t.min_n_eff||+(st&&st.ab_min_n)||30,minLift=st&&st.ab_min_lift!=null?+st.ab_min_lift:5;
+    const metric=(t.hypothesis&&t.hypothesis.metric)||(t.target==="stage"?"progress":"reply"),key=metric==="progress"?"progressed":"replied";
+    const v=abVerdict({sent:A.sent,replied:A[key]},{sent:Bv.sent,replied:Bv[key]},minN),ra=pct(A[key],A.sent),rb=pct(Bv[key],Bv.sent);
+    const lift=ra==null||rb==null?null:Math.round((rb-ra)*10)/10,canDeclare=(+A.sent||0)>=minN&&(+Bv.sent||0)>=minN;
+    return Object.assign({},v,{minN:minN,minLift:minLift,metric:metric,key:key,ra:ra,rb:rb,lift:lift,canDeclare:canDeclare,practical:lift!=null&&Math.abs(lift)>=minLift,
+      progA:Math.min(100,Math.round(100*(+A.sent||0)/minN)),progB:Math.min(100,Math.round(100*(+Bv.sent||0)/minN)),
+      winner:canDeclare&&v.sure&&lift!=null&&Math.abs(lift)>=minLift?(lift>0?"B":"A"):null});
+  }
+  const whatOf=t=>t.target==="opener"?"Opener":t.target==="stage"?"Step "+t.stage+" ("+stepName(+t.stage)+")":"Follow-up of step "+t.stage;
+  const metricName=j=>j.metric==="progress"?"went on":"replied";
+  const bar=(p,label)=>'<div class="lc122-pb"><i style="width:'+Math.max(2,Math.min(100,p))+'%"></i></div><small>'+label+"</small>";
+  function hypHTML(h,t){
+    h=h||{};const row=(k,v)=>v?"<tr><td>"+E(k)+"</td><td>"+E(v)+"</td></tr>":"";
+    const ev=(h.evidence||[]).map(x=>x&&x.text?"\u201c"+String(x.text).slice(0,80)+"\u201d"+(x.reply!=null?" "+x.reply+"% replies":"")+(x.n?" ("+x.n+")":""):x&&x.objection?"objection \u201c"+x.objection+"\u201d ("+x.leads+" leads)":x&&x.length?"length "+x.length.label+": "+x.length.reply+"%":"").filter(Boolean).join(" · ");
+    return'<table class="lc122-tbl lc122-hyp">'+row("Bottleneck",h.bottleneck)+row("Why it should win",h.why)+row("Principle",h.principle)+row("Expected",h.expected)+row("Risk",h.risk)+row("Evidence",ev)
+      +row("Written by",{ai:"AI on your key, from the corpus numbers",rules:"the rules (sales + copywriting), from the corpus numbers",data:"your own DMs (this message already won elsewhere)",human:"you"}[t.proposed_by]||t.proposed_by)+"</table>";
+  }
+  function ccCard(t,st,full){
+    const j=abJudge(t,st),n=t.numbers||{},A=n.A||{},Bv=n.B||{},running=t.status==="running"||t.status==="paused";
+    const head='<div class="lc122-h"><h2>'+ic("chess-king")+" Champion vs Challenger · "+E(whatOf(t))+'</h2><span class="lc122-stg">'+E(t.status==="proposed"?"needs your OK":t.status)+"</span></div>";
+    if(t.status==="proposed"){
+      return'<section class="lc122-card lc122-cc is-proposed" data-lc122-cc="'+E(t.id)+'">'+head
+        +'<div class="lc122-ab"><div class="lc122-abv"><b>A · Champion '+ic("lock")+'</b><p>'+E(t.champion_now||t.a_text)+'</p><small class="muted">Locked: always the current winning script.</small></div>'
+        +'<div class="lc122-abv is-chal"><b>B · Challenger</b>'+(canEdit()?'<textarea name="b_text" rows="4" maxlength="2000">'+E(t.b_text)+"</textarea>":"<p>"+E(t.b_text)+"</p>")+"</div></div>"
+        +(full!==false?hypHTML(t.hypothesis,t):"")
+        +(canEdit()?'<div class="lc122-grid"><label>Leads per version before a winner<input type="number" name="min_n" min="5" max="5000" value="'+E(t.min_n||(st&&st.ab_min_n)||30)+'"></label></div><div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-launch="'+E(t.id)+'">'+ic("rocket")+' Approve & Launch Challenger</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-reject="'+E(t.id)+'">Reject</button></div>':"")
+        +'<p class="small muted">Nothing goes out until you approve. Each new lead then gets A or B for good.</p></section>';
+    }
+    const stat=x=>(x.sent?nf(x.sent)+" leads · "+(pct(x[j.key],x.sent)==null?"–":pct(x[j.key],x.sent)+"% "+metricName(j)):"no leads yet");
+    let verdict;
+    if(t.status==="done")verdict=t.winner==="B"?ic("trophy")+" The challenger won and is the champion now.":t.winner==="A"?ic("shield")+" The champion held.":"Stopped: the champion stayed.";
+    else if(!j.canDeclare)verdict="Sample: "+nf(+A.sent||0)+" + "+nf(+Bv.sent||0)+" sent. "+nf(j.need)+" more before the numbers say anything ("+j.minN+" per version)."+(j.lead?" "+j.lead+" leads so far.":"");
+    else if(j.winner)verdict="<b>"+(j.winner==="B"?"The challenger":"The champion")+" wins</b>: "+j.rb+"% vs "+j.ra+"% "+metricName(j)+" ("+(j.lift>0?"+":"")+j.lift+" points, z = "+j.z+").";
+    else verdict="No clear winner yet: "+(j.sure?"the gap is real (z = "+j.z+") but under "+j.minLift+" points":"the gap ("+(j.lift>0?"+":"")+j.lift+" points) can still be chance (z = "+j.z+")")+". Keep it running.";
+    return'<section class="lc122-card lc122-cc" data-lc122-cc="'+E(t.id)+'">'+head
+      +'<div class="lc122-ab"><div class="lc122-abv'+(t.winner==="A"?" is-win":"")+'"><b>A · Champion '+ic("lock")+'</b><p>'+E(t.a_text)+"</p>"+bar(j.progA,stat(A)+" · "+nf(+A.sent||0)+" / "+j.minN)+"</div>"
+      +'<div class="lc122-abv is-chal'+(t.winner==="B"?" is-win":"")+'"><b>B · Challenger</b><p>'+E(t.b_text)+"</p>"+bar(j.progB,stat(Bv)+" · "+nf(+Bv.sent||0)+" / "+j.minN)+"</div></div>"
+      +'<p class="small">'+verdict+"</p>"+(full!==false?'<details class="lc122-det"><summary>Hypothesis</summary>'+hypHTML(t.hypothesis,t)+"</details>":"")
+      +(canEdit()&&running&&full!==false?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-win="'+E(t.id)+"|"+(j.winner||"B")+'"'+(j.canDeclare?"":" disabled")+">"+(j.winner==="A"?"Keep the champion (A won)":"Promote B: the new champion")+"</button>"
+        +(j.winner==="A"?"":'<button type="button" class="btn btn-ghost btn-sm" data-lc122-win="'+E(t.id)+'|A"'+(j.canDeclare?"":" disabled")+">A won: keep the champion</button>")
+        +'<button type="button" class="btn btn-quiet btn-sm" data-lc122-abst="'+E(t.id)+"|"+(t.status==="running"?"paused":"running")+'">'+(t.status==="running"?"Pause":"Resume")+'</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-abstop="'+E(t.id)+'">Stop: keep the champion</button></div>':"")
+      +"</section>";
+  }
+  function analyzeBar(compact){
+    const ai=S&&S.ai&&S.ai.has_key,st=(V.sync&&V.sync.stored)||null;
+    return'<section class="lc122-card lc122-an"><div class="lc122-h"><h2>'+ic("wand-magic-sparkles")+" Analyze all DMs & generate the next A/B challenger</h2></div>"
+      +(compact?"":'<p class="small muted">Reads every stored DM ('+(st?nf(st.threads)+" conversations, "+nf(st.messages)+" messages":"sync or import them first")+'), ranks what works and what stalls per step, saves a snapshot to compare later, and proposes ONE challenger for the step that loses the most leads. Nothing goes live before you approve it.</p>')
+      +(canEdit()?'<div class="lc122-bar"><label>Look at<select data-lc122-cdays>'+[[90,"90 days"],[180,"180 days"],[365,"1 year"],[3650,"all"]].map(o=>'<option value="'+o[0]+'"'+(+(V.cdays||365)===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></label>"
+        +'<label class="lc122-ck"><input type="checkbox" data-lc122-cai'+(ai?(V.cai===false?"":" checked"):" disabled")+"> "+(ai?"Use my AI key (one call, numbers only)":"Rules only (add an AI key for AI suggestions)")+"</label>"
+        +'<button type="button" class="btn btn-primary btn-sm" data-lc122-analyze="gen">'+ic("flask")+' Analyze & generate challenger</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-analyze="only">Analyze only</button></div>':"")
+      +'<p class="small" data-lc122-anmsg>'+E(V.anmsg||"")+"</p></section>";
+  }
+  function championPanel(full){
+    const T=(V.ab&&V.ab.tests)||[],st=(V.ab&&V.ab.settings)||{},cc=T.filter(t=>t.kind==="challenger"&&(t.status==="proposed"||t.status==="running"||t.status==="paused"));
+    return'<div class="lc122-ccwrap" data-lc122-champ>'+(cc.length?cc.map(t=>ccCard(t,st,full)).join(""):'<p class="small muted">No challenger running. '+(canEdit()?"Analyze your DMs to get the next one.":"")+"</p>")+"</div>";
+  }
+  function historyHTML(){
+    const T=((V.ab&&V.ab.tests)||[]).filter(t=>t.status==="done"||t.status==="rejected"),st=(V.ab&&V.ab.settings)||{};
+    if(!T.length)return'<p class="small muted">No finished tests yet.</p>';
+    return'<table class="lc122-tbl"><tr><th>When</th><th>What</th><th>Result</th><th>A</th><th>B</th><th>Lift</th></tr>'+T.map(t=>{const j=abJudge(t,st),n=t.numbers||{};
+      return"<tr><td>"+E(String(t.ended_at||t.created_at||"").slice(0,10))+"</td><td>"+E(whatOf(t))+(t.kind==="challenger"?" <small>(challenger)</small>":"")+"</td><td>"+(t.status==="rejected"?"Rejected":t.winner==="B"?(t.kind==="challenger"?"Challenger won":"B won"):t.winner==="A"?(t.kind==="challenger"?"Champion held":"A won"):"Stopped")
+        +"</td><td>"+(j.ra==null?"–":j.ra+"%")+" <small>("+nf((n.A||{}).sent||0)+")</small></td><td>"+(j.rb==null?"–":j.rb+"%")+" <small>("+nf((n.B||{}).sent||0)+")</small></td><td>"+(j.lift==null?"–":(j.lift>0?"+":"")+j.lift)+"</td></tr>"}).join("")+"</table>";
+  }
+
+  /* --- the DM Corpus tab --- */
+  const dlt=(a,b,unit)=>a==null||b==null?"":' <small class="'+(a-b>=0?"lc122-ok":"lc122-err")+'">'+(a-b>=0?"+":"")+Math.round((a-b)*10)/10+(unit||"")+"</small>";
+  function corpusHTML(){
+    const L=(V.snaps&&V.snaps.snapshots)||[],s=V.snap&&V.snap.snapshot,c=V.cmp&&V.cmp.snapshot;
+    let h=analyzeBar();
+    if(!V.snaps)return h+'<p class="muted">Loading…</p>';
+    if(V.snaps.ok===false)return h+'<p class="lc122-err">'+E(why(V.snaps))+"</p>";
+    if(!L.length)return h+'<p class="muted">No analysis yet. Sync or import your DMs (Accounts & AI, Import), then press Analyze.</p>';
+    const opt=(x,sel)=>'<option value="'+E(x.id)+'"'+(sel?" selected":"")+">"+E(new Date(x.created_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+" · "+nf((x.totals||{}).threads)+" threads · "+((x.totals||{}).reply_rate==null?"–":(x.totals||{}).reply_rate+"%")+" replies"+(x.ai?" · AI":"")+"</option>";
+    h+='<div class="lc122-bar"><label>Snapshot<select data-lc122-snap>'+L.map(x=>opt(x,s&&x.id===s.id)).join("")+'</select></label><label>Compare with<select data-lc122-cmp><option value="">nothing</option>'+L.filter(x=>!s||x.id!==s.id).map(x=>opt(x,c&&x.id===c.id)).join("")+"</select></label></div>";
+    if(!s)return h+'<p class="muted">Loading…</p>';
+    const m=s.metrics||{},t=m.totals||{},ct=c?(c.metrics||{}).totals||{}:null;
+    h+='<div class="lc122-kpis">'+card("Conversations",nf(t.threads),nf(t.inbound_first)+" started by them")+card("Messages",nf(t.messages),nf(t.in)+" in · "+nf(t.out)+" out")
+      +card("Opener reply rate",(t.reply_rate==null?"–":t.reply_rate+"%")+(ct?dlt(t.reply_rate,ct.reply_rate," pts"):""),nf(t.openers)+" openers","is-main")
+      +card("Won",nf(t.won)+(ct?dlt(t.won,ct.won):""),"","is-good")+card("First reply",t.median_first_reply_hours==null?"–":t.median_first_reply_hours+" h","median, opener → their answer")+"</div>";
+    const ins=s.insights||[];
+    h+='<section class="lc122-card"><h2>What works, what fails, and why</h2>'+(ins.length?'<ul class="lc122-rules">'+ins.map(i=>'<li class="sev'+(+i.severity||1)+'">'+(i.stage?'<span class="lc122-stg">Step '+E(i.stage)+"</span> ":"")+E(i.text)+"</li>").join("")+"</ul>":'<p class="small muted">Nothing stands out yet.</p>')
+      +(s.ai_text?'<h3>'+ic("wand-magic-sparkles")+" From your AI key</h3><div class=\"lc122-pre\">"+E(s.ai_text)+"</div>":"")+"</section>";
+    const cf=c?((c.metrics||{}).funnel||[]):[],cfo=n=>cf.find(x=>x.stage===n);
+    h+='<section class="lc122-card"><h2>Step by step: where leads go cold</h2><table class="lc122-tbl"><tr><th>Step</th><th>Reached</th><th>Went on</th><th>Drop</th><th>Went cold</th><th>Your msgs answered</th><th>Time at step</th><th>Last message before silence</th></tr>'
+      +(m.funnel||[]).map(f=>{const o=cfo(f.stage);return"<tr><td>"+f.stage+". "+E(f.name)+"</td><td>"+nf(f.reached)+"</td><td>"+nf(f.advanced)+"</td><td>"+(f.drop==null?"–":f.drop+"%")+(o?dlt(o.drop,f.drop," pts"):"")+"</td><td>"+nf(f.cold)+"</td><td>"+(f.reply==null?"–":f.reply+"%")+"</td><td>"+(f.median_hours==null?"–":f.median_hours+" h")+"</td><td>"
+        +(f.dead_ends||[]).map(d=>"\u201c"+E(String(d.text).slice(0,70))+"\u201d ×"+d.n).join("<br>")+((f.objections||[]).length?'<br><small class="muted">objections: '+f.objections.map(o=>E(o.objection)+" ×"+o.n).join(", ")+"</small>":"")+"</td></tr>"}).join("")+"</table>"
+      +(c?'<p class="small muted">Green / red: change since the snapshot you compare with (a lower drop is better).</p>':"")+"</section>";
+    const rk=(title,rows,col,lab)=>'<section class="lc122-card"><h2>'+E(title)+"</h2>"+(rows&&rows.length?'<table class="lc122-tbl"><tr><th>Message</th><th>Sent</th><th>'+E(lab||"Replied")+"</th><th>Went on</th><th>Won</th></tr>"+rows.slice(0,8).map(r=>"<tr><td>"+(r.stage&&col?'<span class="lc122-stg">'+r.stage+"</span> ":"")+E(String(r.text).slice(0,140))+"</td><td>"+nf(r.n)+"</td><td>"+(r.reply==null?"–":r.reply+"%")+"</td><td>"+(r.progress==null?"–":r.progress+"%")+"</td><td>"+(r.won==null?"–":r.won+"%")+"</td></tr>").join("")+"</table>":'<p class="small muted">Not enough repeated messages yet.</p>')+"</section>";
+    h+='<div class="lc122-two">'+rk("Openers, best first",m.openers)+rk("Questions that get answers",m.questions)+"</div>";
+    h+='<div class="lc122-two">'+rk("Calls to action",m.ctas)+rk("Transitions per step (moves them on)",m.transitions,true)+"</div>";
+    const ph=(title,rows,lab)=>'<section class="lc122-card"><h2>'+E(title)+"</h2>"+(rows&&rows.length?'<table class="lc122-tbl"><tr><th>Phrase</th><th>'+E(lab)+"</th><th>Elsewhere</th><th>Lift</th></tr>"+rows.map(r=>"<tr><td>\u201c"+E(r.phrase)+"\u201d</td><td>"+nf(r.in_these)+"</td><td>"+nf(r.in_others)+"</td><td>"+r.lift+"×</td></tr>").join("")+"</table>":'<p class="small muted">No clear pattern yet.</p>')+"</section>";
+    h+='<div class="lc122-two">'+ph("Phrases that stall",m.stall_phrases,"In unanswered")+ph("Phrases that get answers",m.reply_phrases,"In answered")+"</div>";
+    const tb=(title,rows,a,b)=>'<section class="lc122-card"><h2>'+E(title)+'</h2><table class="lc122-tbl"><tr><th></th><th>n</th><th>'+E(a[1])+"</th>"+(b?"<th>"+E(b[1])+"</th>":"")+"</tr>"+(rows||[]).map(r=>"<tr><td>"+E(r.label)+"</td><td>"+nf(r.n)+"</td><td>"+(r[a[0]]==null?"–":r[a[0]]+"%")+"</td>"+(b?"<td>"+(r[b[0]]==null?"–":r[b[0]]+"%")+"</td>":"")+"</tr>").join("")+"</table></section>";
+    const q=m.question||{},p=m.personal||{},two=(x,lab)=>({label:lab,n:(x||{}).n,reply:(x||{}).reply});
+    h+='<div class="lc122-two">'+tb("Your response time",m.response_time,["answered","They wrote back"],["progressed","Went on"])+tb("Message length",m.length,["reply","Replied"])+"</div>";
+    h+='<div class="lc122-two">'+tb("Ending on a question",[two(q.with_question,"With a question"),two(q.without,"Without")],["reply","Replied"])+tb("Their name in the message",[two(p.with_name,"With their name"),two(p.without,"Without")],["reply","Replied"])+"</div>";
+    h+='<section class="lc122-card"><h2>Objections</h2>'+((m.objections||[]).length?'<table class="lc122-tbl"><tr><th>Objection</th><th>Leads</th><th>Mostly at</th><th>Still went on</th></tr>'+m.objections.map(o=>"<tr><td>"+E(o.objection)+"</td><td>"+nf(o.leads)+"</td><td>"+(o.stage?"step "+o.stage:"–")+"</td><td>"+(o.recovered==null?"–":o.recovered+"%")+"</td></tr>").join("")+"</table>":'<p class="small muted">None found.</p>')+"</section>";
+    return h;
+  }
+  function syncCard(){
+    const J=((V.sync&&V.sync.jobs)||[]),api=J.find(j=>j.kind==="api"),st=(V.sync&&V.sync.stored)||{};
+    return'<div class="lc122-acc"><div><b>'+ic("inbox")+" DM history</b><small>"+nf(st.threads||0)+" conversations · "+nf(st.messages||0)+" messages stored"+(st.first?" · "+E(String(st.first).slice(0,10))+" → "+E(String(st.last).slice(0,10)):"")+"</small>"
+      +(api?"<small>Last sync: "+E(ago(api.finished_at||api.started_at))+" · "+nf(api.added)+" added, "+nf(api.duplicates)+" already known"+(api.last_error?' · <span class="lc122-err">'+E(api.last_error)+"</span>":"")+"</small>":"")
+      +'<small class="muted">Instagram\'s API gives the most recent messages of each conversation; the full history comes in through Import DM export.</small><small data-lc122-syncmsg>'+E(V.syncmsg||"")+"</small></div>"
+      +(canEdit()?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-syncdms>'+ic("rotate")+' Sync all DMs</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-tab="import">Import DM export</button></div>':"")+"</div>";
+  }
+  function dmImportHTML(){
+    const pv=V.dmParsed,me=lsGet("lc122-me-"+WS,"");
+    return'<form class="lc122-card lc122-form" data-lc122-dmimport><h2>'+ic("file-import")+" Import DM export</h2>"
+      +'<p class="small muted"><b>Instagram:</b> Accounts Center → Your information and permissions → Download your information → format JSON, Messages. Unzip it and pick the <code>message_1.json</code> files (several at once is fine). <b>TikTok:</b> Settings → Account → Download your data → JSON, then pick <code>user_data.json</code>. <b>Anything else:</b> a CSV or paste with <code>handle, me|them, date time, text</code> (optional columns: name, outcome = won / lost / stalled). Re-importing the same file adds nothing.</p>'
+      +'<div class="lc122-grid"><label>Platform<select name="platform"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="other">Other</option></select></label>'
+      +'<label>Your name(s) in the export<input name="me" value="'+E(me)+'" placeholder="found by itself when you pick 2+ conversations"></label></div>'
+      +'<input type="file" multiple accept=".json,.csv,.txt" data-lc122-dmfiles><textarea name="paste" rows="4" placeholder="anna.chess, them, 2026-11-02 10:00, hi coach&#10;anna.chess, me, 2026-11-02 10:05, Hey Anna! What is your rating right now?"></textarea>'
+      +'<div class="btn-row"><button type="button" class="btn btn-ghost" data-lc122-dmread>'+ic("eye")+' Read</button><button class="btn btn-primary" type="submit"'+(pv&&pv.threads.length&&canEdit()?"":" disabled")+">"+ic("cloud-arrow-up")+" Import"+(pv?" "+nf(pv.threads.length)+" conversations":"")+"</button></div>"
+      +'<div data-lc122-dmprev>'+(pv?dmPreview(pv):"")+'</div><div class="lc122-pb" data-lc122-dmbar hidden><i style="width:0%"></i></div><p class="form-msg" data-lc122-dmmsg></p></form>';
+  }
+  function dmPreview(pv){
+    const s=pv.stats;
+    return'<p class="small">'+nf(s.threads)+" conversations, "+nf(s.messages)+" messages"+(s.first?", "+E(new Date(s.first).toISOString().slice(0,10))+" → "+E(new Date(s.last).toISOString().slice(0,10)):"")
+      +(s.me.length?". You = <b>"+E(s.me.join(", "))+"</b>"+(s.detected?" (found by itself)":""):"")+(s.groups?". "+nf(s.groups)+" group chats skipped":"")+".</p>"
+      +(s.noMe?'<p class="small lc122-err">Who are you in this export? Type your name as it appears in it, then Read again: otherwise every message counts as theirs.</p>':"")
+      +((pv.bad||[]).length?'<p class="small lc122-err">'+pv.bad.map(E).join("<br>")+"</p>":"")
+      +'<table class="lc122-tbl"><tr><th>Conversation</th><th>Messages</th><th>Yours</th><th>First</th></tr>'+pv.threads.slice(0,6).map(t=>"<tr><td>@"+E(t.handle)+(t.name?" <small>"+E(t.name)+"</small>":"")+"</td><td>"+nf(t.messages.length)+"</td><td>"+nf(t.messages.filter(m=>m.dir==="out").length)+"</td><td>"+E(t.messages[0].at.slice(0,10))+"</td></tr>").join("")+(pv.threads.length>6?'<tr><td colspan="4" class="muted">… and '+nf(pv.threads.length-6)+" more</td></tr>":"")+"</table>";
+  }
+  /* --- actions --- */
+  async function runAnalyze(gen){
+    const msg=t=>{V.anmsg=t;QA("[data-lc122-anmsg]").forEach(x=>{x.textContent=t})};
+    QA("[data-lc122-analyze]").forEach(b=>{b.disabled=true});msg(gen?"Reading every DM, then writing the next challenger…":"Reading every DM…");
+    const useAi=!!(S&&S.ai&&S.ai.has_key)&&V.cai!==false;
+    const r=await fn("/corpus",{ws:WS,days:+(V.cdays||365),generate:!!gen,ai:useAi});
+    QA("[data-lc122-analyze]").forEach(b=>{b.disabled=false});
+    if(!r||!r.ok){msg("Not analysed: "+((r&&r.error)||"no answer"));say("Analysis failed: "+((r&&r.error)||"?"),"bad");return}
+    const t=r.snapshot.metrics.totals||{};
+    msg("Analysed "+nf(t.threads)+" conversations, "+nf(t.messages)+" messages."+(r.challenger?" A challenger for "+whatOf(r.challenger).toLowerCase()+" waits for your OK.":"")+(r.note?" "+r.note:""));
+    V.snap={ok:true,snapshot:r.snapshot};V.snapId=r.snapshot.id;V.snaps=null;V.cmp=null;
+    say(r.challenger?"Challenger proposed: check it and approve.":"Snapshot saved.","good");
+    S=await rpc("smm_state",{p_ws:WS});
+    if(r.challenger){tab="ab";lsSet("lc122-tab",tab)}else if(tab!=="corpus"){tab="corpus";lsSet("lc122-tab",tab)}
+    paint();loadTab();
+  }
+  async function runSync(btn){
+    const put=t=>{V.syncmsg=t;QA("[data-lc122-syncmsg]").forEach(x=>{x.textContent=t})};
+    if(btn)btn.disabled=true;let job=null,last=null;
+    for(let i=0;i<80;i++){
+      const r=await fn("/sync_dms",{ws:WS,job:job});last=r;
+      if(!r||(!r.ok&&!r.job)){put("Sync: "+((r&&r.error)||"no answer"));break}
+      job=r.job&&r.job.id;put("Syncing… "+nf(r.job.threads)+" conversations, "+nf(r.job.added)+" new messages");
+      if(r.done||!r.ok)break;
+    }
+    if(btn)btn.disabled=false;
+    if(last&&last.job){put((last.ok?"Done: ":"Stopped: ")+nf(last.job.threads)+" conversations, "+nf(last.job.added)+" new messages, "+nf(last.job.duplicates)+" already known."+(last.error?" "+last.error:""));say(last.ok?"DMs synced.":"Sync stopped: "+last.error,last.ok?"good":"bad")}
+    V.sync=await rpc("smm_sync_list",{p_ws:WS});S=await rpc("smm_state",{p_ws:WS});paint();
+  }
+  async function readDm(f){
+    const files=[];
+    for(const x of V.dmFiles||[]){if(x.size>60e6){files.push({name:x.name,text:""});continue}files.push({name:x.name,text:await x.text()})}
+    const p=parseSources(files,f.elements.paste.value),me=String(f.elements.me.value||"").split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+    lsSet("lc122-me-"+WS,f.elements.me.value||"");
+    const b=buildThreads(p.raw,me,f.elements.platform.value);b.bad=p.bad;V.dmParsed=b;
+    if(!me.length&&b.stats.detected){f.elements.me.value=b.stats.me.join(", ");lsSet("lc122-me-"+WS,f.elements.me.value)}
+    const pv=Q("[data-lc122-dmprev]",f);if(pv)pv.innerHTML=dmPreview(b);
+    const sb=Q('button[type="submit"]',f);if(sb){sb.disabled=!(b.threads.length&&canEdit());sb.innerHTML=ic("cloud-arrow-up")+" Import "+nf(b.threads.length)+" conversations"}
+  }
+  async function importDm(f){
+    const pv=V.dmParsed;if(!pv||!pv.threads.length)return;
+    if(pv.stats.noMe&&!confirm("You are not named in this export, so every message will count as theirs. Import anyway?"))return;
+    const parts=chunks(pv.threads,100,5000),barEl=Q("[data-lc122-dmbar]",f),msg=Q("[data-lc122-dmmsg]",f),sb=Q('button[type="submit"]',f);
+    if(barEl)barEl.hidden=false;if(sb)sb.disabled=true;let job=null,add=0,dup=0,nl=0;
+    for(let i=0;i<parts.length;i++){
+      const r=await rpc("smm_import_dms",{p_ws:WS,p_threads:parts[i],p_job:job,p_meta:{platform:f.elements.platform.value,label:"DM export ("+f.elements.platform.value+")",done:i===parts.length-1}});
+      if(!r||r.ok===false){if(msg)msg.textContent="Stopped: "+why(r)+" ("+nf(add)+" messages were added before)";if(sb)sb.disabled=false;return}
+      job=r.job;add+=r.added;dup+=r.duplicates;nl+=r.new_leads;
+      if(barEl)Q("i",barEl).style.width=Math.round(100*(i+1)/parts.length)+"%";if(msg)msg.textContent="Importing… "+nf(add)+" messages added";
+    }
+    if(msg)msg.textContent="Done: "+nf(add)+" messages added, "+nf(dup)+" already known, "+nf(nl)+" new leads. Next: Analyze all DMs.";
+    say("DM export imported.","good");V.dmParsed=null;V.sync=await rpc("smm_sync_list",{p_ws:WS});S=await rpc("smm_state",{p_ws:WS});
   }
   function bodyHTML(){
     if(!allowed())return'<p class="muted">The Social Media Manager is part of the Business tools.</p>';
@@ -333,7 +611,7 @@ const LC122=(()=>{
     if(!WS)return'<p class="muted">No workspace yet. Business partners get one automatically; ask Kyenzo if yours is missing.</p>';
     if(!S)return'<p class="muted">Loading…</p>';
     if(S.ok===false)return'<p class="lc122-err">'+E(why(S))+"</p>";
-    return({overview:overviewHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,steps:stepsHTML,ab:abHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
+    return({overview:overviewHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,steps:stepsHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
   }
   function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
   function paint(){const v=Q("[data-lc122-page]");if(v){const y=window.scrollY;v.innerHTML=pageHTML();try{window.scrollTo(0,y)}catch(e){}}}
@@ -400,7 +678,24 @@ const LC122=(()=>{
     if(t.closest("[data-lc122-aidel]")){if(!confirm("Delete the AI key? It is removed from the vault."))return;const r=await rpc("smm_ai_delete",{p_ws:WS});say(r.ok?"Key deleted.":why(r),r.ok?"":"bad");refreshAfter();return}
     if(t.closest("[data-lc122-aiana]")){const b=t.closest("button");b.disabled=true;say("The AI is reading the numbers…");const r=await fn("/ai",{ws:WS,action:"analyze",days:+(V.days||60)});b.disabled=false;
       V.aitext=r.ok?r.text:"";if(!r.ok)say("AI: "+(r.error||"no answer"),"bad");paint();return}
-    const w=t.closest("[data-lc122-win]");if(w){const [id,v]=w.getAttribute("data-lc122-win").split("|");if(!confirm("Make "+v+" the template? The test ends."))return;const r=await rpc("smm_abtest_winner",{p_ws:WS,p_test:id,p_winner:v});say(r.ok?v+" is now the template.":why(r),r.ok?"good":"bad");refreshAfter();return}
+    const w=t.closest("[data-lc122-win]");if(w){const [id,v]=w.getAttribute("data-lc122-win").split("|");const tt=((V.ab&&V.ab.tests)||[]).find(x=>x.id===id)||{},ch=tt.kind==="challenger";
+      if(!confirm(ch?(v==="B"?"Promote the challenger? It becomes the new champion and the test ends.":"Keep the champion? The challenger is retired and the test ends."):"Make "+v+" the template? The test ends."))return;
+      const r=await rpc("smm_abtest_winner",{p_ws:WS,p_test:id,p_winner:v});
+      if(!r.ok&&r.error==="sample"){say("Not yet: each version needs "+r.need+" leads (A has "+r.a+", B has "+r.b+").","bad");return}
+      say(r.ok?(ch?(v==="B"?"The challenger is the new champion.":"The champion stays."):v+" is now the template."):why(r),r.ok?"good":"bad");
+      await refreshAfter();
+      if(r.ok&&ch&&((V.ab&&V.ab.settings)||{}).ab_loop!==false&&canEdit()&&confirm("Analyze the DMs again and propose the next challenger?"))runAnalyze(true);
+      return}
+    const an=t.closest("[data-lc122-analyze]");if(an){runAnalyze(an.getAttribute("data-lc122-analyze")==="gen");return}
+    const la=t.closest("[data-lc122-launch]");if(la){const id=la.getAttribute("data-lc122-launch"),cc=la.closest("[data-lc122-cc]"),bt=cc&&Q('[name="b_text"]',cc),mn=cc&&Q('[name="min_n"]',cc);
+      if(!confirm("Launch this challenger? New leads get A or B from now on, and the winner is only declared after the minimum sample."))return;
+      if(mn&&+mn.value){const s1=await rpc("smm_abtest_save",{p_ws:WS,p_test:{id:id,min_n:+mn.value}});if(s1.ok===false){say(why(s1),"bad");return}}
+      const r=await rpc("smm_challenger_launch",{p_ws:WS,p_test:id,p_b_text:bt?bt.value:null,p_hypothesis:null});
+      say(r.ok?"Challenger launched: A is the champion, B the challenger.":r.error==="same_text"?"B is the same as the champion: change it first.":why(r),r.ok?"good":"bad");refreshAfter();return}
+    const rj=t.closest("[data-lc122-reject]");if(rj){if(!confirm("Reject this challenger?"))return;const r=await rpc("smm_challenger_reject",{p_ws:WS,p_test:rj.getAttribute("data-lc122-reject")});say(r.ok?"Rejected.":why(r),r.ok?"":"bad");refreshAfter();return}
+    const sp=t.closest("[data-lc122-abstop]");if(sp){if(!confirm("Stop the test and keep the champion?"))return;const r=await rpc("smm_abtest_stop",{p_ws:WS,p_test:sp.getAttribute("data-lc122-abstop")});say(r.ok?"Stopped: the champion stays.":why(r),r.ok?"":"bad");refreshAfter();return}
+    const sd=t.closest("[data-lc122-syncdms]");if(sd){runSync(sd);return}
+    const dr=t.closest("[data-lc122-dmread]");if(dr){const f=dr.closest("form");if(f)readDm(f);return}
     const ps=t.closest("[data-lc122-abst]");if(ps){const [id,st]=ps.getAttribute("data-lc122-abst").split("|");const r=await rpc("smm_abtest_save",{p_ws:WS,p_test:{id:id,status:st}});say(r.ok?"Saved.":why(r));refreshAfter();return}
   }
   async function onChange(e){
@@ -410,6 +705,11 @@ const LC122=(()=>{
     if(t.matches("[data-lc122-dstatus]")){V.dstatus=t.value;V.drafts=null;paint();loadTab();return}
     if(t.matches("[data-lc122-days]")){V.days=+t.value;V.aitext="";loadTab();return}
     if(t.matches("[data-lc122-lkind]")){V.lkind=t.value;loadTab();return}
+    if(t.matches("[data-lc122-cdays]")){V.cdays=+t.value;return}
+    if(t.matches("[data-lc122-cai]")){V.cai=t.checked;return}
+    if(t.matches("[data-lc122-snap]")){V.snapId=t.value;V.snap=null;if(V.cmpId===t.value){V.cmpId="";V.cmp=null}paint();loadTab();return}
+    if(t.matches("[data-lc122-cmp]")){V.cmpId=t.value;V.cmp=null;loadTab();if(!t.value)paint();return}
+    if(t.matches("[data-lc122-dmfiles]")){V.dmFiles=Array.from(t.files||[]);V.dmParsed=null;const f=t.closest("form");if(f&&V.dmFiles.length)readDm(f);return}
     if(t.matches("[data-lc122-file]")&&t.files&&t.files[0]){const f=t.files[0];if(f.size>2e6){say("That file is too large.","bad");return}const txt=await f.text(),ta=Q('[data-lc122-import] textarea[name="rows"]');if(ta)ta.value=txt;return}
     if(t.matches('[data-lc122-auto] input[name="enabled"]')){const s=t.parentElement&&Q("span",t.parentElement);if(s)s.textContent=t.checked?"On":"Off"}
   }
@@ -438,6 +738,8 @@ const LC122=(()=>{
     if(f.matches("[data-lc122-ai]")){e.preventDefault();const r=await rpc("smm_ai_save",{p_ws:WS,p_provider:val("provider"),p_model:val("model"),p_key:val("key")||""});f.elements.key.value="";
       if(!r.ok){say(why(r),"bad");return}say("Saved. Testing…");const t2=await fn("/ai",{ws:WS,action:"test"});say(t2.ok?"The key works ("+t2.model+").":"Saved, but the provider said: "+(t2.error||"?"),t2.ok?"good":"bad");refreshAfter();return}
     if(f.matches("[data-lc122-manual]")){e.preventDefault();const p=f.getAttribute("data-lc122-manual");const r=await rpc("smm_account_manual",{p_ws:WS,p_platform:p,p_username:String(val("username")||"").replace(/^@/,""),p_stats:{followers:+val("followers")||0}});say(r.ok?"Saved.":why(r),r.ok?"good":"bad");refreshAfter();return}
+    if(f.matches("[data-lc122-dmimport]")){e.preventDefault();importDm(f);return}
+    if(f.matches("[data-lc122-abset]")){e.preventDefault();const r=await rpc("smm_ab_settings_save",{p_ws:WS,p_min_n:+val("min_n")||30,p_min_lift:+val("min_lift"),p_loop:!!val("loop")});say(r.ok?"Saved.":why(r),r.ok?"good":"bad");if(r.ok)loadTab();return}
     if(f.matches("[data-lc122-import]")){e.preventDefault();const rows=parseImport(val("rows"),val("event")),m=Q("[data-lc122-impmsg]",f);
       if(!rows.length){if(m)m.textContent="No usernames found.";return}
       const r=await rpc("smm_import",{p_ws:WS,p_rows:rows});if(m)m.textContent=r.ok?nf(r.added)+" added, "+nf(r.skipped_duplicates)+" already known. The drafts are in Drafts.":why(r);if(r.ok){f.elements.rows.value="";S=await rpc("smm_state",{p_ws:WS});paint();const m2=Q("[data-lc122-impmsg]");if(m2)m2.textContent=nf(r.added)+" added, "+nf(r.skipped_duplicates)+" already known. The drafts are in Drafts."}return}
@@ -450,6 +752,16 @@ const LC122=(()=>{
 
   /* ---------------- the Data Briefing's DM Sales card ---------------- */
   let kpiBusy=false;
+  async function kpiChamp(ws){
+    try{const ab=await rpc("smm_abtests_report",{p_ws:ws});if(!ab||ab.ok===false)return"";
+      const st=ab.settings||{},cc=(ab.tests||[]).filter(t=>t.kind==="challenger"&&t.status!=="rejected"),live=cc.filter(t=>t.status==="running"||t.status==="paused"),prop=cc.filter(t=>t.status==="proposed"),done=cc.filter(t=>t.status==="done");
+      let h='<div class="lc122-kcc"><b>'+ic("chess-king")+" Champion vs Challenger</b>";
+      live.forEach(t=>{const j=abJudge(t,st);h+='<div><small>'+E(whatOf(t))+" · A "+(j.ra==null?"–":j.ra+"%")+" vs B "+(j.rb==null?"–":j.rb+"%")+" "+metricName(j)+(j.winner?" · <b>"+(j.winner==="B"?"challenger wins":"champion holds")+"</b>":"")+"</small>"+bar(Math.min(j.progA,j.progB),nf(Math.min(+((t.numbers||{}).A||{}).sent||0,+((t.numbers||{}).B||{}).sent||0))+" / "+j.minN+" leads per version")+"</div>"});
+      if(prop.length)h+='<small class="lc122-err">'+nf(prop.length)+" challenger"+(prop.length>1?"s wait":" waits")+" for your OK.</small>";
+      if(!live.length&&!prop.length)h+='<small class="muted">No challenger running.</small>';
+      if(done.length)h+='<small class="muted">History: '+nf(done.filter(t=>t.winner==="B").length)+" challengers won, "+nf(done.filter(t=>t.winner==="A").length)+" champions held.</small>";
+      return h+"</div>"}catch(e){return""}
+  }
   async function fillKpi(){
     const slots=QA("[data-lc122-kpi]:not([data-done])");if(!slots.length||kpiBusy)return;kpiBusy=true;
     try{
@@ -460,7 +772,7 @@ const LC122=(()=>{
         if(!k)return'<p class="small muted">DM Sales: not available (run the LC122 SQL).</p>';
         return'<h4>DM Sales, last 30 days</h4><div class="lc36-kpis">'+card("DM leads",nf(k.leads),"","is-main")+card("First-reply rate",k.reply_rate==null?"–":k.reply_rate+"%",nf(k.openers)+" openers")+card("Qualified",nf(k.qualified))+card("Roadmaps",nf(k.roadmaps))
           +card("Won / booked",nf(k.won),k.purchases!=null?nf(k.purchases)+" DM purchases":"","is-good")+card("Follow-ups due",nf(k.followups_pending),nf(k.followups_sent)+" sent")+"</div>"
-          +'<p class="small"><a href="#smm">'+ic("comments")+" Open the Social Media Manager</a></p>"})();
+          +await kpiChamp(ws.id)+'<p class="small"><a href="#smm">'+ic("comments")+" Open the Social Media Manager</a></p>"})();
       slots.forEach(s=>{s.innerHTML=html});
     }catch(e){console.error("lc122 kpi",e)}finally{kpiBusy=false}
   }
@@ -501,7 +813,9 @@ const LC122=(()=>{
       +".lc122-acc{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #334155;border-radius:12px;background:#0f172a;padding:10px 12px}.lc122-acc small{display:block;color:#94a3b8}"
       +".lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 120px;min-width:0}.lc122-code{display:block;background:#0f172a;border-radius:8px;padding:6px 8px;font-size:12.5px;overflow-wrap:anywhere}"
       +".lc122-thread{display:grid;gap:6px;max-height:340px;overflow:auto;padding:4px}.lc122-msg{max-width:85%;padding:7px 10px;border-radius:12px;display:grid;gap:2px;font-size:14px;overflow-wrap:anywhere}.lc122-msg.is-in{background:#334155;justify-self:start}.lc122-msg.is-out{background:#0c4a6e;justify-self:end}.lc122-msg small{color:#94a3b8;font-size:11px}"
-      +".lc122-sheet{display:grid;gap:8px}.lc122-det summary{cursor:pointer}@media(max-width:520px){.lc122-st{grid-template-columns:110px 1fr 30px}.lc122-tabs span{font-size:13px}}";
+      +".lc122-sheet{display:grid;gap:8px}.lc122-pb{height:8px;border-radius:6px;background:#0f172a;overflow:hidden;margin-top:6px}.lc122-pb i{display:block;height:8px;background:#38bdf8;border-radius:6px}"
+      +".lc122-cc .is-chal{border-color:#38bdf8}.lc122-cc.is-proposed{border-color:#fbbf24}.lc122-cc textarea{min-height:90px}.lc122-hyp td:first-child{color:#94a3b8;white-space:nowrap;width:1%}.lc122-rules li.sev3{color:#fde68a}"
+      +".lc122-kcc{display:grid;gap:4px;margin:8px 0;padding:10px 12px;border:1px solid #334155;border-radius:12px;background:#1e293b}.lc122-ccwrap{display:grid;gap:10px}.lc122-ov-cc .lc122-cc{background:#0f172a}.lc122-det summary{cursor:pointer}@media(max-width:520px){.lc122-st{grid-template-columns:110px 1fr 30px}.lc122-tabs span{font-size:13px}}";
     D.head.appendChild(s);
   }
   function afterRender(route){css();if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()}
@@ -514,5 +828,5 @@ const LC122=(()=>{
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()},300)}).observe(D.body,{childList:true,subtree:true});
     }catch(e){console.error("lc122",e)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
 })(); /*@@end lc122*/

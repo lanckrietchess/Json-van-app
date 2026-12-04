@@ -33,8 +33,32 @@ AN = {'ok': True, 'days': 60, 'funnel': [{'stage': 1, 'name': 'Opener sent', 're
   'objections': {'price': 5, 'time': 2}, 'objection_stage': {'price': 5}, 'by_source': [{'source': 'comment_keyword', 'leads': 25, 'replied': 17, 'qualified': 6, 'won': 2}, {'source': 'inbound_dm', 'leads': 15, 'replied': 3, 'qualified': 2, 'won': 1}],
   'reply_hours': {'19': 6, '20': 9, '8': 1}, 'samples': []}
 LOG = {'ok': True, 'digest': {'trigger': 12, 'sent': 5, 'would_send': 4, 'error': 1}, 'log': [{'at': '2026-12-04T09:00:00Z', 'kind': 'error', 'detail': 'comment_reply DM failed: rate limit', 'lead': 'l1', 'handle': 'anna', 'meta': {}}]}
-AB = {'ok': True, 'tests': [{'id': 't1', 'name': 'Opener: question vs offer', 'target': 'opener', 'stage': None, 'a_text': 'What is your rating?', 'b_text': 'Want my free roadmap?', 'split': 0.5, 'status': 'running', 'winner': None,
-  'numbers': {'A': {'sent': 12, 'replied': 6, 'progressed': 3, 'stalled': 1, 'won': 0}, 'B': {'sent': 10, 'replied': 2, 'progressed': 1, 'stalled': 2, 'won': 0}}}]}
+HYP = {'bottleneck': 'Only 25% of 12 openers get a reply.', 'why': 'Short openers with one question get 80% in your DMs', 'principle': 'one clear question; say their name', 'expected': 'Reply rate from 25% toward 70%.', 'metric': 'reply', 'evidence': [{'text': 'Hey {first_name}, what is your rating?', 'reply': 80, 'n': 5}]}
+AB = {'ok': True, 'settings': {'ab_min_n': 30, 'ab_min_lift': 5, 'ab_loop': True}, 'tests': [
+  {'id': 't1', 'name': 'Opener: question vs offer', 'kind': 'manual', 'target': 'opener', 'stage': None, 'a_text': 'What is your rating?', 'b_text': 'Want my free roadmap?', 'split': 0.5, 'status': 'running', 'winner': None, 'min_n_eff': 30, 'hypothesis': {},
+   'numbers': {'A': {'sent': 12, 'replied': 6, 'progressed': 3, 'stalled': 1, 'won': 0}, 'B': {'sent': 10, 'replied': 2, 'progressed': 1, 'stalled': 2, 'won': 0}}},
+  {'id': 't2', 'name': 'Challenger: Opener', 'kind': 'challenger', 'target': 'opener', 'stage': None, 'a_text': 'Hey {first_name}, thanks for reaching out! What is your rating right now?', 'b_text': 'Hey {first_name}! Quick one: what is your rating?', 'split': 0.5, 'status': 'running', 'winner': None, 'min_n_eff': 10,
+   'hypothesis': HYP, 'proposed_by': 'ai', 'numbers': {'A': {'sent': 12, 'replied': 3, 'progressed': 1, 'stalled': 4, 'won': 0}, 'B': {'sent': 11, 'replied': 9, 'progressed': 5, 'stalled': 1, 'won': 1}}},
+  {'id': 't3', 'name': 'Challenger: Step 2', 'kind': 'challenger', 'target': 'stage', 'stage': 2, 'a_text': 's2', 'b_text': 'Hey {first_name}! Where do you want to be in 3 months?', 'split': 0.5, 'status': 'proposed', 'winner': None, 'min_n_eff': 30, 'min_n': None,
+   'champion_now': 'Nice. And where do you want to be in 3 months? What is holding you back?', 'hypothesis': {'bottleneck': 'Step 2 loses 75% of 16 leads.', 'why': 'one question instead of 2', 'principle': 'one clear question', 'metric': 'progress'}, 'proposed_by': 'rules', 'numbers': {'A': {'sent': 0}, 'B': {'sent': 0}}},
+  {'id': 't4', 'name': 'Challenger: Opener', 'kind': 'challenger', 'target': 'opener', 'stage': None, 'a_text': 'old', 'b_text': 'older', 'status': 'done', 'winner': 'A', 'ended_at': '2026-11-20T10:00:00Z', 'min_n_eff': 30, 'hypothesis': {'metric': 'reply'},
+   'numbers': {'A': {'sent': 30, 'replied': 12}, 'B': {'sent': 31, 'replied': 9}}}]}
+SNAPM = {'totals': {'threads': 120, 'messages': 980, 'in': 500, 'out': 480, 'leads': 120, 'openers': 110, 'reply_rate': 41.8, 'won': 9, 'inbound_first': 70, 'median_first_reply_hours': 2.5},
+  'openers': [{'text': 'Hey {first_name}, what is your rating?', 'n': 40, 'reply': 62.5, 'progress': 30, 'won': 5, 'score': 50}, {'text': 'Hello! I am a coach with a program...', 'n': 30, 'reply': 20, 'progress': 5, 'won': 0, 'score': 10}],
+  'questions': [{'text': 'What is your rating right now?', 'n': 50, 'reply': 60, 'progress': 30, 'won': 4}], 'ctas': [], 'transitions': [{'stage': 2, 'text': 'Where do you want to be in 3 months?', 'n': 20, 'reply': 50, 'progress': 40, 'won': 2}],
+  'dead_ends': [], 'stall_phrases': [{'phrase': 'let me know', 'in_these': 12, 'in_others': 2, 'lift': 3.4}], 'reply_phrases': [{'phrase': 'your rating', 'in_these': 30, 'in_others': 5, 'lift': 2.1}],
+  'funnel': [{'stage': n, 'name': 'Step %d' % n, 'reached': 100 - 20 * n, 'advanced': 80 - 20 * n if n < 5 else 2, 'cold': 10, 'drop': [27.3, 50.0, 33.3, 50.0, 90.0][n - 1], 'reply': 40, 'median_hours': 5, 'dead_ends': [{'text': 'Let me know what you think', 'n': 6}] if n == 2 else [], 'objections': [{'objection': 'price', 'n': 4}] if n == 3 else []} for n in range(1, 6)],
+  'objections': [{'objection': 'price', 'leads': 9, 'stage': 3, 'recovered': 33.3}], 'response_time': [{'label': 'under 15 min', 'n': 40, 'answered': 70, 'progressed': 40}, {'label': 'over 24 h', 'n': 20, 'answered': 20, 'progressed': 5}],
+  'length': [{'label': 'up to 60 characters', 'n': 60, 'reply': 55}], 'question': {'with_question': {'n': 300, 'reply': 50}, 'without': {'n': 180, 'reply': 20}}, 'personal': {'with_name': {'n': 200, 'reply': 52}, 'without': {'n': 280, 'reply': 30}}}
+SNAPS = {'ok': True, 'snapshots': [{'id': 's2', 'created_at': '2026-12-04T15:00:00Z', 'days': 365, 'totals': SNAPM['totals'], 'insights': 3, 'ai': True}, {'id': 's1', 'created_at': '2026-11-20T15:00:00Z', 'days': 365, 'totals': dict(SNAPM['totals'], reply_rate=30.0, won=4), 'insights': 2, 'ai': False}]}
+SNAP2 = {'ok': True, 'snapshot': {'id': 's2', 'created_at': '2026-12-04T15:00:00Z', 'days': 365, 'metrics': SNAPM, 'insights': [{'kind': 'drop', 'severity': 3, 'stage': 2, 'text': 'Step 2 loses 50% of the 60 leads that reach it.'}, {'kind': 'speed', 'severity': 2, 'stage': None, 'text': 'When you answer under 15 min they write back 70% of the time.'}], 'ai_text': 'Shorter openers win.', 'ai_model': 'claude-sonnet-4-5'}}
+SNAP1 = {'ok': True, 'snapshot': {'id': 's1', 'created_at': '2026-11-20T15:00:00Z', 'days': 365, 'metrics': dict(SNAPM, totals=dict(SNAPM['totals'], reply_rate=30.0, won=4), funnel=[dict(f, drop=f['drop'] + 10) for f in SNAPM['funnel']]), 'insights': [], 'ai_text': None}}
+SYNC = {'ok': True, 'jobs': [{'id': 'j1', 'kind': 'api', 'status': 'done', 'threads': 40, 'added': 300, 'duplicates': 12, 'started_at': '2026-12-04T10:00:00Z', 'finished_at': '2026-12-04T10:01:00Z'}], 'stored': {'threads': 120, 'messages': 980, 'first': '2026-01-03T10:00:00Z', 'last': '2026-12-04T09:00:00Z'}}
+IGJSON = _json.dumps({'participants': [{'name': 'Anna Bell'}, {'name': 'Kyenzo Lanckriet'}], 'title': 'Anna Bell', 'thread_path': 'inbox/annabell_1234567', 'messages': [
+  {'sender_name': 'Kyenzo Lanckriet', 'timestamp_ms': 1730541900000, 'content': 'Hey Anna! What is your rating?'}, {'sender_name': 'Anna Bell', 'timestamp_ms': 1730541600000, 'content': 'Merci coach \u00c3\u00a9chec'}, {'sender_name': 'Anna Bell', 'timestamp_ms': 1730541650000, 'photos': [{'uri': 'x'}]}]})
+IGJSON2 = _json.dumps({'participants': [{'name': 'Bob'}, {'name': 'Kyenzo Lanckriet'}], 'title': 'Bob', 'thread_path': 'inbox/bob_99', 'messages': [{'sender_name': 'Bob', 'timestamp_ms': 1730600000000, 'content': 'hi'}]})
+IGGROUP = _json.dumps({'participants': [{'name': 'A'}, {'name': 'B'}, {'name': 'Kyenzo Lanckriet'}], 'title': 'Club', 'thread_path': 'inbox/club_1', 'messages': [{'sender_name': 'A', 'timestamp_ms': 1730600000000, 'content': 'yo'}]})
+TTJSON = _json.dumps({'Direct Messages': {'Chat History': {'ChatHistory': {'Chat History with carl.chess:': [{'Date': '2026-10-01 10:00:00', 'From': 'carl.chess', 'Content': 'hey'}, {'Date': '2026-10-01 10:05:00', 'From': 'lanckriet', 'Content': 'Hey Carl! Rating?'}]}}}})
 LEADS = {'ok': True, 'leads': [{'id': 'l1', 'platform': 'instagram', 'handle': 'anna', 'display_name': 'Anna', 'source': 'comment_keyword', 'source_ref': 'roadmap', 'source_topic': 'The Vienna trap', 'intents': ['roadmap'], 'tags': ['no_reply'], 'stage': 2, 'outcome': None, 'pinned': True, 'pinned_reason': 'No reply after step 2', 'followups': 1, 'last_text': 'I am 1200', 'last_dir': 'in', 'drafts': 1, 'updated_at': '2026-12-04T08:00:00Z'},
   {'id': 'l2', 'platform': 'instagram', 'handle': 'bob', 'display_name': '', 'source': 'inbound_dm', 'source_topic': '', 'intents': [], 'tags': [], 'stage': 1, 'outcome': None, 'pinned': False, 'pinned_reason': '', 'followups': 0, 'last_text': 'hi', 'last_dir': 'in', 'drafts': 0, 'updated_at': '2026-12-04T07:00:00Z'}]}
 LEAD = {'ok': True, 'lead': dict(LEADS['leads'][0], created_at='2026-12-01T08:00:00Z', notes=''), 'messages': [{'dir': 'out', 'body': 'Hey Anna! Here is the roadmap', 'at': '2026-12-02T08:00:00Z', 'automated': True, 'stage': 1, 'variant': 'A'}, {'dir': 'in', 'body': 'I am 1200', 'at': '2026-12-02T09:00:00Z', 'automated': False, 'stage': 1, 'variant': None}],
@@ -50,8 +74,10 @@ def sb(r):
         try: args = _json.loads(body or '{}')
         except Exception: args = {}
         CALLS.append([fn, args])
-        m = {'smm_bootstrap': BOOT, 'smm_state': STATE, 'smm_kpis': KPI, 'smm_log_list': LOG, 'smm_abtests_report': AB, 'smm_analysis': AN, 'smm_lead_list': LEADS, 'smm_lead_get': LEAD, 'smm_draft_list': DRAFTS}
+        m = {'smm_bootstrap': BOOT, 'smm_state': STATE, 'smm_kpis': KPI, 'smm_log_list': LOG, 'smm_abtests_report': AB, 'smm_analysis': AN, 'smm_lead_list': LEADS, 'smm_lead_get': LEAD, 'smm_draft_list': DRAFTS, 'smm_snapshot_list': SNAPS, 'smm_sync_list': SYNC}
         if fn in m: return J(r, m[fn])
+        if fn == 'smm_snapshot_get': return J(r, SNAP1 if args.get('p_id') == 's1' else SNAP2)
+        if fn == 'smm_import_dms': return J(r, {'ok': True, 'job': 'jj', 'threads': len(args.get('p_threads') or []), 'added': sum(len(t['messages']) for t in args.get('p_threads') or []), 'duplicates': 0, 'new_leads': len(args.get('p_threads') or [])})
         if fn == 'smm_import': return J(r, {'ok': True, 'added': len(args.get('p_rows') or []), 'skipped_duplicates': 0})
         if fn.startswith('smm_'): return J(r, {'ok': True})
         if fn == 'lc36_data_briefing': return J(r, {'ok': True, 'kpi': {'total_members': 100, 'paying_members': 2, 'paying_pct': 2}, 'members': {}, 'intake': {}})
@@ -61,6 +87,8 @@ def sb(r):
         except Exception: args = {}
         CALLS.append(['fn:' + path, args])
         if path == '/send': return J(r, {'ok': False, 'manual': True, 'error': 'This person has not messaged you yet', 'open': 'https://ig.me/m/anna'})
+        if path == '/corpus': return J(r, {'ok': True, 'snapshot': SNAP2['snapshot'], 'challenger': dict(AB['tests'][2], id='t9'), 'note': None})
+        if path == '/sync_dms': return J(r, {'ok': True, 'done': True, 'job': {'id': 'j2', 'threads': 41, 'added': 7, 'duplicates': 300}})
         if path == '/ai': return J(r, {'ok': True, 'model': 'claude-sonnet-4-5', 'text': '1. What works: comment keywords reply 68%.', 'rules': []})
         return J(r, {'ok': False, 'error': 'stub'})
     return r.fulfill(status=200, content_type='application/json', body='{"ok":false,"error":"stub"}')
@@ -86,10 +114,11 @@ with sync_playwright() as p:
     out('business menu row [present, not shown to a plain member]', pg.evaluate("[Nav5._t.BIZ.sections[0].items.some(x => x.href === '#smm'), (Nav5._t.BIZ.sections[0].items.find(x => x.href === '#smm') || {when: () => true}).when()]"))
     c.close()
     c, pg = fresh(br, 'owner', APP + '#smm', OWNER); pg.wait_for_timeout(1500)
-    out('overview [title, tabs, KPI cards, reply rate, sources, purchases, test banner, goals rows]', pg.evaluate("""[!!document.querySelector('.lc122 h1'), document.querySelectorAll('[data-lc122-tab]').length, document.querySelectorAll('.lc122-kc').length,
+    out('overview [title, tabs, KPI cards, reply rate, sources, purchases, test banner, goals rows]', pg.evaluate("""[!!document.querySelector('.lc122 h1'), document.querySelectorAll('.lc122-tabs [data-lc122-tab]').length, document.querySelectorAll('.lc122-kc').length,
       document.querySelector('.lc122-kpis').innerText.indexOf('first reply 60%') >= 0, document.querySelector('.lc122-kpis').innerText.indexOf('Comment keyword 25') >= 0,
       document.querySelector('.lc122-kpis').innerText.indexOf('DM purchases (Stripe): 2') >= 0, /Test mode: Comment/.test(document.querySelector('.lc122-note').innerText), document.querySelectorAll('.lc122-body .lc122-tbl tr').length > 2]"""))
     out('overview [drop-off step named, steps bars, digest, workspace picker, overflow]', pg.evaluate("""[/Step 2 \\(Current Elo/.test(document.querySelector('.lc122-rules').innerText), document.querySelectorAll('.lc122-st').length, document.querySelectorAll('.lc122-chip').length, document.querySelectorAll('[data-lc122-ws] option').length, %s]""" % OVER))
+    out('overview [champion vs challenger panel, compact analyze button]', pg.evaluate("[!!document.querySelector('.lc122-ov-cc [data-lc122-cc=\"t2\"]'), !!document.querySelector('.lc122-ov-cc [data-lc122-cc=\"t3\"] [data-lc122-launch]'), !!document.querySelector('[data-lc122-analyze=\"gen\"]')]"))
     out('kpis asked [range, three timeframes]', [len([x for x in CALLS if x[0] == 'smm_kpis']) >= 3, all(x[1].get('p_ws') == WS for x in CALLS if x[0] == 'smm_kpis')])
     tab(pg, 'leads')
     out('leads [rows, pinned first, pinned reason, drafts count, overflow]', pg.evaluate("""[document.querySelectorAll('.lc122-lead').length, document.querySelector('.lc122-lead').classList.contains('is-pin'), /No reply after step 2/.test(document.querySelector('.lc122-lead').innerText), /1 draft/.test(document.querySelector('.lc122-lead').innerText), %s]""" % OVER))
@@ -123,8 +152,30 @@ with sync_playwright() as p:
     out('save steps [six, minutes]', [len(ss.get('p_stages') or []), ss['p_stages'][0].get('timer_minutes')])
     tab(pg, 'ab')
     out('A/B [two versions side by side, sample counter, leader]', pg.evaluate("[document.querySelectorAll('.lc122-abv').length, /more before the numbers say anything/.test(document.querySelector('.lc122-body').innerText), /A leads so far/.test(document.querySelector('.lc122-body').innerText)]"))
-    pg.evaluate("document.querySelector('[data-lc122-win=\"t1|A\"]').click()"); pg.wait_for_timeout(800)
-    out('declare winner', [x[1].get('p_winner') for x in CALLS if x[0] == 'smm_abtest_winner'])
+    out('manual test under the sample [declare buttons off]', pg.evaluate("[document.querySelector('[data-lc122-win=\"t1|A\"]').disabled, document.querySelector('[data-lc122-win=\"t1|B\"]').disabled]"))
+    out('champion vs challenger [running card, locked A, progress bars, verdict, hypothesis, promote on]', pg.evaluate("""(() => { const c = document.querySelector('[data-lc122-cc="t2"]'); return [!!c, /Champion/.test(c.querySelector('.lc122-abv b').innerText), c.querySelectorAll('.lc122-pb').length, /challenger wins/i.test(c.innerText) && /81\\.8% vs 25% replied/.test(c.innerText),
+      /Short openers with one question/.test(c.textContent) && /AI on your key/.test(c.textContent), !c.querySelector('[data-lc122-win="t2|B"]').disabled, (c.querySelector('[data-lc122-win="t2|B"]') || {}).innerText.trim()]; })()"""))
+    out('proposed challenger [needs your OK, locked champion text, editable B, approve + reject]', pg.evaluate("""(() => { const c = document.querySelector('[data-lc122-cc="t3"]'); return [/needs your OK/.test(c.innerText), /holding you back/.test(c.querySelector('.lc122-abv p').innerText), !!c.querySelector('textarea[name=b_text]'), !!c.querySelector('[data-lc122-launch="t3"]') && !!c.querySelector('[data-lc122-reject="t3"]')]; })()"""))
+    pg.evaluate("window.confirm = () => true; const c = document.querySelector('[data-lc122-cc=\"t3\"]'); c.querySelector('textarea[name=b_text]').value = 'Hey {first_name}! Where do you want to be by summer?'; c.querySelector('[name=min_n]').value = '40'; c.querySelector('[data-lc122-launch=\"t3\"]').click()"); pg.wait_for_timeout(1000)
+    sv = [x[1] for x in CALLS if x[0] == 'smm_abtest_save'][-1]; la = [x[1] for x in CALLS if x[0] == 'smm_challenger_launch'][-1]
+    out('approve & launch [sample saved first, the edited B launched]', [sv['p_test'], la['p_test'], la['p_b_text']])
+    pg.evaluate("document.querySelector('[data-lc122-abstop=\"t2\"]').click()"); pg.wait_for_timeout(700)
+    out('stop keeps the champion', [x[1].get('p_test') for x in CALLS if x[0] == 'smm_abtest_stop'])
+    out('history [finished test, champion held, rates]', pg.evaluate("""(() => { const s = [...document.querySelectorAll('.lc122-card')].find(x => /A\\/B history/.test(x.innerText)); return [s.querySelectorAll('tr').length, /Champion held/.test(s.innerText), /40% .*29% /.test(s.innerText.replace(/\\s+/g, ' '))]; })()"""))
+    pg.evaluate("const f = document.querySelector('[data-lc122-abset]'); f.elements.min_n.value = '50'; f.elements.loop.checked = false; f.requestSubmit()"); pg.wait_for_timeout(700)
+    ab = [x[1] for x in CALLS if x[0] == 'smm_ab_settings_save'][-1]
+    out('A/B settings [min sample, lift, loop]', [ab.get('p_min_n'), ab.get('p_min_lift'), ab.get('p_loop')])
+    pg.evaluate("document.querySelector('[data-lc122-win=\"t2|B\"]').click()"); pg.wait_for_timeout(1500)
+    out('promote the challenger, then the next one is analysed', [[x[1].get('p_winner') for x in CALLS if x[0] == 'smm_abtest_winner'], [x[1].get('generate') for x in CALLS if x[0] == 'fn:/corpus']])
+    tab(pg, 'corpus')
+    out('DM corpus [snapshot picker, totals, insights, AI text, funnel rows, ranked openers, phrases, response time]', pg.evaluate("""(() => { const b = document.querySelector('.lc122-body'); return [document.querySelectorAll('[data-lc122-snap] option').length, /41\\.8%/.test(b.innerText), b.querySelectorAll('.lc122-rules li').length,
+      /Shorter openers win/.test(b.innerText), [...b.querySelectorAll('.lc122-card')].find(x => /where leads go cold/.test(x.innerText)).querySelectorAll('tr').length, /what is your rating/i.test(b.innerText) && /62\\.5%/.test(b.innerText), /let me know/.test(b.innerText), /70%/.test(b.innerText)]; })()"""))
+    pg.evaluate("const s = document.querySelector('[data-lc122-cmp]'); s.value = 's1'; s.dispatchEvent(new Event('change', {bubbles: true}))"); pg.wait_for_timeout(1200)
+    out('compare with an older snapshot [reply rate delta, a lower drop is green]', pg.evaluate("""[/\\+11\\.8 pts/.test(document.querySelector('.lc122-kpis').innerText), document.querySelectorAll('.lc122-body td small.lc122-ok').length >= 5]"""))
+    pg.evaluate("document.querySelector('[data-lc122-analyze=\"only\"]').click()"); pg.wait_for_timeout(1500)
+    co = [x[1] for x in CALLS if x[0] == 'fn:/corpus'][-1]
+    out('analyze only [no challenger asked, the AI key used, one year]', [co.get('generate'), co.get('ai'), co.get('days')])
+    out('no sideways scroll on the corpus', pg.evaluate(OVER))
     tab(pg, 'analysis')
     out('analysis [funnel rows, worst step marked, objections, hours bars, by source]', pg.evaluate("[document.querySelectorAll('.lc122-body .lc122-tbl')[0].querySelectorAll('tr').length, (document.querySelector('tr.is-worst') || {}).innerText.indexOf('2.') === 0, /price/.test(document.querySelector('.lc122-body').innerText), document.querySelectorAll('.lc122-hours i').length, /Inbound DM/.test(document.querySelector('.lc122-body').innerText)]"))
     pg.evaluate("document.querySelector('[data-lc122-aiana]').click()"); pg.wait_for_timeout(1200)
@@ -132,6 +183,9 @@ with sync_playwright() as p:
     tab(pg, 'accounts')
     out('accounts [instagram connected, DM permission missing warned, manual platforms, key field is a password, only a hint shown, capture key]', pg.evaluate("""[(document.querySelector('.lc122-ok') || {}).textContent, /without DM permission/.test(document.querySelector('.lc122-body').innerText), document.querySelectorAll('[data-lc122-manual]').length,
       document.querySelector('[data-lc122-ai] [name=key]').type, /••••6789/.test(document.querySelector('.lc122-body').innerText), document.querySelector('[data-lc122-ai] [name=key]').value === '' && !!document.querySelector('.lc122-code')]"""))
+    out('DM history card [stored, last sync]', pg.evaluate("[/120 conversations · 980 messages stored/.test(document.querySelector('.lc122-body').innerText), /300 added, 12 already known/.test(document.querySelector('.lc122-body').innerText)]"))
+    pg.evaluate("document.querySelector('[data-lc122-syncdms]').click()"); pg.wait_for_timeout(1500)
+    out('sync all DMs [server call, result shown]', [len([x for x in CALLS if x[0] == 'fn:/sync_dms']), pg.evaluate("/Done: 41 conversations, 7 new messages, 300 already known/.test((document.querySelector('[data-lc122-syncmsg]') || {}).textContent || '')")])
     pg.evaluate("const f = document.querySelector('[data-lc122-ai]'); f.elements.key.value = 'sk-ant-new-key-0123456789'; f.requestSubmit()"); pg.wait_for_timeout(1200)
     ai = [x[1] for x in CALLS if x[0] == 'smm_ai_save'][-1]
     out('save key [to the RPC, field emptied, then tested on the server]', [ai.get('p_provider'), ai.get('p_key'), pg.evaluate("(document.querySelector('[data-lc122-ai] [name=key]') || {value: ''}).value"), any(x[0] == 'fn:/ai' and x[1].get('action') == 'test' for x in CALLS)])
@@ -140,11 +194,23 @@ with sync_playwright() as p:
     pg.evaluate("const f = document.querySelector('[data-lc122-import]'); f.elements.rows.value = 'anna.chess, like, Vienna\\nhttps://www.instagram.com/bob_1200/\\n'; f.requestSubmit()"); pg.wait_for_timeout(1200)
     im = [x[1] for x in CALLS if x[0] == 'smm_import'][-1]
     out('import [rows, events, message]', [[r['handle'] for r in im['p_rows']], [r['event'] for r in im['p_rows']], pg.evaluate("/2 added/.test(document.querySelector('[data-lc122-impmsg]').innerText)")])
+    pg.set_input_files('[data-lc122-dmfiles]', [{'name': 'message_1.json', 'mimeType': 'application/json', 'buffer': IGJSON.encode()}, {'name': 'message_1b.json', 'mimeType': 'application/json', 'buffer': IGJSON2.encode()}, {'name': 'group.json', 'mimeType': 'application/json', 'buffer': IGGROUP.encode()}]); pg.wait_for_timeout(1200)
+    out('DM export read [conversations, messages, you found, group skipped, the import button on]', pg.evaluate("""(() => { const p = document.querySelector('[data-lc122-dmprev]').innerText; return [/2 conversations, 4 messages/.test(p), /You = kyenzo lanckriet \\(found by itself\\)/i.test(p), /1 group chats skipped/.test(p), !document.querySelector('[data-lc122-dmimport] button[type=submit]').disabled]; })()"""))
+    pg.evaluate("document.querySelector('[data-lc122-dmimport]').requestSubmit()"); pg.wait_for_timeout(1500)
+    dm = [x[1] for x in CALLS if x[0] == 'smm_import_dms'][-1]
+    th = sorted(dm['p_threads'], key=lambda t: t['handle'])
+    out('DM export imported [handles from the export, real times, directions, mojibake fixed, attachment kept, last batch done]', [[t['handle'] for t in th], th[0]['messages'][0]['at'], [m['dir'] for m in th[0]['messages']], th[0]['messages'][0]['body'], th[0]['messages'][1]['body'], dm['p_meta'].get('done'), pg.evaluate("/Done: 4 messages added/.test(document.querySelector('[data-lc122-dmmsg]').innerText)")])
+    out('pure DM parsers [TikTok, CSV with and without header, chunks]', pg.evaluate("""(() => { const t = LC122._t; const tt = t.ttThreads(JSON.parse(%s)); const b = t.buildThreads(tt, ['lanckriet'], 'tiktok');
+      const c1 = t.csvMsgs('handle;direction;date;text;outcome\\nanna;me;2026-11-02 10:00;Hey, what is your rating?;won'), c2 = t.csvMsgs('@bob, them, 02/11/2026 10:00, hi, coach');
+      const ch = t.chunks([{messages: new Array(3000)}, {messages: new Array(3000)}, {messages: [1]}], 100, 5000);
+      return [tt.length, b.threads[0].handle, b.threads[0].messages.map(m => m.dir).join(','), b.threads[0].messages[0].at, c1[0].dir + '|' + c1[0].outcome + '|' + c1[0].body, c2[0].handle + '|' + c2[0].body + '|' + new Date(c2[0].at).toISOString(), ch.length]; })()""" % _json.dumps(TTJSON)))
+    out('pure abJudge [winner needs sample + real gap + minimum lift]', pg.evaluate("""(() => { const j = LC122._t.abJudge, st = {ab_min_n: 30, ab_min_lift: 5}, T = (a, b, n) => ({min_n_eff: n, numbers: {A: a, B: b}, hypothesis: {metric: 'reply'}});
+      return [j(T({sent: 12, replied: 3}, {sent: 11, replied: 9}, 10), st).winner, j(T({sent: 12, replied: 3}, {sent: 11, replied: 9}, 30), st).winner, j(T({sent: 200, replied: 100}, {sent: 200, replied: 108}, 30), st).winner, j(T({sent: 2000, replied: 1000}, {sent: 2000, replied: 1080}, 30), {ab_min_n: 30, ab_min_lift: 5}).practical]; })()"""))
     tab(pg, 'log')
     out('activity [digest chips, error row]', pg.evaluate("[document.querySelectorAll('.lc122-chip').length, document.querySelectorAll('.lc122-log.k-error').length]"))
     out('no sideways scroll', pg.evaluate(OVER))
     out('data briefing [no Paying share card, DM Sales card filled]', pg.evaluate("""(async () => { const d = document.createElement('div'); d.innerHTML = LC36.brief.adminHTML({kpi: {paying_pct: 2, total_members: 100}, members: {}, intake: {}}); document.getElementById('view').appendChild(d);
-      await new Promise(r => setTimeout(r, 1500)); return [d.innerText.indexOf('Paying share') < 0, /DM Sales, last 30 days/.test(d.innerText), /First-reply rate/.test(d.innerText)]; })()"""))
+      await new Promise(r => setTimeout(r, 1500)); return [d.innerText.indexOf('Paying share') < 0, /DM Sales, last 30 days/.test(d.innerText), /First-reply rate/.test(d.innerText), /Champion vs Challenger/.test(d.innerText) && /Opener · A 25% vs B 81\\.8% replied · challenger wins/.test(d.innerText), /1 challenger waits for your OK/.test(d.innerText), /0 challengers won, 1 champions held/.test(d.innerText)]; })()"""))
     out('embedded [lc122 equals its file, init + afterRender wired, build]', pg.evaluate("""(async () => { const f = await (await fetch('/lc122.js')).text(); const h = await (await fetch('/app.html')).text();
       const a = h.indexOf('/*@@module lc122*/'), b = h.indexOf('/*@@end lc122*/'); return [h.slice(a, b + 15) === f.trim(), h.indexOf('LC122.init()') > 0, h.indexOf('LC122.afterRender(route)') > 0, CONFIG.version]; })()"""))
     c.close()
