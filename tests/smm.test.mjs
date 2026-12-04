@@ -1,0 +1,292 @@
+// LC122 (9.88.0): the Social Media Manager's engine (functions/social/smm.js) against the real SQL on a local PostgreSQL 16,
+// with a fake Instagram and fake AI providers. Run: node tests/smm.test.mjs (needs `npm install` in tests/ and a local PostgreSQL;
+// it creates the database lc122e; LC_PG_PASSWORD = the local postgres password, default "pg"). Covers: the pure helpers, a keyword comment -> lead + public reply + private reply (live) or a
+// draft (test mode), the same comment twice (dedup), our own comment (loop guard), the cooldown, an inbound DM -> opener once,
+// echoes never trigger and move the step, /smm/send inside and outside the 24 h window, the capture endpoint, the roles on the
+// routes, the AI test / analysis through the Vault key, the workspace OAuth state, the token refresh in the cron.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const postgres = require("postgres");
+const smm = await import("../functions/social/smm.js");
+const ROOT = new URL("..", import.meta.url).pathname;
+let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; } else { fail++; console.log("FAIL", n, x === undefined ? "" : JSON.stringify(x).slice(0, 400)); } };
+
+/* ---------- pure helpers ---------- */
+ok("fill", smm.fill("Hey {first_name}, {handle} {topic} {roadmap_link}", { first_name: "Anna Bell", handle: "ab", roadmap_link: "https://r" }) === "Hey Anna, @ab chess https://r");
+ok("keyword whole word", smm.matchKeyword("Send me the ROADMAP pls!", ["roadmap"]) === "roadmap" && smm.matchKeyword("roadmaps", ["roadmap"]) === null && smm.matchKeyword("RM", ["rm"]) === "rm");
+ok("any comment", smm.matchKeyword("nice", ["x"], true) === "*");
+const now = Date.parse("2026-12-04T12:00:00Z");
+ok("window open", smm.dmWindow({ last_in_at: "2026-12-04T01:00:00Z" }, now) === "open");
+ok("window human", smm.dmWindow({ last_in_at: "2026-12-01T01:00:00Z" }, now) === "human");
+ok("window closed", smm.dmWindow({ last_in_at: "2026-11-01T01:00:00Z" }, now) === "closed" && smm.dmWindow({}, now) === "closed");
+ok("scrub", smm.scrub("mail a@b.co or @kyenzo, https://x.y/z +32 470 12 34 56") === "mail [email] or @[user], [link] [phone]");
+const dg = smm.diagnose({ funnel: [{ stage: 1, name: "Opener", mature: 10, next: 3 }, { stage: 2, name: "Elo", mature: 3, next: 3 }], objections: { price: 4, time: 1 }, objection_stage: { price: 5 }, by_source: [{ source: "comment_keyword", leads: 10, replied: 6 }, { source: "follow_draft", leads: 5, replied: 1 }] });
+ok("diagnose: drop, objection, source", dg[0].stage === 1 && dg[0].drop === 70 && dg[1].objection === "price" && dg[2].best === "comment_keyword" && dg[2].worst === "follow_draft", dg);
+const env = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "srv", IG_APP_ID: "123", IG_APP_SECRET: "s", SOCIAL_CRON_KEY: "cron-key-0123456789" };
+const WS = "11111111-1111-1111-1111-111111111111";
+const stt = await smm.wsState(env, "instagram", WS);
+ok("workspace state", (await smm.wsCheck(env, "instagram", stt)) === WS && (await smm.wsCheck(env, "instagram", stt.slice(0, -2) + "xx")) === null && (await smm.wsCheck(env, "instagram", await smm.wsState(env, "instagram", WS, Date.now() - 20 * 60e3))) === null);
+
+/* ---------- database ---------- */
+const OWN = "00000000-0000-0000-0000-00000000000a", PART = "00000000-0000-0000-0000-00000000000b", MEM = "00000000-0000-0000-0000-00000000000c";
+const SETUP = `
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+end $$;
+create schema auth; create table auth.users(id uuid primary key, email text);
+create or replace function auth.uid() returns uuid language sql stable as $$ select coalesce(nullif(current_setting('test.uid',true),''), nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid $$;
+create schema vault; create table vault.secrets(id uuid primary key default gen_random_uuid(), secret text, name text unique, description text);
+create view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;
+create or replace function vault.create_secret(s text, n text, d text) returns uuid language sql as $$ insert into vault.secrets(secret,name,description) values (s,n,d) returning id $$;
+create or replace function vault.update_secret(i uuid, s text, n text, d text) returns void language sql as $$ update vault.secrets set secret = s where id = i $$;
+create table public.admin_users(user_id uuid primary key);
+create table public.lc7_members(email text, account_type text, banned boolean);
+create table public.lc45_payment_events(id bigserial, source text, status text, created_at timestamptz default now());
+create table public.social_tokens(platform text primary key, access_token text, account_id text, username text);
+create or replace function public._lc26_email() returns text language sql stable as $$ select email from auth.users where id = auth.uid() $$;
+grant usage on schema public, auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
+insert into auth.users values ('${OWN}','owner@x.be'), ('${PART}','partner@x.be'), ('${MEM}','member@x.be');
+insert into public.admin_users values ('${OWN}');
+insert into public.lc7_members values ('partner@x.be','business',false), ('member@x.be','free',false);`;
+const psql = (args, input) => execFileSync("su", ["postgres", "-c", "psql -q -v ON_ERROR_STOP=1 " + args], { input, encoding: "utf8" });
+try { execFileSync("pg_ctlcluster", ["16", "main", "start"], { stdio: "ignore" }); } catch (e) {}
+psql('-c "drop database if exists lc122e" -c "create database lc122e"', "");
+psql("-d lc122e", SETUP);
+psql("-d lc122e", readFileSync(ROOT + "sql/20261204100000_lc122_social_media_manager.sql", "utf8"));
+psql("-d lc122e", readFileSync(ROOT + "sql/20261204180000_lc122b_dm_corpus_challenger.sql", "utf8"));
+const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
+const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
+const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
+const wsP = (await asUser(PART, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
+await sql`update public.smm_workspaces set settings = settings || ${sql.json({ roadmap_link: "https://lanckriet/roadmap" })} where id = ${ws}::uuid`;
+await sql`insert into public.social_tokens values ('instagram', 'IGTOKEN', '17841400000000001', 'lanckrietchess')`;
+
+/* ---------- fake providers ---------- */
+let calls = [], midN = 0, aiJson = null;
+const resp = (status, data) => ({ ok: status < 400, status, json: async () => data });
+const fakeFetch = async (url, opt) => {
+  url = String(url); const body = opt && opt.body ? (typeof opt.body === "string" && opt.body[0] === "{" ? JSON.parse(opt.body) : String(opt.body)) : null;
+  calls.push({ url, body, headers: (opt && opt.headers) || {} });
+  if (url.endsWith("/auth/v1/user")) { const a = String(opt.headers.Authorization || ""); return a === "Bearer owner-jwt" ? resp(200, { id: OWN }) : a === "Bearer partner-jwt" ? resp(200, { id: PART }) : a === "Bearer member-jwt" ? resp(200, { id: MEM }) : resp(401, {}); }
+  if (url === "https://api.anthropic.com/v1/messages") return resp(200, { content: [{ type: "text", text: aiJson && /copywriter/.test(body.system || "") ? JSON.stringify(aiJson) : "OK. 1. What works: replies come fast." }] });
+  if (/\/conversations\?/.test(url)) {
+    const after = new URL(url).searchParams.get("after");
+    const me = { id: "17841400000000001", username: "lanckrietchess" };
+    if (!after) return resp(200, { data: [
+      { id: "conv1", participants: { data: [me, { id: "igsid-anna", username: "anna_sync" }] }, messages: { data: [
+        { id: "m-a3", created_time: "2026-11-02T10:05:00+0000", from: { id: "igsid-anna", username: "anna_sync" }, to: { data: [me] }, message: "1350 rapid" },
+        { id: "m-a2", created_time: "2026-11-02T10:01:00+0000", from: me, to: { data: [{ id: "igsid-anna" }] }, message: "Hey Anna! What is your rating right now?" },
+        { id: "m-a1", created_time: "2026-11-02T10:00:00+0000", from: { id: "igsid-anna", username: "anna_sync" }, to: { data: [me] }, message: "hi, saw your reel" }] } },
+      { id: "conv2", participants: { data: [me, { id: "igsid-ben", username: "ben_sync" }] }, messages: { data: [
+        { id: "m-b1", created_time: "2026-11-03T09:00:00+0000", from: me, to: { data: [{ id: "igsid-ben" }] }, message: "Hey Ben, what is your rating?" }] } }],
+      paging: { cursors: { after: "c2" }, next: "https://graph.instagram.com/next" } });
+    return resp(200, { data: [{ id: "conv3", participants: { data: [me, { id: "igsid-cleo", username: "cleo_sync" }] }, messages: { data: [
+      { id: "m-c1", created_time: "2026-11-04T09:00:00+0000", from: { id: "igsid-cleo", username: "cleo_sync" }, to: { data: [me] }, attachments: { data: [{}] } }] } }], paging: { cursors: { after: "c3" } } });
+  }
+  if (/\/replies$/.test(url)) return resp(200, { id: "reply1" });
+  if (/\/messages$/.test(url)) return body.recipient && body.recipient.id === "blocked" ? resp(400, { error: { message: "outside of allowed window" } }) : resp(200, { recipient_id: "x", message_id: "mid.out." + (++midN) });
+  if (url.startsWith("https://graph.instagram.com/refresh_access_token")) return resp(200, { access_token: "NEWTOKEN", expires_in: 5184000 });
+  if (url.startsWith("https://api.anthropic.com/v1/models")) return opt.headers["x-api-key"] === "sk-ant-good-key-0123456789" ? resp(200, { data: [{ id: "claude-sonnet-4-5" }, { id: "claude-haiku-4-5" }] }) : resp(401, { error: { message: "invalid x-api-key" } });
+  if (url === "https://api.anthropic.com/v1/messages") return resp(200, { content: [{ type: "text", text: "OK. 1. What works: replies come fast." }] });
+  return resp(404, { error: { message: "no fake for " + url } });
+};
+const ctx = { sql, env, fetch: fakeFetch };
+const IG = "17841400000000001";
+const comment = (id, uid, user, text) => ({ object: "instagram", entry: [{ id: IG, time: 1, changes: [{ field: "comments", value: { id, text, from: { id: uid, username: user }, media: { id: "media1" } } }] }] });
+const dm = (mid, from, text, echo) => ({ object: "instagram", entry: [{ id: IG, time: 1, messaging: [{ sender: { id: echo ? IG : from }, recipient: { id: echo ? from : IG }, timestamp: 1, message: { mid, text, is_echo: !!echo } }] }] });
+const cnt = async (q) => Number((await q)[0].n);
+
+/* comment automation off: lead only */
+let r = await smm.ingest(ctx, comment("c1", "u1", "anna", "roadmap please"));
+ok("comment off: lead made, nothing sent", r[0] === "comment_off" && (await cnt(sql`select count(*) n from public.smm_leads where workspace_id = ${ws}::uuid and handle = 'anna'`)) === 1 && !calls.some((c) => /messages|replies/.test(c.url)), r);
+/* test mode: draft + would_send */
+await sql`update public.smm_automations set enabled = true where workspace_id = ${ws}::uuid and kind in ('comment_reply','dm_opener')`;
+calls = [];
+r = await smm.ingest(ctx, comment("c2", "u2", "bob", "RM"));
+const dB = await sql`select d.body, d.kind from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where l.handle = 'bob'`;
+ok("test mode: draft with the filled template, no API call", r[0] === "comment_drafted" && dB.length === 1 && /https:\/\/lanckriet\/roadmap/.test(dB[0].body) && !calls.some((c) => /messages|replies/.test(c.url)), { r, dB });
+ok("test mode logs would_send", (await cnt(sql`select count(*) n from public.smm_log where workspace_id = ${ws}::uuid and kind = 'would_send'`)) === 1);
+/* live */
+await sql`update public.smm_automations set live = true where workspace_id = ${ws}::uuid and kind in ('comment_reply','dm_opener')`;
+calls = [];
+r = await smm.ingest(ctx, comment("c3", "u3", "carl", "can I get the roadmap?"));
+const pub = calls.find((c) => /\/c3\/replies$/.test(c.url)), priv = calls.find((c) => /\/messages$/.test(c.url));
+ok("live: public reply + private reply to the comment", r[0] === "comment_sent" && pub && priv && priv.body.recipient.comment_id === "c3" && /roadmap/.test(priv.body.message.text), { r, calls: calls.map((c) => c.url) });
+const carl = (await sql`select * from public.smm_leads where handle = 'carl'`)[0];
+ok("live: the DM shared the roadmap (step 4 by its words), opener stamped, intent tagged", carl.stage === 4 && carl.opener_at && carl.intents.includes("roadmap") && carl.source === "comment_keyword", carl);
+/* dedup and loop guard */
+calls = [];
+r = await smm.ingest(ctx, comment("c3", "u3", "carl", "can I get the roadmap?"));
+ok("same comment twice: skipped", r[0] === "dup" && !calls.some((c) => /messages|replies/.test(c.url)), r);
+r = await smm.ingest(ctx, comment("c4", IG, "lanckrietchess", "roadmap"));
+ok("our own comment: loop guard", r[0] === "own_comment", r);
+r = await smm.ingest(ctx, comment("c5", "u3", "carl", "roadmap again"));
+ok("same person again within the cooldown: no second DM", r[0] === "comment_drafted" && (await cnt(sql`select count(*) n from public.smm_log where kind = 'skipped_dup' and detail like 'comment_reply: cooldown%'`)) === 1, r);
+r = await smm.ingest(ctx, comment("c6", "u7", "dora", "nice game"));
+ok("no keyword: nothing", r[0] === "no_match", r);
+/* inbound DM -> opener once; echo never triggers */
+calls = [];
+r = await smm.ingest(ctx, dm("m1", "u10", "hi coach, I'm 1200 and stuck"));
+const op = calls.find((c) => /\/messages$/.test(c.url));
+ok("inbound DM: opener sent to the person", r[0] === "opener_sent" && op && op.body.recipient.id === "u10", { r, calls: calls.map((c) => c.url) });
+calls = [];
+r = await smm.ingest(ctx, dm("m2", "u10", "my rating is 1200"));
+ok("second DM in the same thread: no second opener", r[0] === "not_new" && !calls.some((c) => /\/messages$/.test(c.url)), r);
+r = await smm.ingest(ctx, dm("m2", "u10", "my rating is 1200"));
+ok("the same message id twice: dedup", r[0] === "dup_msg", r);
+r = await smm.ingest(ctx, dm("e1", "u10", "Got it. What is your goal, and what is holding you back?", true));
+const u10 = (await sql`select * from public.smm_leads where ext_user_id = 'u10'`)[0];
+ok("echo: no automation, message out, step words move to step 3", r[0] === "echo" && u10.stage === 3 && u10.replies === 2, { r, stage: u10.stage, replies: u10.replies });
+
+/* ---------- routes ---------- */
+const call = (path, body, jwt, method) => smm.route(new Request("https://x.supabase.co/functions/v1/social" + path, { method: method || "POST", headers: jwt ? { authorization: "Bearer " + jwt } : {}, body: method === "GET" ? undefined : JSON.stringify(body || {}) }), ctx, path, new URL("https://x.supabase.co/functions/v1/social" + path));
+const js = async (p) => (await p).json();
+ok("not an smm path: null", (await smm.route(new Request("https://x/functions/v1/social/connect", { method: "POST" }), ctx, "/connect", new URL("https://x/connect"))) === null);
+ok("no session: 401", (await call("/smm/sync", { ws }, null)).status === 401);
+ok("a partner on the owner's workspace: 403", (await call("/smm/sync", { ws }, "partner-jwt")).status === 403);
+ok("a member without a workspace: 403", (await call("/smm/sync", { ws: wsP }, "member-jwt")).status === 403);
+const cn = await js(call("/smm/connect", { ws: wsP, platform: "instagram" }, "partner-jwt"));
+ok("connect: consent url with the messages scope and a workspace state", cn.ok && /instagram_business_manage_messages/.test(decodeURIComponent(cn.url)) && /smm%2Fcallback%2Finstagram/.test(cn.url) && (await smm.wsCheck(env, "instagram", new URL(cn.url).searchParams.get("state"))) === wsP, cn);
+ok("connect tiktok: explains, no url", !(await js(call("/smm/connect", { ws: wsP, platform: "tiktok" }, "partner-jwt"))).ok);
+/* send: inside the window by API, outside -> manual */
+const pendingFor = async (h) => (await sql`select d.id from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where l.ext_user_id = ${h} or l.handle = ${h} order by d.created_at desc limit 1`)[0];
+let did = (await asUser(OWN, (t) => t`select public._smm_draft(${ws}::uuid, (select id from public.smm_leads where ext_user_id = 'u10'), 'reply', 'Here is your roadmap: {roadmap_link}', 'test', null, null) as d`))[0].d;
+calls = [];
+let s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
+const u10b = (await sql`select stage from public.smm_leads where ext_user_id = 'u10'`)[0];
+ok("send inside 24 h: by the API, draft sent, step 4 from the word roadmap", s.ok && calls.some((c) => /\/messages$/.test(c.url) && c.body.recipient.id === "u10" && !c.body.tag) && u10b.stage === 4 && (await sql`select status from public.smm_drafts where id = ${did}::uuid`)[0].status === "sent", { s, stage: u10b.stage });
+s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
+ok("send twice: refused", !s.ok && s.error === "done");
+did = (await pendingFor("bob")).id;
+s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
+ok("send to a commenter who never wrote: manual, with the Instagram link", !s.ok && s.manual && /ig\.me\/m\/bob/.test(s.open), s);
+await sql`update public.smm_leads set last_in_at = now() - interval '3 days' where ext_user_id = 'u10'`;
+did = (await asUser(OWN, (t) => t`select public._smm_draft(${ws}::uuid, (select id from public.smm_leads where ext_user_id = 'u10'), 'follow_up', 'Still there?', 'test', null, null) as d`))[0].d;
+calls = []; s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
+ok("send after 1-7 days: human agent tag", s.ok && calls.some((c) => c.body && c.body.tag === "HUMAN_AGENT"), s);
+await sql`update public.smm_leads set last_in_at = now() - interval '9 days' where ext_user_id = 'u10'`;
+did = (await asUser(OWN, (t) => t`select public._smm_draft(${ws}::uuid, (select id from public.smm_leads where ext_user_id = 'u10'), 'follow_up', 'Still there?', 'test', null, null) as d`))[0].d;
+s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
+ok("send after 7 days: manual", !s.ok && s.manual, s);
+ok("a viewer may not send", (await call("/smm/send", { ws, draft: did }, "member-jwt")).status === 403);
+/* capture */
+const key = (await sql`select capture_key from public.smm_workspaces where id = ${ws}::uuid`)[0].capture_key;
+const cap = (b) => smm.route(new Request("https://x/functions/v1/social/smm/capture", { method: "POST", body: JSON.stringify(b) }), ctx, "/smm/capture", new URL("https://x/smm/capture"));
+ok("capture: wrong key 401", (await cap({ key: "x".repeat(30), handle: "eve" })).status === 401);
+let c1 = await (await cap({ key, handle: "@eve.chess", event: "like", topic: "the Vienna trap", post: "p9", name: "Eve Adams" })).json();
+const eve = (await sql`select l.*, (select body from public.smm_drafts where lead_id = l.id) as d from public.smm_leads l where handle = 'eve.chess'`)[0];
+ok("capture: like -> lead + opener draft with the topic", c1.ok && eve && eve.source === "like_draft" && /Hey Eve, saw you liked my post on the Vienna trap/.test(eve.d), { c1, eve });
+c1 = await (await cap({ key, handle: "eve.chess", event: "like", post: "p9" })).json();
+ok("capture: same like twice -> duplicate", c1.duplicate === true);
+ok("capture: a bad handle is refused", (await cap({ key, handle: "<script>" })).status === 400);
+/* AI */
+ok("AI without a key", (await js(call("/smm/ai", { ws, action: "test" }, "owner-jwt"))).error === "no_key");
+const saved = (await asUser(OWN, (t) => t`select public.smm_ai_save(${ws}::uuid, 'anthropic', '', 'sk-ant-good-key-0123456789') as r`))[0].r;
+let a = await js(call("/smm/ai", { ws, action: "test" }, "owner-jwt"));
+const aiRow = (await sql`select model, validated_at from public.smm_ai where workspace_id = ${ws}::uuid`)[0];
+ok("AI test: lists models, picks one, marks the key valid", saved.ok && a.ok && a.model === "claude-sonnet-4-5" && aiRow.validated_at, { a, aiRow });
+ok("AI test: the key never comes back", !JSON.stringify(a).includes("good-key"));
+calls = [];
+a = await js(call("/smm/ai", { ws, action: "analyze", days: 30 }, "owner-jwt"));
+const sent = calls.find((c) => c.url === "https://api.anthropic.com/v1/messages");
+ok("AI analysis: runs as the member, numbers + rules + anonymised messages", a.ok && Array.isArray(a.rules) && sent && sent.headers["x-api-key"] === "sk-ant-good-key-0123456789" && /funnel/.test(sent.body.messages[0].content) && !/u10|@carl/.test(sent.body.messages[0].content), a);
+a = await js(call("/smm/ai", { ws, action: "draft", lead: (await sql`select id from public.smm_leads where ext_user_id = 'u10'`)[0].id }, "owner-jwt"));
+ok("AI next-message draft", a.ok && a.text, a);
+ok("AI on another workspace: 403", (await call("/smm/ai", { ws, action: "test" }, "partner-jwt")).status === 403);
+await asUser(OWN, (t) => t`select public.smm_ai_save(${ws}::uuid, 'anthropic', '', 'sk-ant-bad-key-01234567890') as r`);
+a = await js(call("/smm/ai", { ws, action: "test" }, "owner-jwt"));
+ok("AI test with a wrong key: the provider's own error", !a.ok && /invalid x-api-key/.test(a.error), a);
+/* cron: refresh workspace tokens */
+const acc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status) values (${wsP}::uuid, 'instagram', '178400002', 'partnerclub', 'connected') returning id`)[0].id;
+await sql`insert into public.smm_tokens (account_id, access_token, expires_at) values (${acc}::uuid, 'OLD', now() + interval '2 days')`;
+const cr = await smm.cron(ctx);
+ok("cron refreshes a token that expires soon", cr.includes("refreshed") && (await sql`select access_token from public.smm_tokens where account_id = ${acc}::uuid`)[0].access_token === "NEWTOKEN", cr);
+/* a partner's own account receives its own webhooks */
+await sql`update public.smm_automations set enabled = true, live = true where workspace_id = ${wsP}::uuid and kind = 'dm_opener'`;
+calls = [];
+r = await smm.ingest(ctx, { object: "instagram", entry: [{ id: "178400002", messaging: [{ sender: { id: "p1" }, recipient: { id: "178400002" }, message: { mid: "pm1", text: "hello" } }] }] });
+ok("partner account: its own workspace, its own token", r[0] === "opener_sent" && calls.some((c) => /\/messages$/.test(c.url) && /178400002\/messages/.test(c.url)) && (await cnt(sql`select count(*) n from public.smm_leads where workspace_id = ${wsP}::uuid and ext_user_id = 'p1'`)) === 1 && (await cnt(sql`select count(*) n from public.smm_leads where workspace_id = ${ws}::uuid and ext_user_id = 'p1'`)) === 0, r);
+r = await smm.ingest(ctx, { object: "instagram", entry: [{ id: "999", messaging: [{ sender: { id: "z" }, recipient: { id: "999" }, message: { mid: "zz", text: "hi" } }] }] });
+ok("an unknown account: ignored", r[0] === "no_workspace");
+
+/* ---------- 9.89.0: corpus engine (pure) ---------- */
+const cp = await import("../functions/social/corpus.js");
+{
+  const T0 = Date.parse("2026-10-01T10:00:00Z"), h = 3600e3, leads = [], messages = [], hist = [];
+  const mk = (i, name, opener, replies, maxStage, outcome) => {
+    const id = "L" + i; leads.push({ id, display_name: name, max_stage: maxStage, stage: outcome ? 6 : maxStage, outcome: outcome || null, opener_at: new Date(T0 + i * h).toISOString(), first_reply_at: replies ? new Date(T0 + i * h + 30 * 60e3).toISOString() : null, won_at: outcome === "won" ? new Date(T0 + i * h + 50 * h).toISOString() : null });
+    messages.push({ lead_id: id, dir: "out", body: opener.replace("NAME", name), at: new Date(T0 + i * h).toISOString(), stage: 0 });
+    if (replies) { messages.push({ lead_id: id, dir: "in", body: "about 1200, is it expensive?", at: new Date(T0 + i * h + 30 * 60e3).toISOString(), stage: 1 }); messages.push({ lead_id: id, dir: "out", body: "Nice " + name + ". Where do you want to be in 3 months?", at: new Date(T0 + i * h + 40 * 60e3).toISOString(), stage: 2 }); }
+    hist.push({ lead_id: id, from_stage: 0, to_stage: 1, at: new Date(T0 + i * h).toISOString() });
+    if (maxStage >= 3) hist.push({ lead_id: id, from_stage: 2, to_stage: 3, at: new Date(T0 + i * h + 2 * h).toISOString() });
+  };
+  const A = "Hey NAME, what is your rating right now?", Bx = "Hello! I am Kyenzo, a chess coach with a full coaching program for players. Do you want coaching? Do you play rapid? Let me know what you think.";
+  ["Anna", "Bob", "Carl", "Dora", "Eva"].forEach((n, i) => mk(i, n, A, i < 4, i < 2 ? 3 : 2, i === 0 ? "won" : null));
+  ["Finn", "Gus", "Hana", "Ivo", "Jan"].forEach((n, i) => mk(10 + i, n, Bx, i === 0, 1, i ? "stalled" : null));
+  const stages = [1, 2, 3, 4, 5].map((n) => ({ n, name: "Step " + n, script: n === 2 ? "Nice. And where do you want to be in 3 months? What is holding you back? Tell me everything." : "s" + n }));
+  const m = cp.corpus({ leads, messages, hist, stages, settings: {}, now: Date.parse("2026-12-01T00:00:00Z") });
+  ok("corpus: names become {first_name}, so one script is one group", m.openers[0].text === "Hey {first_name}, what is your rating right now?" && m.openers[0].n === 5 && m.openers[0].reply === 80, m.openers);
+  ok("corpus: the weak opener ranks last", m.openers[m.openers.length - 1].reply === 20, m.openers);
+  ok("corpus: totals", m.totals.threads === 10 && m.totals.openers === 10 && m.totals.reply_rate === 50 && m.totals.won === 1, m.totals);
+  ok("corpus: funnel step 1 reached by all, step 2 by those who answered", m.funnel[0].reached === 10 && m.funnel[1].reached === 5 && m.funnel[2].reached === 2, m.funnel);
+  ok("corpus: dead ends at step 1 are the long opener", m.dead_ends[0].stage === 1 && /coaching program/.test(m.dead_ends[0].text) && m.dead_ends[0].n === 4, m.dead_ends);
+  ok("corpus: a phrase that stalls", m.stall_phrases.some((x) => /do you want|coaching program/.test(x.phrase)), m.stall_phrases);
+  ok("corpus: objection price at step 1, length and question effect", m.objections[0].objection === "price" && m.objections[0].leads === 5 && m.length[0].label === "up to 60 characters" && m.question.with_question.n > 0, { o: m.objections, l: m.length });
+  const ins = cp.insights(m);
+  ok("insights: opener finding with both numbers", ins.some((i) => i.kind === "opener" && /80%/.test(i.text) && /20%/.test(i.text)), ins.map((i) => i.text));
+  const tg = cp.pickTarget(m, stages, []);
+  ok("pickTarget: the opener first when it loses half the leads", tg.target === "opener" && tg.metric === "reply", tg);
+  const ch = cp.ruleChallenger(tg, Bx, m, {});
+  ok("ruleChallenger: the workspace's own best opener when it clearly beats the champion", ch.proposed_by === "data" && ch.text === "Hey {first_name}, what is your rating right now?" && /80%/.test(ch.hypothesis.why), ch);
+  const ch2 = cp.ruleChallenger({ target: "stage", stage: 2, metric: "progress", baseline: 40, reason: "Step 2 loses 60%" }, stages[1].script, m, {});
+  ok("ruleChallenger: a rewrite with one question, their name, short, a hypothesis", ch2.proposed_by === "rules" && (ch2.text.match(/\?/g) || []).length === 1 && /\{first_name\}/.test(ch2.text) && ch2.text.length <= 240 && /one clear question/.test(ch2.hypothesis.principle), ch2);
+  const tg2 = cp.pickTarget(m, stages, [{ target: "opener", stage: null }]);
+  ok("pickTarget: skips a step that has a running / proposed test", !tg2 || tg2.target !== "opener", tg2);
+  const pr = cp.aiPrompt(m, ins, tg, Bx, stages);
+  ok("aiPrompt: aggregates only, no names, compact", !/Anna|Finn/.test(pr.user) && pr.user.length < 12000 && /Return exactly this JSON/.test(pr.user), pr.user.length);
+  const good = { text: "Hey {first_name}! What is your rating right now?", hypothesis: { why: "short", principle: "one question", expected: "+20 pts" }, insights: ["a", "b"] };
+  ok("parseAi: valid JSON passes", cp.parseAi("here: " + JSON.stringify(good), Bx).text === good.text);
+  ok("parseAi: an invented placeholder, a raw link or the champion's own text fail", cp.parseAi(JSON.stringify(Object.assign({}, good, { text: "Hey {name}! rating?" })), Bx) === null && cp.parseAi(JSON.stringify(Object.assign({}, good, { text: "Go to https://evil.example now please" })), Bx) === null && cp.parseAi(JSON.stringify(Object.assign({}, good, { text: Bx })), Bx) === null && cp.parseAi("no json", Bx) === null);
+  ok("wilson: 2 of 2 ranks below 40 of 50", cp.wilson(2, 2) < cp.wilson(40, 50));
+}
+/* ---------- 9.89.0: Sync All DMs (fake Instagram), corpus route, challenger ---------- */
+{
+  const th = smm.convToThread({ participants: { data: [{ id: "me", username: "me" }, { id: "x1", username: "xx" }] }, messages: { data: [{ id: "1", created_time: "2026-01-01T00:00:00Z", from: { id: "me" }, message: "hi" }] } }, { igId: "me", username: "me" });
+  ok("convToThread: the other side, our message is out", th.ext === "x1" && th.handle === "xx" && th.messages[0].dir === "out", th);
+  calls = [];
+  let sy = await js(call("/smm/sync_dms", { ws }, "owner-jwt"));
+  ok("sync: both pages in one call, three threads, done", sy.ok && sy.done && sy.job.threads === 3 && sy.job.added === 5 && sy.job.new_leads === 3 && calls.filter((c) => /conversations/.test(c.url)).length === 2, sy);
+  const anna = (await sql`select * from public.smm_leads where ext_user_id = 'igsid-anna'`)[0];
+  ok("sync: real times, step 2 from 'rating', created at the first message", anna && anna.handle === "anna_sync" && anna.max_stage === 2 && anna.source === "dm_sync" && new Date(anna.created_at).toISOString().startsWith("2026-11-02T10:00"), anna);
+  ok("sync: an attachment-only message is kept as [attachment]", (await sql`select body from public.smm_messages where ext_id = 'm-c1'`)[0].body === "[attachment]");
+  sy = await js(call("/smm/sync_dms", { ws }, "owner-jwt"));
+  ok("sync again: nothing doubled", sy.ok && sy.job.added === 0 && sy.job.duplicates === 5, sy.job);
+  ok("sync: a viewer may not", (await call("/smm/sync_dms", { ws }, "member-jwt")).status === 403);
+  const syP = await js(call("/smm/sync_dms", { ws: wsP }, "partner-jwt"));
+  ok("sync: a partner's own account fills only its own workspace", syP.ok && (await sql`select count(*)::int as n from public.smm_leads where ext_user_id = 'igsid-anna' and workspace_id = ${wsP}::uuid`)[0].n === 1 && (await sql`select count(*)::int as n from public.smm_leads where ext_user_id = 'igsid-anna'`)[0].n === 2, syP);
+  await sql`update public.smm_accounts set status = 'disconnected' where workspace_id = ${wsP}::uuid`;
+  ok("sync: a workspace without Instagram gets a clear message", /not connected/.test((await js(call("/smm/sync_dms", { ws: wsP }, "partner-jwt"))).error));
+  await sql`delete from public.smm_abtests where workspace_id = ${ws}::uuid`;
+  let co = await js(call("/smm/corpus", { ws, days: 3650, generate: true, ai: true }, "owner-jwt"));
+  const snap = (await sql`select * from public.smm_snapshots where id = ${co.snapshot.id}::uuid`)[0];
+  ok("corpus route: snapshot stored with metrics and insights", co.ok && snap && snap.metrics.totals.threads >= 3 && Array.isArray(snap.insights), co);
+  ok("corpus route: a challenger proposed, not live, A = the champion", co.challenger && co.challenger.status === "proposed" && co.challenger.kind === "challenger" && co.challenger.a_text === (await sql`select config->>'template' as t from public.smm_automations where workspace_id = ${ws}::uuid and kind = 'dm_opener'`)[0].t && snap.challenger_id === co.challenger.id, co.challenger);
+  ok("corpus route: the AI answer was no JSON, so the rules wrote it, and the note says so", co.challenger.proposed_by !== "ai" && /rules/.test(co.note || ""), co.note);
+  co = await js(call("/smm/corpus", { ws, generate: true }, "owner-jwt"));
+  ok("corpus route: no second challenger for a busy step", !co.challenger && /already has a running or proposed test/.test(co.note || ""), co.note);
+  await sql`update public.smm_abtests set status = 'rejected' where workspace_id = ${ws}::uuid`;
+  aiJson = { text: "Hey {first_name}! Quick one: what is your rating right now?", hypothesis: { why: "Short openers with one question get 80% in your DMs", principle: "one clear question", expected: "reply rate +20 points", risk: "too short" }, insights: ["Openers under 60 characters get 2x more replies."] };
+  calls = [];
+  co = await js(call("/smm/corpus", { ws, generate: true, ai: true }, "owner-jwt"));
+  const aiCallBody = (calls.find((c) => c.url === "https://api.anthropic.com/v1/messages") || {}).body;
+  ok("corpus route with AI: the challenger and its hypothesis come from the AI", co.challenger && co.challenger.proposed_by === "ai" && co.challenger.b_text === aiJson.text && /80%/.test(co.challenger.hypothesis.why) && co.snapshot.ai_text === aiJson.insights[0], co);
+  ok("corpus route with AI: only aggregates went to the provider, no handles", aiCallBody && !/anna_sync|igsid|carl/.test(JSON.stringify(aiCallBody)) && JSON.stringify(aiCallBody).length < 20000, aiCallBody && JSON.stringify(aiCallBody).length);
+  ok("corpus route: a viewer may not", (await call("/smm/corpus", { ws }, "member-jwt")).status === 403);
+}
+
+await sql.end();
+console.log(pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
