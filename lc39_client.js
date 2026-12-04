@@ -214,7 +214,7 @@ const LC39=(()=>{
       const g=list.filter(x=>!seen[sig(x)])[0];if(!g)return;
       seen[sig(g)]=Date.now();const ks=Object.keys(seen);if(ks.length>80)ks.sort((a,b)=>seen[a]-seen[b]).slice(0,ks.length-80).forEach(k=>{delete seen[k]});wr("lc39-auto",seen);
       loadIntoTrim(view,g);
-      let free=false;try{free=TrimQuota.unlimited()||Quota.leftNow()>0}catch(e){}
+      let free=true;/* 9.87.0: the engine review is free and unlimited; deep coaching takes the token (LC118) */
       say(free?"Your newest game is on the board. The Trim review runs by itself.":"Your newest game is on the board. Tap Run the Trim review when you are ready.","good");
       if(!free)return;
       let n=0;const iv=setInterval(()=>{

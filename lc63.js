@@ -1,11 +1,11 @@
 /*@@module lc63*/ const LC63=(()=>{
   "use strict";
   /* LC63 (build 9.33.0): the two sparring modes on the bot page (#bot) and their token price.
-     a) "Spot My Weaknesses": a normal game at the chosen level, 1 token. Afterwards Trim sharpens your Alarm Signals and Working Points.
-     b) "Be My Sparring Partner", 1 token: reads your most urgent Working Point and the Alarm Signal that belongs to it. The bot plays a solid game
+     a) "Normal bot game" (was "Spot My Weaknesses"): a normal game at the chosen level, FREE since 9.87.0. Afterwards Trim sharpens your Alarm Signals and Working Points.
+     b) "Weakness Challenger" (was "Be My Sparring Partner"), 1 token since 9.87.0, taken by LC118.gate before the game: reads your most urgent Working Point and the Alarm Signal that belongs to it. The bot plays a solid game
         with NO random slips until that alarm is on the board (LC61.detect). Then, once, it plays its second-best move (a subtle slip) to see
         whether you punish it. The bot's move choice is patched in botTurn (LC63.sparTurn / LC63.used).
-     The token is taken on the device (Credits.spend, never in admin mode); the server is not asked. */
+     9.87.0: the token goes through LC118.charge (the Arena server, daily pocket first; never in admin mode). */
   const Q=(s,r)=>(r||document).querySelector(s);
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say=(m,k)=>{try{toast(m,k||"")}catch(e){}};
@@ -33,19 +33,37 @@
   }
   function used(plies){errAt=plies||1;say("Sparring: your alarm “"+(target&&target.label||"")+"” is on the board. I just gave you a chance. Did you see it?","")}
 
-  function charge(){
+  /* 9.87.0: a normal bot game is FREE; the Weakness Challenger (the sparring mode that waits for YOUR detected weakness) costs 1 token,
+     checked and taken before the game starts (LC118.gate: what it targets, your balance, the token; at 0 tokens the shop and Pro). */
+  function hasWeakness(){try{return !!Framework.ranked()[0]}catch(e){return false}}
+  async function charge(m){
+    if(m!=="spar")return true;
     try{if(Admin.active)return true}catch(e){}
-    let bal=0;try{bal=Credits.balance()}catch(e){bal=0}
-    if(!(bal>=COST)){say("You need "+COST+" token for a sparring game.","bad");try{location.hash="#upgrades"}catch(e){}return false}
-    try{Credits.spend(COST);App.save()}catch(e){return false}
-    return true;
+    const t=topAlarm();
+    if(!hasWeakness()){
+      try{
+        openSheet({title:"Weakness Challenger",cls:"lc118-wrap",noFocus:true,html:'<div class="lc118-sheet"><p>The Weakness Challenger plays against <b>your</b> detected weaknesses, and none are detected yet.</p><p class="small muted">Review one of your games first (free). Your weaknesses become Working Points, and the Challenger targets the most urgent one.</p><div class="btn-row"><a class="btn btn-primary" href="#trim" data-close>Review a game (free)</a><button type="button" class="btn btn-ghost" data-lc63="plain" data-close>Play a normal bot game (free)</button></div></div>'});
+      }catch(e){}
+      return false;
+    }
+    if(typeof LC118==="undefined"){
+      let bal=0;try{bal=Credits.balance()}catch(e){bal=0}
+      if(!(bal>=COST)){say("You need "+COST+" token for the Weakness Challenger.","bad");try{location.hash="#upgrades"}catch(e){}return false}
+      try{Credits.spend(COST);App.save()}catch(e){return false}
+      return true;
+    }
+    const ok=await LC118.gate("wc"+Date.now().toString(36),{kind:"bot",title:"Weakness Challenger",
+      what:"A full game against a bot that targets your weakness"+(t.point?" “"+t.point+"”":"")+": it plays solid chess until your alarm “"+t.label+"” is on the board, then gives you exactly one chance. Do you punish it?",
+      cost:"One Weakness Challenger game costs 1 token.",yes:"Start the Challenger · 1 token",alt:"Play a normal bot game (free)",ok:"The Weakness Challenger is on."});
+    if(ok==="alt"){start("plain");return false}
+    return ok===true;
   }
-  function start(m){
-    if(!charge())return;
+  async function start(m){
+    if(!(await charge(m)))return;
     mode=m;errAt=0;target=m==="spar"?topAlarm():null;
     const b=Q('[data-bt="new"]');if(!b){say("Open the bot page first.");return}
     fromPanel=true;b.click();fromPanel=false;
-    say(m==="spar"?"Sparring started. Watch for the alarm: “"+target.label+"”. 1 token.":"Game started. Play your normal game. I will find your weak spots afterwards. 1 token.","good");
+    say(m==="spar"?"Weakness Challenger started. Watch for your alarm: “"+target.label+"”.":"Normal bot game started. It is free. I will find your weak spots afterwards.","good");
     paint();
   }
   function paint(){
@@ -53,8 +71,8 @@
     const bt=Q("#bt");if(!bt)return;                                   /* inside the bot page's own column: the page orders its children board-first on phones */
     let c=Q("[data-lc63-modes]");
     const t=topAlarm();
-    const html='<div class="lc63-row"><button type="button" class="btn btn-primary" data-lc63="plain">Spot My Weaknesses</button><button type="button" class="btn btn-ghost" data-lc63="spar">Be My Sparring Partner</button></div>'
-      +'<p class="small muted">'+COST+' token each. Sparring tests '+(t.point?'your top Working Point “'+esc(t.point)+'”':'your Alarm Signals')+': a solid game until “'+esc(t.label)+'” is on the board, then one small slip.'+(mode==="spar"?' <b>Active now.</b>':'')+'</p>';
+    const html='<div class="lc63-row"><button type="button" class="btn btn-primary" data-lc63="plain">Normal bot game · Free</button><button type="button" class="btn btn-gold" data-lc63="spar">Weakness Challenger · 1 token</button></div>'
+      +'<p class="small muted">A normal game against the bot is free and unlimited. The Weakness Challenger targets '+(t.point?'your top Working Point “'+esc(t.point)+'”':'your detected weaknesses')+': a solid game until “'+esc(t.label)+'” is on the board, then one chance to punish it. 1 token per game, checked before it starts.'+(mode==="spar"?' <b>Active now.</b>':'')+'</p>';
     if(c&&c.parentNode!==bt){c.remove();c=null}
     if(!c){c=document.createElement("section");c.className="panel pad lc63-modes";c.setAttribute("data-lc63-modes","");const ref=bt.firstElementChild;if(ref)ref.insertAdjacentElement("afterend",c);else bt.appendChild(c)}
     if(c.innerHTML!==html)c.innerHTML=html;
@@ -77,5 +95,5 @@
       if(n&&!fromPanel){mode="plain";target=null}
     },true);
   }
-  return{init:init,afterRender:afterRender,sparTurn:sparTurn,used:used,start:start,mode:()=>mode,COST:COST,version:"9.33.0"};
+  return{init:init,afterRender:afterRender,sparTurn:sparTurn,used:used,start:start,mode:()=>mode,COST:COST,version:"9.87.0"};
 })(); /*@@end lc63*/

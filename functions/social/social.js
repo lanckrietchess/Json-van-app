@@ -12,10 +12,16 @@
      /cron      header x-social-key     -> refresh tokens, sync posts + views, publish what is due, decide the winner rules
    What runs without any review: Instagram for an account with a role on the app (Standard Access: publish reels, read media + insights);
    TikTok in the sandbox / unaudited: read your videos, upload a video as a DRAFT to your TikTok inbox (you post it from the TikTok app).
-   Public TikTok posting by the API needs TikTok's audit (TIKTOK_DIRECT=1 after it). */
+   Public TikTok posting by the API needs TikTok's audit (TIKTOK_DIRECT=1 after it).
+   9.87.0 (LC121): /webhook/instagram, /webhook/tiktok, /deauth/instagram, /delete/instagram, /delete/status and /member/* live in
+   webhooks.js and are answered first (see its header; secrets in functions/social/.env.example).
+   9.88.0 (LC122): /smm/* is the Social Media Manager (smm.js); Instagram webhooks also feed it; the owner scope now includes
+   instagram_business_manage_messages (reconnect once). */
 
+import { route as webhookRoute } from "./webhooks.js";
+import { route as smmRoute, cron as smmCron } from "./smm.js";
 export const APP_URL = "https://lanckrietchesstrainerhub.vercel.app/app.html";
-const IG_SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments";
+const IG_SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments,instagram_business_manage_messages";
 const TT_SCOPES = "user.info.basic,video.list,video.upload";
 const enc = new TextEncoder();
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -262,6 +268,12 @@ export async function handle(req, ctx) {
   if (req.method === "OPTIONS") return J({ ok: true });
   const url = new URL(req.url), path = url.pathname.replace(/^.*\/social/, "") || "/";
   try {
+    /* 9.87.0 (LC121): webhooks, Meta's deauthorize / data-deletion callbacks and the member scaffold (functions/social/webhooks.js) */
+    const w = await webhookRoute(req, ctx, path, url);
+    if (w) return w;
+    /* 9.88.0 (LC122): the Social Media Manager (functions/social/smm.js), per workspace, roles checked there */
+    const m = await smmRoute(req, ctx, path, url);
+    if (m) return m;
     if (req.method === "GET" && path.startsWith("/callback/")) {
       const platform = path.split("/")[2], back = (q) => Response.redirect(APP_URL + "#my-socials?" + q, 302);
       if (platform !== "instagram" && platform !== "tiktok") return back("error=platform");
@@ -275,6 +287,7 @@ export async function handle(req, ctx) {
       if (!(await cronOk(ctx, req.headers.get("x-social-key")))) return J({ ok: false, error: "key" }, 401);
       const out = { refresh: await refresh(ctx), sync: await sync(ctx) };
       out.rules = await rules(ctx); out.publish = await publish(ctx);
+      try { out.smm = await smmCron(ctx); } catch (e) { out.smm = String(e && e.message || e); }
       return J({ ok: true, out });
     }
     if (!(await ownerOf(ctx, req))) return J({ ok: false, error: "owner_only" }, 403);

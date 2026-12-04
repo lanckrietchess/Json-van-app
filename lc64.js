@@ -429,7 +429,7 @@ close]).join("\n");
     const drillDone=fbDone.some(t=>/Line complete|Drill complete/i.test(t))||/Drill complete\./i.test(txt)||(solved&&!!lastPart&&lastPart!=="learn"&&lastOfSet(view))||(lastPart!=="learn"&&QA(".fb strong",view).some(x=>/^\d+%\s+accuracy$/i.test(String(x.textContent||"").trim())));
     if(drillDone&&!learnDone&&!Q("[data-lc64-drill]",view)){
       const d=document.createElement("section");d.className="panel pad lc64-act";d.setAttribute("data-lc64-drill","");
-      d.innerHTML='<b>Action Step</b><p>Test this concept now against Coach Lanckriet.</p><button type="button" class="btn btn-gold" data-lc64="spar">Play my Sparring Partner</button>';
+      d.innerHTML='<b>Action Step</b><p>Test this concept now against Coach Lanckriet.</p><button type="button" class="btn btn-gold" data-lc64="spar">Play the Weakness Challenger</button>';
       view.appendChild(d);
     }
     if(!drillDone){const old=Q("[data-lc64-drill]",view);if(old)old.remove()}
@@ -473,7 +473,7 @@ close]).join("\n");
     if(mw){e.preventDefault();e.stopPropagation();const l=mw.getAttribute("data-letter"),id=mw.getAttribute("data-alarm"),a=LC61.ALARM[id];
       let r=null;try{r=Framework.coachAdd(l,a?("When “"+a.label.toLowerCase()+"” is on the board: "+a.ask).slice(0,120):null,{sev:2,freq:2,pers:2})}catch(x){}
       if(r&&r.id){try{const m=rd("lc61-al",{})||{};m[r.id]=id;wr("lc61-al",m)}catch(x){}say("Added to your Working Points.","good");mw.disabled=true}else say("Your Working Point slots are full.","bad");return}
-    if(e.target.closest&&e.target.closest('[data-lc64="spar"]')){e.preventDefault();e.stopPropagation();location.hash="#bot";say("Pick “Be My Sparring Partner” to test this concept.","good");return}
+    if(e.target.closest&&e.target.closest('[data-lc64="spar"]')){e.preventDefault();e.stopPropagation();location.hash="#bot";say("Pick “Weakness Challenger” to test this concept (1 token), or play a normal bot game for free.","good");return}
     if(e.target.closest&&e.target.closest("[data-lc64-ranked]")){e.preventDefault();e.stopPropagation();(()=>{const k=e.target.closest("[data-lc64-ranked]").getAttribute("data-lc64-ranked");return k==="think"?openCase():openRanked(k)})();return}
     if(e.target.closest&&e.target.closest("[data-lc64-trim]")){e.preventDefault();openTrim()}
   }
