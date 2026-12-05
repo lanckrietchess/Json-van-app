@@ -28,7 +28,10 @@ with sync_playwright() as p:
     out('biggest leak and its course agree [top leak, coach link, where taught]', ['M, Move: Read the move first' in t, 'For your biggest leak: The MSPC System › M, Move' in t, 'Where this is taught\nThe MSPC System › M, Move' in t])
     out('nothing scrolls sideways [chat, page]', pg.evaluate("[[...document.querySelectorAll('#view .chat')].every(e=>e.scrollWidth<=e.clientWidth+2), document.documentElement.scrollWidth<=window.innerWidth+1]"))
     shut(); pg.wait_for_timeout(400)
-    pg.locator('button:visible', has_text='Interrogate my mistakes').first.click(); pg.wait_for_timeout(2500)
+    pg.locator('button:visible', has_text='Interrogate my mistakes').first.click(); pg.wait_for_timeout(900)
+    # 9.87.0: deep coaching takes 1 token per game (LC118): the sheet asks first
+    out('deep coaching asks for a token [sheet]', pg.evaluate("!!document.querySelector('[data-lc118-go=yes]')"))
+    pg.evaluate("document.querySelector('[data-lc118-go=yes]') && document.querySelector('[data-lc118-go=yes]').click()"); pg.wait_for_timeout(2500)
     out('no fixed banner over the board for an unknown time control', pg.evaluate("!document.querySelector('.acc-banner.fw-banner')"))
     for n in range(6):
         b = pg.locator('[data-iq="giveup"]:visible')
