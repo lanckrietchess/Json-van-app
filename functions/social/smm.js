@@ -20,6 +20,7 @@
                                         capture key), -> the same lead card + opener draft as an import
    cron(ctx): refreshes long-lived Instagram tokens of the workspaces (called by social's /cron every 15 minutes). */
 
+import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
 const GRAPH = "https://graph.instagram.com/v21.0";
 const enc = new TextEncoder();
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" } });
@@ -287,7 +288,7 @@ export async function route(req, ctx, path, url) {
   const uid = await uidOf(ctx, req); if (!uid) return J({ ok: false, error: "sign_in" }, 401);
   const ws = String(b.ws || ""), role = await roleOf(sql, uid, ws);
   if (!role) return J({ ok: false, error: "not_allowed" }, 403);
-  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2 }[path] || 3;
+  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/corpus": 2 }[path] || 3;
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
     if (b.platform !== "instagram") return J({ ok: false, error: "This platform has no DM API for this app yet: keep it as a manual account (stats by hand, leads by import)." });
@@ -295,6 +296,8 @@ export async function route(req, ctx, path, url) {
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
     return J({ ok: true, url: "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirect, response_type: "code", scope: IG_SMM_SCOPES, state: await wsState(env, "instagram", ws) }).toString() });
   }
+  if (path === "/smm/sync_dms") return J(await syncDms(ctx, ws, b));
+  if (path === "/smm/corpus") return J(await runCorpus(ctx, ws, uid, b));
   if (path === "/smm/sync") {
     const tk = await igToken(sql, ws);
     if (!tk) { await log(sql, ws, "sync", null, "Sync skipped: Instagram is not connected", {}); return J({ ok: false, error: "not_connected" }); }
@@ -377,6 +380,121 @@ export async function route(req, ctx, path, url) {
     return J({ ok: false, error: "action" });
   }
   return J({ ok: false, error: "route" }, 404);
+}
+
+/* ---------------- 9.89.0: Sync All DMs (Instagram conversations API, resumable) ---------------- */
+/* Instagram gives the conversations of a professional account and, per conversation, the details of its most recent messages
+   (Meta keeps older ones out of the API): older history comes in through "Import DM export". One call works ~20 s, keeps its
+   cursor in smm_sync, and the app calls again until `done`. Every message goes through _smm_ingest_thread: deduplicated by its
+   Instagram id, by a content hash and by "same text, same side, within 2 minutes", so a re-sync never doubles anything. */
+export function convToThread(c, me) {
+  const mine = (x) => !!x && (String(x.id || "") === String(me.igId || "") || (!!me.username && x.username === me.username));
+  const parts = ((c.participants && c.participants.data) || []).filter((p) => !mine(p));
+  const msgs = (c.messages && c.messages.data) || [];
+  let other = parts[0] || null;
+  if (!other) for (const m of msgs) { const x = mine(m.from) ? ((m.to && m.to.data) || [])[0] : m.from; if (x && !mine(x)) { other = x; break; } }
+  return { ext: String((other && other.id) || ""), handle: String((other && other.username) || ""),
+    messages: msgs.filter((m) => m && m.created_time).map((m) => ({ id: String(m.id || ""), at: m.created_time, dir: mine(m.from) ? "out" : "in", body: String(m.message || (m.attachments ? "[attachment]" : "")).slice(0, 4000) })) };
+}
+/* our own side of the conversations: the stored account id / username, or else the one participant present in every conversation */
+export function whoAmI(convs, tk) {
+  const parts = (c) => (c.participants && c.participants.data) || [];
+  if (convs.some((c) => parts(c).some((p) => String(p.id) === String(tk.igId || "") || (!!tk.username && p.username === tk.username)))) return tk;
+  if (convs.length < 2) return null;
+  const n = new Map();
+  for (const c of convs) for (const id of new Set(parts(c).map((p) => String(p.id)))) n.set(id, (n.get(id) || 0) + 1);
+  const all = [...n].filter(([, k]) => k === convs.length).map(([id]) => id);
+  if (all.length !== 1) return null;
+  const p = convs.map((c) => parts(c).find((x) => String(x.id) === all[0])).find(Boolean) || {};
+  return { igId: all[0], username: p.username || "", token: tk.token };
+}
+export async function syncDms(ctx, ws, b) {
+  const { sql } = ctx, F = ctx.fetch || fetch, t0 = Date.now(), budget = Number(ctx.syncBudgetMs || 20000);
+  const tk = await igToken(sql, ws);
+  if (!tk) return { ok: false, error: "Instagram is not connected for this workspace. Connect it in Accounts & AI, or use Import DM export." };
+  let job = b.job ? (await sql`select * from public.smm_sync where id = ${String(b.job)}::uuid and workspace_id = ${ws}::uuid`)[0] : null;
+  if (!job) job = (await sql`insert into public.smm_sync (workspace_id, platform, kind, label) values (${ws}::uuid, 'instagram', 'api', 'Instagram DMs (API)') returning *`)[0];
+  if (job.status !== "running") return { ok: true, done: true, job };
+  let cursor = job.cursor || null, threads = 0, msgs = 0, added = 0, dup = 0, nl = 0, err = null, done = false, me = null;
+  while (Date.now() - t0 < budget) {
+    const q = { platform: "instagram", fields: "id,updated_time,participants,messages.limit(50){id,created_time,from,to,message,attachments}", limit: "10", access_token: tk.token };
+    if (cursor) q.after = cursor;
+    const r = await jfetch(F, GRAPH + "/" + (tk.igId || "me") + "/conversations?" + new URLSearchParams(q), {}, 15000);
+    if (!r.ok) { err = errOf(r); break; }
+    const convs = (r.data && r.data.data) || [];
+    if (!me) me = whoAmI(convs, tk);
+    for (const c of convs) {
+      const th = convToThread(c, me || tk);
+      if (!th.ext && !th.handle) continue;
+      const res = (await sql`select public._smm_ingest_thread(${ws}::uuid, 'instagram', ${th.ext}, ${th.handle}, '', 'dm_sync', ${sql.json(th.messages)}, 'api') as r`)[0].r || {};
+      threads++; msgs += th.messages.length; added += Number(res.added || 0); dup += Number(res.duplicates || 0); if (res.new) nl++;
+    }
+    const pg = r.data && r.data.paging;
+    cursor = pg && pg.next && pg.cursors && pg.cursors.after ? pg.cursors.after : null;
+    if (!cursor) { done = true; break; }
+  }
+  job = (await sql`update public.smm_sync set cursor = ${cursor}, threads = threads + ${threads}, messages = messages + ${msgs}, added = added + ${added}, duplicates = duplicates + ${dup}, new_leads = new_leads + ${nl},
+      status = ${err ? "error" : done ? "done" : "running"}, last_error = ${err}, finished_at = ${err || done ? new Date().toISOString() : null} where id = ${job.id}::uuid returning *`)[0];
+  if (err || done) await log(sql, ws, err ? "error" : "sync", null, err ? "DM sync stopped: " + err : "DM sync done: " + job.added + " messages added, " + job.duplicates + " already known, " + job.new_leads + " new leads", { job: job.id });
+  return { ok: !err, done: done || !!err, error: err, job };
+}
+
+/* ---------------- 9.89.0: Full DM Corpus Analysis + the next challenger ---------------- */
+export async function loadCorpus(sql, ws, days) {
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const messages = await sql`select lead_id, dir, body, at, stage, automated, variant from public.smm_messages where workspace_id = ${ws}::uuid and at > ${since} order by at limit 60000`;
+  const ids = [...new Set(messages.map((m) => m.lead_id))];
+  const leads = ids.length ? await sql`select id, source, stage, max_stage, outcome, display_name, handle, opener_at, first_reply_at, won_at, created_at, abtest_id, variant from public.smm_leads where id in ${sql(ids)}` : [];
+  const hist = ids.length ? await sql`select lead_id, from_stage, to_stage, outcome, at from public.smm_stage_hist where workspace_id = ${ws}::uuid and lead_id in ${sql(ids)}` : [];
+  const stages = await sql`select n, name, script, followup, timer_minutes from public.smm_stages where workspace_id = ${ws}::uuid order by n`;
+  const settings = await settingsOf(sql, ws);
+  return { leads, messages, hist, stages, settings, now: Date.now() };
+}
+export async function runCorpus(ctx, ws, uid, b) {
+  const { sql } = ctx, F = ctx.fetch || fetch;
+  const days = Math.max(7, Math.min(3650, Number(b.days) || 365));
+  const data = await loadCorpus(sql, ws, days);
+  const metrics = corpus(data), ins = insights(metrics);
+  let aiText = null, aiModel = null, note = null, test = null, prop = null, tg = null;
+  const wantAi = !!b.ai;
+  let ai = null;
+  if (wantAi) {
+    ai = await aiKey(sql, ws);
+    if (!ai) note = "No AI key: the findings and the challenger come from the rules.";
+    else if (Number((await sql`select count(*) as n from public.smm_snapshots where workspace_id = ${ws}::uuid and ai_model is not null and created_at > now() - interval '1 day'`)[0].n) >= Number(ctx.aiDailyRuns || 10)) { ai = null; note = "AI limit of 10 runs a day reached: the rules are used."; }
+  }
+  if (b.generate) {
+    const busy = await sql`select target, stage from public.smm_abtests where workspace_id = ${ws}::uuid and status in ('running', 'proposed')`;
+    tg = pickTarget(metrics, data.stages, busy);
+    if (!tg) note = "Every step already has a running or proposed test. Finish one first.";
+    else {
+      const champ = (await sql`select public._smm_champion(${ws}::uuid, ${tg.target}, ${tg.stage}) as t`)[0].t || "";
+      if (!String(champ).trim()) note = "That step has no script yet: write one in Steps & timers first.";
+      else {
+        if (ai) {
+          const p = aiPrompt(metrics, ins, tg, champ, data.stages);
+          const r = await aiCall(F, ai, p.system, p.user, 1200);
+          if (r.ok) { prop = parseAi(r.text, champ); aiModel = ai.model || ai.provider; if (prop) aiText = prop.insights.join("\n"); else note = "The AI answer did not pass the checks (placeholders, length, JSON): the rules wrote the challenger."; }
+          else note = "AI: " + r.error + " (the rules wrote the challenger)";
+        }
+        if (!prop) prop = ruleChallenger(tg, champ, metrics, data.settings);
+        const stageName = tg.target === "opener" ? "Opener" : "Step " + tg.stage;
+        const hyp = Object.assign({ bottleneck: tg.reason, metric: tg.metric, baseline: tg.baseline, n: tg.n }, prop.hypothesis || {});
+        test = (await sql`insert into public.smm_abtests (workspace_id, name, target, stage, a_text, b_text, split, status, kind, hypothesis, proposed_by)
+          values (${ws}::uuid, ${"Challenger: " + stageName + " (" + new Date().toISOString().slice(0, 10) + ")"}, ${tg.target}, ${tg.stage}, ${champ}, ${prop.text}, 0.5, 'proposed', 'challenger', ${sql.json(hyp)}, ${prop.proposed_by}) returning *`)[0];
+      }
+    }
+  } else if (ai) {
+    const p = aiPrompt(metrics, ins, { target: "opener", stage: null, metric: "reply", baseline: metrics.totals.reply_rate, reason: "overall review" }, "(no challenger asked)", data.stages);
+    const r = await aiCall(F, ai, p.system, p.user.replace(/Return exactly this JSON[\s\S]*$/, "Return JSON {\"insights\": [up to 5 short findings about what works, what fails and why, with numbers]}"), 700);
+    if (r.ok) { try { const o = JSON.parse(r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1)); aiText = (o.insights || []).slice(0, 5).map((x) => String(x).slice(0, 300)).join("\n"); aiModel = ai.model || ai.provider; } catch (e) { note = "The AI answer was not JSON."; } }
+    else note = "AI: " + r.error;
+  }
+  const snap = (await sql`insert into public.smm_snapshots (workspace_id, created_by, days, metrics, insights, ai_text, ai_model, challenger_id)
+    values (${ws}::uuid, ${uid}::uuid, ${days}, ${sql.json(metrics)}, ${sql.json(ins)}, ${aiText}, ${aiModel}, ${test ? test.id : null}) returning id, created_at`)[0];
+  if (test) await sql`update public.smm_abtests set snapshot_id = ${snap.id}::uuid where id = ${test.id}::uuid`;
+  await log(sql, ws, "analysis", null, "DM corpus analysed: " + metrics.totals.threads + " threads, " + metrics.totals.messages + " messages" + (test ? "; challenger proposed for " + (tg.target === "opener" ? "the opener" : "step " + tg.stage) + " (" + test.proposed_by + ")" : ""), { snapshot: snap.id, ai: !!aiModel });
+  return { ok: true, snapshot: { id: snap.id, created_at: snap.created_at, days, metrics, insights: ins, ai_text: aiText, ai_model: aiModel }, challenger: test, target: tg, note };
 }
 
 /* long-lived Instagram tokens last 60 days: refresh the ones with less than 10 days left */

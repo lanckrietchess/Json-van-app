@@ -56,6 +56,7 @@ try { execFileSync("pg_ctlcluster", ["16", "main", "start"], { stdio: "ignore" }
 psql('-c "drop database if exists lc122e" -c "create database lc122e"', "");
 psql("-d lc122e", SETUP);
 psql("-d lc122e", readFileSync(ROOT + "sql/20261204100000_lc122_social_media_manager.sql", "utf8"));
+psql("-d lc122e", readFileSync(ROOT + "sql/20261204180000_lc122b_dm_corpus_challenger.sql", "utf8"));
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
@@ -64,13 +65,27 @@ await sql`update public.smm_workspaces set settings = settings || ${sql.json({ r
 await sql`insert into public.social_tokens values ('instagram', 'IGTOKEN', '17841400000000001', 'lanckrietchess')`;
 
 /* ---------- fake providers ---------- */
-let calls = [], midN = 0;
+let calls = [], midN = 0, aiJson = null;
 const resp = (status, data) => ({ ok: status < 400, status, json: async () => data });
 const fakeFetch = async (url, opt) => {
   url = String(url); const body = opt && opt.body ? (typeof opt.body === "string" && opt.body[0] === "{" ? JSON.parse(opt.body) : String(opt.body)) : null;
   calls.push({ url, body, headers: (opt && opt.headers) || {} });
   if (url.endsWith("/auth/v1/user")) { const a = String(opt.headers.Authorization || ""); return a === "Bearer owner-jwt" ? resp(200, { id: OWN }) : a === "Bearer partner-jwt" ? resp(200, { id: PART }) : a === "Bearer member-jwt" ? resp(200, { id: MEM }) : resp(401, {}); }
-  if (url === "https://api.anthropic.com/v1/messages") return resp(200, { content: [{ type: "text", text: "OK. 1. What works: replies come fast." }] });
+  if (url === "https://api.anthropic.com/v1/messages") return resp(200, { content: [{ type: "text", text: aiJson && /copywriter/.test(body.system || "") ? JSON.stringify(aiJson) : "OK. 1. What works: replies come fast." }] });
+  if (/\/conversations\?/.test(url)) {
+    const after = new URL(url).searchParams.get("after");
+    const me = { id: "17841400000000001", username: "lanckrietchess" };
+    if (!after) return resp(200, { data: [
+      { id: "conv1", participants: { data: [me, { id: "igsid-anna", username: "anna_sync" }] }, messages: { data: [
+        { id: "m-a3", created_time: "2026-11-02T10:05:00+0000", from: { id: "igsid-anna", username: "anna_sync" }, to: { data: [me] }, message: "1350 rapid" },
+        { id: "m-a2", created_time: "2026-11-02T10:01:00+0000", from: me, to: { data: [{ id: "igsid-anna" }] }, message: "Hey Anna! What is your rating right now?" },
+        { id: "m-a1", created_time: "2026-11-02T10:00:00+0000", from: { id: "igsid-anna", username: "anna_sync" }, to: { data: [me] }, message: "hi, saw your reel" }] } },
+      { id: "conv2", participants: { data: [me, { id: "igsid-ben", username: "ben_sync" }] }, messages: { data: [
+        { id: "m-b1", created_time: "2026-11-03T09:00:00+0000", from: me, to: { data: [{ id: "igsid-ben" }] }, message: "Hey Ben, what is your rating?" }] } }],
+      paging: { cursors: { after: "c2" }, next: "https://graph.instagram.com/next" } });
+    return resp(200, { data: [{ id: "conv3", participants: { data: [me, { id: "igsid-cleo", username: "cleo_sync" }] }, messages: { data: [
+      { id: "m-c1", created_time: "2026-11-04T09:00:00+0000", from: { id: "igsid-cleo", username: "cleo_sync" }, to: { data: [me] }, attachments: { data: [{}] } }] } }], paging: { cursors: { after: "c3" } } });
+  }
   if (/\/replies$/.test(url)) return resp(200, { id: "reply1" });
   if (/\/messages$/.test(url)) return body.recipient && body.recipient.id === "blocked" ? resp(400, { error: { message: "outside of allowed window" } }) : resp(200, { recipient_id: "x", message_id: "mid.out." + (++midN) });
   if (url.startsWith("https://graph.instagram.com/refresh_access_token")) return resp(200, { access_token: "NEWTOKEN", expires_in: 5184000 });
@@ -196,6 +211,81 @@ r = await smm.ingest(ctx, { object: "instagram", entry: [{ id: "178400002", mess
 ok("partner account: its own workspace, its own token", r[0] === "opener_sent" && calls.some((c) => /\/messages$/.test(c.url) && /178400002\/messages/.test(c.url)) && (await cnt(sql`select count(*) n from public.smm_leads where workspace_id = ${wsP}::uuid and ext_user_id = 'p1'`)) === 1 && (await cnt(sql`select count(*) n from public.smm_leads where workspace_id = ${ws}::uuid and ext_user_id = 'p1'`)) === 0, r);
 r = await smm.ingest(ctx, { object: "instagram", entry: [{ id: "999", messaging: [{ sender: { id: "z" }, recipient: { id: "999" }, message: { mid: "zz", text: "hi" } }] }] });
 ok("an unknown account: ignored", r[0] === "no_workspace");
+
+/* ---------- 9.89.0: corpus engine (pure) ---------- */
+const cp = await import("../functions/social/corpus.js");
+{
+  const T0 = Date.parse("2026-10-01T10:00:00Z"), h = 3600e3, leads = [], messages = [], hist = [];
+  const mk = (i, name, opener, replies, maxStage, outcome) => {
+    const id = "L" + i; leads.push({ id, display_name: name, max_stage: maxStage, stage: outcome ? 6 : maxStage, outcome: outcome || null, opener_at: new Date(T0 + i * h).toISOString(), first_reply_at: replies ? new Date(T0 + i * h + 30 * 60e3).toISOString() : null, won_at: outcome === "won" ? new Date(T0 + i * h + 50 * h).toISOString() : null });
+    messages.push({ lead_id: id, dir: "out", body: opener.replace("NAME", name), at: new Date(T0 + i * h).toISOString(), stage: 0 });
+    if (replies) { messages.push({ lead_id: id, dir: "in", body: "about 1200, is it expensive?", at: new Date(T0 + i * h + 30 * 60e3).toISOString(), stage: 1 }); messages.push({ lead_id: id, dir: "out", body: "Nice " + name + ". Where do you want to be in 3 months?", at: new Date(T0 + i * h + 40 * 60e3).toISOString(), stage: 2 }); }
+    hist.push({ lead_id: id, from_stage: 0, to_stage: 1, at: new Date(T0 + i * h).toISOString() });
+    if (maxStage >= 3) hist.push({ lead_id: id, from_stage: 2, to_stage: 3, at: new Date(T0 + i * h + 2 * h).toISOString() });
+  };
+  const A = "Hey NAME, what is your rating right now?", Bx = "Hello! I am Kyenzo, a chess coach with a full coaching program for players. Do you want coaching? Do you play rapid? Let me know what you think.";
+  ["Anna", "Bob", "Carl", "Dora", "Eva"].forEach((n, i) => mk(i, n, A, i < 4, i < 2 ? 3 : 2, i === 0 ? "won" : null));
+  ["Finn", "Gus", "Hana", "Ivo", "Jan"].forEach((n, i) => mk(10 + i, n, Bx, i === 0, 1, i ? "stalled" : null));
+  const stages = [1, 2, 3, 4, 5].map((n) => ({ n, name: "Step " + n, script: n === 2 ? "Nice. And where do you want to be in 3 months? What is holding you back? Tell me everything." : "s" + n }));
+  const m = cp.corpus({ leads, messages, hist, stages, settings: {}, now: Date.parse("2026-12-01T00:00:00Z") });
+  ok("corpus: names become {first_name}, so one script is one group", m.openers[0].text === "Hey {first_name}, what is your rating right now?" && m.openers[0].n === 5 && m.openers[0].reply === 80, m.openers);
+  ok("corpus: the weak opener ranks last", m.openers[m.openers.length - 1].reply === 20, m.openers);
+  ok("corpus: totals", m.totals.threads === 10 && m.totals.openers === 10 && m.totals.reply_rate === 50 && m.totals.won === 1, m.totals);
+  ok("corpus: funnel step 1 reached by all, step 2 by those who answered", m.funnel[0].reached === 10 && m.funnel[1].reached === 5 && m.funnel[2].reached === 2, m.funnel);
+  ok("corpus: dead ends at step 1 are the long opener", m.dead_ends[0].stage === 1 && /coaching program/.test(m.dead_ends[0].text) && m.dead_ends[0].n === 4, m.dead_ends);
+  ok("corpus: a phrase that stalls", m.stall_phrases.some((x) => /do you want|coaching program/.test(x.phrase)), m.stall_phrases);
+  ok("corpus: objection price at step 1, length and question effect", m.objections[0].objection === "price" && m.objections[0].leads === 5 && m.length[0].label === "up to 60 characters" && m.question.with_question.n > 0, { o: m.objections, l: m.length });
+  const ins = cp.insights(m);
+  ok("insights: opener finding with both numbers", ins.some((i) => i.kind === "opener" && /80%/.test(i.text) && /20%/.test(i.text)), ins.map((i) => i.text));
+  const tg = cp.pickTarget(m, stages, []);
+  ok("pickTarget: the opener first when it loses half the leads", tg.target === "opener" && tg.metric === "reply", tg);
+  const ch = cp.ruleChallenger(tg, Bx, m, {});
+  ok("ruleChallenger: the workspace's own best opener when it clearly beats the champion", ch.proposed_by === "data" && ch.text === "Hey {first_name}, what is your rating right now?" && /80%/.test(ch.hypothesis.why), ch);
+  const ch2 = cp.ruleChallenger({ target: "stage", stage: 2, metric: "progress", baseline: 40, reason: "Step 2 loses 60%" }, stages[1].script, m, {});
+  ok("ruleChallenger: a rewrite with one question, their name, short, a hypothesis", ch2.proposed_by === "rules" && (ch2.text.match(/\?/g) || []).length === 1 && /\{first_name\}/.test(ch2.text) && ch2.text.length <= 240 && /one clear question/.test(ch2.hypothesis.principle), ch2);
+  const tg2 = cp.pickTarget(m, stages, [{ target: "opener", stage: null }]);
+  ok("pickTarget: skips a step that has a running / proposed test", !tg2 || tg2.target !== "opener", tg2);
+  const pr = cp.aiPrompt(m, ins, tg, Bx, stages);
+  ok("aiPrompt: aggregates only, no names, compact", !/Anna|Finn/.test(pr.user) && pr.user.length < 12000 && /Return exactly this JSON/.test(pr.user), pr.user.length);
+  const good = { text: "Hey {first_name}! What is your rating right now?", hypothesis: { why: "short", principle: "one question", expected: "+20 pts" }, insights: ["a", "b"] };
+  ok("parseAi: valid JSON passes", cp.parseAi("here: " + JSON.stringify(good), Bx).text === good.text);
+  ok("parseAi: an invented placeholder, a raw link or the champion's own text fail", cp.parseAi(JSON.stringify(Object.assign({}, good, { text: "Hey {name}! rating?" })), Bx) === null && cp.parseAi(JSON.stringify(Object.assign({}, good, { text: "Go to https://evil.example now please" })), Bx) === null && cp.parseAi(JSON.stringify(Object.assign({}, good, { text: Bx })), Bx) === null && cp.parseAi("no json", Bx) === null);
+  ok("wilson: 2 of 2 ranks below 40 of 50", cp.wilson(2, 2) < cp.wilson(40, 50));
+}
+/* ---------- 9.89.0: Sync All DMs (fake Instagram), corpus route, challenger ---------- */
+{
+  const th = smm.convToThread({ participants: { data: [{ id: "me", username: "me" }, { id: "x1", username: "xx" }] }, messages: { data: [{ id: "1", created_time: "2026-01-01T00:00:00Z", from: { id: "me" }, message: "hi" }] } }, { igId: "me", username: "me" });
+  ok("convToThread: the other side, our message is out", th.ext === "x1" && th.handle === "xx" && th.messages[0].dir === "out", th);
+  calls = [];
+  let sy = await js(call("/smm/sync_dms", { ws }, "owner-jwt"));
+  ok("sync: both pages in one call, three threads, done", sy.ok && sy.done && sy.job.threads === 3 && sy.job.added === 5 && sy.job.new_leads === 3 && calls.filter((c) => /conversations/.test(c.url)).length === 2, sy);
+  const anna = (await sql`select * from public.smm_leads where ext_user_id = 'igsid-anna'`)[0];
+  ok("sync: real times, step 2 from 'rating', created at the first message", anna && anna.handle === "anna_sync" && anna.max_stage === 2 && anna.source === "dm_sync" && new Date(anna.created_at).toISOString().startsWith("2026-11-02T10:00"), anna);
+  ok("sync: an attachment-only message is kept as [attachment]", (await sql`select body from public.smm_messages where ext_id = 'm-c1'`)[0].body === "[attachment]");
+  sy = await js(call("/smm/sync_dms", { ws }, "owner-jwt"));
+  ok("sync again: nothing doubled", sy.ok && sy.job.added === 0 && sy.job.duplicates === 5, sy.job);
+  ok("sync: a viewer may not", (await call("/smm/sync_dms", { ws }, "member-jwt")).status === 403);
+  const syP = await js(call("/smm/sync_dms", { ws: wsP }, "partner-jwt"));
+  ok("sync: a partner's own account fills only its own workspace", syP.ok && (await sql`select count(*)::int as n from public.smm_leads where ext_user_id = 'igsid-anna' and workspace_id = ${wsP}::uuid`)[0].n === 1 && (await sql`select count(*)::int as n from public.smm_leads where ext_user_id = 'igsid-anna'`)[0].n === 2, syP);
+  await sql`update public.smm_accounts set status = 'disconnected' where workspace_id = ${wsP}::uuid`;
+  ok("sync: a workspace without Instagram gets a clear message", /not connected/.test((await js(call("/smm/sync_dms", { ws: wsP }, "partner-jwt"))).error));
+  await sql`delete from public.smm_abtests where workspace_id = ${ws}::uuid`;
+  let co = await js(call("/smm/corpus", { ws, days: 3650, generate: true, ai: true }, "owner-jwt"));
+  const snap = (await sql`select * from public.smm_snapshots where id = ${co.snapshot.id}::uuid`)[0];
+  ok("corpus route: snapshot stored with metrics and insights", co.ok && snap && snap.metrics.totals.threads >= 3 && Array.isArray(snap.insights), co);
+  ok("corpus route: a challenger proposed, not live, A = the champion", co.challenger && co.challenger.status === "proposed" && co.challenger.kind === "challenger" && co.challenger.a_text === (await sql`select config->>'template' as t from public.smm_automations where workspace_id = ${ws}::uuid and kind = 'dm_opener'`)[0].t && snap.challenger_id === co.challenger.id, co.challenger);
+  ok("corpus route: the AI answer was no JSON, so the rules wrote it, and the note says so", co.challenger.proposed_by !== "ai" && /rules/.test(co.note || ""), co.note);
+  co = await js(call("/smm/corpus", { ws, generate: true }, "owner-jwt"));
+  ok("corpus route: no second challenger for a busy step", !co.challenger && /already has a running or proposed test/.test(co.note || ""), co.note);
+  await sql`update public.smm_abtests set status = 'rejected' where workspace_id = ${ws}::uuid`;
+  aiJson = { text: "Hey {first_name}! Quick one: what is your rating right now?", hypothesis: { why: "Short openers with one question get 80% in your DMs", principle: "one clear question", expected: "reply rate +20 points", risk: "too short" }, insights: ["Openers under 60 characters get 2x more replies."] };
+  calls = [];
+  co = await js(call("/smm/corpus", { ws, generate: true, ai: true }, "owner-jwt"));
+  const aiCallBody = (calls.find((c) => c.url === "https://api.anthropic.com/v1/messages") || {}).body;
+  ok("corpus route with AI: the challenger and its hypothesis come from the AI", co.challenger && co.challenger.proposed_by === "ai" && co.challenger.b_text === aiJson.text && /80%/.test(co.challenger.hypothesis.why) && co.snapshot.ai_text === aiJson.insights[0], co);
+  ok("corpus route with AI: only aggregates went to the provider, no handles", aiCallBody && !/anna_sync|igsid|carl/.test(JSON.stringify(aiCallBody)) && JSON.stringify(aiCallBody).length < 20000, aiCallBody && JSON.stringify(aiCallBody).length);
+  ok("corpus route: a viewer may not", (await call("/smm/corpus", { ws }, "member-jwt")).status === 403);
+}
 
 await sql.end();
 console.log(pass + " passed, " + fail + " failed");
