@@ -75,10 +75,12 @@ export function corpus(data) {
   const rt = new Map(RT_LABELS.map((l) => [l, { label: l, n: 0, answered: 0, progressed: 0 }]));
   const len = new Map(LEN_LABELS.map((l) => [l, { label: l, n: 0, replied: 0 }]));
   const qa = { question: { n: 0, replied: 0 }, statement: { n: 0, replied: 0 } }, pers = { personal: { n: 0, replied: 0 }, generic: { n: 0, replied: 0 } };
+  /* 9.91.0: the workspace's own steps: the last one is the closing step (won / stalled), the working steps are 1 .. LAST */
+  const FINAL = Math.max(0, ...(data.stages || []).map((x) => +x.n || 0)), LAST = FINAL ? Math.max(1, FINAL - 1) : 5;
   const objs = {}; const stageStats = {};
-  for (let s = 1; s <= 5; s++) stageStats[s] = { stage: s, reached: 0, advanced: 0, cold: 0, won: 0, sent: 0, replied: 0, hours: [], dead: new Map() };
+  for (let s = 1; s <= LAST; s++) stageStats[s] = { stage: s, reached: 0, advanced: 0, cold: 0, won: 0, sent: 0, replied: 0, hours: [], dead: new Map() };
   let threads = 0, nIn = 0, nOut = 0, firstRep = [], openersN = 0, openersRep = 0, won = 0, inboundFirst = 0;
-  const advancedAfter = (lid, t, from) => (hist.get(lid) || []).some((h) => !h.outcome && h.to_stage > from && h.to_stage < 6 && ms(h.at) > t && ms(h.at) <= t + 7 * D);
+  const advancedAfter = (lid, t, from) => (hist.get(lid) || []).some((h) => !h.outcome && h.to_stage > from && h.to_stage <= LAST && ms(h.at) > t && ms(h.at) <= t + 7 * D);
   for (const [lid, list] of byLead) {
     list.sort((a, b) => ms(a.at) - ms(b.at));
     const L = leads.get(lid); threads++;
@@ -107,7 +109,7 @@ export function corpus(data) {
       const nextIn = list.slice(i + 1).find((x) => x.dir === "in");
       const mature = nextIn || now - t > REPLY_WINDOW;           // too fresh to judge: left out of every rate
       const replied = !!(nextIn && ms(nextIn.at) - t <= REPLY_WINDOW);
-      const after = list[i + 1] ? (list[i + 1].stage || 0) : (L.outcome ? Math.min(5, L.max_stage || 0) : (L.stage || 0));
+      const after = list[i + 1] ? (list[i + 1].stage || 0) : (L.outcome ? Math.min(LAST, L.max_stage || 0) : (L.stage || 0));
       const progressed = advancedAfter(lid, t, after) || (isWon && (!L.won_at || ms(L.won_at) > t));
       const text = templ(m.body, L.display_name, st), key = sig(text);
       const row = { lead: lid, replied, progressed, won: isWon, stage: after };
@@ -120,13 +122,13 @@ export function corpus(data) {
       const q = lastQuestion(text);
       if (q) addGroup(questions, sig(q), q, row);
       if (CTA.test(text)) addGroup(ctas, key, text, row);
-      if (i !== firstOut && after >= 1 && after <= 5) addGroup(trans, after + "|" + key, text, row);
+      if (i !== firstOut && after >= 1 && after <= LAST) addGroup(trans, after + "|" + key, text, row);
       const g = grams(text);
       if (replied) { nRep++; for (const x of g) gramsRep.set(x, (gramsRep.get(x) || 0) + 1); } else { nNo++; for (const x of g) gramsNo.set(x, (gramsNo.get(x) || 0) + 1); }
       const lb = len.get(bucket(String(m.body || "").length, LEN_EDGES, LEN_LABELS)); lb.n++; if (replied) lb.replied++;
       const qk = q ? qa.question : qa.statement; qk.n++; if (replied) qk.replied++;
       const pk = /\{first_name\}/.test(text) ? pers.personal : pers.generic; pk.n++; if (replied) pk.replied++;
-      const ss = stageStats[Math.max(1, Math.min(5, after || 1))]; ss.sent++; if (replied) ss.replied++;
+      const ss = stageStats[Math.max(1, Math.min(LAST, after || 1))]; ss.sent++; if (replied) ss.replied++;
       if (i === list.length - 1 && !isWon && now - t > REPLY_WINDOW) {
         const dk = (after || 1) + "|" + key, dg = dead.get(dk) || { stage: after || 1, sig: key, text, n: 0 }; dg.n++; dead.set(dk, dg);
       }
@@ -136,7 +138,7 @@ export function corpus(data) {
   for (const L of leads.values()) {
     if (!byLead.has(L.id) && !(L.max_stage > 0)) continue;
     const mx = L.max_stage || 0, H2 = (hist.get(L.id) || []).slice().sort((a, b) => ms(a.at) - ms(b.at));
-    for (let s = 1; s <= 5; s++) {
+    for (let s = 1; s <= LAST; s++) {
       if (mx < s) continue;
       const S = stageStats[s]; S.reached++;
       if (mx > s || L.outcome === "won") S.advanced++;
@@ -145,12 +147,12 @@ export function corpus(data) {
       if (enter && leave) S.hours.push((ms(leave.at) - ms(enter.at)) / H);
     }
     const list = byLead.get(L.id) || [], last = list.length ? ms(list[list.length - 1].at) : 0;
-    const coldStage = L.outcome === "stalled" || L.outcome === "lost" ? Math.min(5, Math.max(1, mx)) : !L.outcome && mx >= 1 && mx <= 5 && last && now - last > 7 * D ? mx : 0;
+    const coldStage = L.outcome === "stalled" || L.outcome === "lost" ? Math.min(LAST, Math.max(1, mx)) : !L.outcome && mx >= 1 && mx <= LAST && last && now - last > 7 * D ? mx : 0;
     if (coldStage && mx === coldStage) stageStats[coldStage].cold++;
   }
-  for (const d of dead.values()) { const S = stageStats[Math.max(1, Math.min(5, d.stage))]; S.dead.set(d.sig, d); }
+  for (const d of dead.values()) { const S = stageStats[Math.max(1, Math.min(LAST, d.stage))]; S.dead.set(d.sig, d); }
   const names = {}; for (const s of data.stages || []) names[s.n] = s.name;
-  const funnel = [1, 2, 3, 4, 5].map((s) => { const S = stageStats[s];
+  const funnel = Array.from({ length: LAST }, (_, i) => i + 1).map((s) => { const S = stageStats[s];
     return { stage: s, name: names[s] || "Step " + s, reached: S.reached, advanced: S.advanced, cold: S.cold, drop: S.reached ? r1(1 - S.advanced / S.reached) : null,
       reply: S.sent ? r1(S.replied / S.sent) : null, sent: S.sent, median_hours: med(S.hours) == null ? null : Math.round(med(S.hours) * 10) / 10,
       dead_ends: [...S.dead.values()].sort((a, b) => b.n - a.n).slice(0, 3).map((d) => ({ text: d.text, n: d.n })),
@@ -215,6 +217,7 @@ const BENCH_REPLY = 45, BENCH_ADVANCE = 50;
 export function pickTarget(m, stages, busy) {
   const taken = new Set((busy || []).map((t) => t.target + "|" + (t.target === "opener" ? "" : t.stage)));
   const S = new Map((stages || []).map((s) => [s.n, s])), t = m.totals || {}, c = [];
+  const FIN = Math.max(0, ...(stages || []).map((x) => +x.n || 0)) || 6;
   if (!taken.has("opener|")) {
     const rate = t.reply_rate == null ? null : t.reply_rate;
     c.push({ target: "opener", stage: null, metric: "reply", baseline: rate, n: t.openers || 0,
@@ -222,7 +225,7 @@ export function pickTarget(m, stages, busy) {
       reason: t.openers >= 5 ? "Only " + rate + "% of " + t.openers + " openers get a reply." : "Not enough DMs yet: start where every conversation starts, the opener." });
   }
   for (const f of m.funnel || []) {
-    if (f.stage < 2 || f.stage > 5 || taken.has("stage|" + f.stage)) continue;
+    if (f.stage < 2 || f.stage >= FIN || taken.has("stage|" + f.stage)) continue;
     const st = S.get(f.stage); if (!st || !String(st.script || "").trim()) continue;
     if (f.reached < 5 || f.drop == null) continue;
     c.push({ target: "stage", stage: f.stage, metric: "progress", baseline: r1(f.advanced / f.reached), n: f.reached,

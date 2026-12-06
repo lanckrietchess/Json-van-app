@@ -58,6 +58,7 @@ psql("-d lc122e", SETUP);
 psql("-d lc122e", readFileSync(ROOT + "sql/20261204100000_lc122_social_media_manager.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261204180000_lc122b_dm_corpus_challenger.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261206100000_lc122c_fb_login.sql", "utf8"));
+psql("-d lc122e", readFileSync(ROOT + "sql/20261206200000_lc122d_playbook_inbox.sql", "utf8"));
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
@@ -167,7 +168,11 @@ ok("send to a commenter who never wrote: manual, with the Instagram link", !s.ok
 await sql`update public.smm_leads set last_in_at = now() - interval '3 days' where ext_user_id = 'u10'`;
 did = (await asUser(OWN, (t) => t`select public._smm_draft(${ws}::uuid, (select id from public.smm_leads where ext_user_id = 'u10'), 'follow_up', 'Still there?', 'test', null, null) as d`))[0].d;
 calls = []; s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
-ok("send after 1-7 days: human agent tag", s.ok && calls.some((c) => c.body && c.body.tag === "HUMAN_AGENT"), s);
+ok("9.91.0: after 24 h WITHOUT Meta's Human Agent approval: never a tagged API call, Copy & open instead", !s.ok && s.manual && /Human Agent/.test(s.error) && !calls.some((c) => /\/messages$/.test(c.url)), s);
+await sql`update public.smm_workspaces set settings = settings || '{"human_agent": true}'::jsonb where id = ${ws}::uuid`;
+calls = []; s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
+ok("send after 1-7 days with the approval switched on: human agent tag", s.ok && calls.some((c) => c.body && c.body.tag === "HUMAN_AGENT"), s);
+ok("9.91.0: a message sent from the app is marked sent_by app with the member", (await sql`select sent_by, sent_uid from public.smm_messages where lead_id = (select id from public.smm_leads where ext_user_id = 'u10') and body = 'Still there?'`).some((m) => m.sent_by === "app" && m.sent_uid === OWN));
 await sql`update public.smm_leads set last_in_at = now() - interval '9 days' where ext_user_id = 'u10'`;
 did = (await asUser(OWN, (t) => t`select public._smm_draft(${ws}::uuid, (select id from public.smm_leads where ext_user_id = 'u10'), 'follow_up', 'Still there?', 'test', null, null) as d`))[0].d;
 s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
@@ -371,6 +376,103 @@ const cp = await import("../functions/social/corpus.js");
   ok("fb cron: a Page token is never sent to Instagram's refresh", cr.indexOf("page_token") >= 0 && (await sql`select t.access_token from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.workspace_id = ${wsP}::uuid`)[0].access_token === tokBefore && /^EAA/.test(tokBefore), cr);
   const su = await js(callFB("/smm/setup", null, null, "GET"));
   ok("setup: login facebook, app + config id, the secret matches, the addresses to paste", su.ok && su.login === "facebook" && su.app_id === APPID && su.config_id === CFG && su.secret_ok === true && su.redirects[0].endsWith("/social/smm/callback/instagram") && !JSON.stringify(su).includes("good-secret"), su);
+}
+
+/* ---------- 9.91.0 (LC122d): own steps, champion / challenger per step, the inbox, TikTok ---------- */
+{
+  const rpc = async (uid, q) => (await asUser(uid, q))[0].r;
+  const finalOf = async () => (await sql`select public._smm_final(${ws}::uuid) as f`)[0].f;
+  ok("lc122d: the closing step is the last one (6 by default)", (await finalOf()) === 6);
+  /* a lead at step 4 with a step-words rule for step 4 and a stage version, then a step is added after step 2 */
+  const lid = (await sql`insert into public.smm_leads (workspace_id, platform, handle, ext_user_id, stage, max_stage, stage_variants) values (${ws}::uuid, 'instagram', 'stepper', 'st1', 4, 4, '{"4":"B"}') returning id`)[0].id;
+  await sql`update public.smm_workspaces set settings = settings || '{"stage_rules":{"2":["rating"],"4":["roadmap"],"5":["/buy/"]}}'::jsonb where id = ${ws}::uuid`;
+  let r = await rpc(OWN, (t) => t`select public.smm_stage_add(${ws}::uuid, 2, 'Chess goal') as r`);
+  const st = await sql`select n, name from public.smm_stages where workspace_id = ${ws}::uuid order by n`;
+  const L = (await sql`select stage, max_stage, stage_variants from public.smm_leads where id = ${lid}::uuid`)[0], rules = (await sql`select settings->'stage_rules' as r from public.smm_workspaces where id = ${ws}::uuid`)[0].r;
+  ok("lc122d: add a step after step 2: it is step 3, later steps move one up, the closing step stays last", r.ok && r.n === 3 && st.length === 7 && st[2].name === "Chess goal" && (await finalOf()) === 7, st);
+  ok("lc122d: leads, A/B step versions and step words move with their step", L.stage === 5 && L.max_stage === 5 && L.stage_variants["5"] === "B" && !L.stage_variants["4"] && rules["5"][0] === "roadmap" && rules["2"][0] === "rating" && rules["6"][0] === "/buy/", { L, rules });
+  r = await rpc(OWN, (t) => t`select public.smm_stage_remove(${ws}::uuid, 1) as r`);
+  ok("lc122d: the opener and the closing step cannot be removed", r.ok === false && r.error === "fixed_step" && (await rpc(OWN, (t) => t`select public.smm_stage_remove(${ws}::uuid, 7) as r`)).error === "fixed_step");
+  ok("lc122d: a viewer cannot change the steps", (await rpc(MEM, (t) => t`select public.smm_stage_add(${ws}::uuid, 2, 'x') as r`)).ok === false);
+  await sql`update public.smm_leads set stage = 3 where id = ${lid}::uuid`;
+  r = await rpc(OWN, (t) => t`select public.smm_stage_remove(${ws}::uuid, 3) as r`);
+  const L2 = (await sql`select stage from public.smm_leads where id = ${lid}::uuid`)[0];
+  ok("lc122d: removing a step moves its leads back one step and renumbers the rest", r.ok && r.moved === 1 && L2.stage === 2 && (await finalOf()) === 6 && (await sql`select settings->'stage_rules'->'4'->>0 as w from public.smm_workspaces where id = ${ws}::uuid`)[0].w === "roadmap", { r, L2 });
+  r = await rpc(OWN, (t) => t`select public.smm_step_save(${ws}::uuid, 3, ${sql.json({ name: "Goal / gap", goal: "Find what holds them back", timer_minutes: 720, words: ["goal", "stuck"] })}) as r`);
+  const s3 = (await sql`select name, goal, timer_minutes from public.smm_stages where workspace_id = ${ws}::uuid and n = 3`)[0];
+  ok("lc122d: a step's card saves its name, what we do there, timer and step words", r.ok && s3.goal === "Find what holds them back" && s3.timer_minutes === 720 && (await sql`select settings->'stage_rules'->'3' as w from public.smm_workspaces where id = ${ws}::uuid`)[0].w[1] === "stuck");
+  const stt = await rpc(OWN, (t) => t`select public.smm_state(${ws}::uuid) as r`);
+  ok("lc122d: smm_state gives every step its goal and marks the closing step", stt.stages.find((x) => x.n === 3).goal === "Find what holds them back" && stt.stages.find((x) => x.n === 6).final === true);
+  /* champion: edit, and edit while a test runs */
+  r = await rpc(OWN, (t) => t`select public.smm_champion_save(${ws}::uuid, 'stage', 3, 'What is your goal this year, {first_name}?', false) as r`);
+  ok("lc122d: edit a step's champion", r.ok && (await sql`select script from public.smm_stages where workspace_id = ${ws}::uuid and n = 3`)[0].script === "What is your goal this year, {first_name}?");
+  r = await rpc(OWN, (t) => t`select public.smm_challenger_new(${ws}::uuid, 'stage', 3, 'Where do you lose most games: opening, middle or end?', 'a concrete question') as r`);
+  const tid = r.test;
+  ok("lc122d: a challenger written by hand is proposed, A = the champion, never live before Approve & Launch", r.ok && (await sql`select status, a_text, proposed_by from public.smm_abtests where id = ${tid}::uuid`)[0].status === "proposed" && (await sql`select a_text from public.smm_abtests where id = ${tid}::uuid`)[0].a_text === "What is your goal this year, {first_name}?");
+  ok("lc122d: one challenger per message at a time", (await rpc(OWN, (t) => t`select public.smm_challenger_new(${ws}::uuid, 'stage', 3, 'other', '') as r`)).error === "busy");
+  r = await rpc(OWN, (t) => t`select public.smm_challenger_edit(${ws}::uuid, ${tid}::uuid, 'Where do you lose most games?') as r`);
+  ok("lc122d: edit a proposed challenger in place", r.ok && r.test === tid && (await sql`select b_text from public.smm_abtests where id = ${tid}::uuid`)[0].b_text === "Where do you lose most games?");
+  await rpc(OWN, (t) => t`select public.smm_challenger_launch(${ws}::uuid, ${tid}::uuid, null, null) as r`);
+  r = await rpc(OWN, (t) => t`select public.smm_champion_save(${ws}::uuid, 'stage', 3, 'Your goal for 2027?', false) as r`);
+  ok("lc122d: editing the champion while its test runs asks first (test_running)", r.ok === false && r.error === "test_running" && r.test === tid);
+  r = await rpc(OWN, (t) => t`select public.smm_champion_save(${ws}::uuid, 'stage', 3, 'Your goal for 2027?', true) as r`);
+  const old = (await sql`select status from public.smm_abtests where id = ${tid}::uuid`)[0], nw = (await sql`select status, a_text, b_text from public.smm_abtests where id = ${r.restarted}::uuid`)[0];
+  ok("lc122d: with OK the test restarts: A = the new champion, B kept, the old numbers stay as history", r.ok && old.status === "done" && nw.status === "running" && nw.a_text === "Your goal for 2027?" && nw.b_text === "Where do you lose most games?", { old, nw });
+  r = await rpc(OWN, (t) => t`select public.smm_challenger_edit(${ws}::uuid, ${r.restarted}::uuid, 'Which part of the game costs you most?') as r`);
+  ok("lc122d: editing a running challenger restarts it with the new B", r.ok && r.restarted && (await sql`select b_text, a_text, status from public.smm_abtests where id = ${r.test}::uuid`)[0].b_text === "Which part of the game costs you most?");
+  r = await rpc(OWN, (t) => t`select public.smm_champion_save(${ws}::uuid, 'opener', null, 'Hey {first_name}! What is your rating?', false) as r`);
+  ok("lc122d: the opener champion is the first-reply template", r.ok && (await sql`select config->>'template' as t from public.smm_automations where workspace_id = ${ws}::uuid and kind = 'dm_opener'`)[0].t === "Hey {first_name}! What is your rating?");
+  /* a step's champion message is the draft when a lead at that step answers, also without a test */
+  await rpc(OWN, (t) => t`select public.smm_champion_save(${ws}::uuid, 'stage', 2, 'Nice! And what is your goal, {first_name}?', false) as r`);
+  const l2 = (await sql`insert into public.smm_leads (workspace_id, platform, handle, ext_user_id, stage, opener_at) values (${ws}::uuid, 'instagram', 'stepper2', 'st2', 2, now()) returning id`)[0].id;
+  await sql`select public._smm_msg(${ws}::uuid, ${l2}::uuid, 'in', 'I am 1100', 'm-st2', false, null)`;
+  const d2 = (await sql`select body, reason, status from public.smm_drafts where lead_id = ${l2}::uuid`)[0];
+  ok("lc122d: no test on step 2: when a lead there answers, the step's champion message is the draft", d2 && d2.status === "pending" && /Step 2 message \(champion\)/.test(d2.reason) && /what is your goal, /.test(d2.body) && !/\{first_name\}/.test(d2.body), d2);
+  await sql`select public._smm_msg(${ws}::uuid, ${l2}::uuid, 'in', 'still there?', 'm-st2b', false, null)`;
+  ok("lc122d: once per step: a second answer does not draft it again", (await sql`select count(*)::int n from public.smm_drafts where lead_id = ${l2}::uuid`)[0].n === 1);
+  /* the inbox */
+  const ib = await sql`insert into public.smm_leads (workspace_id, platform, handle, ext_user_id, stage, last_in_at, last_out_at) values (${ws}::uuid, 'instagram', 'inboxer', 'ib1', 2, now(), now() - interval '1 hour') returning id`;
+  await sql`insert into public.smm_messages (workspace_id, lead_id, dir, body, at) values (${ws}::uuid, ${ib[0].id}::uuid, 'in', 'Is it good for 1200?', now())`;
+  let inbox = await rpc(OWN, (t) => t`select public.smm_inbox(${ws}::uuid, ${sql.json({ view: "unread" })}, 50) as r`);
+  const row = inbox.leads.find((x) => x.handle === "inboxer");
+  ok("lc122d: inbox: newest first, unread and needs a reply, the last message and who wrote it", inbox.ok && row && row.unread && row.needs_reply && row.last_text === "Is it good for 1200?" && row.last_dir === "in" && inbox.counts.unread >= 1, row);
+  await rpc(OWN, (t) => t`select public.smm_lead_seen(${ws}::uuid, ${ib[0].id}::uuid) as r`);
+  inbox = await rpc(OWN, (t) => t`select public.smm_inbox(${ws}::uuid, ${sql.json({ view: "unread" })}, 50) as r`);
+  ok("lc122d: opened = read; it still needs a reply", !inbox.leads.some((x) => x.handle === "inboxer") && (await rpc(OWN, (t) => t`select public.smm_inbox(${ws}::uuid, ${sql.json({ view: "reply", q: "inbox" })}, 50) as r`)).leads.some((x) => x.handle === "inboxer"));
+  r = await rpc(OWN, (t) => t`select public.smm_reply_draft(${ws}::uuid, ${ib[0].id}::uuid, 'Yes {first_name}, it is built for 800-2000.') as r`);
+  const dr = (await sql`select kind, status, body from public.smm_drafts where id = ${r.draft}::uuid`)[0];
+  ok("lc122d: a reply typed in the inbox is a pending draft (same Send path), placeholders filled", r.ok && dr.kind === "reply" && dr.status === "pending" && !/\{first_name\}/.test(dr.body), dr);
+  ok("lc122d: someone outside the workspace sees no inbox and cannot write a reply", (await rpc(MEM, (t) => t`select public.smm_inbox(${ws}::uuid, '{}'::jsonb, 5) as r`)).ok === false && (await rpc(MEM, (t) => t`select public.smm_reply_draft(${ws}::uuid, ${ib[0].id}::uuid, 'x') as r`)).ok === false);
+  r = await rpc(OWN, (t) => t`select public.smm_draft_update(${ws}::uuid, ${r.draft}::uuid, null, 'sent') as r`);
+  ok("lc122d: 'I sent it' marks the message as sent by hand by the member", (await sql`select sent_by, sent_uid from public.smm_messages where lead_id = ${ib[0].id}::uuid and dir = 'out' order by id desc limit 1`)[0].sent_by === "manual");
+  /* an echo from the Instagram app is marked 'instagram' */
+  await smm.ingest(ctx, { object: "instagram", entry: [{ id: IG, time: 1, messaging: [{ sender: { id: IG }, recipient: { id: "ib1" }, timestamp: 1, message: { mid: "m-echo-91", text: "typed in Instagram", is_echo: true } }] }] });
+  ok("lc122d: a message typed in the Instagram app is marked sent_by instagram", (await sql`select sent_by from public.smm_messages where ext_id = 'm-echo-91'`)[0].sent_by === "instagram");
+  /* TikTok per workspace */
+  const envT = Object.assign({}, env, { TIKTOK_CLIENT_KEY: "ttkey", TIKTOK_CLIENT_SECRET: "ttsecret" });
+  const ttFetch = async (url, opt) => { url = String(url);
+    if (url === "https://open.tiktokapis.com/v2/oauth/token/") { const b = new URLSearchParams(String(opt.body)); return b.get("grant_type") === "refresh_token" ? resp(200, { access_token: "act.NEW", expires_in: 86400, refresh_token: "rft.NEW", refresh_expires_in: 31536000 }) : b.get("code") === "tt-code" ? resp(200, { access_token: "act.1", expires_in: 86400, refresh_token: "rft.1", refresh_expires_in: 31536000, open_id: "tt-open-1", scope: "user.info.basic,video.list" }) : resp(400, { error: "invalid_grant", error_description: "Authorization code is expired." }); }
+    if (url.startsWith("https://open.tiktokapis.com/v2/user/info/")) return resp(200, { data: { user: { open_id: "tt-open-1", username: "lanckrietchess", follower_count: 5400, video_count: 120 } }, error: { code: "ok" } });
+    if (url.startsWith("https://open.tiktokapis.com/v2/video/list/")) return resp(200, { data: { videos: [{ id: "v1", title: "The Vienna trap", create_time: 1765000000, share_url: "https://www.tiktok.com/@lanckrietchess/video/v1", view_count: 12000, like_count: 900, comment_count: 40 }] }, error: { code: "ok" } });
+    return fakeFetch(url, opt); };
+  const ctxT = { sql, env: envT, fetch: ttFetch };
+  const callT = (path, body, jwt, method, qs) => smm.route(new Request("https://x.supabase.co/functions/v1/social" + path + (qs || ""), { method: method || "POST", headers: jwt ? { authorization: "Bearer " + jwt } : {}, body: method === "GET" ? undefined : JSON.stringify(body || {}) }), ctxT, path, new URL("https://x.supabase.co/functions/v1/social" + path + (qs || "")));
+  const noKey = await js(call("/smm/connect", { ws, platform: "tiktok" }, "owner-jwt"));
+  ok("tiktok: without the app keys Connect names them", !noKey.ok && /TIKTOK_CLIENT_KEY/.test(noKey.error));
+  const tc = await js(callT("/smm/connect", { ws, platform: "tiktok" }, "owner-jwt")), tu = new URL(tc.url);
+  ok("tiktok: Connect = TikTok Login Kit with the stats + video scopes and the SMM callback", tc.ok && tu.host === "www.tiktok.com" && /video\.list/.test(tu.searchParams.get("scope")) && tu.searchParams.get("redirect_uri") === "https://x.supabase.co/functions/v1/social/smm/callback/tiktok" && (await smm.wsCheck(envT, "tiktok", tu.searchParams.get("state"))) === ws, tc);
+  const cbT = await callT("/smm/callback/tiktok", null, null, "GET", "?code=tt-code&state=" + encodeURIComponent(tu.searchParams.get("state")));
+  const ta = (await sql`select a.username, a.external_id, a.status, t.access_token, t.refresh_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok'`)[0];
+  ok("tiktok: the callback stores the account and both tokens server side", /#smm\?connected=tiktok$/.test(cbT.headers.get("location")) && ta && ta.username === "lanckrietchess" && ta.external_id === "tt-open-1" && ta.status === "connected" && ta.access_token === "act.1" && ta.refresh_token === "rft.1", { loc: cbT.headers.get("location"), ta });
+  const cbBadT = await callT("/smm/callback/tiktok", null, null, "GET", "?code=old&state=" + encodeURIComponent(await smm.wsState(envT, "tiktok", ws)));
+  ok("tiktok: a refused code goes back with TikTok's words and lands in the Activity log", /error=.*expired/i.test(cbBadT.headers.get("location")) && /TikTok connect failed/.test((await sql`select detail from public.smm_log where workspace_id = ${ws}::uuid and kind = 'error' order by at desc limit 1`)[0].detail));
+  const sy = await js(callT("/smm/sync", { ws, platform: "tiktok" }, "owner-jwt"));
+  ok("tiktok: sync = profile numbers + videos with views", sy.ok && sy.posts === 1 && (await sql`select views from public.smm_posts where workspace_id = ${ws}::uuid and platform = 'tiktok' and post_id = 'v1'`)[0].views === 12000, sy);
+  await sql`update public.smm_tokens set expires_at = now() + interval '30 minutes' where account_id = (select id from public.smm_accounts where workspace_id = ${ws}::uuid and platform = 'tiktok')`;
+  const crT = await smm.cron(ctxT);
+  ok("tiktok: cron refreshes the 24 h token with the refresh token (and never sends it to Instagram)", crT.includes("tiktok_refreshed") && (await sql`select t.access_token from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok'`)[0].access_token === "act.NEW", crT);
+  const su2 = await js(callT("/smm/setup", null, null, "GET"));
+  ok("tiktok: setup says whether the TikTok keys are set and which redirect to register", su2.tiktok_ready === true && /smm\/callback\/tiktok$/.test(su2.tiktok_redirect));
 }
 
 await sql.end();
