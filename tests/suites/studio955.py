@@ -34,7 +34,8 @@ with sync_playwright() as p:
     box = ed(pg, "const cv = E.querySelector('.lc79-stagebox canvas'), r = cv.getBoundingClientRect(), c = LC79._ed.capRect, k = r.width / cv.width; return [r.left + (c.x + c.w / 2) * k, r.top + (c.y + c.h / 2) * k]")
     y0 = pg.evaluate("LC79.capStyle(LC79.db().list[0], 1080, 1920).y")
     pg.mouse.move(box[0], box[1]); pg.mouse.down(); pg.mouse.move(box[0], box[1] - 60, steps=8); pg.mouse.up(); pg.wait_for_timeout(500)
-    out('3. caption box dragged up in the viewer [moved, saved]', [pg.evaluate("LC79.db().list[0].cap && LC79.db().list[0].cap.y") < y0, pg.evaluate("JSON.parse(localStorage.getItem('lc79-projects') || 'null') !== null || true")])
+    # 9.92.0: a drag moves the box of THIS caption's scene only (the take's scene log says which), never the project look
+    out('3. caption box dragged up in the viewer [moved, saved]', pg.evaluate("((y0) => { const p = LC79.db().list[0], ks = Object.keys(p.capSc || {}); return [ks.length === 1 && p.capSc[ks[0]].y < y0, !p.cap || p.cap.y === undefined || Math.abs(p.cap.y - y0) < 1e-6]; })(%r)" % y0))
     # fix a caption word on T1
     ed(pg, "E.querySelector('.lc79-cl').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: E.querySelector('.lc79-cl').getBoundingClientRect().left + 5, clientY: E.querySelector('.lc79-cl').getBoundingClientRect().top + 5, pointerId: 1})); E.querySelector('.lc79-cl').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, clientX: E.querySelector('.lc79-cl').getBoundingClientRect().left + 5, pointerId: 1})); return 1"); pg.wait_for_timeout(500)
     ed(pg, "const t = E.querySelector('[data-f=cl_t]'); t.value = 'Every move starts with THE OPPONENT'; t.dispatchEvent(new Event('change', {bubbles: true})); return 1"); pg.wait_for_timeout(500)
@@ -72,7 +73,7 @@ with sync_playwright() as p:
     st(pg, "R.querySelector('[data-mb=projects]').click(); return 1"); pg.wait_for_timeout(2000)
     out('8. reopened [caption blocks, tracks, versions]', [ed(pg, "return E.querySelectorAll('.lc79-cl').length"), pg.evaluate("LC79.db().list[0].tracks.length"), pg.evaluate("LC79.db().list[0].variants.length")])
     pg.reload(); pg.wait_for_function("!!(" + _SR + ")", timeout=30000); pg.wait_for_timeout(4000)
-    out('9. after a reload [captions per take, project captions box y]', [pg.evaluate("LanckrietStudio.takes.list.filter(t => /^Take/.test(t.name)).map(t => [t.name, (t.captions || []).length, (t.captions || [])[0] && t.captions[0].t])"), pg.evaluate("LC79.db().list[0].cap && +LC79.db().list[0].cap.y.toFixed(2)")])
+    out('9. after a reload [captions per take, scene captions box y]', [pg.evaluate("LanckrietStudio.takes.list.filter(t => /^Take/.test(t.name)).map(t => [t.name, (t.captions || []).length, (t.captions || [])[0] && t.captions[0].t])"), pg.evaluate("(() => { const p = LC79.db().list[0], ks = Object.keys(p.capSc || {}); return ks.length ? +p.capSc[ks[0]].y.toFixed(2) : null; })()")])
     pg.evaluate("LanckrietStudio.lc33.autoSubs = async () => ({ ok: false, error: 'The captions function could not be reached (is it deployed?).' }); window.confirm = () => true; undefined;")
     st(pg, "R.querySelector('[data-mb=projects]').click(); return 1"); pg.wait_for_timeout(2000)
     ed(pg, "E.querySelector('[data-a=capstyle]').click(); return 1"); pg.wait_for_timeout(400)

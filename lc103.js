@@ -161,7 +161,9 @@ const LC103=(()=>{
     if(!crushing&&!lostAlready){if(loss>=30)out.types.push("blunder");else if(loss>=20)out.types.push("mistake");else if(loss>=10)out.types.push("inaccuracy")}
     const prev=i>0&&S.J?S.J[i-1]:null,punish=!!(prev&&prev.loss>=20&&prev.color!==me);
     if(isBest&&E0.legal>=3&&loss<=1.5){
-      const trivial=rank===1&&(/#/.test(m.san)||inst.tags.some(t=>/recapture|saves a|free piece/.test(t)));
+      /* 9.92.0: a recapture is never "great" (also when another capture ranks above it), nor is the free piece / saving a piece that
+         instinct puts in its top two, nor a mate in one that instinct ranks first: those are the moves everybody plays */
+      const tg=inst.tags||[],trivial=tg.indexOf("recapture")>=0||(rank<=2&&tg.some(t=>/saves a|free piece/.test(t)))||(rank===1&&/#/.test(m.san));
       const sac=sacOf(fen,(E0.map[played]||{}).pv,me,played),mateLine=(E0.map[played]||{}).mate!=null&&((E0.map[played].mate>0)===(me==="w"));
       const sacVal=sac?(sac.piece?VAL[sac.piece]||0:sac.down):0;
       if(sac&&sacVal>=3&&wPlayed>=45&&(wBest<92||(mateLine&&rank>=3))&&i>=6){out.types.push("brilliant");out.sac=sac}
@@ -182,6 +184,9 @@ const LC103=(()=>{
         out.fell=traps.some(t=>t.uci===played)||loss>=15;out.topTrap=true;
       }
     }
+    /* 9.92.0: the instinct move (what jumps out first) and what it costs, for "you would play X, I found Y" */
+    out.recap=(inst.tags||[]).indexOf("recapture")>=0;
+    if(R[0]&&R[0].uci!==played&&E0.map[R[0].uci]){const il=Math.max(0,wBest-W(E0.map[R[0].uci].cp));out.inst={san:R[0].san,uci:R[0].uci,tag:(R[0].tags||[])[0]||"",loss:Math.round(il*10)/10}}
     if(!out.types.length)return out;   /* kept for the next move's "punish" check; not a moment */
     out.types.sort((a,b)=>PRIO.indexOf(a)-PRIO.indexOf(b));
     out.primary=out.types[0];
@@ -203,6 +208,24 @@ const LC103=(()=>{
     return j;
   }
   function trapWord(j){const t=j.tags||[];if(j.rank===1&&t.indexOf("recapture")>=0)return"The automatic recapture";if(t.indexOf("check")>=0&&j.rank<=3)return"The tempting check";if(t.indexOf("free piece")>=0||(t.indexOf("capture")>=0&&j.rank<=3))return"The greedy capture";if(t.indexOf("saves a piece")>=0)return"Saving the piece";if(j.rank<=2)return"The natural";return""}
+  /* 9.92.0: is a good move worth a video? Counter-intuitive = instinct would NOT play it (rank 3+, or rank 2 when the instinct move
+     loses 15+), it is no recapture / free piece / piece saved, the position has choices, and the instinct move is clearly worse
+     (or it is a real sacrifice / a minefield). score orders the candidates: deep in the instinct list, a costly instinct move, a big gap. */
+  function instructive(j){
+    if(!j)return{ok:false,why:"none"};const t=j.types||[],tg=j.tags||[],il=j.inst?+j.inst.loss||0:0,rank=+j.rank||1;
+    if(/blunder|mistake|inaccuracy/.test(t.join(" ")))return{ok:false,why:"mistake"};
+    if(j.recap||tg.indexOf("recapture")>=0)return{ok:false,why:"recapture"};
+    if((+j.legal||0)<4)return{ok:false,why:"forced"};
+    if(rank<=2&&tg.some(x=>/free piece|saves a|promotes/.test(x)))return{ok:false,why:"obvious"};
+    if(/#$/.test(j.san||"")&&rank<=2)return{ok:false,why:"mate in one"};
+    const brill=t.indexOf("brilliant")>=0,mine=t.indexOf("minefield")>=0&&!j.fell;
+    const counter=rank>=3||(rank===2&&il>=15)||brill;
+    if(!counter)return{ok:false,why:"natural move"};
+    if(!(il>=10||(+j.gap||0)>=15||brill||mine))return{ok:false,why:"no contrast"};
+    const quiet=tg.some(x=>/quiet|retreat|gives material|king walk|threat/.test(x));
+    const score=Math.min(rank,8)*6+Math.min(il,60)+Math.min(+j.gap||0,40)+(brill?30:0)+(mine?20:0)+(quiet?10:0);
+    return{ok:true,score:Math.round(score),why:"counter-intuitive"};
+  }
   function reasonOf(j){
     const p=j.primary,cue=CUE[j.letter]||CUE.C,mv=j.san;
     const motif=j.diag&&((j.diag.motifs||[]).filter(x=>/^(fork|pin|skewer|discovered|removal|deflection|trapped|counter|backRank|smothered)$/.test(x.id))[0]);
@@ -215,8 +238,9 @@ const LC103=(()=>{
       const tl=(j.traps||[]).slice(0,3).map(t=>t.san+(t.tag&&t.tag!=="quiet"?" ("+t.tag+")":"")).join(", ");
       return"Instinct says "+j.traps[0].san+", but "+j.traps.length+" of "+j.natural+" natural moves lose ("+tl+"). Only "+(j.safe.slice(0,2).join(" / ")||j.bestSan)+" hold"+(j.safe.length===1?"s":"")+"."+(j.fell?" "+mv+" fell in.":j.loss<=6?" "+mv+" found the path.":" "+mv+" avoided the traps but drifted.");
     }
-    if(p==="brilliant")return"Sacrifice: "+mv+(j.sac&&j.sac.piece&&j.sac.sq?(j.sac.moved?" puts the "+NAME[j.sac.piece]+" on "+j.sac.sq+" where it can be taken":" leaves the "+NAME[j.sac.piece]+" on "+j.sac.sq+" to be taken"):" gives up "+(j.sac&&j.sac.down>=5?"big material":j.sac&&j.sac.down>=3?"a piece":"material"))+", and it works: "+(j.bestLine||mv)+"."+(j.types.indexOf("minefield")>=0?" Natural moves lose here.":"");
-    if(p==="great")return(j.punish?"Punishes "+j.punish+": ":"Only move: ")+mv+" holds"+(j.gap?"; the next best drops "+Math.round(j.gap)+" points":"")+"."+(j.bestMotif&&j.bestMotif.id!=="quiet"?" "+j.bestMotif.label+".":"")+(j.types.indexOf("minefield")>=0?" Natural moves lose here.":"");
+    const ins=j.inst&&j.inst.san&&j.inst.loss>=8?"Instinct says "+j.inst.san+(j.inst.tag&&j.inst.tag!=="quiet"?" ("+j.inst.tag+")":"")+", but it drops "+Math.round(j.inst.loss)+" points; "+mv+" is #"+j.rank+" on instinct. ":"";
+    if(p==="brilliant")return ins+"Sacrifice: "+mv+(j.sac&&j.sac.piece&&j.sac.sq?(j.sac.moved?" puts the "+NAME[j.sac.piece]+" on "+j.sac.sq+" where it can be taken":" leaves the "+NAME[j.sac.piece]+" on "+j.sac.sq+" to be taken"):" gives up "+(j.sac&&j.sac.down>=5?"big material":j.sac&&j.sac.down>=3?"a piece":"material"))+", and it works: "+(j.bestLine||mv)+"."+(j.types.indexOf("minefield")>=0?" Natural moves lose here.":"");
+    if(p==="great")return ins+(j.punish?"Punishes "+j.punish+": ":"Only move: ")+mv+" holds"+(j.gap?"; the next best drops "+Math.round(j.gap)+" points":"")+"."+(j.bestMotif&&j.bestMotif.id!=="quiet"?" "+j.bestMotif.label+".":"")+(j.types.indexOf("minefield")>=0?" Natural moves lose here.":"");
     if(p==="top"){const tr=(j.tags||[]).filter(t=>/retreat|quiet|king walk|gives material/.test(t))[0]||"not the obvious move";return"Hard to find: "+mv+" ("+tr+") is Stockfish's first choice; instinct ranks it #"+j.rank+" of "+j.legal+"."}
     return mv;
   }
@@ -299,7 +323,7 @@ const LC103=(()=>{
     remember(CUR);return CUR;
   }
   function stop(){if(RUN){RUN.stop=true;try{Engine.stop()}catch(e){}}}
-  const MKEYS=["bestPv","replyPv","replyMate","topTrap","i","num","color","san","uci","fen","types","primary","loss","gap","rank","legal","tags","wBefore","wAfter","best","bestSan","bestLine","reply","replySan","replyLine","traps","natural","safe","fell","sac","punish","letter","reason","score","form","bestMotif","swing"];
+  const MKEYS=["bestPv","replyPv","replyMate","topTrap","i","num","color","san","uci","fen","types","primary","loss","gap","rank","legal","tags","wBefore","wAfter","best","bestSan","bestLine","reply","replySan","replyLine","traps","natural","safe","fell","sac","punish","letter","reason","score","form","bestMotif","swing","inst","recap"];
   function slimMoment(j){const o={};MKEYS.forEach(k=>{if(j[k]!=null)o[k]=j[k]});
     if(j.diag)o.diag={id:j.diag.id,k:j.diag.k,error:j.diag.error,alarm:j.diag.alarm,why:j.diag.why,find:j.diag.find,blind:j.diag.blind?{label:j.diag.blind.label,text:j.diag.blind.text}:null,line:j.diag.line?{ref:j.diag.line.ref,best:j.diag.line.best,lost:j.diag.line.lost,won:j.diag.line.won}:null,action:j.diag.action,train:j.diag.train||null};
     return o}
@@ -663,5 +687,5 @@ const LC103=(()=>{
   }
   return{init:init,afterRender:afterRender,open:open,close:close,scan:scan,stop:stop,jump:jump,step:step,visible:visible,counts:counts,useScan:useScan,scans:scans,plan:plan,brief:brief,
     paint:()=>paintBar(true),cur:()=>CUR,ui:()=>UI,setUI(p){Object.assign(UI,p||{});saveUI();paintBar(true)},
-    _t:{last:()=>LAST,instinct:instinct,judge:judge,explain:explain,scoreOf:scoreOf,reasonOf:reasonOf,sacOf:sacOf,material:material,defended:defended,pgnKey:pgnKey,plainPgn:plainPgn,TYPES:TYPES,DEPTH:DEPTH,setCur(c){CUR=c},curI:()=>curI},version:VERSION};
+    _t:{last:()=>LAST,instinct:instinct,instructive:instructive,judge:judge,explain:explain,scoreOf:scoreOf,reasonOf:reasonOf,sacOf:sacOf,material:material,defended:defended,pgnKey:pgnKey,plainPgn:plainPgn,TYPES:TYPES,DEPTH:DEPTH,setCur(c){CUR=c},curI:()=>curI},version:VERSION};
 })(); /*@@end lc103*/

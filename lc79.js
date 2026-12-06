@@ -289,7 +289,11 @@
   function capEditObj(p,W,H,take,ct,line){
     const st=capStyleAt(p,W,H,take,ct,line),pick=()=>{const o={};CG_KEYS.forEach(k=>{o[k]=st[k]});return o};
     if(st._src==="group"){const g=p.capGroups.filter(x=>x.id===st._g)[0];g.st=Object.assign(pick(),g.st||{});return{kind:"group",obj:g.st,g:g}}
-    if(st._src==="scene"){p.capSc=p.capSc||{};if(!p.capSc[st._scene])p.capSc[st._scene]=pick();return{kind:"scene",obj:p.capSc[st._scene],scene:st._scene}}
+    if(st._src==="scene"){p.capSc=p.capSc||{};let made=false;if(!p.capSc[st._scene]){p.capSc[st._scene]=pick();made=true}return{kind:"scene",obj:p.capSc[st._scene],scene:st._scene,made:made}}
+    /* 9.92.0: a caption spoken in a scene always gets that scene's own box when you move it (before, a scene without a place from the
+       Scene Builder (Classic, Full camera, Auto) moved the project look, so the captions of EVERY such scene jumped with it) */
+    const e=!p.capScOff?sceneAt(take,line?capMid(line):ct):null;
+    if(e&&e.scene){p.capSc=p.capSc||{};p.capSc[e.scene]=pick();return{kind:"scene",obj:p.capSc[e.scene],scene:e.scene,made:true}}
     if(!p.cap)p.cap=capStyle(p,W,H);return{kind:"project",obj:p.cap};
   }
   function mergeRanges(rs){const out=[];rs.slice().sort((a,b)=>a.take<b.take?-1:a.take>b.take?1:a.s-b.s).forEach(r=>{const l=out[out.length-1];if(l&&l.take===r.take&&r.s<=l.e+.02)l.e=Math.max(l.e,r.e);else out.push({take:r.take,s:+r.s,e:+r.e})});return out.map(r=>({take:r.take,s:+r.s.toFixed(3),e:+r.e.toFixed(3)}))}
@@ -712,14 +716,28 @@
     ED.capSt[t.id]={state:"fail",msg:(r&&r.error)||"No speech engine answered."};return false;
   }
   function capTick(t){let last=0;return(c,d)=>{ED.capSt[t.id]={state:"busy",msg:d?Math.round(c||0)+" of "+Math.round(d)+" s":""};const n=Date.now();if(n-last>400){last=n;try{if(ED.open){paintCapStatus(cur());paintHeads(cur())}}catch(e){}}}}
+  /* 9.92.0: the live captions (the browser's speech service while recording) often sit at the wrong moment and mishear words. Right after
+     a take, the take's own audio is written again with word times (the exact engine, else Whisper on a computer; never the slow replay),
+     and those captions replace the live ones (the live ones stay one Undo away, "Undo timing" on T1). Off: Edit Studio > Settings. */
   function autoCaptions(t){
-    if(!nle().autoCaps||!t||(t.captions&&t.captions.length)||/\(export\)|\(edited\)/.test(t.name||""))return;
-    ED.capSt[t.id]={state:"busy",msg:"waiting"};
+    if(!nle().autoCaps||!t||/\(export\)|\(edited\)/.test(t.name||""))return;
+    const redo=!!(t.captions&&t.captions.length);
+    if(redo&&!(t.capBy==="live"&&nle().capRedo!==false))return;
+    const phone=(()=>{try{return matchMedia("(pointer:coarse)").matches&&innerWidth<900}catch(e){return false}})();
+    const snap=redo?JSON.stringify(t.captions):"";
+    ED.capSt[t.id]={state:"busy",msg:redo?"rewriting from the recording":"waiting"};
     capQ=capQ.then(()=>new Promise(r=>setTimeout(r,1200))).then(async()=>{
-      const L=api()&&api().lc33;if(!L||!L.autoSubs||(t.captions&&t.captions.length)||!takeById(t.id)){delete ED.capSt[t.id];return}
+      const L=api()&&api().lc33;if(!L||!L.autoSubs||!takeById(t.id)){delete ED.capSt[t.id];return}
+      if(!redo&&t.captions&&t.captions.length){delete ED.capSt[t.id];return}
       if(ED.open)ED.paint();
-      const r=await L.autoSubs(t,capTick(t));
-      if(capDone(t,r,L))say("Captions written for “"+t.name+"”: they are on T1 in the Edit Studio.","ok",3500);
+      const r=await L.autoSubs(t,capTick(t),undefined,redo?{noSR:true,noWhisper:phone}:undefined);
+      if(redo){
+        /* only when the owner did not touch the live captions meanwhile */
+        if(r&&r.ok&&r.lines&&r.lines.length&&JSON.stringify(t.captions)===snap){const prev=JSON.parse(snap);capDone(t,r,L);t.capPrev=prev;try{T().Takes.persistMeta(t)}catch(e){}
+          say("Captions of “"+t.name+"” written again from the recording ("+(r.engine==="exact"?"exact engine":"on-device")+"): word times and chess words fixed. Undo timing on T1 brings the live ones back.","ok",5000)}
+        else ED.capSt[t.id]={state:"ok",msg:"live captions kept"+(r&&r.error?" ("+r.error+")":"")};
+      }
+      else if(capDone(t,r,L))say("Captions written for “"+t.name+"”: they are on T1 in the Edit Studio.","ok",3500);
       else say("Captions for “"+t.name+"” failed: "+ED.capSt[t.id].msg+" Open the Edit Studio and tap CC to try again.","err",9000);
       if(ED.open&&!ED.playing)ED.paint();
     }).catch(e=>{ED.capSt[t.id]={state:"fail",msg:String(e&&e.message||e)};if(ED.open)ED.paint()});
@@ -965,7 +983,8 @@
       box.innerHTML='<h3>Scene place: '+esc(sceneName(k))+'</h3>'
         +'<p class="lc79-hint" style="margin:0">'+(own?(Object.keys(p.capSc[k]).length?'Set for this project (it overrules the Scene Builder).':'This project uses the project look in this scene.'):(z?'From the Scene Builder, as it was when you recorded.':'The Scene Builder gave this scene no place: the project look is used.'))+' Every caption spoken in this scene follows it, unless it is in a cluster.</p>'
         +capFields("s_",st)
-        +'<div class="lc79-row">'+(own?'<button type="button" class="lc79-b sm" data-a="csc-reset" data-scene="'+esc(k)+'">Back to the Scene Builder’s place</button>':'')+'<button type="button" class="lc79-b sm" data-a="csc-proj">Use the project look in this scene</button></div>';
+        +'<div class="lc79-row">'+(own?'<button type="button" class="lc79-b sm" data-a="csc-reset" data-scene="'+esc(k)+'">Back to the Scene Builder’s place</button>':'')+'<button type="button" class="lc79-b sm" data-a="csc-proj">Use the project look in this scene</button></div>'
+        +'<div class="lc79-row"><button type="button" class="lc79-b sm" data-a="csc-default" data-scene="'+esc(k)+'">Save as this scene’s place for new recordings</button></div>';
       return;
     }
     if(ED.sel&&ED.sel.kind==="trk"&&it){
@@ -1038,7 +1057,7 @@
       +'<p class="lc79-hint" style="margin:0">'+p.clips.length+' block'+(p.clips.length===1?"":"s")+' · '+p.callouts.length+' callout'+(p.callouts.length===1?"":"s")+' · '+fmt(segs.total||0)+'</p>'
       +'<div class="lc79-sec" style="padding:10px;gap:4px"><b style="color:#fff">After every take</b>'
       +'<label class="lc79-row" style="min-height:44px"><input type="checkbox" data-f="autoSil"'+(o.autoSil?" checked":"")+' style="width:22px;height:22px"> Cut silences longer than <select data-f="autoMin" aria-label="Silence length">'+[1.5,2.5,4,6].map(v=>'<option value="'+v+'"'+(v===+o.silMin?" selected":"")+'>'+v+' s</option>').join("")+'</select></label>'
-      +chk("autoCaps",o.autoCaps,"Write captions when the live captions missed the take")+'</div>'
+      +chk("autoCaps",o.autoCaps,"Write captions when the live captions missed the take")+chk("capRedo",o.capRedo!==false,"After every take: write the live captions again from the recording (right moment, chess words)")+'</div>'
       +(p.src?'<div class="lc79-sec" style="padding:10px;gap:6px"><b style="color:#fff">Game: '+esc(p.src.label||"")+'</b><span class="lc79-hint">Motif: '+esc(p.src.motif||"")+(p.src.sim?' · Lichess position ready':'')+'</span><div class="lc79-row"><button type="button" class="lc79-b sm" data-a="srcopen">Open in Game-to-Script</button><button type="button" class="lc79-b sm" data-a="recthis">Record this project</button></div></div>':'<p class="lc79-hint" style="margin:0">Tip: make projects from a game in Game-to-Script, one per mistake. The recording flow then loads the board, the feedback card and the Lichess position for you.</p>')
       +'<div class="lc79-row"><button type="button" class="lc79-b sm" data-a="cc-gen">CC Write missing captions ('+capState(p).none.length+')</button><button type="button" class="lc79-b sm" data-a="capstyle">Caption style</button></div>'
       +'<p class="lc79-hint" style="margin:0">Tracks: V1 holds the video, T1 the captions, V2, V3… your callouts and CTAs. The export shows exactly what the viewer shows: hidden tracks stay out. It plays the project once in real time, so keep this tab in front.</p>';
@@ -1251,6 +1270,8 @@
     if(a==="cl-clear"){ED.multi=[];if(ED.sel&&ED.sel.kind==="cl")ED.multi=[{take:ED.sel.take,i:ED.sel.i}];paintTimeline();return paintInsp()}
     if(a==="csc-sel"&&p){ED.sel={kind:"csc",scene:b.getAttribute("data-scene")};paintTop();paintTimeline();paintInsp();return compose()}
     if(a==="csc-reset"&&p){const k=b.getAttribute("data-scene")||(ED.sel&&ED.sel.scene);if(p.capSc&&p.capSc[k]){snapEd(p);delete p.capSc[k];save(p)}paintInsp();return compose()}
+    if(a==="csc-default"&&p){const k=b.getAttribute("data-scene")||(ED.sel&&ED.sel.scene),sz=previewSize(p,segments(p)),st=capStyle(p,sz[0],sz[1]),z=(p.capSc&&p.capSc[k])||sceneZ0(p,k)||{};CG_KEYS.forEach(q=>{if(z[q]!=null)st[q]=z[q]});
+      czPut(k,{mode:"own",x:+(+st.x).toFixed(3),y:+(+st.y).toFixed(3),scale:+(+st.scale||1).toFixed(3),w:+(+st.w||.86).toFixed(3)});return say("Saved. New recordings in “"+sceneName(k)+"” put the captions here.")}
     if(a==="csc-proj"&&p&&ED.sel&&ED.sel.kind==="csc"){snapEd(p);p.capSc=p.capSc||{};p.capSc[ED.sel.scene]={};save(p);paintInsp();return compose()}
     if(a==="cc-time"&&p){stopPlay();const n=capAutoTime(p,true);say(n?"Captions of "+n+" take"+(n===1?"":"s")+" put on your voice. Undo timing brings the old times back.":"No take with captions and a level track on V1.",n?"ok":"",4000);ED.paint();return}
     if(a==="cc-untime"&&p){stopPlay();const n=capUntime(p);say(n?"The old caption times are back ("+n+" take"+(n===1?"":"s")+").":"Nothing to undo.","",3000);ED.paint();return}
@@ -1344,6 +1365,7 @@
     if(f==="autoSil"){setNle({autoSil:!!el.checked});return}
     if(f==="autoMin"){setNle({silMin:clamp(+el.value||4,.5,8)});return}
     if(f==="autoCaps"){setNle({autoCaps:!!el.checked});return}
+    if(f==="capRedo"){setNle({capRedo:!!el.checked});return}
     if(f==="pname"){p.name=String(el.value||"").trim().slice(0,60)||p.name;save(p);return paintTop()}
     if(f==="size"){p.size=el.value;save(p);return showFrame()}
     if(f==="useCuts"){p.useCuts=el.checked;save(p);return ED.paint()}
@@ -1446,7 +1468,7 @@
       return q.px>=c.x-pad&&q.px<=c.x+c.w+pad&&q.py>=c.y-pad&&q.py<=c.y+c.h+pad?1:0};
     cv.addEventListener("pointerdown",e=>{
       if(ED.playing)return;const q=pt(e),p=cur();if(!p)return;const hit=onCap(q);
-      if(hit){snapEd(p);const bi=ED.baseInfo||{},tg=capEditObj(p,cv.width,cv.height,bi.take,bi.ct,ED.capLn);d={cap:true,obj:tg.obj,resize:hit===2,st0:Object.assign({},tg.obj),q0:q,cr:Object.assign({},ED.capRect),moved:false};
+      if(hit){snapEd(p);const bi=ED.baseInfo||{},tg=capEditObj(p,cv.width,cv.height,bi.take,bi.ct,ED.capLn);d={cap:true,obj:tg.obj,resize:hit===2,st0:Object.assign({},tg.obj),q0:q,cr:Object.assign({},ED.capRect),moved:false,tg:tg};
         const want=tg.kind==="group"?{kind:"cg",id:tg.g.id}:tg.kind==="scene"?{kind:"csc",scene:tg.scene}:{kind:"cap"};
         if(!ED.sel||ED.sel.kind!==want.kind||ED.sel.id!==want.id||ED.sel.scene!==want.scene){ED.sel=want;paintTop();paintTimeline();paintInsp();compose()}
         try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();return}
@@ -1463,7 +1485,9 @@
         return compose()}
       const fx=clamp((e.clientX-d.r.left)/d.r.width,0,1),fy=clamp((e.clientY-d.r.top)/d.r.height,0,1);if(d.tip){d.c.ax=fx;d.c.ay=fy}else{d.c.x=clamp(fx,.05,.95);d.c.y=clamp(fy,.05,.95)}compose();
     });
-    const up=()=>{if(!d)return;const dd=d;d=null;if(dd.cap&&!dd.moved){ED.undo.pop();return}save(cur());paintInsp()};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+    const up=()=>{if(!d)return;const dd=d;d=null;const p=cur();
+      if(dd.cap&&!dd.moved){ED.undo.pop();if(dd.tg&&dd.tg.made&&p&&p.capSc)delete p.capSc[dd.tg.scene];return}
+      save(p);paintInsp();if(dd.cap&&dd.tg&&dd.tg.kind==="scene")say("Moved for “"+sceneName(dd.tg.scene)+"” only. The other scenes keep their place.")};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
     cv.addEventListener("wheel",e=>{const q=pt(e);if(!onCap(q))return;e.preventDefault();const p=cur();snapSoft(p);const bi=ED.baseInfo||{},o=capEditObj(p,cv.width,cv.height,bi.take,bi.ct,ED.capLn).obj;
       o.scale=+clamp((+o.scale||1)*(e.deltaY<0?1.06:1/1.06),.4,3).toFixed(3);compose();clearTimeout(saveTo);saveTo=setTimeout(()=>{save(p);if(ED.sel&&/^(cap|cg|csc)$/.test(ED.sel.kind))paintInsp()},300)},{passive:false});
   }
@@ -1674,7 +1698,7 @@
   function itemOf(m){const t=m.types||[];
     return{i:m.i,color:m.color,san:m.san,num:m.num,loss:m.loss||0,cls:t.indexOf("blunder")>=0?"blunder":t.indexOf("mistake")>=0?"mistake":t.indexOf("inaccuracy")>=0?"inaccuracy":"good",
       best:m.best,bestSan:m.bestSan,reply:m.reply,replySan:m.replySan,k:m.letter,bestPv:m.bestPv||null,replyPv:m.replyPv||null,replyMate:m.replyMate,
-      kind:m.primary,types:t,reason:m.reason,score:m.score,form:m.form,bestLine:m.bestLine||"",gap:m.gap||0,fell:!!m.fell,traps:m.traps||null,safe:m.safe||null,rank:m.rank,legal:m.legal,bestMotif:m.bestMotif||null}}
+      kind:m.primary,types:t,reason:m.reason,score:m.score,form:m.form,bestLine:m.bestLine||"",gap:m.gap||0,fell:!!m.fell,traps:m.traps||null,safe:m.safe||null,rank:m.rank,legal:m.legal,bestMotif:m.bestMotif||null,inst:m.inst||null,recap:!!m.recap,tags:m.tags||[]}}
   /* 9.73.0: "Instructive good moment" / "Instructive mistake". A random position from Kyenzo's own analysed games
      (master/data on the branch master-data: puzzles-*.json = the positions Stockfish already flagged, games-*.json = the game),
      recent = the newest half year, all = any half year. The game is loaded as usual, but LC103 scans ONLY that move (and the
@@ -1688,6 +1712,18 @@
     for(const base of MD){try{const r=await fetch(base+name,{cache:"no-cache"});if(r.ok){const j=await r.json();MDC[name]=j;return j}err=new Error("HTTP "+r.status+" for "+name)}catch(e){err=e}}
     throw err||new Error("Could not load "+name);
   }
+  /* 9.92.0: rank a sample of stored positions by the instinct list (LC103): the counter-intuitive ones first */
+  function prevOf(pz){try{if(!pz.prev_fen||!pz.prev)return null;const g=new Chess(pz.prev_fen);return g.move({from:pz.prev.slice(0,2),to:pz.prev.slice(2,4),promotion:pz.prev[4]||"q"})}catch(e){return null}}
+  function instinctPick(cand,kind){
+    if(typeof LC103==="undefined"||!LC103._t||!LC103._t.instinct)return null;
+    const sample=cand.slice().sort(()=>Math.random()-.5).slice(0,80),scored=[];
+    sample.forEach(pz=>{try{const R=LC103._t.instinct(pz.fen,prevOf(pz)),u=kind==="good"?pz.best||pz.played:pz.played,ri=R.findIndex(x=>x.uci===u);if(ri<0)return;
+      const x=R[ri],tg=x.tags||[],rank=ri+1;
+      if(kind==="good"){if(tg.indexOf("recapture")>=0||R.length<4)return;if(rank<=2&&tg.some(t=>/free piece|saves a|promotes/.test(t)))return;if(rank<2&&pz.kind!=="brilliant")return;
+        scored.push({pz:pz,s:Math.min(rank,8)*6+(+pz.gap||0)*60+(pz.kind==="brilliant"?30:0)+(tg.some(t=>/quiet|retreat|gives material|threat/.test(t))?10:0)})}
+      else{if(rank>3)return;const b=R.findIndex(y=>y.uci===pz.best)+1;scored.push({pz:pz,s:(4-rank)*10+(b>=3?15:0)+(+pz.loss||0)*30})}}catch(e){}});
+    if(!scored.length)return null;scored.sort((a,b)=>b.s-a.s);const top=scored.slice(0,Math.max(3,Math.ceil(scored.length/4)));return top[Math.floor(Math.random()*top.length)].pz;
+  }
   async function quickMoment(kind){
     if(typeof LC103==="undefined"||!LC103.scan){status("This build has no moment scan.",true);return}
     if(AI.busy)return;
@@ -1697,14 +1733,18 @@
       const idx=await mdFetch("index.json");
       const files=(idx.files||[]).map(f=>f.name).filter(n=>/^puzzles-\d{4}/.test(n)).sort();
       if(!files.length)throw new Error("No analysed games found on master-data.");
-      for(let tries=0;tries<4;tries++){
+      const seen={};
+      for(let tries=0;tries<8;tries++){
         const pool=AI.qscope==="all"?files:files.slice(-1),f=pool[Math.floor(Math.random()*pool.length)];
         const rows=await mdFetch(f);
         const kindOk=p=>(kind==="good"?GOOD:BAD)[p.kind];
-        let cand=rows.filter(p=>kindOk(p)&&p.phase!=="opening"&&(kind==="good"?(+p.gap>=.2||p.kind==="brilliant"):(+p.loss>=.25&&Math.abs(+p.eval_before)<400)));
-        if(!cand.length)cand=rows.filter(kindOk);
+        let cand=rows.filter(p=>kindOk(p)&&!seen[p.id]&&p.phase!=="opening"&&(kind==="good"?(+p.gap>=.2||p.kind==="brilliant"):(+p.loss>=.25&&Math.abs(+p.eval_before)<400)));
+        if(!cand.length)cand=rows.filter(p=>kindOk(p)&&!seen[p.id]);
         if(!cand.length)continue;
-        const pz=cand[Math.floor(Math.random()*cand.length)];
+        /* 9.92.0: only positions where instinct goes wrong. A sample is ranked by the instinct list first (cheap, no engine):
+           a good move must be one instinct would not play (no recapture, no free piece, rank 2+), a mistake should be the natural move */
+        const picked=instinctPick(cand,kind);
+        const pz=picked||cand[Math.floor(Math.random()*cand.length)];seen[pz.id]=1;
         status("Loading the game ("+(pz.opening||pz.eco||"")+", "+(pz.my_rating||"")+")…");
         const games=await mdFetch(f.replace("puzzles-","games-"));
         const g=games.find(x=>String(x.id)===String(pz.game_id));
@@ -1713,9 +1753,11 @@
         AI.side=g.color==="b"?"b":"w";AI.only=[+pz.ply];AI.list=[];AI.quick=true;
         try{await analyse()}finally{AI.quick=false}
         AI.side=keep;
+        /* the deeper check must agree: a good move has to be counter-intuitive (LC103 instructive), else the next try */
+        if(kind==="good"&&AI.list&&AI.list.length&&LC103._t&&LC103._t.instructive){const mine=AI.list.filter(x=>(x.i===+pz.ply-1||x.i===+pz.ply)&&(!pz.side||x.color===pz.side));AI.list=mine.filter(x=>isGood(x)&&LC103._t.instructive(x).ok);if(!AI.list.length){status("That one was a natural move. Looking for a harder one…");continue}}
         if(AI.list&&AI.list.length){paintAi();status((kind==="good"?"An instructive good move":"An instructive mistake")+" from my game ("+(pz.opening||pz.eco||"")+", I was "+(pz.my_rating||"?")+"). Pick “Make a video project” to film it.");return}
       }
-      throw new Error("No moment was confirmed in 4 tries. Try again.");
+      throw new Error("No counter-intuitive moment was confirmed in 8 tries. Try again, or pick “All my games”.");
     }catch(e){AI.side=keep;AI.only=null;AI.busy=false;status(String(e&&e.message||e),true);paintAi()}
   }
   async function analyse(){
@@ -1771,7 +1813,7 @@
   function buildCase(){AI.cs=makeCase(AI.g,AI.list[AI.ci])}
   const markOf=it=>isGood(it)?(KIND[it.kind]||[""])[0]:it.cls==="blunder"?"??":it.cls==="mistake"?"?":"?!";
   const mvLabel=it=>(it.color==="w"?it.num+". ":it.num+"... ")+it.san+markOf(it);
-  const ITEM_KEYS=["i","color","san","num","loss","cls","best","bestSan","reply","replySan","k","kind","types","reason","score","form","bestLine","gap","fell","traps","safe","rank","legal","bestMotif","bestPv","replyPv","replyMate"];
+  const ITEM_KEYS=["i","color","san","num","loss","cls","best","bestSan","reply","replySan","k","kind","types","reason","score","form","bestLine","gap","fell","traps","safe","rank","legal","bestMotif","bestPv","replyPv","replyMate","inst","recap"];
   const slimItem=it=>{const o={};ITEM_KEYS.forEach(k=>{if(it[k]!=null)o[k]=it[k]});return o};
   function pgnKey(p){let h=0;const t=String(p||"").replace(/\s+/g," ");for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return"g"+(h>>>0).toString(36)}
   function projectFor(key,i){return db().list.filter(p=>p.src&&p.src.key===key&&p.src.item&&p.src.item.i===i)[0]||null}
@@ -1907,6 +1949,7 @@
 (c.good?"- Player: ":"- Player with the mistake: ")+c.student+" ("+(c.color==="w"?"White":"Black")+(c.rating?", "+c.rating:"")+")",
 "- Moment: move "+it.num+", "+(c.color==="w"?"White":"Black")+" to move",
 (c.good?"- Instructive good move ("+(it.types||[]).map(t=>(KIND[t]||[0,t])[1]).join(" + ")+"): "+mv+", Stockfish's first choice"+(it.gap?"; the next best move drops about "+Math.round(it.gap)+"% win chance":"")+(it.reason?". Why it matters: "+it.reason:""):"- Crucial mistake: "+mv+(bm?" (better: "+bm+")":"")+", about "+Math.round(it.loss)+"% win chance lost"),
+(c.good&&it.inst&&it.inst.san?"- Instinct versus the found move: the move that jumps out first is "+it.inst.san+(it.inst.tag&&it.inst.tag!=="quiet"?" ("+it.inst.tag+")":"")+(it.inst.loss>=1?", and it drops about "+Math.round(it.inst.loss)+"% win chance":"")+"; "+it.san+" is only #"+(it.rank||"?")+" of "+(it.legal||"?")+" on a human's instinct list. Build the hook on this: the viewer would play "+it.inst.san+", the MSPC thinking finds "+it.san+".":null),
 "- What it changed on the board: "+(c.change&&c.change.length?c.change.join(" "):"no single piece lost its defender; the move changed the plan, not the material."),
 (it.replySan?"- Their best reply: "+it.replySan:null),
 "- Motif: "+c.motif.label+". "+c.motif.text,
@@ -3033,7 +3076,7 @@ BCLOSE);
     window.addEventListener("hashchange",()=>{if(route()!=="studio")["lc79-ed","lc79-ai","lc79-ctaset"].forEach(id=>closeLayer(id,true))});
     window.addEventListener("pointerdown",()=>{if(route()==="studio"&&Date.now()-lastTick>1500)loopTick()},true);   /* watchdog */
   }
-  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
+  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
     segments:segments,run:run,envThr:envThr,findQuiet:findQuiet,envDt:envDt,speechRanges:speechRanges,minus:minus,complement:complement,clipsFor:clipsFor,splitClip:splitClip,splitAt:splitAt,trimClip:trimClip,deleteClip:deleteClip,cutSilences:cutSilences,autoSilence:autoSilence,envOf:envOf,capStyle:capStyle,capLine:capLine,drawCaption:drawCaption,nle:nle,undo:undo,drawCallout:drawCallout,makeCallout:makeCallout,wmcNorm:wmcNorm,wmcActive:wmcActive,wmcPlace:wmcPlace,drawWmCta:drawWmCta,WMC_DEF:WMC_DEF,drawFrame:drawFrame,motifOf:motifOf,socratic:socratic,trimmedPgn:trimmedPgn,buildPrompt:buildPrompt,pawnCheck:pawnCheck,BCLOSE:BCLOSE,boardSVG:boardSVG,sfx:sfx,
     BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
 })(); /*@@end lc79*/
