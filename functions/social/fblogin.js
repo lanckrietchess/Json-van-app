@@ -71,12 +71,27 @@ export async function fbExchange(env, F, code, redirect, want) {
   const all = (p.data && p.data.data) || [];
   t("me_accounts", p, { pages: all.map((x) => ({ id: x.id, name: x.name, has_token: !!x.access_token, ig: x.instagram_business_account ? { id: x.instagram_business_account.id, username: x.instagram_business_account.username } : null })) });
   if (!p.ok) return fail(why(p, "Facebook Pages"));
-  const pages = all.filter((x) => x && x.access_token && x.instagram_business_account && x.instagram_business_account.id);
+  let pages = all.filter((x) => x && x.access_token && x.instagram_business_account && x.instagram_business_account.id);
   if (!pages.length) {
     const dbg = await call(F, FB_GRAPH + "/debug_token?" + new URLSearchParams({ input_token: user, access_token: id + "|" + sec }));
-    const d = (dbg.data && dbg.data.data) || {};
-    t("debug_token", dbg, { type: d.type || null, is_valid: d.is_valid, scopes: d.scopes || [], granular: (d.granular_scopes || []).map((g) => ({ scope: g.scope, targets: g.target_ids || [] })) });
-    return fail("No Facebook Page with a linked Instagram professional account came back from the login (" + all.length + " Page(s) listed). Link your Instagram to a Facebook Page, then tick that Page and the Instagram account in the Meta window.");
+    const d = (dbg.data && dbg.data.data) || {}, gran = d.granular_scopes || [];
+    t("debug_token", dbg, { type: d.type || null, is_valid: d.is_valid, scopes: d.scopes || [], granular: gran.map((g) => ({ scope: g.scope, targets: g.target_ids || [] })) });
+    /* 9.90.2: a login can share a Page through its granular scopes without listing it in /me/accounts (a business-owned
+       Page, a system-user token): ask each shared Page for its token and its Instagram account */
+    const pageIds = [...new Set(gran.filter((g) => /^pages_/.test(g.scope)).flatMap((g) => g.target_ids || []))].slice(0, 20);
+    const igIds = [...new Set(gran.filter((g) => /^instagram_/.test(g.scope)).flatMap((g) => g.target_ids || []))];
+    const found = [];
+    for (const pid of pageIds) {
+      const r = await call(F, FB_GRAPH + "/" + encodeURIComponent(pid) + "?" + new URLSearchParams({ fields: "id,name,access_token,instagram_business_account{id,username,followers_count,follows_count,media_count}", access_token: user }));
+      if (r.ok && r.data.access_token && r.data.instagram_business_account && r.data.instagram_business_account.id) found.push(r.data);
+      t("shared_page", r, { page: pid, has_token: !!(r.data && r.data.access_token), ig: r.data && r.data.instagram_business_account ? r.data.instagram_business_account.id : null });
+    }
+    pages = found;
+    if (!pages.length) {
+      if (String(d.type || "") === "SYSTEM_USER" && !pageIds.length && !igIds.length)
+        return fail("The Meta login gave a system-user token (" + ((me.data && me.data.name) || "system user") + ") with no Facebook Page and no Instagram account shared, so there is nothing to read. In the Meta app, use a Facebook Login for Business configuration with the token type \"User access token\" (or add your Page and Instagram account as assets of this configuration and tick them in the login window).");
+      return fail("No Facebook Page with a linked Instagram professional account came back from the login (" + all.length + " Page(s) listed, " + pageIds.length + " shared, " + igIds.length + " Instagram account(s) shared). Link your Instagram to a Facebook Page, then tick that Page and the Instagram account in the Meta window.");
+    }
   }
   const w = String(want || "").replace(/^@/, "").toLowerCase();
   const pick = (w && pages.find((x) => String(x.instagram_business_account.username || "").toLowerCase() === w)) || pages[0];
