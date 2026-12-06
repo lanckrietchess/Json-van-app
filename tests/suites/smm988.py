@@ -6,6 +6,10 @@
 # (the key field is a password field, the saved key is only a hint, the key goes to smm_ai_save and then Test); Import parses usernames
 # and profile links; the Data Briefing's "Paying share" card is gone and the DM Sales card fills in; a member without business access
 # gets no menu row; pure helpers (A/B verdict, ranges, import parsing); no sideways scroll.
+# 9.91.0 (LC122d): the Inbox opens first (people newest first with unread / needs a reply / drafts counts, the chat with who sent
+# each message, the reply window, the composer with the pending draft -> /send; a TikTok chat goes through a new reply draft +
+# Copy & open; on a phone the list hides while a chat is open and Back returns), a lead row opens its chat (Details = the card),
+# the Playbook (own steps; per step champion + challenger, editable; add / remove a step), the TikTok card, the Human Agent switch.
 import json as _json
 APP = 'http://127.0.0.1:8765/app.html'
 SB = 'https://wllljllajadiwjdsageu.supabase.co'
@@ -61,10 +65,18 @@ IGGROUP = _json.dumps({'participants': [{'name': 'A'}, {'name': 'B'}, {'name': '
 TTJSON = _json.dumps({'Direct Messages': {'Chat History': {'ChatHistory': {'Chat History with carl.chess:': [{'Date': '2026-10-01 10:00:00', 'From': 'carl.chess', 'Content': 'hey'}, {'Date': '2026-10-01 10:05:00', 'From': 'lanckriet', 'Content': 'Hey Carl! Rating?'}]}}}})
 LEADS = {'ok': True, 'leads': [{'id': 'l1', 'platform': 'instagram', 'handle': 'anna', 'display_name': 'Anna', 'source': 'comment_keyword', 'source_ref': 'roadmap', 'source_topic': 'The Vienna trap', 'intents': ['roadmap'], 'tags': ['no_reply'], 'stage': 2, 'outcome': None, 'pinned': True, 'pinned_reason': 'No reply after step 2', 'followups': 1, 'last_text': 'I am 1200', 'last_dir': 'in', 'drafts': 1, 'updated_at': '2026-12-04T08:00:00Z'},
   {'id': 'l2', 'platform': 'instagram', 'handle': 'bob', 'display_name': '', 'source': 'inbound_dm', 'source_topic': '', 'intents': [], 'tags': [], 'stage': 1, 'outcome': None, 'pinned': False, 'pinned_reason': '', 'followups': 0, 'last_text': 'hi', 'last_dir': 'in', 'drafts': 0, 'updated_at': '2026-12-04T07:00:00Z'}]}
-LEAD = {'ok': True, 'lead': dict(LEADS['leads'][0], created_at='2026-12-01T08:00:00Z', notes=''), 'messages': [{'dir': 'out', 'body': 'Hey Anna! Here is the roadmap', 'at': '2026-12-02T08:00:00Z', 'automated': True, 'stage': 1, 'variant': 'A'}, {'dir': 'in', 'body': 'I am 1200', 'at': '2026-12-02T09:00:00Z', 'automated': False, 'stage': 1, 'variant': None}],
+import datetime as _dt
+RECENT = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')
+LEAD = {'ok': True, 'lead': dict(LEADS['leads'][0], created_at='2026-12-01T08:00:00Z', notes='', ext_user_id='u-anna', last_in_at=RECENT), 'messages': [{'dir': 'out', 'body': 'Hey Anna! Here is the roadmap', 'at': '2026-12-02T08:00:00Z', 'automated': True, 'stage': 1, 'variant': 'A'}, {'dir': 'in', 'body': 'I am 1200', 'at': '2026-12-02T09:00:00Z', 'automated': False, 'stage': 1, 'variant': None}],
   'drafts': [{'id': 'd1', 'kind': 'follow_up', 'body': 'Still keen to work out what is holding your rating back?', 'status': 'pending', 'reason': 'No reply after step 2', 'stage': 2, 'variant': None, 'created_at': '2026-12-04T08:00:00Z'}], 'history': []}
 DRAFTS = {'ok': True, 'drafts': [{'id': 'd1', 'kind': 'follow_up', 'body': 'Still keen?', 'status': 'pending', 'reason': 'No reply', 'stage': 2, 'variant': None, 'created_at': '2026-12-04T08:00:00Z', 'lead': {'id': 'l1', 'handle': 'anna', 'platform': 'instagram', 'stage': 2}},
   {'id': 'd2', 'kind': 'opener', 'body': 'Thanks for the follow', 'status': 'pending', 'reason': 'New follow', 'stage': 0, 'variant': 'B', 'created_at': '2026-12-04T08:00:00Z', 'lead': {'id': 'l3', 'handle': 'eve.chess', 'platform': 'instagram', 'stage': 0}}]}
+INBOX = {'ok': True, 'counts': {'all': 3, 'unread': 1, 'reply': 2, 'drafts': 1, 'pinned': 1}, 'leads': [
+  {'id': 'l1', 'handle': 'anna', 'display_name': 'Anna', 'platform': 'instagram', 'stage': 2, 'outcome': None, 'pinned': True, 'last_at': RECENT, 'unread': True, 'needs_reply': True, 'last_text': 'How much is it?', 'last_dir': 'in', 'drafts': 1, 'draft_text': 'Still keen?', 'can_api': True, 'last_in_at': RECENT},
+  {'id': 'l2', 'handle': 'bob', 'display_name': '', 'platform': 'instagram', 'stage': 1, 'outcome': None, 'pinned': False, 'last_at': '2026-12-05T08:00:00Z', 'unread': False, 'needs_reply': False, 'last_text': 'Hey! What is your rating?', 'last_dir': 'out', 'last_auto': True, 'drafts': 0},
+  {'id': 'l5', 'handle': 'carl.chess', 'display_name': '', 'platform': 'tiktok', 'stage': 1, 'outcome': None, 'pinned': False, 'last_at': '2026-12-04T08:00:00Z', 'unread': False, 'needs_reply': True, 'last_text': 'hey', 'last_dir': 'in', 'drafts': 0}]}
+TTLEAD = {'ok': True, 'lead': {'id': 'l5', 'handle': 'carl.chess', 'platform': 'tiktok', 'stage': 1, 'source': 'dm_import', 'created_at': '2026-10-01T10:00:00Z', 'notes': '', 'tags': [], 'intents': [], 'ext_user_id': ''},
+  'messages': [{'id': 1, 'dir': 'in', 'body': 'hey', 'at': '2026-10-01T10:00:00Z', 'origin': 'import'}, {'id': 2, 'dir': 'out', 'body': 'Hey Carl! Rating?', 'at': '2026-10-01T10:05:00Z', 'origin': 'import', 'sent_by': None}], 'drafts': [], 'history': []}
 CALLS = []
 J = lambda r, o: r.fulfill(status=200, content_type='application/json', body=_json.dumps(o))
 def sb(r):
@@ -75,7 +87,14 @@ def sb(r):
         except Exception: args = {}
         CALLS.append([fn, args])
         m = {'smm_bootstrap': BOOT, 'smm_state': STATE, 'smm_kpis': KPI, 'smm_log_list': LOG, 'smm_abtests_report': AB, 'smm_analysis': AN, 'smm_lead_list': LEADS, 'smm_lead_get': LEAD, 'smm_draft_list': DRAFTS, 'smm_snapshot_list': SNAPS, 'smm_sync_list': SYNC}
+        if fn == 'smm_inbox': return J(r, INBOX)
+        if fn == 'smm_lead_get': return J(r, TTLEAD if args.get('p_lead') == 'l5' else LEAD)
         if fn in m: return J(r, m[fn])
+        if fn == 'smm_reply_draft': return J(r, {'ok': True, 'draft': 'dnew'})
+        if fn == 'smm_champion_save': return J(r, {'ok': False, 'error': 'test_running', 'test': 't2'} if args.get('p_target') == 'opener' and not args.get('p_restart') else {'ok': True, 'restarted': 't2b' if args.get('p_restart') else None})
+        if fn == 'smm_challenger_new': return J(r, {'ok': True, 'test': 't7'})
+        if fn == 'smm_stage_add': return J(r, {'ok': True, 'n': 3})
+        if fn == 'smm_stage_remove': return J(r, {'ok': True, 'moved': 2})
         if fn == 'smm_snapshot_get': return J(r, SNAP1 if args.get('p_id') == 's1' else SNAP2)
         if fn == 'smm_import_dms': return J(r, {'ok': True, 'job': 'jj', 'threads': len(args.get('p_threads') or []), 'added': sum(len(t['messages']) for t in args.get('p_threads') or []), 'duplicates': 0, 'new_leads': len(args.get('p_threads') or [])})
         if fn == 'smm_import': return J(r, {'ok': True, 'added': len(args.get('p_rows') or []), 'skipped_duplicates': 0})
@@ -114,6 +133,29 @@ with sync_playwright() as p:
     out('business menu row [present, not shown to a plain member]', pg.evaluate("[Nav5._t.BIZ.sections[0].items.some(x => x.href === '#smm'), (Nav5._t.BIZ.sections[0].items.find(x => x.href === '#smm') || {when: () => true}).when()]"))
     c.close()
     c, pg = fresh(br, 'owner', APP + '#smm', OWNER); pg.wait_for_timeout(1500)
+    out('inbox opens first [tab, people, unread count on the tab, view chips with counts, previews say who wrote, TikTok marked]', pg.evaluate("""[document.querySelector('[data-lc122-tab=inbox]').getAttribute('aria-selected'), document.querySelectorAll('.lc122-ibrow').length, (document.querySelector('[data-lc122-tab=inbox] em') || {}).textContent,
+      document.querySelectorAll('[data-lc122-ibview]').length, /Needs a reply 2/.test(document.querySelector('.lc122-ibviews').innerText), /Auto: Hey!/.test(document.querySelectorAll('.lc122-ibrow')[1].innerText), document.querySelectorAll('.lc122-ibrow')[0].classList.contains('is-unread'), /TikTok/.test(document.querySelectorAll('.lc122-ibrow')[2].innerText)]"""))
+    out('inbox asked [workspace, view]', [x[1].get('p_filter', {}).get('view', 'all') for x in CALLS if x[0] == 'smm_inbox'][-1:])
+    pg.evaluate("document.querySelector('[data-lc122-ibopen=l1]').click()"); pg.wait_for_timeout(1300)
+    out('chat [read mark sent, who sent each message, reply window open, draft in the composer, list hidden on a phone]', pg.evaluate("""(() => { const ch = document.querySelector('[data-lc122-chat]'); return [!!ch && /@anna/.test(ch.querySelector('.lc122-chathead').innerText), [...ch.querySelectorAll('.lc122-by')].map(b => b.textContent.split(' · ')[0]).join('|'),
+      /Reply window open/.test(ch.querySelector('.lc122-win').innerText), ch.querySelector('[data-lc122-compose] textarea').value, getComputedStyle(document.querySelector('.lc122-iblist')).display, document.querySelector('[data-lc122-compose]').getAttribute('data-lc122-draft')]; })()"""))
+    out('chat opened marks it read', [x[1].get('p_lead') for x in CALLS if x[0] == 'smm_lead_seen'])
+    pg.evaluate("const ta = document.querySelector('[data-lc122-compose] textarea'); ta.value = 'Still keen, Anna?'; document.querySelector('[data-lc122-ibsend]').click()"); pg.wait_for_timeout(1500)
+    sd = [x[1] for x in CALLS if x[0] == 'fn:/send'][-1]
+    out('send from the chat [the draft, the edited text, refused -> copied + Instagram opened]', [sd.get('draft'), sd.get('text'), pg.evaluate("[window.__opened || '', window.__copied || '']")])
+    pg.evaluate("document.querySelector('[data-lc122-ibback]').click()"); pg.wait_for_timeout(600)
+    out('back on a phone [list shown, chat hidden]', pg.evaluate("[getComputedStyle(document.querySelector('.lc122-iblist')).display !== 'none', getComputedStyle(document.querySelector('.lc122-chat')).display]"))
+    pg.evaluate("document.querySelector('[data-lc122-ibopen=l5]').click()"); pg.wait_for_timeout(1300)
+    out('TikTok chat [window says TikTok has no API, the button is Copy & open, imported messages labelled]', pg.evaluate("""[/TikTok has no message API/.test(document.querySelector('.lc122-win').innerText), /Copy & open/.test(document.querySelector('[data-lc122-ibsend]').innerText), [...document.querySelectorAll('.lc122-by')].map(b => b.textContent).join('|')]"""))
+    pg.evaluate("window.__opened = ''; const ta = document.querySelector('[data-lc122-compose] textarea'); ta.value = 'Hey Carl, what is your rating?'; document.querySelector('[data-lc122-ibsend]').click()"); pg.wait_for_timeout(1500)
+    rd = [x[1] for x in CALLS if x[0] == 'smm_reply_draft'][-1]
+    out('a typed TikTok reply [becomes a draft, copied, TikTok opened, never /send]', [rd.get('p_lead'), rd.get('p_body'), pg.evaluate("[window.__copied, window.__opened]"), len([x for x in CALLS if x[0] == 'fn:/send'])])
+    out('no sideways scroll in the inbox', pg.evaluate(OVER))
+    out('pure [who sent it, the reply window]', pg.evaluate("""(() => { const t = LC122._t, now = Date.parse('2026-12-06T12:00:00Z');
+      return [t.whoOf({dir: 'out', automated: true}), t.whoOf({dir: 'out', sent_by: 'app'}), t.whoOf({dir: 'out', sent_by: 'instagram'}), t.whoOf({dir: 'in'}, 'anna'), t.whoOf({dir: 'out', origin: 'import'}),
+        t.windowOf({platform: 'instagram', can_api: true, last_in_at: '2026-12-06T02:00:00Z'}, false, now).k, t.windowOf({platform: 'instagram', can_api: true, last_in_at: '2026-12-04T12:00:00Z'}, false, now).k,
+        t.windowOf({platform: 'instagram', can_api: true, last_in_at: '2026-12-04T12:00:00Z'}, true, now).k, t.windowOf({platform: 'instagram', can_api: false}, true, now).k, t.windowOf({platform: 'tiktok'}, true, now).k]; })()"""))
+    tab(pg, 'overview')
     out('overview [title, tabs, KPI cards, reply rate, sources, purchases, test banner, goals rows]', pg.evaluate("""[!!document.querySelector('.lc122 h1'), document.querySelectorAll('.lc122-tabs [data-lc122-tab]').length, document.querySelectorAll('.lc122-kc').length,
       document.querySelector('.lc122-kpis').innerText.indexOf('first reply 60%') >= 0, document.querySelector('.lc122-kpis').innerText.indexOf('Comment keyword 25') >= 0,
       document.querySelector('.lc122-kpis').innerText.indexOf('DM purchases (Stripe): 2') >= 0, /Test mode: Comment/.test(document.querySelector('.lc122-note').innerText), document.querySelectorAll('.lc122-body .lc122-tbl tr').length > 2]"""))
@@ -126,6 +168,8 @@ with sync_playwright() as p:
     lf = [x[1] for x in CALLS if x[0] == 'smm_lead_list'][-1]
     out('filter [sent to the server]', [lf.get('p_filter', {}).get('stage'), lf.get('p_filter', {}).get('pinned')])
     pg.evaluate("document.querySelector('.lc122-lead').click()"); pg.wait_for_timeout(1200)
+    out('a lead row opens its chat in the Inbox', pg.evaluate("[document.querySelector('[data-lc122-tab=inbox]').getAttribute('aria-selected'), /@anna/.test((document.querySelector('.lc122-chathead') || {}).innerText || '')]"))
+    pg.evaluate("document.querySelector('[data-lc122-details]').click()"); pg.wait_for_timeout(1200)
     out('lead card [sheet, thread in + out, draft, step select at 2]', pg.evaluate("""[!!document.querySelector('.lc122-sh'), document.querySelectorAll('.lc122-sh .lc122-msg.is-in').length, document.querySelectorAll('.lc122-sh .lc122-msg.is-out').length, document.querySelectorAll('.lc122-sh [data-lc122-draft]').length, document.querySelector('.lc122-sh [name=stage]').value]"""))
     pg.evaluate("document.querySelector('.lc122-sh [data-lc122-send]').click()"); pg.wait_for_timeout(1200)
     out('send refused by Instagram [manual: copied, Instagram chat opened]', pg.evaluate("[window.__opened || '', (window.__copied || '').indexOf('Still keen') === 0]"))
@@ -145,11 +189,28 @@ with sync_playwright() as p:
     pg.evaluate("window.confirm = () => { window.__asked = 1; return true }; const f = document.querySelector('[data-lc122-auto=comment_reply]'); f.elements.live.value = '1'; f.elements.keywords.value = 'roadmap, rm, review'; f.requestSubmit()"); pg.wait_for_timeout(900)
     au = [x[1] for x in CALLS if x[0] == 'smm_automation_save'][-1]
     out('save automation [asked before Live, kind, live, keywords, caps kept]', [pg.evaluate("window.__asked || 0"), au.get('p_kind'), au.get('p_live'), au.get('p_config', {}).get('keywords'), au.get('p_config', {}).get('daily_cap')])
-    tab(pg, 'steps')
-    out('steps [six, timer in hours]', pg.evaluate("[document.querySelectorAll('.lc122-step').length, document.querySelector('.lc122-step [name=timer]').value]"))
-    pg.evaluate("document.querySelector('[data-lc122-steps]').requestSubmit()"); pg.wait_for_timeout(700)
-    ss = [x[1] for x in CALLS if x[0] == 'smm_stages_save'][-1]
-    out('save steps [six, minutes]', [len(ss.get('p_stages') or []), ss['p_stages'][0].get('timer_minutes')])
+    out('workspace [Human Agent switch off by default]', pg.evaluate("[!!document.querySelector('[data-lc122-settings] [name=human_agent]'), document.querySelector('[data-lc122-settings] [name=human_agent]').checked]"))
+    tab(pg, 'playbook')
+    out('playbook [six steps, closing step last without messages, step 1: opener + answer + follow-up, champion texts loaded, timer in hours]', pg.evaluate("""(() => { const st = document.querySelectorAll('[data-lc122-pstep]'), last = st[st.length - 1];
+      return [st.length, last.classList.contains('is-final') && !last.querySelector('[data-lc122-msg]'), st[0].querySelectorAll('[data-lc122-msg]').length, st[0].querySelector('[data-lc122-msg="opener|0"] [data-lc122-champ]').value, st[1].querySelector('[data-lc122-msg="stage|2"] [data-lc122-champ]').value, st[1].querySelector('[name=timer]').value]; })()"""))
+    out('playbook tests on their message [opener: running challenger with bars + promote, step 2: proposed challenger with Approve & Launch]', pg.evaluate("""(() => { const o = document.querySelector('[data-lc122-msg="opener|0"]'), s2 = document.querySelector('[data-lc122-msg="stage|2"]');
+      return [o.getAttribute('data-lc122-cc'), o.querySelectorAll('.lc122-pb').length, !!o.querySelector('[data-lc122-win]'), s2.getAttribute('data-lc122-cc'), !!s2.querySelector('[data-lc122-launch="t3"]'), /waits for your OK/.test(s2.innerText)]; })()"""))
+    pg.evaluate("window.confirm = () => { window.__asked2 = (window.__asked2 || 0) + 1; return true }; const o = document.querySelector('[data-lc122-msg=\"opener|0\"]'); o.querySelector('[data-lc122-champ]').value = 'Hey {first_name}! Rating?'; o.querySelector('[data-lc122-champsave]').click()"); pg.wait_for_timeout(1200)
+    cs = [x[1] for x in CALLS if x[0] == 'smm_champion_save']
+    out('edit the opener champion while its test runs [asked first, then restart]', [pg.evaluate("window.__asked2 || 0"), [[x.get('p_target'), x.get('p_text'), x.get('p_restart')] for x in cs]])
+    pg.evaluate("const b = document.querySelector('[data-lc122-msg=\"stage|3\"]'); b.querySelector('[data-lc122-champ]').value = 'Where do you lose most games?'; b.querySelector('[data-lc122-champsave]').click()"); pg.wait_for_timeout(1200)
+    cs = [x[1] for x in CALLS if x[0] == 'smm_champion_save'][-1]
+    out('edit a step champion [target, step, text]', [cs.get('p_target'), cs.get('p_stage'), cs.get('p_text')])
+    pg.evaluate("const b = document.querySelector('[data-lc122-msg=\"followup|3\"]'); b.querySelector('[data-lc122-chal]').value = 'Still thinking about your goal, {first_name}?'; b.querySelector('[data-lc122-why]').value = 'shorter'; b.querySelector('[data-lc122-chalnew]').click()"); pg.wait_for_timeout(1200)
+    cn = [x[1] for x in CALLS if x[0] == 'smm_challenger_new'][-1]
+    out('propose a challenger by hand [target, step, text, why]', [cn.get('p_target'), cn.get('p_stage'), cn.get('p_b_text'), cn.get('p_why')])
+    pg.evaluate("const f = document.querySelector('[data-lc122-stepform=\"3\"]'); f.elements.goal.value = 'Find what holds them back'; f.elements.timer.value = '12'; f.elements.words.value = 'goal, stuck'; f.requestSubmit()"); pg.wait_for_timeout(1000)
+    sv3 = [x[1] for x in CALLS if x[0] == 'smm_step_save'][-1]
+    out('save a step [what we do, minutes, step words]', [sv3.get('p_n'), sv3['p_step'].get('goal'), sv3['p_step'].get('timer_minutes'), sv3['p_step'].get('words')])
+    pg.evaluate("window.prompt = () => 'Book a call'; document.querySelector('[data-lc122-addstep=\"2\"]').click()"); pg.wait_for_timeout(1200)
+    pg.evaluate("window.confirm = () => true; document.querySelector('[data-lc122-rmstep=\"4\"]').click()"); pg.wait_for_timeout(1200)
+    out('own steps [add after step 2 with its name, remove step 4, the opener and closing step have no Remove]', [[[x[1].get('p_after'), x[1].get('p_name')] for x in CALLS if x[0] == 'smm_stage_add'], [x[1].get('p_n') for x in CALLS if x[0] == 'smm_stage_remove'], pg.evaluate("[!!document.querySelector('[data-lc122-rmstep=\"1\"]'), !!document.querySelector('[data-lc122-rmstep=\"6\"]')]")])
+    out('no sideways scroll in the playbook', pg.evaluate(OVER))
     tab(pg, 'ab')
     out('A/B [two versions side by side, sample counter, leader]', pg.evaluate("[document.querySelectorAll('.lc122-abv').length, /more before the numbers say anything/.test(document.querySelector('.lc122-body').innerText), /A leads so far/.test(document.querySelector('.lc122-body').innerText)]"))
     out('manual test under the sample [declare buttons off]', pg.evaluate("[document.querySelector('[data-lc122-win=\"t1|A\"]').disabled, document.querySelector('[data-lc122-win=\"t1|B\"]').disabled]"))
@@ -183,6 +244,9 @@ with sync_playwright() as p:
     tab(pg, 'accounts')
     out('accounts [instagram connected, DM permission missing warned, manual platforms, key field is a password, only a hint shown, capture key]', pg.evaluate("""[(document.querySelector('.lc122-ok') || {}).textContent, /without DM permission/.test(document.querySelector('.lc122-body').innerText), document.querySelectorAll('[data-lc122-manual]').length,
       document.querySelector('[data-lc122-ai] [name=key]').type, /••••6789/.test(document.querySelector('.lc122-body').innerText), document.querySelector('[data-lc122-ai] [name=key]').value === '' && !!document.querySelector('.lc122-code')]"""))
+    out('TikTok card [connect button, DM limit explained, manual numbers only for YouTube and Facebook]', pg.evaluate("[!!document.querySelector('[data-lc122-connect=tiktok]'), /no message API to apps for accounts in the EU/.test(document.querySelector('.lc122-body').innerText), [...document.querySelectorAll('[data-lc122-manual]')].map(f => f.getAttribute('data-lc122-manual')).join(',')]"))
+    pg.evaluate("document.querySelector('[data-lc122-connect=tiktok]').click()"); pg.wait_for_timeout(900)
+    out('TikTok connect asks the server', [x[1].get('platform') for x in CALLS if x[0] == 'fn:/connect'])
     out('DM history card [stored, last sync]', pg.evaluate("[/120 conversations · 980 messages stored/.test(document.querySelector('.lc122-body').innerText), /300 added, 12 already known/.test(document.querySelector('.lc122-body').innerText)]"))
     pg.evaluate("document.querySelector('[data-lc122-syncdms]').click()"); pg.wait_for_timeout(1500)
     out('sync all DMs [server call, result shown]', [len([x for x in CALLS if x[0] == 'fn:/sync_dms']), pg.evaluate("/Done: 41 conversations, 7 new messages, 300 already known/.test((document.querySelector('[data-lc122-syncmsg]') || {}).textContent || '')")])

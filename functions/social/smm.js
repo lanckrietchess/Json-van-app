@@ -22,9 +22,15 @@
    9.90.0: with the secret IG_FB_CONFIG_ID, Connect goes through Facebook Login for Business (fblogin.js): the token is the
    Page token of the Page that holds the Instagram account (host graph.facebook.com, never refreshed: it does not expire),
    the account keeps the Page id (smm_accounts.page_id) so webhooks match it by either id. GET /smm/setup = the public set-up
-   facts (login mode, app id, config id, whether the secret matches the app, the addresses to paste in Meta). */
+   facts (login mode, app id, config id, whether the secret matches the app, the addresses to paste in Meta).
+   9.91.0 (LC122d): /smm/send records who sent a message (smm_messages.sent_by 'app' + the member's id; echoes from the
+   Instagram app are 'instagram'), and uses the HUMAN_AGENT tag only when the workspace's setting human_agent is on (Meta
+   approved the Human Agent permission): without it a reply after 24 h is Copy & open, never a refused API call. TikTok per
+   workspace (tiktok.js): /smm/connect {platform: tiktok}, GET /smm/callback/tiktok, /smm/sync {platform: tiktok}; cron
+   refreshes the TikTok tokens. TikTok DMs have no API for this app (EEA): import + Copy & open. */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
+import { TT_SMM_SCOPES, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync } from "./tiktok.js";
 import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo } from "./fblogin.js";
 const GRAPH = "https://graph.instagram.com/v21.0";
 /* the Instagram id for media / profile calls, "me" (= the Page) for messages and conversations with a Facebook token */
@@ -235,7 +241,7 @@ export async function ingest(ctx, body) {
       const text = String(msg.text || (msg.attachments ? "[attachment]" : ""));
       const isNew = (await sql`select public._smm_msg(${ws}::uuid, ${lid}::uuid, ${echo ? "out" : "in"}, ${text}, ${String(msg.mid || "")}, false, null) as n`)[0].n;
       if (!isNew) { out.push("dup_msg"); continue; }
-      if (echo) { out.push("echo"); continue; }   /* loop guard: our own messages never trigger an automation */
+      if (echo) { if (msg.mid) await sql`update public.smm_messages set sent_by = coalesce(sent_by, 'instagram') where workspace_id = ${ws}::uuid and ext_id = ${String(msg.mid)}`; out.push("echo"); continue; }   /* loop guard: our own messages never trigger an automation */
       await log(sql, ws, "trigger", lid, "DM: " + text.slice(0, 120), {});
       const a = await automation(sql, ws, "dm_opener"); if (!a || !a.enabled) { out.push("dm_off"); continue; }
       const L = (await sql`select opener_at, (select count(*) from public.smm_messages where lead_id = ${lid}::uuid and dir = 'out') as outs, handle, display_name from public.smm_leads where id = ${lid}::uuid`)[0];
@@ -296,7 +302,25 @@ export async function route(req, ctx, path, url) {
       return back("connected=instagram");
     } catch (e) { return failed(ws, "database", "Saving the connection failed: " + String((e && e.message) || e).slice(0, 200), trace); }
   }
-  if (req.method === "GET" && path === "/smm/setup") return J(await setupInfo(env, F));
+  if (req.method === "GET" && path === "/smm/callback/tiktok") {
+    const back = (q) => Response.redirect(APP + "#smm?" + q, 302);
+    const ws = await wsCheck(env, "tiktok", url.searchParams.get("state"));
+    const fail = async (step, reason) => { console.error("smm-callback-tiktok FAILED", JSON.stringify({ ws, step, reason })); if (ws) { try { await log(sql, ws, "error", null, "TikTok connect failed (" + step + "): " + reason, { step }); } catch (e) {} } return back("error=" + encodeURIComponent(String(reason).slice(0, 300)) + "&p=tiktok"); };
+    if (url.searchParams.get("error")) return fail("tiktok_refused", String(url.searchParams.get("error_description") || url.searchParams.get("error")));
+    if (!ws) return fail("state", "state (the login link was older than 15 minutes or not made by this app: press Connect again)");
+    const t = await ttExchange(env, F, url.searchParams.get("code"));
+    if (!t.ok) return fail("token", t.error);
+    try {
+      const acc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, scopes, stats, connected_at, last_sync_at, last_error, updated_at)
+        values (${ws}::uuid, 'tiktok', ${t.openId}, ${t.username}, 'connected', ${t.scopes || TT_SMM_SCOPES}, ${sql.json(t.stats || {})}, now(), now(), ${t.userError}, now())
+        on conflict (workspace_id, platform) do update set external_id = excluded.external_id, username = excluded.username, status = 'connected', scopes = excluded.scopes, stats = excluded.stats, connected_at = now(), last_sync_at = now(), last_error = excluded.last_error, updated_at = now() returning id`)[0].id;
+      await sql`insert into public.smm_tokens (account_id, access_token, expires_at, refresh_token, refresh_expires_at, updated_at) values (${acc}::uuid, ${t.token}, ${t.expires}, ${t.refresh}, ${t.refreshExpires}, now())
+        on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, refresh_token = excluded.refresh_token, refresh_expires_at = excluded.refresh_expires_at, updated_at = now()`;
+      await log(sql, ws, "sync", null, "TikTok @" + t.username + " connected" + (t.userError ? " (" + t.userError + ")" : ""), {});
+      return back("connected=tiktok");
+    } catch (e) { return fail("database", "Saving the connection failed: " + String((e && e.message) || e).slice(0, 200)); }
+  }
+  if (req.method === "GET" && path === "/smm/setup") return J(Object.assign(await setupInfo(env, F), { tiktok_ready: ttReady(env), tiktok_redirect: ttRedirect(env) }));
   if (req.method === "POST" && path === "/smm/capture") {
     let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
     const key = String(b.key || ""); if (key.length < 20) return J({ ok: false, error: "key" }, 401);
@@ -321,6 +345,10 @@ export async function route(req, ctx, path, url) {
   const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/corpus": 2 }[path] || 3;
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
+    if (b.platform === "tiktok") {
+      if (!ttReady(env)) return J({ ok: false, error: "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET are not set on the social function yet." });
+      return J({ ok: true, login: "tiktok", url: ttAuthUrl(env, await wsState(env, "tiktok", ws)) });
+    }
     if (b.platform !== "instagram") return J({ ok: false, error: "This platform has no DM API for this app yet: keep it as a manual account (stats by hand, leads by import)." });
     if (!env.IG_APP_ID || !env.IG_APP_SECRET) return J({ ok: false, error: "IG_APP_ID / IG_APP_SECRET are not set on the social function yet." });
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
@@ -332,6 +360,17 @@ export async function route(req, ctx, path, url) {
   }
   if (path === "/smm/sync_dms") return J(await syncDms(ctx, ws, b));
   if (path === "/smm/corpus") return J(await runCorpus(ctx, ws, uid, b));
+  if (path === "/smm/sync" && b.platform === "tiktok") {
+    const a = (await sql`select a.id, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok' and a.status = 'connected'`)[0];
+    if (!a) return J({ ok: false, error: "not_connected" });
+    const r = await ttSync(F, a.access_token);
+    if (r.user) await sql`update public.smm_accounts set stats = ${sql.json(r.user)}, username = coalesce(nullif(${String(r.user.username || r.user.display_name || "")}, ''), username), last_sync_at = now(), last_error = ${r.error}, updated_at = now() where id = ${a.id}::uuid`;
+    else await sql`update public.smm_accounts set last_error = ${r.error}, updated_at = now() where id = ${a.id}::uuid`;
+    for (const v of r.videos) await sql`insert into public.smm_posts (workspace_id, platform, post_id, caption, permalink, posted_at, likes, comments, views, synced_at) values (${ws}::uuid, 'tiktok', ${v.id}, ${v.caption}, ${v.permalink}, ${v.posted_at}, ${v.likes}, ${v.comments}, ${v.views}, now())
+      on conflict (workspace_id, platform, post_id) do update set caption = excluded.caption, likes = excluded.likes, comments = excluded.comments, views = excluded.views, synced_at = now()`;
+    await log(sql, ws, r.error ? "error" : "sync", null, r.error ? "TikTok sync: " + r.error : "TikTok: profile and " + r.videos.length + " videos synced", {});
+    return J({ ok: !r.error, error: r.error, posts: r.videos.length, stats: r.user });
+  }
   if (path === "/smm/sync") {
     const tk = await igToken(sql, ws);
     if (!tk) { await log(sql, ws, "sync", null, "Sync skipped: Instagram is not connected", {}); return J({ ok: false, error: "not_connected" }); }
@@ -360,12 +399,17 @@ export async function route(req, ctx, path, url) {
     if (!d.ext_user_id) return manual("This person has not messaged you yet, so Instagram does not let an app write first: copy the message, send it in Instagram, then press “I sent it”.");
     const w = dmWindow({ last_in_at: d.last_in_at });
     if (w === "closed") return manual("Their last message is more than 7 days old: Instagram only lets you write in the app now.");
+    /* after 24 h Instagram only accepts a reply with the HUMAN_AGENT tag, and only from an app Meta approved for it: without that
+       approval the API call is refused (and tagging without approval breaks Meta's rules), so it is Copy & open */
+    if (w === "human" && !(await settingsOf(sql, ws)).human_agent) return manual("Their last message is more than 24 hours old. After 24 hours Instagram only accepts a reply from an app with Meta's Human Agent approval, which this app does not have yet: copy the message, send it in Instagram, then press “I sent it”.");
     const tk = await igToken(sql, ws); if (!tk) return manual("Instagram is not connected for this workspace.");
     const r = await igSend(F, tk, { id: d.ext_user_id }, text, w === "human" ? "HUMAN_AGENT" : null);
     if (!r.ok) { await log(sql, ws, "error", d.lead_id, "Send failed: " + errOf(r), {}); return J({ ok: false, manual: true, error: "Instagram refused: " + errOf(r), open: "https://ig.me/m/" + encodeURIComponent(d.handle || "") }); }
     const mid = r.data && (r.data.message_id || r.data.id);
     await sql`update public.smm_drafts set status = 'sent', body = ${text}, done_at = now() where id = ${d.id}::uuid`;
     await sql`select public._smm_msg(${ws}::uuid, ${d.lead_id}::uuid, 'out', ${text}, ${mid ? String(mid) : null}, false, ${d.variant})`;
+    if (mid) await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where workspace_id = ${ws}::uuid and ext_id = ${String(mid)}`;
+    else await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where id = (select id from public.smm_messages where lead_id = ${d.lead_id}::uuid and dir = 'out' and sent_by is null and at > now() - interval '2 minutes' order by id desc limit 1)`;
     if (d.kind === "opener" && d.abtest_id) await sql`update public.smm_leads set abtest_id = ${d.abtest_id}::uuid, variant = ${d.variant} where id = ${d.lead_id}::uuid and abtest_id is null`;
     if (d.kind === "follow_up") await sql`update public.smm_leads set pinned = false, pinned_reason = '' where id = ${d.lead_id}::uuid`;
     await log(sql, ws, "sent", d.lead_id, "Sent by API: " + d.kind + (w === "human" ? " (human agent)" : ""), { draft: d.id, variant: d.variant });
@@ -535,12 +579,19 @@ export async function runCorpus(ctx, ws, uid, b) {
 /* long-lived Instagram tokens last 60 days: refresh the ones with less than 10 days left */
 export async function cron(ctx) {
   const { sql } = ctx, F = ctx.fetch || fetch, out = [];
-  let rows = []; try { rows = await sql`select t.account_id, t.access_token, a.page_id from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where t.expires_at < now() + interval '10 days' limit 50`; } catch (e) { return ["no_tables"]; }
+  let rows = []; try { rows = await sql`select t.account_id, t.access_token, a.page_id from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.platform = 'instagram' and t.expires_at < now() + interval '10 days' limit 50`; } catch (e) { return ["no_tables"]; }
   for (const t of rows) {
     if (isFb(t)) { out.push("page_token"); continue; }   /* a Page token does not expire: nothing to refresh */
     const r = await jfetch(F, "https://graph.instagram.com/refresh_access_token?" + new URLSearchParams({ grant_type: "ig_refresh_token", access_token: t.access_token }));
     if (r.ok && r.data && r.data.access_token) { await sql`update public.smm_tokens set access_token = ${r.data.access_token}, expires_at = ${new Date(Date.now() + Number(r.data.expires_in || 5184000) * 1000).toISOString()}, updated_at = now() where account_id = ${t.account_id}::uuid`; out.push("refreshed"); }
     else { await sql`update public.smm_accounts set last_error = ${"Token refresh: " + errOf(r)}, status = 'error' where id = ${t.account_id}::uuid`; out.push("error"); }
+  }
+  /* TikTok access tokens last 24 h: refresh the ones with less than 2 hours left (the refresh token lasts a year) */
+  let tts = []; try { tts = await sql`select t.account_id, t.refresh_token from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.platform = 'tiktok' and t.refresh_token is not null and t.expires_at < now() + interval '2 hours' limit 50`; } catch (e) { tts = []; }
+  for (const t of tts) {
+    const r = await ttRefresh(ctx.env || {}, F, t.refresh_token);
+    if (r.ok) { await sql`update public.smm_tokens set access_token = ${r.token}, expires_at = ${r.expires}, refresh_token = ${r.refresh}, refresh_expires_at = ${r.refreshExpires}, updated_at = now() where account_id = ${t.account_id}::uuid`; out.push("tiktok_refreshed"); }
+    else { await sql`update public.smm_accounts set last_error = ${r.error}, status = 'error' where id = ${t.account_id}::uuid`; out.push("tiktok_error"); }
   }
   return out;
 }
