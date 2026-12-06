@@ -57,6 +57,7 @@ psql('-c "drop database if exists lc122e" -c "create database lc122e"', "");
 psql("-d lc122e", SETUP);
 psql("-d lc122e", readFileSync(ROOT + "sql/20261204100000_lc122_social_media_manager.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261204180000_lc122b_dm_corpus_challenger.sql", "utf8"));
+psql("-d lc122e", readFileSync(ROOT + "sql/20261206100000_lc122c_fb_login.sql", "utf8"));
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
@@ -285,6 +286,61 @@ const cp = await import("../functions/social/corpus.js");
   ok("corpus route with AI: the challenger and its hypothesis come from the AI", co.challenger && co.challenger.proposed_by === "ai" && co.challenger.b_text === aiJson.text && /80%/.test(co.challenger.hypothesis.why) && co.snapshot.ai_text === aiJson.insights[0], co);
   ok("corpus route with AI: only aggregates went to the provider, no handles", aiCallBody && !/anna_sync|igsid|carl/.test(JSON.stringify(aiCallBody)) && JSON.stringify(aiCallBody).length < 20000, aiCallBody && JSON.stringify(aiCallBody).length);
   ok("corpus route: a viewer may not", (await call("/smm/corpus", { ws }, "member-jwt")).status === 403);
+}
+
+/* ---------- 9.90.0: Facebook Login for Business (IG_FB_CONFIG_ID) ---------- */
+{
+  const APPID = "29635135646126709", CFG = "974247272234215", IG2 = "17841400000000099", PAGE2 = "1122334455";
+  const envFB = Object.assign({}, env, { IG_APP_ID: APPID, IG_APP_SECRET: "good-secret", IG_FB_CONFIG_ID: CFG });
+  let fbCalls = [];
+  const fbFetch = async (url, opt) => {
+    url = String(url); fbCalls.push({ url, body: opt && opt.body ? String(opt.body) : null });
+    if (url.startsWith("https://graph.facebook.com/v21.0/oauth/access_token?")) {
+      const q = new URL(url).searchParams;
+      if (q.get("client_secret") !== "good-secret") return resp(400, { error: { message: "Error validating client secret." } });
+      if (q.get("grant_type") === "client_credentials") return resp(200, { access_token: APPID + "|apptoken" });
+      if (q.get("grant_type") === "fb_exchange_token") return resp(200, { access_token: "EAALONGUSER", expires_in: 5184000 });
+      return q.get("code") === "good-code" && /smm%2Fcallback%2Finstagram|smm\/callback\/instagram/.test(url) ? resp(200, { access_token: "EAASHORTUSER" }) : resp(400, { error: { message: "Invalid verification code format." } });
+    }
+    if (url.startsWith("https://graph.facebook.com/v21.0/me/accounts?")) return new URL(url).searchParams.get("access_token") === "EAALONGUSER"
+      ? resp(200, { data: [{ id: "999", name: "Old page", access_token: "EAAOLDPAGE" }, { id: PAGE2, name: "Lanckriet Chess", access_token: "EAAPAGETOKEN", instagram_business_account: { id: IG2, username: "partner_ig", followers_count: 1200 } }] })
+      : resp(400, { error: { message: "bad user token" } });
+    if (url.startsWith("https://graph.facebook.com/v21.0/me/permissions?")) return resp(200, { data: [{ permission: "instagram_basic", status: "granted" }, { permission: "instagram_manage_messages", status: "granted" }, { permission: "pages_show_list", status: "granted" }, { permission: "instagram_manage_insights", status: "declined" }] });
+    if (url === "https://graph.facebook.com/v21.0/" + PAGE2 + "/subscribed_apps") return resp(200, { success: true });
+    return fakeFetch(url, opt);
+  };
+  const ctxFB = { sql, env: envFB, fetch: fbFetch };
+  const callFB = (path, body, jwt, method, qs) => smm.route(new Request("https://x.supabase.co/functions/v1/social" + path + (qs || ""), { method: method || "POST", headers: jwt ? { authorization: "Bearer " + jwt } : {}, body: method === "GET" ? undefined : JSON.stringify(body || {}) }), ctxFB, path, new URL("https://x.supabase.co/functions/v1/social" + path + (qs || "")));
+  const fc = await js(callFB("/smm/connect", { ws: wsP, platform: "instagram" }, "partner-jwt"));
+  const fu = fc.url ? new URL(fc.url) : null;
+  ok("fb connect: facebook.com/v21.0/dialog/oauth with client_id and config_id, never instagram.com", fc.ok && fu.host === "www.facebook.com" && fu.pathname === "/v21.0/dialog/oauth" && fu.searchParams.get("client_id") === APPID && fu.searchParams.get("config_id") === CFG && fu.searchParams.get("response_type") === "code" && !/instagram\.com\/oauth/.test(fc.url), fc);
+  ok("fb connect: redirect = the SMM callback, state = this workspace", fu && fu.searchParams.get("redirect_uri") === "https://x.supabase.co/functions/v1/social/smm/callback/instagram" && (await smm.wsCheck(envFB, "instagram", fu.searchParams.get("state"))) === wsP);
+  const bad = await smm.route(new Request("https://x/functions/v1/social/smm/connect", { method: "POST", headers: { authorization: "Bearer partner-jwt" }, body: JSON.stringify({ ws: wsP, platform: "instagram" }) }), { sql, env: Object.assign({}, envFB, { IG_APP_SECRET: "wrong" }), fetch: fbFetch }, "/smm/connect", new URL("https://x/functions/v1/social/smm/connect"));
+  const bj = await bad.json();
+  ok("fb connect: a secret of another app is caught before Meta, with where to copy the right one", !bj.ok && /App settings > Basic/.test(bj.error) && new RegExp(APPID).test(bj.error), bj);
+  const st = await smm.wsState(envFB, "instagram", wsP);
+  fbCalls = [];
+  const cb = await callFB("/smm/callback/instagram", null, null, "GET", "?code=good-code&state=" + encodeURIComponent(st));
+  const acc = (await sql`select a.external_id, a.page_id, a.username, a.status, a.scopes, t.access_token, t.expires_at from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${wsP}::uuid and a.platform = 'instagram'`)[0];
+  ok("fb callback: back to #smm?connected=instagram", cb.status === 302 && /#smm\?connected=instagram$/.test(cb.headers.get("location")), cb.headers.get("location"));
+  ok("fb callback: the Page with the Instagram account is picked, its Page token kept server side, no expiry", acc && acc.external_id === IG2 && acc.page_id === PAGE2 && acc.username === "partner_ig" && acc.status === "connected" && acc.access_token === "EAAPAGETOKEN" && acc.expires_at === null, acc);
+  ok("fb callback: granted permissions stored (messages), declined ones not", acc && /instagram_manage_messages/.test(acc.scopes) && !/insights/.test(acc.scopes), acc && acc.scopes);
+  ok("fb callback: the Page is subscribed to the app's webhooks", fbCalls.some((c) => c.url.endsWith("/" + PAGE2 + "/subscribed_apps") && /subscribed_fields=messages/.test(c.body || "")));
+  const cbBad = await callFB("/smm/callback/instagram", null, null, "GET", "?code=nope&state=" + encodeURIComponent(st));
+  ok("fb callback: a refused code goes back with Meta's own words", /#smm\?error=.*Facebook%20token/.test(cbBad.headers.get("location")), cbBad.headers.get("location"));
+  fbCalls = [];
+  const syF = await js(callFB("/smm/sync_dms", { ws: wsP }, "partner-jwt"));
+  ok("fb sync: conversations come from graph.facebook.com/v21.0/me/conversations (the Page)", syF.ok && fbCalls.some((c) => c.url.startsWith("https://graph.facebook.com/v21.0/me/conversations?")) && !fbCalls.some((c) => /graph\.instagram\.com/.test(c.url)), fbCalls.map((c) => c.url.slice(0, 60)));
+  const before = await cnt(sql`select count(*) as n from public.smm_leads where workspace_id = ${wsP}::uuid and ext_user_id = 'igsid-zed'`);
+  const ing = await smm.ingest(ctxFB, { object: "instagram", entry: [{ id: PAGE2, time: 1, messaging: [{ sender: { id: "igsid-zed" }, recipient: { id: IG2 }, timestamp: 1, message: { mid: "m-fb-1", text: "hi coach" } }] }] });
+  ok("fb webhook: an entry with the Page id lands in that workspace", before === 0 && (await cnt(sql`select count(*) as n from public.smm_leads where workspace_id = ${wsP}::uuid and ext_user_id = 'igsid-zed'`)) === 1 && ing.indexOf("no_workspace") < 0, ing);
+  const ing2 = await smm.ingest(ctxFB, { object: "instagram", entry: [{ id: PAGE2, time: 1, messaging: [{ sender: { id: IG2 }, recipient: { id: "igsid-zed" }, timestamp: 2, message: { mid: "m-fb-2", text: "our own", is_echo: false } }] }] });
+  ok("fb webhook: our own Instagram id under a Page entry never becomes a lead (loop guard)", (await cnt(sql`select count(*) as n from public.smm_leads where workspace_id = ${wsP}::uuid and ext_user_id = ${IG2}`)) === 0, ing2);
+  await sql`update public.smm_tokens set expires_at = now() + interval '1 day' where account_id = (select id from public.smm_accounts where workspace_id = ${wsP}::uuid and platform = 'instagram')`;
+  const cr = await smm.cron(ctxFB);
+  ok("fb cron: a Page token is never sent to Instagram's refresh", cr.indexOf("page_token") >= 0 && (await sql`select t.access_token from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.workspace_id = ${wsP}::uuid`)[0].access_token === "EAAPAGETOKEN", cr);
+  const su = await js(callFB("/smm/setup", null, null, "GET"));
+  ok("setup: login facebook, app + config id, the secret matches, the addresses to paste", su.ok && su.login === "facebook" && su.app_id === APPID && su.config_id === CFG && su.secret_ok === true && su.redirects[0].endsWith("/social/smm/callback/instagram") && !JSON.stringify(su).includes("good-secret"), su);
 }
 
 await sql.end();

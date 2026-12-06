@@ -20,6 +20,9 @@
 
 import { route as webhookRoute } from "./webhooks.js";
 import { route as smmRoute, cron as smmCron } from "./smm.js";
+import { FB_GRAPH, fbMode, isFb, fbDialog, fbExchange, appCheck } from "./fblogin.js";
+/* 9.90.0: an account connected through Facebook Login (it has a page_id) calls graph.facebook.com and the Instagram id; an Instagram-login token graph.instagram.com and "me" */
+const igHost = (row) => (isFb(row) ? FB_GRAPH : "https://graph.instagram.com");
 export const APP_URL = "https://lanckrietchesstrainerhub.vercel.app/app.html";
 const IG_SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments,instagram_business_manage_messages";
 const TT_SCOPES = "user.info.basic,video.list,video.upload";
@@ -48,6 +51,7 @@ export const redirectUri = (env, platform) => String(env.SUPABASE_URL || "").rep
 export function authUrl(env, platform, state) {
   if (platform === "instagram") {
     if (!env.IG_APP_ID) return null;
+    if (fbMode(env)) return fbDialog(env, redirectUri(env, platform), state);
     return "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirectUri(env, platform), response_type: "code", scope: IG_SCOPES, state }).toString();
   }
   if (platform === "tiktok") {
@@ -91,6 +95,15 @@ const form = (o) => ({ method: "POST", headers: { "Content-Type": "application/x
 
 export async function exchange(ctx, platform, code) {
   const { env, sql } = ctx, F = ctx.fetch || fetch;
+  if (platform === "instagram" && fbMode(env)) {
+    const own = await sql`select username from public.social_tokens where platform = 'instagram'`;
+    const f = await fbExchange(env, F, code, redirectUri(env, platform), own.length ? own[0].username : "");
+    if (!f.ok) return { ok: false, error: f.error };
+    await sql`insert into public.social_tokens (platform, access_token, refresh_token, expires_at, account_id, username, scopes, page_id, connected_at, updated_at, last_error)
+      values ('instagram', ${f.token}, null, ${f.expires}, ${f.igId}, ${f.username}, ${f.scopes}, ${f.pageId}, now(), now(), ${f.subscribed ? null : f.subscribeError})
+      on conflict (platform) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, account_id = excluded.account_id, username = excluded.username, scopes = excluded.scopes, page_id = excluded.page_id, updated_at = now(), last_error = excluded.last_error`;
+    return { ok: true };
+  }
   if (platform === "instagram") {
     const a = await jfetch(F, "https://api.instagram.com/oauth/access_token", form({ client_id: env.IG_APP_ID, client_secret: env.IG_APP_SECRET, grant_type: "authorization_code", redirect_uri: redirectUri(env, platform), code }));
     const first = a.data && (a.data.access_token ? a.data : a.data.data && a.data.data[0]);
@@ -121,7 +134,7 @@ const note = (sql, p, err) => sql`update public.social_tokens set last_error = $
 export async function refresh(ctx) {
   const { env, sql } = ctx, F = ctx.fetch || fetch, T = await tokens(sql), out = {};
   const ig = T.instagram;
-  if (ig && ig.expires_at && Date.parse(ig.expires_at) - Date.now() < 15 * 864e5 && Date.now() - Date.parse(ig.updated_at) > 864e5) {
+  if (ig && !isFb(ig) && ig.expires_at && Date.parse(ig.expires_at) - Date.now() < 15 * 864e5 && Date.now() - Date.parse(ig.updated_at) > 864e5) {
     const r = await jfetch(F, "https://graph.instagram.com/refresh_access_token?" + new URLSearchParams({ grant_type: "ig_refresh_token", access_token: ig.access_token }));
     if (r.ok && r.data && r.data.access_token) { await sql`update public.social_tokens set access_token = ${r.data.access_token}, expires_at = ${new Date(Date.now() + Number(r.data.expires_in || 5184000) * 1000).toISOString()}, updated_at = now(), last_error = null where platform = 'instagram'`; out.instagram = "refreshed"; }
     else { await note(sql, "instagram", "refresh: " + JSON.stringify(r.data).slice(0, 200)); out.instagram = "refresh_failed"; }
@@ -145,14 +158,14 @@ export async function sync(ctx) {
   const { sql } = ctx, F = ctx.fetch || fetch, T = await tokens(sql), out = {};
   if (T.instagram) {
     const t = T.instagram.access_token;
-    const m = await jfetch(F, "https://graph.instagram.com/me/media?" + new URLSearchParams({ fields: "id,caption,media_type,media_product_type,permalink,timestamp,thumbnail_url,media_url,like_count,comments_count", limit: "30", access_token: t }));
+    const m = await jfetch(F, igHost(T.instagram) + "/" + (isFb(T.instagram) ? T.instagram.account_id : "me") + "/media?" + new URLSearchParams({ fields: "id,caption,media_type,media_product_type,permalink,timestamp,thumbnail_url,media_url,like_count,comments_count", limit: "30", access_token: t }));
     if (!m.ok || !m.data || !Array.isArray(m.data.data)) { await note(sql, "instagram", "media: " + JSON.stringify(m.data).slice(0, 200)); out.instagram = { ok: false }; }
     else {
       let n = 0;
       for (const it of m.data.data) {
         let ins = [];
         const metrics = it.media_type === "IMAGE" || it.media_type === "CAROUSEL_ALBUM" ? "reach,likes,comments,shares,saved,views" : "views,reach,likes,comments,shares,saved";
-        const r = await jfetch(F, "https://graph.instagram.com/" + it.id + "/insights?" + new URLSearchParams({ metric: metrics, access_token: t }));
+        const r = await jfetch(F, igHost(T.instagram) + "/" + it.id + "/insights?" + new URLSearchParams({ metric: metrics, access_token: t }));
         if (r.ok && r.data && Array.isArray(r.data.data)) ins = r.data.data;
         await upsert(sql, igPost(it, ins)); n++;
       }
@@ -194,17 +207,17 @@ export async function publish(ctx, onlyId) {
         const ig = t.account_id || "me";
         if (q.status !== "processing" || !q.container_id) {
           const url = await videoUrl(ctx, q); if (!url) { await qset(sql, q.id, "failed", { error: "no_video" }); out.push([q.id, "no_video"]); continue; }
-          const c = await jfetch(F, "https://graph.instagram.com/" + ig + "/media", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          const c = await jfetch(F, igHost(t) + "/" + ig + "/media", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: new URLSearchParams({ media_type: "REELS", video_url: url, caption: q.caption || "", share_to_feed: "true", access_token: t.access_token }).toString() });
           if (!c.ok || !c.data || !c.data.id) { await qset(sql, q.id, "failed", { error: "container", detail: c.data }); out.push([q.id, "container_failed"]); continue; }
           await sql`update public.social_queue set status = 'processing', container_id = ${c.data.id}, updated_at = now() where id = ${q.id}`;
           out.push([q.id, "processing"]); continue;      /* Instagram needs a minute or more: the next run publishes it */
         }
-        const st = await jfetch(F, "https://graph.instagram.com/" + q.container_id + "?" + new URLSearchParams({ fields: "status_code,status", access_token: t.access_token }));
+        const st = await jfetch(F, igHost(t) + "/" + q.container_id + "?" + new URLSearchParams({ fields: "status_code,status", access_token: t.access_token }));
         const code = st.data && st.data.status_code;
         if (code === "ERROR" || code === "EXPIRED") { await qset(sql, q.id, "failed", { error: "processing_" + code, detail: st.data }); out.push([q.id, "failed"]); continue; }
         if (code !== "FINISHED") { out.push([q.id, "still_processing"]); continue; }
-        const p = await jfetch(F, "https://graph.instagram.com/" + ig + "/media_publish", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ creation_id: q.container_id, access_token: t.access_token }).toString() });
+        const p = await jfetch(F, igHost(t) + "/" + ig + "/media_publish", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ creation_id: q.container_id, access_token: t.access_token }).toString() });
         if (!p.ok || !p.data || !p.data.id) { await qset(sql, q.id, "failed", { error: "publish", detail: p.data }); out.push([q.id, "publish_failed"]); continue; }
         await sql`update public.social_queue set status = 'posted', post_id = ${p.data.id}, updated_at = now() where id = ${q.id}`;
         if (q.content_id) await sql`insert into public.social_posts (platform, post_id, caption, content_id, posted_at) values ('instagram', ${p.data.id}, ${q.caption || ""}, ${q.content_id}, now()) on conflict (platform, post_id) do update set content_id = excluded.content_id`;
@@ -294,6 +307,7 @@ export async function handle(req, ctx) {
     let body = {}; try { body = await req.json(); } catch (e) { body = {}; }
     if (path === "/connect") {
       const p = String(body.platform || "");
+      if (p === "instagram" && fbMode(env)) { const chk = await appCheck(env, ctx.fetch || fetch); if (!chk.ok) return J({ ok: false, error: chk.error }); }
       const u = authUrl(env, p, await makeState(env, p));
       if (!u) return J({ ok: false, error: p === "instagram" ? "IG_APP_ID is not set in the Supabase secrets" : p === "tiktok" ? "TIKTOK_CLIENT_KEY is not set in the Supabase secrets" : "platform" });
       return J({ ok: true, url: u, redirect_uri: redirectUri(env, p) });

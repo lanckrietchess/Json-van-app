@@ -1,6 +1,6 @@
 // LC114 (9.85.0): the social Edge Function with a fake database and fake Instagram / TikTok. Run: node tests/social.test.mjs
 // Covers the OAuth state, the consent URLs, the post rows, the winner and the draft matching, Instagram's two-step reel publish,
-// TikTok's draft upload to the inbox, the cron key and the owner check.
+// TikTok's draft upload to the inbox, the cron key and the owner check; 9.90.0 the Facebook Login consent URL.
 import { makeState, checkState, authUrl, igPost, ttPost, winner, matchDrafts, publish, handle } from "../functions/social/social.js";
 let pass = 0, fail = 0; const ok = (n, c) => { if (c) pass++; else { fail++; console.log("FAIL", n); } };
 const env = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "srv", IG_APP_ID: "123", IG_APP_SECRET: "s", TIKTOK_CLIENT_KEY: "ck", TIKTOK_CLIENT_SECRET: "cs", SOCIAL_CRON_KEY: "cron-key-0123456789" };
@@ -14,6 +14,10 @@ const u1 = authUrl(env, "instagram", st), u2 = authUrl(env, "tiktok", "s");
 ok("instagram consent url", /instagram\.com\/oauth\/authorize/.test(u1) && /instagram_business_content_publish/.test(decodeURIComponent(u1)) && /functions%2Fv1%2Fsocial%2Fcallback%2Finstagram/.test(u1));
 ok("tiktok consent url", /tiktok\.com\/v2\/auth\/authorize/.test(u2) && /video\.upload/.test(decodeURIComponent(u2)));
 ok("no app id: no url", authUrl({}, "instagram", "s") === null);
+/* 9.90.0: Facebook Login for Business when IG_FB_CONFIG_ID is set (owner's My Instagram & TikTok) */
+const uF = new URL(authUrl(Object.assign({}, env, { IG_APP_ID: "29635135646126709", IG_FB_CONFIG_ID: "974247272234215" }), "instagram", st));
+ok("fb: owner consent url is facebook.com/v21.0/dialog/oauth with config_id", uF.host === "www.facebook.com" && uF.pathname === "/v21.0/dialog/oauth" && uF.searchParams.get("config_id") === "974247272234215" && uF.searchParams.get("client_id") === "29635135646126709" && uF.searchParams.get("redirect_uri") === "https://x.supabase.co/functions/v1/social/callback/instagram" && uF.searchParams.get("state") === st);
+ok("fb: tiktok is unchanged", /tiktok\.com\/v2\/auth\/authorize/.test(authUrl(Object.assign({}, env, { IG_FB_CONFIG_ID: "1" }), "tiktok", "s")));
 
 const p = igPost({ id: "1", caption: "c", media_type: "VIDEO", media_product_type: "REELS", permalink: "https://ig/p/1", timestamp: "2026-12-01T10:00:00+0000", like_count: 3 },
   [{ name: "views", values: [{ value: 1200 }] }, { name: "reach", total_value: { value: 900 } }, { name: "saved", values: [{ value: 7 }] }]);
