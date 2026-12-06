@@ -126,6 +126,16 @@ const va=LC79.visOf(pt);pt.tracks[1].hidden=false;pt.tracks[0].hidden=true;LC79.
  ok(LC79.capStyleAt(PR,1080,1920,TK.r,0,TK.r.captions[2])._src==="group",'a cluster wins over the scene place');
  PR.capSc={split:{y:.3}};ok(LC79.capStyleAt(PR,1080,1920,TK.r,0,TK.r.captions[5]).y===.3,'the project can overrule a scene place');
  PR.capScOff=true;ok(LC79.capStyleAt(PR,1080,1920,TK.r,0,TK.r.captions[5])._src==="project",'scene places can be switched off for a project');
+ /* 9.92.0: moving a caption in a scene without a Scene Builder place (Classic) moves only that scene, never the other scenes */
+ {PR.capScOff=false;PR.capSc={};PR.cap={y:.86};
+  const e=LC79.capEditObj(PR,1080,1920,TK.r,0,TK.r.captions[0]);e.obj.y=.15;
+  const cA=LC79.capStyleAt(PR,1080,1920,TK.r,0,TK.r.captions[0]),cB=LC79.capStyleAt(PR,1080,1920,TK.r,0,TK.r.captions[5]);
+  ok(e.kind==="scene"&&e.scene==="classic"&&e.made,'dragging a Classic caption edits the Classic scene box (got '+e.kind+' '+e.scene+')');
+  ok(cA.y===.15&&cB.y!==.15&&PR.cap.y===.86,'the Classic captions moved, the Split captions and the project look stayed ('+cA.y+' / '+cB.y+' / '+PR.cap.y+')');
+  const e2=LC79.capEditObj(PR,1080,1920,TK.r,0,TK.r.captions[5]);e2.obj.y=.4;
+  ok(e2.kind==="scene"&&e2.scene==="split"&&LC79.capStyleAt(PR,1080,1920,TK.r,0,TK.r.captions[0]).y===.15&&LC79.capStyleAt(PR,1080,1920,TK.r,0,TK.r.captions[5]).y===.4,'each scene keeps its own saved box');
+  const T0={id:"old",captions:[{s:0,e:1,t:"x"}]};ok(LC79.capEditObj(PR,1080,1920,T0,0,T0.captions[0]).kind==="project",'a take without a scene log still edits the project look');
+  PR.capScOff=true;ok(LC79.capEditObj(PR,1080,1920,TK.r,0,TK.r.captions[0]).kind==="project",'with scene places off, the project look is edited');PR.capScOff=false;}
  {const beep=[];for(let i=0;i<40;i++)beep.push(i%10===4?-4:-90);const cc=[{s:.2,e:1.7,t:"Every move starts with the opponent"},{s:2,e:3.5,t:"What did their last move change?"}];
   ok(!LC79.capFit(cc,beep).bad&&JSON.stringify(LC79.retimeCaps(cc,beep))===JSON.stringify(cc),'a beep track (no voice) never squeezes the captions: they are left as they are')}
  ok(LC79.autoZone("split",9/16).y===.6&&LC79.autoZone("pip",9/16).y<.2&&LC79.autoZone("classic",9/16)===null,'auto places: the seam in Split, the top in Bubble, the project look in Classic');

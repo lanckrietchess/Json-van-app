@@ -12,6 +12,11 @@ t('new caption after a sentence end and after a pause',g[0].t==='Hello everyone.
 t('max 4 words per caption',g.every(c=>c.t.split(' ').length<=4));
 t('word times kept',g[1].w.length===g[1].t.split(' ').length&&g[1].w[0].s===1.6);
 t('captions never overlap',g.every((c,i)=>i===0||g[i-1].e<=c.s));
+// 9.92.0: built-in chess words (every engine), before the owner's own rules
+t('chess words: porn / rock / night in chess context',M.fixText('I take the porn on e5 and the rock goes to d1')==='I take the pawn on e5 and the rook goes to d1'&&M.fixText('then my night takes on f7')==='then my knight takes on f7');
+t('chess words: pond structure, Carol Khan, check mate, M S P C',M.fixText('my pond structure in the Carol Khan')==='my pawn structure in the Caro-Kann'&&M.fixText('check mate with the M S P C system')==='checkmate with the MSPC system');
+t('chess words leave plain English alone',M.fixText('That rocks')==='That rocks'&&M.fixText('rock and roll is fun')==='rock and roll is fun');
+t('a bare rock / pond only changes before a chess move',M.fixText('rock to d1 and pond takes e5')==='rook to d1 and pawn takes e5'&&M.fixText('rock music is loud')==='rock music is loud');
 t('fix words: night => knight, caro can => Caro-Kann',M.fixText('The night jumps, caro can is solid')==='The knight jumps, Caro-Kann is solid');
 const take={captions:JSON.parse(JSON.stringify(g))};const n=take.captions.length;
 t('split at the playhead',M.splitAt(take,1,2.34)&&take.captions.length===n+1&&take.captions[1].e===2.34);

@@ -1,8 +1,8 @@
 /* captions (build 9.37.0): exact speech-to-text for the Creator Studio Edit tool, with a time for every word.
    The browser sends the take's audio (16 kHz mono WAV, made in the browser) with the member's Supabase token.
    Flow: token check (Supabase Auth) -> owner / admin check + daily seconds cap (RPC lc72_caption_allow, with the member's own token)
-         -> ElevenLabs Speech to Text (model scribe_v1, word timestamps) -> {ok, lang, words:[{s,e,t}]}.
-   Secrets: ELEVENLABS_API_KEY (required). Optional: CAPTIONS_MODEL (default scribe_v1), CAPTIONS_ENABLED=0 (switch off), ALLOWED_ORIGINS.
+         -> ElevenLabs Speech to Text (model scribe_v2 with chess keyterms since 9.92.0, word timestamps) -> {ok, lang, words:[{s,e,t}]}.
+   Secrets: ELEVENLABS_API_KEY (required). Optional: CAPTIONS_MODEL (default scribe_v2), CAPTIONS_KEYTERMS (0 = off, or a comma list), CAPTIONS_ENABLED=0 (switch off), ALLOWED_ORIGINS.
    SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase. Pure logic, no Deno APIs: Node tests run exactly this file. */
 export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app"];
 const MAX_BYTES = 24 * 1024 * 1024;   // ~12 minutes of 16 kHz mono WAV
@@ -17,6 +17,18 @@ const headers = (env, req) => {
 };
 const out = (env, req, status, body) => new Response(JSON.stringify(body), { status, headers: headers(env, req) });
 const LANGS = { en: "eng", nl: "nld", fr: "fra", de: "deu", es: "spa" };
+/* 9.92.0: chess words the engine is told to expect (ElevenLabs keyterm prompting, Scribe v2 and later: about 20 % extra cost).
+   CAPTIONS_KEYTERMS = "0" switches it off, a comma list replaces it. Max 50 characters and 5 words a term; no < > { } [ ] \ */
+export const CHESS_KEYTERMS = ["pawn", "pawns", "rook", "rooks", "knight", "bishop", "queen", "checkmate", "stalemate", "castle", "kingside", "queenside",
+  "en passant", "fianchetto", "Caro-Kann", "Colle", "Colle-Koltanowski", "Semi-Slav", "Vienna", "Stockfish", "MSPC", "blunder", "zwischenzug",
+  "zugzwang", "tempo", "opposition", "Lucena", "Philidor", "Elo", "Lanckriet"];
+export function keytermsOf(env, model) {
+  if (!/^scribe_v([2-9]|\d{2,})/.test(String(model || ""))) return [];
+  const v = String(env.CAPTIONS_KEYTERMS == null ? "" : env.CAPTIONS_KEYTERMS).trim();
+  if (v === "0") return [];
+  const list = v ? v.split(",") : CHESS_KEYTERMS;
+  return list.map((x) => String(x).replace(/[<>{}\[\]\\]/g, "").trim()).filter((x) => x && x.length <= 50 && x.split(/\s+/).length <= 5).slice(0, 100);
+}
 /* ElevenLabs words -> [{s,e,t}]: only spoken words, punctuation stays on the word, times in seconds */
 export function toWords(j) {
   const w = (j && Array.isArray(j.words) ? j.words : []).filter((x) => x && (x.type === "word" || x.type == null) && String(x.text || "").trim());
@@ -53,7 +65,9 @@ export async function handle(req, env, deps) {
   if (!buf.byteLength) return out(env, req, 400, { ok: false, reason: "empty" });
   if (buf.byteLength > MAX_BYTES) return out(env, req, 413, { ok: false, reason: "too_long" });
   const fd = new FormData();
-  fd.append("model_id", String(env.CAPTIONS_MODEL || "scribe_v1"));
+  const model = String(env.CAPTIONS_MODEL || "scribe_v2");
+  fd.append("model_id", model);
+  keytermsOf(env, model).forEach((k) => fd.append("keyterms", k));
   fd.append("file", new Blob([buf], { type }), "take." + (type.includes("wav") ? "wav" : type.split("/")[1]));
   fd.append("timestamps_granularity", "word");
   fd.append("tag_audio_events", "false");
