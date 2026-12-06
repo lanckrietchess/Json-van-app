@@ -66,6 +66,9 @@ with sync_playwright() as p:
         except Exception: print('status after 90 s:', pg.evaluate("(document.querySelector('#lc79-ai [data-st]') || {}).textContent"), FETCHED)
         secs = round(_t.time() - t0)
         out('instructive ' + kind + ' [status, one moment, under 60 s]', pg.evaluate("[document.querySelector('#lc79-ai [data-st]').textContent.split('.')[0], (LC79._ai.list || []).length]") + [secs < 60])
+        if kind == 'good':
+            # 9.92.0: the stored "great" Nxd4 is a plain recapture: never offered; the counter-intuitive Nxf3+ (instinct plays axb4) is
+            out('instructive good is counter-intuitive [the move, not the recapture, instinct move named]', pg.evaluate("(() => { const x = (LC79._ai.list || [])[0] || {}; return [x.san, !!x.recap, !!(x.inst && x.inst.san), x.rank >= 2]; })()"))
     out('master-data asked [index, puzzles, games]', sorted(set(FETCHED)))
     c.close()
     real = [e for e in errs if 'Failed to load resource' not in e]
