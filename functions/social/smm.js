@@ -18,10 +18,17 @@
      POST /smm/ai {ws, action}          test (lists models, saves the result) | rephrase {text} | analyze {days} | draft {lead}
      POST /smm/capture {key, handle, event, platform, post, topic, name}   another tool reporting a follow / like (workspace
                                         capture key), -> the same lead card + opener draft as an import
-   cron(ctx): refreshes long-lived Instagram tokens of the workspaces (called by social's /cron every 15 minutes). */
+   cron(ctx): refreshes long-lived Instagram tokens of the workspaces (called by social's /cron every 15 minutes).
+   9.90.0: with the secret IG_FB_CONFIG_ID, Connect goes through Facebook Login for Business (fblogin.js): the token is the
+   Page token of the Page that holds the Instagram account (host graph.facebook.com, never refreshed: it does not expire),
+   the account keeps the Page id (smm_accounts.page_id) so webhooks match it by either id. GET /smm/setup = the public set-up
+   facts (login mode, app id, config id, whether the secret matches the app, the addresses to paste in Meta). */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
+import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo } from "./fblogin.js";
 const GRAPH = "https://graph.instagram.com/v21.0";
+/* the Instagram id for media / profile calls, "me" (= the Page) for messages and conversations with a Facebook token */
+const dmNode = (tk) => (isFb(tk) ? "me" : (tk.igId || "me"));
 const enc = new TextEncoder();
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" } });
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -104,12 +111,12 @@ export async function wsCheck(env, platform, state, now) {
 
 /* ---------------- tokens and the AI key ---------------- */
 async function igToken(sql, ws) {
-  const r = await sql`select a.id, a.external_id, a.username, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'instagram' and a.status = 'connected'`;
-  if (r.length) return { token: r[0].access_token, igId: r[0].external_id, username: r[0].username, accountId: r[0].id };
+  const r = await sql`select a.id, a.external_id, a.username, a.page_id, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'instagram' and a.status = 'connected'`;
+  if (r.length) return { token: r[0].access_token, igId: r[0].external_id, username: r[0].username, accountId: r[0].id, pageId: r[0].page_id || null };
   /* the owner's workspace may use the account connected in LC114 (#my-socials) */
   const o = await sql`select 1 from public.smm_workspaces where id = ${ws}::uuid and kind = 'owner'`;
   if (!o.length) return null;
-  try { const s = await sql`select access_token, account_id, username from public.social_tokens where platform = 'instagram'`; if (s.length) return { token: s[0].access_token, igId: s[0].account_id, username: s[0].username, accountId: null }; } catch (e) {}
+  try { const s = await sql`select * from public.social_tokens where platform = 'instagram'`; if (s.length) return { token: s[0].access_token, igId: s[0].account_id, username: s[0].username, accountId: null, pageId: s[0].page_id || null }; } catch (e) {}
   return null;
 }
 async function aiKey(sql, ws) {
@@ -147,17 +154,17 @@ const SYS_DM = "You write Instagram DMs for a chess coach (Kyenzo, Lanckriet Che
 async function igSend(F, tk, recipient, text, tag) {
   const body = { recipient, message: { text: String(text).slice(0, 1000) } };
   if (tag) { body.messaging_type = "MESSAGE_TAG"; body.tag = tag; }
-  return jfetch(F, GRAPH + "/" + (tk.igId || "me") + "/messages", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/messages", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 async function igReply(F, tk, commentId, text) {
-  return jfetch(F, GRAPH + "/" + encodeURIComponent(commentId) + "/replies", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify({ message: String(text).slice(0, 300) }) });
+  return jfetch(F, hostOf(tk) + "/" + encodeURIComponent(commentId) + "/replies", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify({ message: String(text).slice(0, 300) }) });
 }
 
 /* ---------------- the webhook engine ---------------- */
 async function wsOfAccount(sql, igId) {
-  const r = await sql`select workspace_id from public.smm_accounts where platform = 'instagram' and external_id = ${String(igId)} and status = 'connected' limit 1`;
+  const r = await sql`select workspace_id from public.smm_accounts where platform = 'instagram' and (external_id = ${String(igId)} or page_id = ${String(igId)}) and status = 'connected' limit 1`;
   if (r.length) return r[0].workspace_id;
-  try { const o = await sql`select w.id from public.smm_workspaces w, public.social_tokens s where w.kind = 'owner' and s.platform = 'instagram' and s.account_id = ${String(igId)} limit 1`; if (o.length) return o[0].id; } catch (e) {}
+  try { const o = await sql`select w.id from public.smm_workspaces w, public.social_tokens s where w.kind = 'owner' and s.platform = 'instagram' and (s.account_id = ${String(igId)} or s.page_id = ${String(igId)}) limit 1`; if (o.length) return o[0].id; } catch (e) {}
   return null;
 }
 async function automation(sql, ws, kind) { const r = await sql`select enabled, live, config from public.smm_automations where workspace_id = ${ws}::uuid and kind = ${kind}`; return r[0] || null; }
@@ -193,13 +200,14 @@ export async function ingest(ctx, body) {
   for (const entry of (body && body.entry) || []) {
     const igId = String(entry.id || ""), ws = await wsOfAccount(sql, igId);
     if (!ws) { out.push("no_workspace"); continue; }
+    const own = new Set([igId]); try { for (const x of await sql`select external_id, page_id from public.smm_accounts where workspace_id = ${ws}::uuid and platform = 'instagram'`) { if (x.external_id) own.add(String(x.external_id)); if (x.page_id) own.add(String(x.page_id)); } } catch (e) {}
     const s = await settingsOf(sql, ws), vars0 = { roadmap_link: s.roadmap_link || "", offer_link: s.offer_link || "" };
     /* comments */
     for (const ch of entry.changes || []) {
       if (ch.field !== "comments" && ch.field !== "live_comments") continue;
       const v = ch.value || {}, from = v.from || {};
       if (!v.id || !from.id) continue;
-      if (String(from.id) === igId || (from.username && s.own_username && from.username === s.own_username)) { out.push("own_comment"); continue; }   /* loop guard */
+      if (own.has(String(from.id)) || (from.username && s.own_username && from.username === s.own_username)) { out.push("own_comment"); continue; }   /* loop guard */
       if (!(await sql`select public._smm_event(${ws}::uuid, 'instagram', 'comment', ${"c:" + v.id}, ${sql.json(v)}) as n`)[0].n) { await log(sql, ws, "skipped_dup", null, "Comment seen before", { comment: v.id }); out.push("dup"); continue; }
       const a = await automation(sql, ws, "comment_reply"); const cfg = (a && a.config) || {};
       const kw = matchKeyword(v.text, cfg.keywords, !!cfg.any_comment);
@@ -222,7 +230,7 @@ export async function ingest(ctx, body) {
     for (const m of entry.messaging || []) {
       const msg = m.message; if (!msg || msg.is_deleted || msg.is_unsupported) continue;
       const echo = !!msg.is_echo, other = String(echo ? (m.recipient && m.recipient.id) : (m.sender && m.sender.id) || "");
-      if (!other || other === igId) continue;
+      if (!other || own.has(other)) continue;
       const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, 'instagram', ${other}, '', ${echo ? "manual" : "inbound_dm"}, '', '') as id`)[0].id;
       const text = String(msg.text || (msg.attachments ? "[attachment]" : ""));
       const isNew = (await sql`select public._smm_msg(${ws}::uuid, ${lid}::uuid, ${echo ? "out" : "in"}, ${text}, ${String(msg.mid || "")}, false, null) as n`)[0].n;
@@ -249,24 +257,35 @@ export async function route(req, ctx, path, url) {
     if (url.searchParams.get("error")) return back("error=" + encodeURIComponent(String(url.searchParams.get("error_description") || url.searchParams.get("error")).slice(0, 120)));
     const ws = await wsCheck(env, "instagram", url.searchParams.get("state")); if (!ws) return back("error=state");
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
-    const a = await jfetch(F, "https://api.instagram.com/oauth/access_token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.IG_APP_ID || "", client_secret: env.IG_APP_SECRET || "", grant_type: "authorization_code", redirect_uri: redirect, code: String(url.searchParams.get("code") || "") }).toString() });
-    const first = a.data && (a.data.data ? a.data.data[0] : a.data);
-    if (!a.ok || !first || !first.access_token) return back("error=" + encodeURIComponent(errOf(a)));
-    const l = await jfetch(F, "https://graph.instagram.com/access_token?" + new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: env.IG_APP_SECRET || "", access_token: first.access_token }));
-    const tok = (l.ok && l.data && l.data.access_token) || first.access_token, exp = Number((l.data && l.data.expires_in) || 3600);
-    const me = await jfetch(F, GRAPH + "/me?" + new URLSearchParams({ fields: "user_id,username,followers_count,follows_count,media_count", access_token: tok }));
-    const ext = String((me.data && (me.data.user_id || me.data.id)) || first.user_id || ""), name = String((me.data && me.data.username) || "");
+    let ext = "", name = "", tok = "", expAt = null, scopes = IG_SMM_SCOPES, stats = {}, pageId = null, note = "";
+    if (fbMode(env)) {
+      const want = ((await sql`select settings->>'own_username' as u from public.smm_workspaces where id = ${ws}::uuid`)[0] || {}).u || "";
+      const f = await fbExchange(env, F, url.searchParams.get("code"), redirect, want);
+      if (!f.ok) return back("error=" + encodeURIComponent(f.error));
+      ext = f.igId; name = f.username; tok = f.token; expAt = f.expires; scopes = f.scopes; stats = f.stats; pageId = f.pageId;
+      note = (f.pages > 1 ? " (" + f.pages + " Pages with Instagram: picked " + f.pageName + ")" : "") + (f.subscribed ? "" : "; " + f.subscribeError);
+    } else {
+      const a = await jfetch(F, "https://api.instagram.com/oauth/access_token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.IG_APP_ID || "", client_secret: env.IG_APP_SECRET || "", grant_type: "authorization_code", redirect_uri: redirect, code: String(url.searchParams.get("code") || "") }).toString() });
+      const first = a.data && (a.data.data ? a.data.data[0] : a.data);
+      if (!a.ok || !first || !first.access_token) return back("error=" + encodeURIComponent(errOf(a)));
+      const l = await jfetch(F, "https://graph.instagram.com/access_token?" + new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: env.IG_APP_SECRET || "", access_token: first.access_token }));
+      tok = (l.ok && l.data && l.data.access_token) || first.access_token; expAt = new Date(Date.now() + Number((l.data && l.data.expires_in) || 3600) * 1000).toISOString();
+      const me = await jfetch(F, GRAPH + "/me?" + new URLSearchParams({ fields: "user_id,username,followers_count,follows_count,media_count", access_token: tok }));
+      ext = String((me.data && (me.data.user_id || me.data.id)) || first.user_id || ""); name = String((me.data && me.data.username) || ""); scopes = String(first.permissions || IG_SMM_SCOPES); stats = me.data || {};
+    }
     const taken = await sql`select workspace_id from public.smm_accounts where platform = 'instagram' and external_id = ${ext} and workspace_id <> ${ws}::uuid and status = 'connected'`;
     if (ext && taken.length) return back("error=" + encodeURIComponent("This Instagram account is already connected to another workspace."));
     const acc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, scopes, stats, connected_at, last_sync_at, last_error, updated_at)
-      values (${ws}::uuid, 'instagram', ${ext}, ${name}, 'connected', ${String(first.permissions || IG_SMM_SCOPES)}, ${sql.json(me.data || {})}, now(), now(), null, now())
+      values (${ws}::uuid, 'instagram', ${ext}, ${name}, 'connected', ${scopes}, ${sql.json(stats)}, now(), now(), null, now())
       on conflict (workspace_id, platform) do update set external_id = excluded.external_id, username = excluded.username, status = 'connected', scopes = excluded.scopes, stats = excluded.stats, connected_at = now(), last_sync_at = now(), last_error = null, updated_at = now() returning id`)[0].id;
-    await sql`insert into public.smm_tokens (account_id, access_token, expires_at, updated_at) values (${acc}::uuid, ${tok}, ${new Date(Date.now() + exp * 1000).toISOString()}, now())
+    await sql`update public.smm_accounts set page_id = ${pageId} where id = ${acc}::uuid`;
+    await sql`insert into public.smm_tokens (account_id, access_token, expires_at, updated_at) values (${acc}::uuid, ${tok}, ${expAt}, now())
       on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, updated_at = now()`;
     await sql`update public.smm_workspaces set settings = settings || ${sql.json({ own_username: name })} where id = ${ws}::uuid`;
-    await log(sql, ws, "sync", null, "Instagram @" + name + " connected", {});
+    await log(sql, ws, "sync", null, "Instagram @" + name + " connected" + (pageId ? " through Facebook Login" : "") + note, {});
     return back("connected=instagram");
   }
+  if (req.method === "GET" && path === "/smm/setup") return J(await setupInfo(env, F));
   if (req.method === "POST" && path === "/smm/capture") {
     let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
     const key = String(b.key || ""); if (key.length < 20) return J({ ok: false, error: "key" }, 401);
@@ -294,6 +313,10 @@ export async function route(req, ctx, path, url) {
     if (b.platform !== "instagram") return J({ ok: false, error: "This platform has no DM API for this app yet: keep it as a manual account (stats by hand, leads by import)." });
     if (!env.IG_APP_ID || !env.IG_APP_SECRET) return J({ ok: false, error: "IG_APP_ID / IG_APP_SECRET are not set on the social function yet." });
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
+    if (fbMode(env)) {
+      const chk = await appCheck(env, F); if (!chk.ok) return J({ ok: false, error: chk.error });
+      return J({ ok: true, login: "facebook", url: fbDialog(env, redirect, await wsState(env, "instagram", ws)) });
+    }
     return J({ ok: true, url: "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirect, response_type: "code", scope: IG_SMM_SCOPES, state: await wsState(env, "instagram", ws) }).toString() });
   }
   if (path === "/smm/sync_dms") return J(await syncDms(ctx, ws, b));
@@ -301,8 +324,9 @@ export async function route(req, ctx, path, url) {
   if (path === "/smm/sync") {
     const tk = await igToken(sql, ws);
     if (!tk) { await log(sql, ws, "sync", null, "Sync skipped: Instagram is not connected", {}); return J({ ok: false, error: "not_connected" }); }
-    const me = await jfetch(F, GRAPH + "/me?" + new URLSearchParams({ fields: "user_id,username,followers_count,follows_count,media_count", access_token: tk.token }));
-    const med = await jfetch(F, GRAPH + "/me/media?" + new URLSearchParams({ fields: "id,caption,permalink,timestamp,like_count,comments_count,media_product_type", limit: "30", access_token: tk.token }));
+    const fb = isFb(tk), H = hostOf(tk), node = fb ? String(tk.igId || "") : "me";
+    const me = await jfetch(F, H + "/" + node + "?" + new URLSearchParams({ fields: (fb ? "id" : "user_id") + ",username,followers_count,follows_count,media_count", access_token: tk.token }));
+    const med = await jfetch(F, H + "/" + node + "/media?" + new URLSearchParams({ fields: "id,caption,permalink,timestamp,like_count,comments_count,media_product_type", limit: "30", access_token: tk.token }));
     const err = !me.ok ? errOf(me) : !med.ok ? errOf(med) : null;
     if (me.ok) await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, stats, last_sync_at, last_error, connected_at) values (${ws}::uuid, 'instagram', ${String(me.data.user_id || me.data.id || tk.igId || "")}, ${String(me.data.username || "")}, 'connected', ${sql.json(me.data)}, now(), ${err}, now())
       on conflict (workspace_id, platform) do update set stats = excluded.stats, username = excluded.username, last_sync_at = now(), last_error = ${err}, status = 'connected', external_id = case when smm_accounts.external_id = '' then excluded.external_id else smm_accounts.external_id end, updated_at = now()`;
@@ -419,7 +443,7 @@ export async function syncDms(ctx, ws, b) {
   while (Date.now() - t0 < budget) {
     const q = { platform: "instagram", fields: "id,updated_time,participants,messages.limit(50){id,created_time,from,to,message,attachments}", limit: "10", access_token: tk.token };
     if (cursor) q.after = cursor;
-    const r = await jfetch(F, GRAPH + "/" + (tk.igId || "me") + "/conversations?" + new URLSearchParams(q), {}, 15000);
+    const r = await jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/conversations?" + new URLSearchParams(q), {}, 15000);
     if (!r.ok) { err = errOf(r); break; }
     const convs = (r.data && r.data.data) || [];
     if (!me) me = whoAmI(convs, tk);
@@ -500,8 +524,9 @@ export async function runCorpus(ctx, ws, uid, b) {
 /* long-lived Instagram tokens last 60 days: refresh the ones with less than 10 days left */
 export async function cron(ctx) {
   const { sql } = ctx, F = ctx.fetch || fetch, out = [];
-  let rows = []; try { rows = await sql`select account_id, access_token from public.smm_tokens where expires_at < now() + interval '10 days' limit 50`; } catch (e) { return ["no_tables"]; }
+  let rows = []; try { rows = await sql`select t.account_id, t.access_token, a.page_id from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where t.expires_at < now() + interval '10 days' limit 50`; } catch (e) { return ["no_tables"]; }
   for (const t of rows) {
+    if (isFb(t)) { out.push("page_token"); continue; }   /* a Page token does not expire: nothing to refresh */
     const r = await jfetch(F, "https://graph.instagram.com/refresh_access_token?" + new URLSearchParams({ grant_type: "ig_refresh_token", access_token: t.access_token }));
     if (r.ok && r.data && r.data.access_token) { await sql`update public.smm_tokens set access_token = ${r.data.access_token}, expires_at = ${new Date(Date.now() + Number(r.data.expires_in || 5184000) * 1000).toISOString()}, updated_at = now() where account_id = ${t.account_id}::uuid`; out.push("refreshed"); }
     else { await sql`update public.smm_accounts set last_error = ${"Token refresh: " + errOf(r)}, status = 'error' where id = ${t.account_id}::uuid`; out.push("error"); }
