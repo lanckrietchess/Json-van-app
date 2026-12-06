@@ -254,36 +254,47 @@ export async function route(req, ctx, path, url) {
   const { env, sql } = ctx, F = ctx.fetch || fetch;
   if (req.method === "GET" && path === "/smm/callback/instagram") {
     const back = (q) => Response.redirect(APP + "#smm?" + q, 302);
-    if (url.searchParams.get("error")) return back("error=" + encodeURIComponent(String(url.searchParams.get("error_description") || url.searchParams.get("error")).slice(0, 120)));
-    const ws = await wsCheck(env, "instagram", url.searchParams.get("state")); if (!ws) return back("error=state");
+    /* 9.90.1: a failed connect is never silent: it goes to the function log and, once the workspace is known, the Activity log */
+    const wsGuess = (String(url.searchParams.get("state") || "").split(".")[2] || "").slice(0, 36);
+    const failed = async (ws, step, reason, trace) => {
+      console.error("smm-callback FAILED", JSON.stringify({ ws: ws || wsGuess, step, reason, trace: trace || [] }));
+      if (ws) { try { await log(sql, ws, "error", null, "Instagram connect failed (" + step + "): " + reason, { step, trace: trace || [] }); } catch (e) { console.error("smm-callback log", String(e && e.message || e)); } }
+      return back("error=" + encodeURIComponent(String(reason).slice(0, 300)));
+    };
+    if (url.searchParams.get("error")) { const ws0 = await wsCheck(env, "instagram", url.searchParams.get("state")); return failed(ws0, "meta_refused", String(url.searchParams.get("error_description") || url.searchParams.get("error")), [{ step: "meta_redirect", error: url.searchParams.get("error"), reason: url.searchParams.get("error_reason") }]); }
+    const ws = await wsCheck(env, "instagram", url.searchParams.get("state")); if (!ws) return failed(null, "state", "state (the login link was older than 15 minutes or not made by this app: press Connect again)");
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
-    let ext = "", name = "", tok = "", expAt = null, scopes = IG_SMM_SCOPES, stats = {}, pageId = null, note = "";
+    let ext = "", name = "", tok = "", expAt = null, scopes = IG_SMM_SCOPES, stats = {}, pageId = null, note = "", trace = [];
     if (fbMode(env)) {
       const want = ((await sql`select settings->>'own_username' as u from public.smm_workspaces where id = ${ws}::uuid`)[0] || {}).u || "";
       const f = await fbExchange(env, F, url.searchParams.get("code"), redirect, want);
-      if (!f.ok) return back("error=" + encodeURIComponent(f.error));
+      console.log("smm-callback trace", JSON.stringify({ ws, ok: f.ok, trace: f.trace }));
+      if (!f.ok) return failed(ws, (f.trace[f.trace.length - 1] || {}).step || "facebook", f.error, f.trace);
+      trace = f.trace;
       ext = f.igId; name = f.username; tok = f.token; expAt = f.expires; scopes = f.scopes; stats = f.stats; pageId = f.pageId;
       note = (f.pages > 1 ? " (" + f.pages + " Pages with Instagram: picked " + f.pageName + ")" : "") + (f.subscribed ? "" : "; " + f.subscribeError);
     } else {
       const a = await jfetch(F, "https://api.instagram.com/oauth/access_token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.IG_APP_ID || "", client_secret: env.IG_APP_SECRET || "", grant_type: "authorization_code", redirect_uri: redirect, code: String(url.searchParams.get("code") || "") }).toString() });
       const first = a.data && (a.data.data ? a.data.data[0] : a.data);
-      if (!a.ok || !first || !first.access_token) return back("error=" + encodeURIComponent(errOf(a)));
+      if (!a.ok || !first || !first.access_token) return failed(ws, "instagram_token", errOf(a), [{ step: "instagram_token", status: a.status, error: errOf(a) }]);
       const l = await jfetch(F, "https://graph.instagram.com/access_token?" + new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: env.IG_APP_SECRET || "", access_token: first.access_token }));
       tok = (l.ok && l.data && l.data.access_token) || first.access_token; expAt = new Date(Date.now() + Number((l.data && l.data.expires_in) || 3600) * 1000).toISOString();
       const me = await jfetch(F, GRAPH + "/me?" + new URLSearchParams({ fields: "user_id,username,followers_count,follows_count,media_count", access_token: tok }));
       ext = String((me.data && (me.data.user_id || me.data.id)) || first.user_id || ""); name = String((me.data && me.data.username) || ""); scopes = String(first.permissions || IG_SMM_SCOPES); stats = me.data || {};
     }
-    const taken = await sql`select workspace_id from public.smm_accounts where platform = 'instagram' and external_id = ${ext} and workspace_id <> ${ws}::uuid and status = 'connected'`;
-    if (ext && taken.length) return back("error=" + encodeURIComponent("This Instagram account is already connected to another workspace."));
-    const acc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, scopes, stats, connected_at, last_sync_at, last_error, updated_at)
-      values (${ws}::uuid, 'instagram', ${ext}, ${name}, 'connected', ${scopes}, ${sql.json(stats)}, now(), now(), null, now())
-      on conflict (workspace_id, platform) do update set external_id = excluded.external_id, username = excluded.username, status = 'connected', scopes = excluded.scopes, stats = excluded.stats, connected_at = now(), last_sync_at = now(), last_error = null, updated_at = now() returning id`)[0].id;
-    await sql`update public.smm_accounts set page_id = ${pageId} where id = ${acc}::uuid`;
-    await sql`insert into public.smm_tokens (account_id, access_token, expires_at, updated_at) values (${acc}::uuid, ${tok}, ${expAt}, now())
-      on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, updated_at = now()`;
-    await sql`update public.smm_workspaces set settings = settings || ${sql.json({ own_username: name })} where id = ${ws}::uuid`;
-    await log(sql, ws, "sync", null, "Instagram @" + name + " connected" + (pageId ? " through Facebook Login" : "") + note, {});
-    return back("connected=instagram");
+    try {
+      const taken = await sql`select workspace_id from public.smm_accounts where platform = 'instagram' and external_id = ${ext} and workspace_id <> ${ws}::uuid and status = 'connected'`;
+      if (ext && taken.length) return failed(ws, "taken", "This Instagram account is already connected to another workspace.", trace);
+      const acc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, scopes, stats, connected_at, last_sync_at, last_error, updated_at)
+        values (${ws}::uuid, 'instagram', ${ext}, ${name}, 'connected', ${scopes}, ${sql.json(stats)}, now(), now(), null, now())
+        on conflict (workspace_id, platform) do update set external_id = excluded.external_id, username = excluded.username, status = 'connected', scopes = excluded.scopes, stats = excluded.stats, connected_at = now(), last_sync_at = now(), last_error = null, updated_at = now() returning id`)[0].id;
+      await sql`update public.smm_accounts set page_id = ${pageId} where id = ${acc}::uuid`;
+      await sql`insert into public.smm_tokens (account_id, access_token, expires_at, updated_at) values (${acc}::uuid, ${tok}, ${expAt}, now())
+        on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, updated_at = now()`;
+      await sql`update public.smm_workspaces set settings = settings || ${sql.json({ own_username: name })} where id = ${ws}::uuid`;
+      await log(sql, ws, "sync", null, "Instagram @" + name + " connected" + (pageId ? " through Facebook Login" : "") + note, { trace });
+      return back("connected=instagram");
+    } catch (e) { return failed(ws, "database", "Saving the connection failed: " + String((e && e.message) || e).slice(0, 200), trace); }
   }
   if (req.method === "GET" && path === "/smm/setup") return J(await setupInfo(env, F));
   if (req.method === "POST" && path === "/smm/capture") {
