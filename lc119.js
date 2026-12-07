@@ -17,7 +17,7 @@ const LC119=(()=>{
      Auto-sync: with a linked Chess.com / Lichess account, the newest 30 games are checked every 6 hours (when the app is open and
      idle) and every new game is analysed, so every game a member plays ends up in the profile. Switch: "Analyse new games
      automatically" on the page. Nothing is sent to a server; the only network calls are the public Chess.com / Lichess exports. */
-  const VERSION="9.87.0",ROUTE="import-games";
+  const VERSION="9.94.0",ROUTE="import-games";
   const D=document,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -66,29 +66,29 @@ const LC119=(()=>{
   }
   /* one analysed game -> its summary (only the player's own moves are in items: g.color is set) */
   function summarise(items,g,color){
-    const lk={M:0,S:0,P:0,C:0,T:0},ph={opening:{bl:0,mi:0},middlegame:{bl:0,mi:0},endgame:{bl:0,mi:0}};let bl=0,mi=0,ina=0,best=0,good=0;const acc=[],worst=[];
+    const lk={M:0,S:0,P:0,C:0,T:0},wl={M:0,S:0,P:0,C:0,T:0},ph={opening:{bl:0,mi:0},middlegame:{bl:0,mi:0},endgame:{bl:0,mi:0}};let bl=0,mi=0,ina=0,best=0,good=0;const acc=[],worst=[];
     (items||[]).forEach(it=>{
       if(!it||(color&&it.color!==color))return;
       if(Number.isFinite(+it.acc))acc.push(+it.acc);
       if(it.cls==="blunder")bl++;else if(it.cls==="mistake")mi++;else if(it.cls==="inaccuracy")ina++;else if(it.cls==="best")best++;else good++;
       if(it.cls==="blunder"||it.cls==="mistake"){
-        const k=LETTERS[it.k]?it.k:"S";lk[k]+=it.cls==="blunder"?2:1;
+        const k=LETTERS[it.k]?it.k:"S";lk[k]+=it.cls==="blunder"?2:1;wl[k]+=Math.max(0,Math.min(100,+it.loss||0));   /* 9.94.0: the win chance given away, for LC126's Elo cost */
         const p=ph[it.phase]||ph.middlegame;if(it.cls==="blunder")p.bl++;else p.mi++;
         worst.push({i:it.i,san:it.san,best:it.bestSan||"",k:k,cls:it.cls,ph:it.phase||"",loss:Math.round(+it.loss||0),fen:g&&g.fens?g.fens[it.i]:""});
       }
     });
     worst.sort((a,b)=>b.loss-a.loss);
     let op="";try{op=detectOpening(g.moves.map(m=>m.san),g.headers).name||""}catch(e){op=hdr(g&&g.pgn,"Opening")}
-    return{v:1,n:(items||[]).length,lk:lk,bl:bl,mi:mi,in:ina,best:best,good:good,acc:acc.length?Math.round(acc.reduce((s,x)=>s+x,0)/acc.length):null,ph:ph,op:String(op||"").slice(0,60),worst:worst.slice(0,3),at:Date.now()};
+    return{v:1,n:(items||[]).length,lk:lk,wl:wl,bl:bl,mi:mi,in:ina,best:best,good:good,acc:acc.length?Math.round(acc.reduce((s,x)=>s+x,0)/acc.length):null,ph:ph,op:String(op||"").slice(0,60),worst:worst.slice(0,3),at:Date.now()};
   }
   /* every analysed game -> the profile */
   function profile(games){
     const done=(games||[]).filter(x=>x&&x.ana&&x.ana.v).sort((a,b)=>(a.t||0)-(b.t||0));
-    const P={games:done.length,lk:{M:0,S:0,P:0,C:0,T:0},bl:0,mi:0,in:0,acc:null,ph:{opening:0,middlegame:0,endgame:0},ops:{},recent:null,older:null,with:{M:0,S:0,P:0,C:0,T:0},half:{a:{M:0,S:0,P:0,C:0,T:0},b:{M:0,S:0,P:0,C:0,T:0}}};
+    const P={games:done.length,lk:{M:0,S:0,P:0,C:0,T:0},wl:{M:0,S:0,P:0,C:0,T:0},bl:0,mi:0,in:0,acc:null,ph:{opening:0,middlegame:0,endgame:0},ops:{},recent:null,older:null,with:{M:0,S:0,P:0,C:0,T:0},half:{a:{M:0,S:0,P:0,C:0,T:0},b:{M:0,S:0,P:0,C:0,T:0}}};
     if(!done.length)return P;
     const accs=[];
     done.forEach((x,i)=>{const a=x.ana,h=i<done.length/2?"a":"b";
-      Object.keys(P.lk).forEach(k=>{P.lk[k]+=a.lk[k]||0;if(a.lk[k])P.with[k]++;P.half[h][k]+=a.lk[k]||0});
+      Object.keys(P.lk).forEach(k=>{P.lk[k]+=a.lk[k]||0;if(a.lk[k])P.with[k]++;P.half[h][k]+=a.lk[k]||0;P.wl[k]+=a.wl?(+a.wl[k]||0):(+a.lk[k]||0)*15});
       P.bl+=a.bl||0;P.mi+=a.mi||0;P.in+=a.in||0;if(a.acc!=null)accs.push(a.acc);
       Object.keys(P.ph).forEach(p=>{const q=a.ph&&a.ph[p];if(q)P.ph[p]+=(q.bl||0)*2+(q.mi||0)});
       const o=a.op||"Other";const r=P.ops[o]||(P.ops[o]={n:0,win:0,loss:0,draw:0,err:0});r.n++;if(x.res)r[x.res]=(r[x.res]||0)+1;r.err+=(a.bl||0)*2+(a.mi||0);
@@ -109,7 +109,7 @@ const LC119=(()=>{
 
   /* ---------------- fetching ---------------- */
   async function fetchJson(url){const r=await fetch(url);if(!r.ok)throw new Error((url.indexOf("chess.com")>=0?"Chess.com":"Lichess")+" answered HTTP "+r.status);return r.json()}
-  async function chesscom(user,months,prog){
+  async function chesscom(user,months,prog,max){
     const base="https://api.chess.com/pub/player/"+encodeURIComponent(String(user).toLowerCase());
     const a=await fetchJson(base+"/games/archives");let urls=(a.archives||[]).slice();
     if(months>0)urls=urls.slice(-months);
@@ -124,6 +124,7 @@ const LC119=(()=>{
         out.push({id:"cc:"+(x.uuid||hash(x.url||x.pgn.slice(0,400))),site:"chesscom",pgn:x.pgn.slice(0,60000),color:white?"w":"b",res:me&&me.result==="win"?"win":draw?"draw":"loss",opp:op&&op.username||"",oppR:op&&op.rating||null,tc:x.time_class||"",t:(x.end_time||0)*1e3,ana:null});
       });
       await sleep(120);
+      if(max&&out.length>=max)break;   /* 9.94.0: "Make my framework" stops at the last 200 games */
     }
     return out;
   }
@@ -200,8 +201,10 @@ const LC119=(()=>{
         x.ana=g&&items?summarise(items,g,g.color):{skip:"parse"};
         await putMany([x]);
         if(g&&items){try{mistakes(g,items)}catch(e){}}
+        try{window.dispatchEvent(new CustomEvent("lc119-game",{detail:{x:x}}))}catch(e){}   /* 9.94.0: LC126's note after every new game */
         const n2=await counts();put({done:n2.done,total:n2.total,err:""});
-        if(n2.done-st().applied>=10||!n2.todo.length)await apply(false);
+        /* 9.94.0: a new game (last 14 days) updates the Working Points at once; a bulk import every 10 games */
+        if(n2.done-st().applied>=10||!n2.todo.length||Date.now()-(+x.t||0)<14*864e5)await apply(false);
         await sleep(150);
       }
     }catch(e){console.error("lc119 run",e)}
