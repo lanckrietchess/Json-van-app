@@ -39,4 +39,13 @@ t('the secret is kept server-side', db.whsec.length === 1 && db.whsec[0].secret 
 t('an event signed with the new secret is now accepted', await hook('whsec_newsecret_from_stripe_000000', 'evt_2') === 200);
 t('a wrong signature is still refused', await hook('whsec_somebody_else_000000000000000', 'evt_3') === 400);
 t('the env secret still works too', await hook('whsec_wrong_old_secret_00000000000', 'evt_4') === 200);
+// Deno has no global Buffer: the function must import it itself (every signature failed in production without it)
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../functions/stripe/stripe.js', import.meta.url), 'utf8');
+t('stripe.js imports Buffer from node:buffer (no global Buffer in Deno)', /import \{ Buffer \} from 'node:buffer'/.test(src));
+const saved = globalThis.Buffer; delete globalThis.Buffer;
+try { const m = await import('../functions/stripe/stripe.js?nobuffer'); const raw = '{"id":"evt_x"}', ts = Math.floor(Date.now() / 1000), sec = 'whsec_abc_0000000000000000000000000';
+  const sig = 't=' + ts + ',v1=' + createHmac('sha256', sec).update(ts + '.' + raw).digest('hex');
+  t('the signature check works with no global Buffer (as in Deno)', m.verifySignature(raw, sig, sec) === true); }
+finally { globalThis.Buffer = saved; }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

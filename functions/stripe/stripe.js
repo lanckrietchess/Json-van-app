@@ -11,6 +11,7 @@
    Entry point: index.ts (Deno.serve). Deploy all three files together: index.ts, stripe.js, db.js. */
 import { makeDB } from './db.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { Buffer } from 'node:buffer';   /* 9.92.2: Buffer is NOT a global in Supabase's Deno runtime: without this import every Stripe signature check threw inside its try and every webhook answered bad_signature (since the webhook went live) */
 
 /* 9.26.0: ONE production address (the default for APP_URL and SUPPORT_URL), and the owner's own sites are always allowed to call this function,
    whatever ALLOWED_ORIGINS says, so a stale secret can never block payments on the live site. */
