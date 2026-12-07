@@ -186,7 +186,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     downsell: 'I ask for my Pro month to start right away. I pay EUR 25 once for 30 days of full Pro; it does not renew. ' + KEEP14,
     sprint: 'I ask for my plan to start right away. Today I pay the first payment with my Sprint price, then the normal price of the plan I picked until I cancel. ' + KEEP14,
     annual25: 'I ask for the yearly plan to start right away. Today I pay the first year minus what I paid for my Pro month, then the yearly rate each year until I cancel. ' + KEEP14,
-    kids: 'I ask for Lanckriet Chess Kids to start right away. Today I pay the first period, then the same price each period until I cancel. ' + KEEP14
+    kids: 'I ask for Lanckriet Chess Kids to start right away. Today I pay the first period, then the same price each period until I cancel. ' + KEEP14,
+    vault: 'I want access to The Review Vault to start right away. I pay once; there is no subscription. I understand that my 14-day right of withdrawal ends once access starts.'
   };
   const RECEIPT_WAIVER = 'You asked for Pro to start right away. You can withdraw within 14 days of the purchase ("Withdraw from contract here" in the app, Account); you then pay only for the days you used and get the rest back.';
   function consentOf(body, flow) {
@@ -533,6 +534,43 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (!lic || !lic.license_key) throw new Error('kids licence not created');   /* Stripe retries */
     await run1('UPDATE public.kids_subs SET license_key = ? WHERE session_id = ?', lic.license_key, o.id);
   }
+  /* LC128 (9.94.0): The Review Vault, one payment (VAULT_CENTS, default 6000), access by e-mail; VIP members have it included */
+  const VAULT_C = () => num(E.VAULT_CENTS, 6000);
+  async function vaultBuy(body, ip) {
+    if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
+    const email = clean(body.email, 130).toLowerCase();
+    if (!EMAIL34.test(email)) return { status: 400, body: { ok: false, reason: 'bad_email' } };
+    const c = consentOf(body, 'vault'); if (!c) return { status: 400, body: { ok: false, reason: 'consent' } };
+    try { await DB.prepare('SELECT 1 AS ok FROM public.rv_orders LIMIT 1').first(); } catch (e) { return { status: 503, body: { ok: false, reason: 'not_ready' } }; }
+    try { const a = await q1('SELECT public._rv_ok(?) AS w', email); if (a && a.w) return { status: 200, body: { ok: false, reason: 'have', why: a.w } }; } catch (e) {}
+    const amount = VAULT_C(), app = String(E.APP_URL).replace(/#.*$/, ''), tax = String(E.STRIPE_TAX || '') === 'inclusive';
+    const meta = { lc: 'vault', src: clean(body.src, 20) || undefined, withdrawal_waiver: c.v, consent_at: c.at };
+    const form = { mode: 'payment', customer_email: email, metadata: meta, payment_intent_data: { metadata: meta, description: 'The Review Vault (Lanckriet Chess): one payment, no subscription.' },
+      success_url: app + '?paid=vault&session_id={CHECKOUT_SESSION_ID}#review-vault', cancel_url: app + '?paid=cancel#review-vault',
+      automatic_tax: tax ? { enabled: true } : undefined,
+      custom_text: { submit: { message: 'One payment, no subscription. Access opens in the app for this e-mail address. Your 14-day right of withdrawal ends once access starts.' } },
+      line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: tax ? 'inclusive' : undefined,
+        product_data: { name: 'The Review Vault', description: 'Every categorised VIP game review by Kyenzo: videos and games. One payment. Sign in to the app with this e-mail address.' } } }] };
+    const sess = await stripe('POST', 'checkout/sessions', form);
+    await run1('SELECT public._rv_order(?, ?, ?, ?)', sess.id, email, amount, c.v);
+    await logConsent(email, c, sess.id, '');
+    return { status: 200, body: { ok: true, url: sess.url, session: sess.id, amount_cents: amount } };
+  }
+  async function vaultPaid(o) {
+    const email = clean((o.customer_details && o.customer_details.email) || o.customer_email, 130).toLowerCase();
+    if (!EMAIL34.test(email)) { console.error('LC128: a Vault payment without an e-mail ' + o.id); return; }
+    const r = await q1('SELECT public._rv_grant(?, ?, ?) AS ok', email, o.id, +o.amount_total || 0);
+    if (!r || !r.ok) throw new Error('vault access not granted');   /* Stripe retries */
+    if (o.payment_intent) await run1('UPDATE public.rv_orders SET payment_intent = ? WHERE session_id = ?', String(o.payment_intent), o.id);
+    await afterPaid(o, email);
+  }
+  async function vaultRefund(o) {
+    if (!o.payment_intent || o.refunded !== true) return false;
+    let r = null; try { r = await q1("SELECT session_id FROM public.rv_orders WHERE payment_intent = ? AND status = 'paid'", String(o.payment_intent)); } catch (e) { return false; }
+    if (!r) return false;
+    await run1('SELECT public._rv_refund(?)', r.session_id);
+    return true;
+  }
   /* a Kids subscription's renewal, end or refund; true when the event was about Kids */
   async function kidsEvent(ev, o) {
     const subId = o.subscription || (o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription) || (ev.type.indexOf('customer.subscription') === 0 ? o.id : '');
@@ -715,6 +753,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (ev.type === 'checkout.session.completed' && m.lc === 'tokens') { if (o.mode === 'payment' && o.payment_status === 'paid') await tokensPaid(o); return true; }
     if (ev.type === 'checkout.session.completed' && m.lc === 'downsell') { if (o.mode === 'payment' && o.payment_status === 'paid') await downsellPaid(o); return true; }
     if (ev.type === 'checkout.session.expired' && m.lc === 'downsell') { await run1("UPDATE public.lc97_downsell SET status = 'expired' WHERE session_id = ? AND status = 'open'", o.id); return true; }
+    if (ev.type === 'checkout.session.completed' && m.lc === 'vault') { if (o.mode === 'payment' && o.payment_status === 'paid') await vaultPaid(o); return true; }
+    if (ev.type === 'charge.refunded' && await vaultRefund(o)) return true;
     if (ev.type === 'checkout.session.completed' && m.lc === 'kids') { if (o.mode === 'subscription' && o.payment_status === 'paid') await kidsPaid(o); return true; }
     if (ev.type === 'checkout.session.expired' && m.lc === 'kids') { await run1("UPDATE public.kids_subs SET status = 'expired' WHERE session_id = ? AND status = 'open'", o.id); return true; }
     if ((ev.type === 'invoice.paid' || ev.type === 'customer.subscription.deleted' || ev.type === 'charge.refunded') && await kidsEvent(ev, o)) return true;
@@ -902,6 +942,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         else if (path === 'annual25') r = await annual25(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'withdraw') r = await withdraw(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'kids') r = await kidsBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'vault') r = await vaultBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'sprint') r = await sprintBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'downsell') r = await downsell(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'pricing') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign(await pricingState(2), { vip: await pricingState(3), downsell: { cents: DL().cents, anchor_cents: DL().anchor, days: DL().days }, packs: Object.keys(PACKS).map((k) => ({ id: k, cents: PACKS[k].cents, tokens: PACKS[k].tokens })), portal: /^https:\/\/[^\s]{4,300}$/.test(String(E.BILLING_PORTAL_URL || '')) ? String(E.BILLING_PORTAL_URL) : '' }) };

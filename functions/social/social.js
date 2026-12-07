@@ -18,6 +18,7 @@
    9.88.0 (LC122): /smm/* is the Social Media Manager (smm.js); Instagram webhooks also feed it; the owner scope now includes
    instagram_business_manage_messages (reconnect once). */
 
+import { handleBoard } from "./board.js";
 import { route as webhookRoute } from "./webhooks.js";
 import { route as smmRoute, cron as smmCron } from "./smm.js";
 import { FB_GRAPH, fbMode, isFb, fbDialog, fbExchange, appCheck } from "./fblogin.js";
@@ -281,6 +282,8 @@ export async function handle(req, ctx) {
   if (req.method === "OPTIONS") return J({ ok: true });
   const url = new URL(req.url), path = url.pathname.replace(/^.*\/social/, "") || "/";
   try {
+    /* 9.94.0 (LC126): a board as a picture for ManyChat / Instagram cards (public, nothing secret): GET /board.png | /board.svg */
+    if (req.method === "GET" && (path === "/board.png" || path === "/board.svg")) return await handleBoard(req, url, ctx);
     /* 9.87.0 (LC121): webhooks, Meta's deauthorize / data-deletion callbacks and the member scaffold (functions/social/webhooks.js) */
     const w = await webhookRoute(req, ctx, path, url);
     if (w) return w;
