@@ -769,6 +769,13 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       if (/^we_[A-Za-z0-9]+$/.test(old)) { const d = await stripe('POST', 'webhook_endpoints/' + old, { disabled: 'true' }); disabled = d && d.id ? { id: d.id, status: d.status } : null; }
       return { status: 200, body: { ok: true, created: { id: ep.id, url: ep.url, status: ep.status, events: ep.enabled_events }, disabled } };
     }
+    /* a delivery test: a checkout session nobody can pay (expired at once) makes Stripe send checkout.session.expired to the endpoints;
+       the event id lands in arena.lc27_events when the signature matched */
+    if (body.op === 'ping') {
+      const cs = await stripe('POST', 'checkout/sessions', { mode: 'payment', success_url: String(E.APP_URL), cancel_url: String(E.APP_URL), 'line_items[0][quantity]': 1, 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': 100, 'line_items[0][price_data][product_data][name]': 'Webhook test (never charged)', 'metadata[lc]': 'ping' });
+      const ex = await stripe('POST', 'checkout/sessions/' + cs.id + '/expire', {});
+      return { status: 200, body: { ok: true, session: cs.id, status: ex && ex.status } };
+    }
     if (body.op === 'replay') {
       const only = Array.isArray(body.ids) ? body.ids.map((x) => clean(x, 80)) : null;
       const out = [];
