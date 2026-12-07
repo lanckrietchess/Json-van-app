@@ -10,7 +10,7 @@ _reset = open(REPO + '/reset.html', encoding='utf-8').read()
 # static checks: one version, the live address, no v17
 out('versions [CONFIG.version, assetVersion, sw, version.json]', [_re.search(r'const CONFIG=\{version:"([^"]+)"', _src).group(1), _re.search(r'assetVersion:"([^"]+)"', _src).group(1), _re.search(r'serviceWorker:"(sw\.js\?v=[^"]+)"', _src).group(1), open(REPO + '/version.json').read().strip()])
 out('old address left in app/landing/stripe defaults', [_src.count('https://lanckrietchess-app.vercel.app'), _land.count('lanckrietchess-app.vercel.app'), open(REPO + '/functions/stripe/stripe.js').read().count("DEFAULT_ORIGIN = 'https://lanckrietchesstrainerhub.vercel.app'")])
-out('landing [launch links, manifest link, install buttons]', [_land.count('Launch the app'), bool(_re.search(r'<link rel="manifest" href="/manifest\.webmanifest\?v=9\.91\.0">', _land)), _land.count('data-install href="/app.html?install=1"')])
+out('landing [launch links, manifest link, install buttons]', [_land.count('Launch the app'), bool(_re.search(r'<link rel="manifest" href="/manifest\.webmanifest\?v=9\.93\.0">', _land)), _land.count('data-install href="/app.html?install=1"')])
 out('manifest [id, start_url, scope]', [_re.search(r'"id": "([^"]+)"', _man).group(1), _re.search(r'"start_url": "([^"]+)"', _man).group(1), _re.search(r'"scope": "([^"]+)"', _man).group(1)])
 out('reset target', _re.search(r'var TARGET = "([^"]+)"', _reset).group(1))
 import json as _json, subprocess as _sp
@@ -83,9 +83,9 @@ with sync_playwright() as p:
         stop() { setTimeout(() => this.onend && this.onend(), 50); } }
       const SRC = () => FakeSR, clean = t => String(t || '').split(' ').filter(Boolean).join(' ').trim();
       const h = (tag, props) => { const e = document.createElement(tag); Object.keys(props || {}).forEach(k => { if (k === 'style') Object.assign(e.style, props.style); else e[k] = props[k]; }); return e; };
-      const mod = new Function('SRC', 'clean', 'h', chunkSrc + auto + '; return { autoSubs, trackSupport, autoState };')(SRC, clean, h);
+      const mod = new Function('SRC', 'clean', 'h', 'S', 'biasChess', chunkSrc + auto + '; return { autoSubs, trackSupport, autoState };')(SRC, clean, h, () => ({ capWords: 8 }), () => {});
       const t = { id: 1, url: URL.createObjectURL(blob), durationMs: 3200 };
-      const ticks = []; const r = await mod.autoSubs(t, (cur, dur) => ticks.push(cur));
+      const ticks = []; const r = await mod.autoSubs(t, (cur, dur) => ticks.push(cur), 'sr', { noWhisper: true });   /* 9.92: exact and Whisper come first; this check is the speech-service path */
       return { ok: r.ok, local: r.local, n: r.lines && r.lines.length, lines: r.lines, log, ticks: ticks.length, busyAfter: mod.autoState.busy, videosLeft: document.querySelectorAll('video').length, support: mod.trackSupport() };
     }""", [_auto, _chunk])
     out('auto subtitles [ok, on device, captions, track not mic, busy after, players left]', [res['ok'], res['local'], res['n'], [res['log']['gotTrack'], res['log']['mic']], res['busyAfter'], res['videosLeft']])

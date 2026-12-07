@@ -45,6 +45,10 @@ with sync_playwright() as p:
     pg.evaluate("V6.addXp('think', 22000, { noBench: true, noFw: true })")
     go(pg, '#home', 1500)
     out('Level 20 [level, unlocked, quest levels open every route, LC88 step]', pg.evaluate("""(() => { const g = LC110.guide(); return [LC110._t.level().level, LC110.unlocked(), LC26.levels.minLevel('leaderboard'), LC26.levels.minLevel('dex'), g ? [/Level 20: your full Hub is open/.test(g.html), /0 of 3/.test(g.html), g.acts.length] : null]; })()"""))
+    out('9.93.0 unlock sheet [title, switches, All off then All on]', pg.evaluate("""(() => { const h = document.querySelector('.sheet-wrap .sheet-head'); const n = document.querySelectorAll('.lc110-ulist [data-lc110-tog]').length;
+      document.querySelector('[data-lc110-uall="off"]').click(); const off = Object.keys(LC110._t.st().off).length; document.querySelector('[data-lc110-uall="on"]').click();
+      return [h ? h.innerText.replace(/\\s+/g, ' ').slice(0, 30) : '', n > 20, off === n, Object.keys(LC110._t.st().off).length]; })()"""))
+    pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(300)
     t = menu(pg, '3t')
     out('Train menu after [MSPC trainer, Openings, Endgame in it, manage row]', ['#think' in t, '#openings' in t, '#endgame' in t, t[-1]])
     go(pg, '#features')
@@ -65,6 +69,11 @@ with sync_playwright() as p:
     out('hide all [Train = core + manage row]', menu(pg, '3t'))
     pg.click('[data-lc110="allon"]'); pg.wait_for_timeout(300)
     out('open page phone [overflow-x]', pg.evaluate(OVER))
+    c.close()
+    # 9.93.0: Level 20 during the onboarding quest: nothing opens yet
+    c, pg = fresh(br, 'onb', '#home', "localStorage.setItem('lc19-sw', JSON.stringify({ on: true, level: 2 }))")
+    pg.evaluate("V6.addXp('think', 22000, { noBench: true, noFw: true })"); go(pg, '#features', 1500)
+    out('9.93.0 Level 20 during onboarding [onboarded, unlocked, no unlock sheet]', pg.evaluate("[LC110.onboarded(), LC110.unlocked(), !document.querySelector('.lc110-ulist')]"))
     c.close()
     # unlocked, Skip ends the quest without looking at anything
     c, pg = fresh(br, 'skip', '#features', "localStorage.setItem('lc110-core', JSON.stringify({ v: 1, unlockedAt: Date.now(), atLevel: 20, seen: {}, off: {} }))")

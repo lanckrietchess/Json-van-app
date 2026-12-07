@@ -7,7 +7,7 @@
    Secrets (the same TikTok app as My Instagram & TikTok): TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET; optional TIKTOK_SMM_SCOPES.
    Redirect URI to register in the TikTok developer portal: <SUPABASE_URL>/functions/v1/social/smm/callback/tiktok
    Tokens: smm_tokens (access 24 h, refresh_token 365 days), refreshed by cron; never sent to a browser. */
-export const TT_SMM_SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list";
+export const TT_SMM_SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list,video.upload";   /* 9.93.0: video.upload for "Upload as draft" */
 const TT = "https://open.tiktokapis.com/v2";
 const USER_FIELDS = "open_id,union_id,avatar_url,display_name,username,follower_count,following_count,likes_count,video_count";
 
