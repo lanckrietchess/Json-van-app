@@ -1,0 +1,106 @@
+{
+ "v": 1,
+ "source": "Lichess opening explorer, players 1000-1800 (tools/course_popularity.json)",
+ "max_level": 4,
+ "top": 3,
+ "groups": {
+  "Caro-Kann": [
+   "caro-",
+   "caro-advance-3-c5-4-c3",
+   "caro-tartakower-3-nc3-dxe4-and-3-nd2",
+   "caro-x",
+   "caro-d4-d5-exd5-cxd5",
+   "caro-two-knights-2-nc3",
+   "caro-advance-4-dxc5",
+   "caro-exchange-4-bd3"
+  ],
+  "Colle-Koltanowski": [
+   "colle-second-move-alternatives-2-bf5-2-nc6-2",
+   "colle-other",
+   "colle-1-nf6",
+   "colle-d5-nf3",
+   "colle-e6",
+   "colle-early-bishop-3-bg4-and-3-bf5",
+   "colle-e5",
+   "colle-other-third-moves-3-c5-3-g6-3-c6"
+  ],
+  "Vienna & 1.e4": [
+   "e4-scandinavian-e4-d5",
+   "e4-french-papa-ticulat-gambit-b3-d5",
+   "e4-vienna-nc3-nf6-f4-exf4",
+   "e4-sicilian-2-a3-e4-c5-a3-other",
+   "e4-vienna-nc3-nc6-bc4-other",
+   "e4-other-defences-e4",
+   "e4-vienna-nc3-d6",
+   "e4-nc3"
+  ],
+  "Semi-Slav": [
+   "semislav-london-2-bf4-qb6",
+   "semislav-",
+   "semislav-english-1-c4",
+   "semislav-c4-d5-nc3-nf6",
+   "semislav-reti-1-nf3",
+   "semislav-c4-d5-e3",
+   "semislav-nf3",
+   "semislav-exchange-slav-3-cxd5"
+  ]
+ },
+ "reach": {
+  "Caro-Kann": [
+   {
+    "id": "caro-",
+    "reach": 0.258647
+   },
+   {
+    "id": "caro-advance-3-c5-4-c3",
+    "reach": 0.060063
+   },
+   {
+    "id": "caro-tartakower-3-nc3-dxe4-and-3-nd2",
+    "reach": 0.056411
+   }
+  ],
+  "Colle-Koltanowski": [
+   {
+    "id": "colle-second-move-alternatives-2-bf5-2-nc6-2",
+    "reach": 0.271143
+   },
+   {
+    "id": "colle-other",
+    "reach": 0.174505
+   },
+   {
+    "id": "colle-1-nf6",
+    "reach": 0.150663
+   }
+  ],
+  "Vienna & 1.e4": [
+   {
+    "id": "e4-scandinavian-e4-d5",
+    "reach": 0.092045
+   },
+   {
+    "id": "e4-french-papa-ticulat-gambit-b3-d5",
+    "reach": 0.05229
+   },
+   {
+    "id": "e4-vienna-nc3-nf6-f4-exf4",
+    "reach": 0.051343
+   }
+  ],
+  "Semi-Slav": [
+   {
+    "id": "semislav-london-2-bf4-qb6",
+    "reach": 0.036534
+   },
+   {
+    "id": "semislav-",
+    "reach": 0.034415
+   },
+   {
+    "id": "semislav-english-1-c4",
+    "reach": 0.023694
+   }
+  ]
+ }
+}

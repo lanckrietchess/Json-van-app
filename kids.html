@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lanckriet Chess Kids: a Christmas gift that is not another scroll app</title>
+<meta name="description" content="Kids mode by coach Kyenzo Lanckriet: your child learns the rules, the basics, puzzles and plays a friendly bot from 100 to 500 Elo. A weekly report for you. Monthly or yearly, cancel any time.">
+<meta property="og:title" content="Lanckriet Chess Kids">
+<meta property="og:description" content="Screen time that trains thinking: the rules, the basics, puzzles and a friendly bot. A weekly report for the parent.">
+<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.93.0">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="/icons/icon-192.png?v=9.93.0" sizes="192x192">
+<meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:#38bdf8}
+.w{max-width:1040px;margin:0 auto;padding:0 18px}
+header{padding:14px 0;border-bottom:1px solid #1e293b}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;letter-spacing:.2px;color:#e2e8f0;text-decoration:none}
+.brand span{color:#38bdf8}
+.hero{padding:42px 0 26px;text-align:center;position:relative;overflow:hidden}
+.snow{position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#cbd5e1 1px,transparent 1.5px);background-size:46px 46px,73px 73px;background-position:0 0,23px 31px}
+.tag{display:inline-block;background:#14532d;color:#bbf7d0;border:1px solid #166534;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+h1{font-size:clamp(28px,6vw,46px);line-height:1.12;margin:14px auto 12px;max-width:760px}
+h1 em{font-style:normal;color:#38bdf8}
+.lead{color:#cbd5e1;max-width:640px;margin:0 auto 20px;font-size:17px}
+.btn{display:inline-block;border:0;border-radius:12px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
+.b1{background:#38bdf8;color:#0f172a}.b1:hover{background:#7dd3fc}
+.b2{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+section{padding:26px 0}
+h2{font-size:24px;margin:0 0 14px;text-align:center}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:#cbd5e1;font-size:15px}
+.n{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;align-items:center;justify-content:center;font-weight:800;margin-bottom:8px}
+.why li{margin:6px 0;color:#cbd5e1}
+.plans{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));max-width:720px;margin:0 auto}
+.plan{background:#1e293b;border:2px solid #334155;border-radius:18px;padding:18px;cursor:pointer;text-align:left;color:#e2e8f0;font:inherit}
+.plan.on{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+.plan .p{font-size:30px;font-weight:900}
+.plan .s{color:#94a3b8;font-size:14px}
+.best{float:right;background:#38bdf8;color:#0f172a;border-radius:999px;font-size:12px;font-weight:800;padding:2px 9px}
+.buy{max-width:720px;margin:14px auto 0;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:16px}
+.buy label{display:block;font-size:14px;color:#cbd5e1;margin:0 0 6px}
+.buy input[type=email]{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:16px}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:14px;color:#cbd5e1}
+.ck input{margin-top:3px;width:18px;height:18px;flex:none}
+.terms{font-size:13px;color:#94a3b8;margin:8px 0 0}
+.msg{min-height:20px;font-size:14px;color:#fca5a5;margin-top:8px}
+.pro{text-align:center;background:#111c33;border:1px dashed #38bdf8;border-radius:16px;padding:16px;max-width:720px;margin:0 auto}
+footer{border-top:1px solid #1e293b;padding:18px 0 30px;color:#94a3b8;font-size:13px;text-align:center}
+footer a{color:#94a3b8;margin:0 6px}
+button[disabled]{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="/">Lanckriet <span>Chess</span> Kids</a><a class="btn b2" style="padding:8px 14px;font-size:14px" href="/app.html#kids">Try it free</a></div></header>
+
+<div class="hero"><div class="snow"></div><div class="w" style="position:relative">
+  <span class="tag">🎄 A Christmas gift that is not another scroll app</span>
+  <h1>Give your child <em>screen time that trains thinking</em>.</h1>
+  <p class="lead">Chess asks a child to slow down, look, plan and try again after a mistake. Kids mode by coach Kyenzo Lanckriet turns that into short daily steps: the rules, the basics, puzzles and a friendly bot. No feed, no likes, no strangers to chat with.</p>
+  <div class="row"><a class="btn b1" href="#plans">Choose a plan</a><a class="btn b2" href="/app.html#kids">Try the first lessons free</a></div>
+</div></div>
+
+<section><div class="w">
+  <h2>Four steps, at your child's pace</h2>
+  <div class="grid">
+    <div class="card"><div class="n">1</div><h3>Learn the rules</h3><p>How every piece moves, check, checkmate, castling and the special moves, one small task at a time on the board.</p></div>
+    <div class="card"><div class="n">2</div><h3>The basics</h3><p>Develop your pieces, guard the king, do not give pieces away, look at what the other side wants.</p></div>
+    <div class="card"><div class="n">3</div><h3>Puzzles</h3><p>Short puzzles: win a free piece, find the checkmate. Every one is checked by a chess engine.</p></div>
+    <div class="card"><div class="n">4</div><h3>Play the bot</h3><p>A friendly bot from 100 to 500 Elo. It gets stronger only when your child beats it.</p></div>
+  </div>
+</div></section>
+
+<section><div class="w">
+  <h2>Made for parents too</h2>
+  <div class="grid">
+    <div class="card"><h3>📬 A weekly report</h3><p>Every Sunday an e-mail with the time spent in Kids mode, what was done and learned, and the bot level reached.</p></div>
+    <div class="card"><h3>🏆 The 500 Elo milestone</h3><p>When the rules and the basics are done and the 500 bot is beaten again and again, you get a mail with a discount code for the full Pro app.</p></div>
+    <div class="card"><h3>🔒 A grown-ups corner</h3><p>Settings and the switch to the full app sit behind a small sum only a grown-up solves. Your child can go back to Kids mode any time.</p></div>
+  </div>
+  <ul class="why" style="max-width:640px;margin:16px auto 0">
+    <li>No chat, no comments, no social feed inside Kids mode.</li>
+    <li>Short sessions: a lesson or a few puzzles takes a few minutes.</li>
+    <li>Built by a certified chess coach who went from beginner to a 2105 peak rating.</li>
+  </ul>
+</div></section>
+
+<section id="plans"><div class="w">
+  <h2>Choose a plan</h2>
+  <div class="plans">
+    <button class="plan" type="button" data-plan="month"><div class="s">Monthly</div><div class="p">€9.99<span class="s"> / month</span></div><div class="s">Renews every month until you cancel.</div></button>
+    <button class="plan on" type="button" data-plan="year"><span class="best">Best for Christmas</span><div class="s">Yearly</div><div class="p">€79<span class="s"> / year</span></div><div class="s">About €6.58 a month. Renews every year until you cancel.</div></button>
+  </div>
+  <div class="buy">
+    <label for="em">Your e-mail (the parent). Sign in to the app with the same address.</label>
+    <input id="em" type="email" autocomplete="email" placeholder="you@example.com">
+    <label class="ck"><input id="ok" type="checkbox"><span id="ctext">I ask for Lanckriet Chess Kids to start right away. Today I pay the first period, then the same price each period until I cancel. I can still withdraw within 14 days with "Withdraw from contract here" (Account); I then pay only for the days I used and get the rest back.</span></label>
+    <button id="pay" class="btn b1" type="button" disabled style="width:100%">Continue to secure payment</button>
+    <div class="msg" id="msg"></div>
+    <p class="terms">Payment by Stripe. Cancel any time in the app (Account &gt; Manage subscription). <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/app.html#withdraw">Withdraw from contract here</a></p>
+  </div>
+</div></section>
+
+<section><div class="w"><div class="pro">
+  <h2 style="margin-bottom:6px">Can your child already play well?</h2>
+  <p style="color:#cbd5e1;margin:0 0 12px">Then Kids mode will be too easy. The full app has game reviews, opening courses and the MSPC thinking system.</p>
+  <a class="btn b2" href="/app.html#upgrades">Go here for the full app</a>
+</div></div></section>
+
+<footer><div class="w">Lanckriet Chess · Kyenzo Lanckriet · <a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/app.html#withdraw">Withdraw from contract here</a></div></footer>
+
+<script>
+/* kids.html (9.93.0, LC125): the Christmas landing page for parents. One checkout through the stripe function's route "kids"
+   (plan month | year, the e-mail, the ticked box with the exact words shown). Prices here are the defaults of KIDS_MONTH_CENTS /
+   KIDS_YEAR_CENTS: change both together. No cookies; only ?src= is passed on. */
+(function(){
+  var plan="year",api=document.querySelector('meta[name="lc-api"]').getAttribute("content");
+  var q=new URLSearchParams(location.search),src=String(q.get("src")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,20);
+  var $=function(id){return document.getElementById(id)},pay=$("pay"),ok=$("ok"),em=$("em"),msg=$("msg");
+  if(q.get("paid")==="cancel")msg.textContent="The payment was cancelled. Nothing was charged.";
+  document.querySelectorAll("[data-plan]").forEach(function(b){b.addEventListener("click",function(){plan=b.getAttribute("data-plan");
+    document.querySelectorAll("[data-plan]").forEach(function(x){x.classList.toggle("on",x===b)})})});
+  var valid=function(){return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em.value.trim())};
+  var sync=function(){pay.disabled=!(ok.checked&&valid())};
+  ok.addEventListener("change",sync);em.addEventListener("input",sync);
+  var WHY={bad_email:"That e-mail address does not look right.",consent:"Tick the box first.",not_ready:"Kids mode is being set up. Try again in a few minutes.",slow_down:"Too many tries. Wait a minute.",network:"No connection. Try again."};
+  pay.addEventListener("click",function(){
+    if(pay.disabled)return;pay.disabled=true;msg.style.color="#94a3b8";msg.textContent="Opening the secure checkout…";
+    fetch(api+"/kids",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan:plan,email:em.value.trim().toLowerCase(),src:src,
+      consent:true,consent_v:"w2-2026-11-23",consent_text:$("ctext").textContent})})
+      .then(function(r){return r.json().catch(function(){return{}})})
+      .then(function(j){if(j&&j.ok&&/^https:\/\/checkout\.stripe\.com\//.test(j.url)){location.href=j.url;return}
+        msg.style.color="#fca5a5";msg.textContent=WHY[j&&j.reason]||("The checkout did not open"+(j&&j.reason?" ("+j.reason+")":"")+".");sync()})
+      .catch(function(){msg.style.color="#fca5a5";msg.textContent=WHY.network;sync()});
+  });
+})();
+</script>
+</body>
+</html>

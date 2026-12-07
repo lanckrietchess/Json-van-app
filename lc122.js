@@ -27,8 +27,19 @@ const LC122=(()=>{
      closing step last), per step what we do there, the Champion and the Challenger message, both editable (editing while its
      test runs restarts the test), the follow-up per step. TikTok can be connected per workspace (profile + videos; TikTok has
      no DM API for this app in the EEA: import + Copy & open). The Human Agent switch (Workspace) stays off until Meta approved it.
+     9.93.0 (LC122e): a CRM. Playbook: every step shows its goal; step 1 has openers per trigger (comment with / without keywords,
+     like, follow, story reply, first DM), each with a Champion (A), a Challenger (B, "Test B against A" 50/50 per person) and
+     follow-up drafts per kind of answer (rating, yes, a question, no, anything else); "Generate B (Challenger)" asks the server
+     (/smm/challenger: the AI on the workspace's own key in the owner's style, else the rules) and puts B in the box to edit.
+     Every comment / like / follow / story reply is a New lead (tag new_lead) with its trigger opener as a draft; a commenter gets
+     ONE private reply from the Inbox. Inbox views: New leads, DM flow IG / TT and (owner workspace, admin) VIP, Pro, E-book
+     buyers, Trial / payment, Direct / referral customers without a DM lead; a profile card beside the chat (level from XP,
+     Chess.com / Lichess with rating, plan, trial, e-book, payments, source, training; link a lead to an app e-mail). Content
+     tab: concepts with Instagram Publish now / Schedule at (the server publishes, also when the page is closed) and TikTok
+     Upload as draft (inbox; scope video.upload), with Copy caption & open as the manual way. Overview: the monthly KPI model
+     worked back from the Pro target (default 16): target, by today, actual, needed per day, the step that lags.
      Suite: python tests/run.py smm988; engine: node tests/smm.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py. */
-  const VERSION="9.91.0",ROUTE="smm";
+  const VERSION="9.93.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -123,9 +134,10 @@ const LC122=(()=>{
       if(t==="overview"){const sel=V.tf||lsGet("lc122-tf","30"),r=range(sel);
         const [k,w,m,lg,ab,an]=await Promise.all([rpc("smm_kpis",{p_ws:WS,p_from:r.from,p_to:r.to}),rpc("smm_kpis",{p_ws:WS,p_from:range("week").from,p_to:range("week").to}),rpc("smm_kpis",{p_ws:WS,p_from:range("month").from,p_to:range("month").to}),
           rpc("smm_log_list",{p_ws:WS,p_kinds:null,p_limit:12}),rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_analysis",{p_ws:WS,p_days:60})]);
-        V.kpi=k;V.week=w;V.month=m;V.log=lg;V.ab=ab;V.an=an}
+        V.kpi=k;V.week=w;V.month=m;V.log=lg;V.ab=ab;V.an=an;V.km=await rpc("smm_kpi_model",{p_ws:WS,p_month:null})}
       else if(t==="inbox"){await loadInbox(true)}
-      else if(t==="playbook"){V.ab=await rpc("smm_abtests_report",{p_ws:WS})}
+      else if(t==="playbook"){const [ab,op]=await Promise.all([rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_openers_list",{p_ws:WS})]);V.ab=ab;V.op=op}
+      else if(t==="content"){V.ct=await rpc("smm_content_list",{p_ws:WS})}
       else if(t==="leads"){V.leads=await rpc("smm_lead_list",{p_ws:WS,p_filter:V.filter||{},p_limit:200,p_offset:0})}
       else if(t==="drafts"){V.drafts=await rpc("smm_draft_list",{p_ws:WS,p_status:V.dstatus||"pending"})}
       else if(t==="ab"){V.ab=await rpc("smm_abtests_report",{p_ws:WS})}
@@ -142,7 +154,7 @@ const LC122=(()=>{
 
   /* ---------------- HTML ---------------- */
   const card=(label,value,sub,cls)=>'<div class="lc122-kc '+(cls||"")+'"><small>'+E(label)+"</small><b>"+value+"</b>"+(sub?"<span>"+sub+"</span>":"")+"</div>";
-  const TABS=[["inbox","comments","Inbox"],["overview","chart-line","Overview"],["playbook","route","Playbook"],["leads","users","Leads"],["drafts","pen-to-square","Drafts"],["automations","bolt","Automations"],["ab","flask","A/B tests"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
+  const TABS=[["inbox","comments","Inbox"],["overview","chart-line","Overview"],["playbook","route","Playbook"],["content","film","Content"],["leads","users","Leads"],["drafts","pen-to-square","Drafts"],["automations","bolt","Automations"],["ab","flask","A/B tests"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
   function head(){
     const list=(B&&B.workspaces)||[],c=(S&&S.counts)||{};
     return'<header class="lc122-top"><div><p class="lc122-k">Business</p><h1>'+ic("comments")+' Social Media Manager</h1><p class="muted small">DMs, comments and leads in one pipeline. Tokens and AI keys stay on the server.</p></div>'
@@ -161,7 +173,7 @@ const LC122=(()=>{
     if(V.kpi.ok===false)return'<p class="lc122-err">'+E(why(V.kpi))+"</p>";
     const st=k.active_by_stage||{},maxSt=Math.max(1,...workN().map(n=>+st[n]||0));
     const src=k.leads_by_source||{};
-    let h='<div class="lc122-bar"><label>Time frame<select data-lc122-tf>'+[["7","Last 7 days"],["30","Last 30 days"],["90","Last 90 days"],["365","Last year"],["week","This week"],["month","This month"]].map(o=>'<option value="'+o[0]+'"'+(sel===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></label>"
+    let h=kpiModelHTML()+'<div class="lc122-bar"><label>Time frame<select data-lc122-tf>'+[["7","Last 7 days"],["30","Last 30 days"],["90","Last 90 days"],["365","Last year"],["week","This week"],["month","This month"]].map(o=>'<option value="'+o[0]+'"'+(sel===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></label>"
       +'<button type="button" class="btn btn-ghost btn-sm" data-lc122-refresh>'+ic("rotate")+" Refresh</button></div>"+testBanner();
     h+='<div class="lc122-kpis">'+card("Leads",nf(k.leads),Object.keys(src).map(s=>E(SRC[s]||s)+" "+nf(src[s])).join(" · ")||"none yet","is-main")
       +card("Openers sent",nf(k.openers),"first reply "+(k.reply_rate==null?"–":k.reply_rate+"%")+" ("+nf(k.first_replies)+")","is-main")
@@ -643,6 +655,7 @@ const LC122=(()=>{
     if(!l)return{k:"none",t:""};
     if(l.platform==="tiktok")return{k:"manual",t:"TikTok has no message API for this app: copy the message and send it in TikTok."};
     if(l.platform!=="instagram")return{k:"manual",t:"Send it in the app, then press I sent it."};
+    if(l.ref_comment&&!l.last_in_at&&!l.private_reply_at&&l.ref_comment_at&&now-Date.parse(l.ref_comment_at)<7*864e5)return{k:"open",t:"They commented: Instagram allows ONE private reply to that comment (within 7 days). Send it from here."};
     if(!l.can_api&&!l.ext_user_id)return{k:"manual",t:"They have not written you yet: Instagram does not let an app write first. Copy & open, send it in Instagram."};
     const li=l.last_in_at?Date.parse(l.last_in_at):0,h=li?(now-li)/3600e3:1e9;
     if(h<24)return{k:"open",t:"Reply window open: "+Math.max(1,Math.floor(24-h))+" h left to send from here.",h:h};
@@ -655,23 +668,26 @@ const LC122=(()=>{
     const f=V.ibf||{view:"all"},c=(V.ib&&V.ib.counts)||{},L=(V.ib&&V.ib.leads)||[],open=V.ibId;
     const chip=(k,lab)=>'<button type="button" class="lc122-ibv'+((f.view||"all")===k?" is-on":"")+'" data-lc122-ibview="'+k+'">'+E(lab)+(c[k]!=null?" <em>"+nf(c[k])+"</em>":"")+"</button>";
     let list='<div class="lc122-iblist"><form class="lc122-ibq" data-lc122-ibq><input name="q" placeholder="Search @name or notes" value="'+E(f.q||"")+'"><select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></form>"
-      +'<div class="lc122-ibviews">'+chip("all","All")+chip("unread","Unread")+chip("reply","Needs a reply")+chip("drafts","Drafts")+chip("pinned","Pinned")+"</div>";
+      +'<div class="lc122-ibviews">'+chip("all","All")+chip("new","New leads")+chip("unread","Unread")+chip("reply","Needs a reply")+chip("drafts","Drafts")+chip("pinned","Pinned")+chip("dm_ig","DM flow IG")+chip("dm_tt","DM flow TT")
+        +(V.ib&&V.ib.app?chip("vip","VIP")+chip("pro","Pro")+chip("ebook","E-book buyers")+chip("trial","Trial / payment")+chip("direct","Direct / referral"):"")+"</div>"+addTriggerHTML();
     if(!V.ib)list+='<p class="muted small">Loading…</p>';
     else if(V.ib.ok===false)list+='<p class="lc122-err">'+E(why(V.ib))+"</p>";
-    else if(!L.length)list+='<p class="muted small">Nobody here. People come in from DMs and comments (Instagram connected), Sync all DMs, the Import tab or Add lead.</p>';
+    else if(!L.length&&!((V.ib.members||[]).length))list+='<p class="muted small">Nobody here. People come in from DMs and comments (Instagram connected), Sync all DMs, the Import tab or Add lead.</p>';
     else list+=L.map(l=>'<button type="button" class="lc122-ibrow'+(l.id===open?" is-open":"")+(l.unread?" is-unread":"")+'" data-lc122-ibopen="'+E(l.id)+'"><span class="lc122-av">'+E(String(l.handle||l.display_name||"?").charAt(0).toUpperCase())+"</span>"
       +'<span class="lc122-ibmain"><b>@'+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+'<small class="lc122-ibprev">'+E(lastBy(l))+E(l.last_text||"No messages yet")+"</small></span>"
       +'<span class="lc122-ibside"><small>'+E(ago(l.last_at))+"</small>"+(l.unread?'<i class="lc122-dot" title="Unread"></i>':"")+(+l.drafts?'<em class="lc122-ibd">'+ic("pen")+" draft</em>":"")+(l.platform==="tiktok"?'<em class="lc122-ibp">TikTok</em>':"")
-      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em></span></button>").join("");
+      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New</em>':"")+"</span></button>").join("");
+    if(V.ib&&(V.ib.members||[]).length)list+='<p class="small muted lc122-ibsep">'+(f.view==="direct"?"Customers who came in directly or through a referral (no DM flow):":"Customers without a DM lead:")+"</p>"+V.ib.members.map(m=>{const a=m.app||{},mm=a.member||{};return'<button type="button" class="lc122-ibrow is-member'+(V.pfEmail===m.email?" is-open":"")+'" data-lc122-member="'+E(m.email)+'"><span class="lc122-av">'+E(String(mm.name||m.email||"?").charAt(0).toUpperCase())+'</span><span class="lc122-ibmain"><b>'+E(mm.name||m.email)+'</b><small class="lc122-ibprev">'+E(m.email)+(mm.attr_platform?" · "+E(mm.attr_platform):"")+(mm.referred?" · referral":"")+'</small></span><span class="lc122-ibside"><em class="lc122-tag is-ok">'+E(TIERN[a.tier]||"Free")+"</em>"+(a.ebook?'<em class="lc122-tag">E-book</em>':"")+(a.trialing?'<em class="lc122-tag is-new">Trial</em>':"")+"</span></button>"}).join("");
     list+="</div>";
-    return'<div class="lc122-ib'+(open?" has-open":"")+'">'+list+'<div class="lc122-chat" data-lc122-chat>'+chatHTML()+"</div></div>";
+    const pfOn=!!(open||V.pfEmail);
+    return'<div class="lc122-ib'+(open?" has-open":"")+(pfOn?" has-pf":"")+(V.pfEmail&&!open?" has-member":"")+'">'+list+'<div class="lc122-chat" data-lc122-chat>'+chatHTML()+'</div><aside class="lc122-pfbox" data-lc122-pfbox>'+(pfOn?profileHTML():"")+"</aside></div>";
   }
   function chatHTML(){
     if(!V.ibId)return'<div class="lc122-chatempty">'+ic("comments")+'<p class="muted">Pick a person on the left to read the chat, see the draft and answer.</p><p class="small muted">Sending from here uses the platform\'s official API, only to people who wrote you, inside the platform\'s reply window, one message at a time, pressed by you. Everything else is Copy & open: you send it in the Instagram or TikTok app yourself.</p></div>';
     const r=V.ibLead;if(!r)return'<p class="muted">Loading…</p>';if(r.ok===false)return'<p class="lc122-err">'+E(why(r))+"</p>";
     const l=r.lead||{},row=((V.ib&&V.ib.leads)||[]).find(x=>x.id===l.id)||{},win=windowOf(Object.assign({can_api:!!l.ext_user_id},l),!!wsSet().human_agent),ro=canEdit()?"":" disabled";
     const msgs=(r.messages||[]).map(m=>'<div class="lc122-msg '+(m.dir==="in"?"is-in":"is-out")+(m.automated||m.sent_by==="auto"?" is-auto":"")+'"><small class="lc122-by">'+E(whoOf(m,l.handle))+(m.variant?" · version "+E(m.variant):"")+"</small><span>"+E(m.body)+"</span><small>"+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+(m.stage?" · step "+E(m.stage):"")+"</small></div>").join("")||'<p class="muted small">No messages yet.</p>';
-    const d=(r.drafts||[]).filter(x=>x.status==="pending")[0],prof=l.handle?(l.platform==="tiktok"?"https://www.tiktok.com/@"+encodeURIComponent(l.handle):"https://instagram.com/"+encodeURIComponent(l.handle)):"";
+    const pend=(r.drafts||[]).filter(x=>x.status==="pending"),d=pend.find(x=>x.kind==="opener_reply")||pend[0],prof=l.handle?(l.platform==="tiktok"?"https://www.tiktok.com/@"+encodeURIComponent(l.handle):"https://instagram.com/"+encodeURIComponent(l.handle)):"";
     const steps=allN().map(n=>'<option value="'+n+'"'+(+l.stage===n?" selected":"")+">"+(n?n+". "+E(stepName(n)):"0. New")+"</option>").join("");
     return'<div class="lc122-chathead"><button type="button" class="btn btn-quiet btn-sm lc122-back" data-lc122-ibback>'+ic("arrow-left")+'</button><div><b>@'+E(l.handle||"lead")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")
       +'<small class="muted">'+E(l.platform==="tiktok"?"TikTok":"Instagram")+" · "+E(SRC[l.source]||l.source)+(prof?' · <a href="'+E(prof)+'" target="_blank" rel="noopener">profile</a>':"")+"</small></div>"
@@ -693,7 +709,7 @@ const LC122=(()=>{
     if(keepOpen&&V.ibId)V.ibLead=await rpc("smm_lead_get",{p_ws:WS,p_lead:V.ibId});
   }
   async function openChat(id){
-    V.ibId=id;V.ibLead=null;if(tab!=="inbox"){tab="inbox";lsSet("lc122-tab",tab)}paint();
+    V.ibId=id;V.ibLead=null;V.pfEmail=null;loadProfile(id,null);if(tab!=="inbox"){tab="inbox";lsSet("lc122-tab",tab)}paint();
     const [r]=await Promise.all([rpc("smm_lead_get",{p_ws:WS,p_lead:id}),rpc("smm_lead_seen",{p_ws:WS,p_lead:id})]);
     V.ibLead=r;if(!V.ib)await loadInbox(false);else{const x=(V.ib.leads||[]).find(y=>y.id===id);if(x&&x.unread){x.unread=false;if(V.ib.counts&&V.ib.counts.unread)V.ib.counts.unread--}}
     paint();const th=Q("[data-lc122-thread]");if(th)th.scrollTop=th.scrollHeight;
@@ -711,6 +727,20 @@ const LC122=(()=>{
     if(r.manual){let ok=false;try{ok=await copyText(body)}catch(x){}say((r.error||"Send it in the app.")+(ok?" (copied)":""),"");if(r.open||handle)window.open(r.open||igLink(plat,handle),"_blank","noopener");await afterChat();return}
     say("Not sent: "+(r.error||"?"),"bad");
   }
+  async function linkApp(email){
+    const lid=V.ibId;if(!lid)return;const r=await rpc("smm_lead_link",{p_ws:WS,p_lead:lid,p_email:email||null});
+    say(r.ok?(email?"Linked to the app account.":"Unlinked."):r.error==="email"?"That is not an e-mail address.":why(r),r.ok?"good":"bad");if(r.ok)loadProfile(lid,null);
+  }
+  /* "Generate B (Challenger)": the server writes it (AI on the workspace key, else the rules); it lands in the box to edit, nothing is saved or sent */
+  async function genB(btn){
+    const [tg,nn]=btn.getAttribute("data-lc122-genb").split("|"),box=btn.closest("[data-lc122-msg]")||btn.closest("[data-lc122-opform]");if(!box)return;
+    const champ=((Q("[data-lc122-champ]",box)||Q('[name="a_text"]',box))||{}).value||"",out=Q("[data-lc122-chal]",box)||Q('[name="b_text"]',box);
+    const stp=(stgs().find(x=>x.n===+nn)||{}),goal=tg==="trigger"?"Start the talk: thank them for the "+(box.getAttribute("data-trigger")||"interaction")+" and ask one easy question":(stp.goal||GOALS[+nn]||"");
+    btn.disabled=true;say("Writing a challenger…");
+    const r=await fn("/challenger",{ws:WS,target:tg,stage:+nn||1,champion:champ,goal:goal,trigger:box.getAttribute("data-trigger")||""});btn.disabled=false;
+    if(r.ok&&r.text&&out){out.value=r.text;try{out.focus()}catch(x){}const w=Q("[data-lc122-why]",box);if(w&&!w.value&&r.why)w.value=r.why;say((r.by==="ai"?"The AI wrote B in your style":"The rules wrote B (add an AI key for your own style)")+": edit it, then save or propose it.","good")}
+    else say(r.error||"No challenger.","bad");
+  }
   async function afterChat(){S=await rpc("smm_state",{p_ws:WS});await loadInbox(true);paint();const th=Q("[data-lc122-thread]");if(th)th.scrollTop=th.scrollHeight}
 
   /* --- the Playbook: per step what we do, the champion and the challenger, both editable; own steps --- */
@@ -726,13 +756,13 @@ const LC122=(()=>{
       +(live?stat(num.A,j.progA):"")
       +(canEdit()?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-champsave="'+E(key)+'">Save champion</button></div>':"")+"</div>";
     h+='<div class="lc122-abv is-chal"><b>'+ic("flask")+" Challenger</b>";
-    if(!t)h+=canEdit()?'<small class="muted">A new version to test against the champion. Nothing goes out before you press Approve & Launch.</small><textarea data-lc122-chal rows="4" maxlength="2000" placeholder="Write a version to test…"></textarea><input data-lc122-why maxlength="400" placeholder="Why should it win? (optional)"><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-chalnew="'+E(key)+'">Propose challenger</button></div>':'<small class="muted">No challenger.</small>';
+    if(!t)h+=canEdit()?'<small class="muted">A new version to test against the champion. Nothing goes out before you press Approve & Launch.</small><textarea data-lc122-chal rows="4" maxlength="2000" placeholder="Write a version to test…"></textarea><input data-lc122-why maxlength="400" placeholder="Why should it win? (optional)"><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-genb="'+E(target+"|"+(n||1))+'">'+ic("wand-magic-sparkles")+' Generate B (Challenger)</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-chalnew="'+E(key)+'">Propose challenger</button></div>':'<small class="muted">No challenger.</small>';
     else{
       h+='<small class="muted">'+(t.status==="proposed"?"Proposed by "+E({ai:"the AI",rules:"the rules",data:"your DMs",human:"you"}[t.proposed_by]||t.proposed_by||"you")+". Not live yet.":"Version B: the other half of the new leads.")+"</small>"
         +'<textarea name="b_text" rows="4" maxlength="2000"'+ro+">"+E(t.b_text)+"</textarea>"+(live?stat(num.B,j.progB):"")
         +(t.hypothesis&&t.hypothesis.why?'<small class="muted">Why: '+E(t.hypothesis.why)+"</small>":"");
       if(canEdit()){
-        if(t.status==="proposed")h+='<label class="small">Leads per version before a winner<input type="number" name="min_n" min="5" max="5000" value="'+E(t.min_n||st.ab_min_n||30)+'"></label><div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-launch="'+E(t.id)+'">'+ic("rocket")+' Approve & Launch</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-chalsave="'+E(t.id)+'">Save</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-reject="'+E(t.id)+'">Reject</button></div>';
+        if(t.status==="proposed")h+='<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-genb="'+E(target+"|"+(n||1))+'">'+ic("wand-magic-sparkles")+' Generate B again</button></div><label class="small">Leads per version before a winner<input type="number" name="min_n" min="5" max="5000" value="'+E(t.min_n||st.ab_min_n||30)+'"></label><div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-launch="'+E(t.id)+'">'+ic("rocket")+' Approve & Launch</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-chalsave="'+E(t.id)+'">Save</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-reject="'+E(t.id)+'">Reject</button></div>';
         else h+='<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-chalsave="'+E(t.id)+'">Save challenger</button></div>';
       }
     }
@@ -746,13 +776,14 @@ const LC122=(()=>{
   function stepCard(s){
     const fin=finalN(),n=s.n,isFin=n===fin,ro=canEdit()?"":" disabled",sr=wsSet().stage_rules||DEF_RULES,words=(sr[n]||sr[String(n)]||[]).join(", ");
     let h='<section class="lc122-card lc122-pstep'+(isFin?" is-final":"")+'" data-lc122-pstep="'+n+'"><div class="lc122-h"><h2><span class="lc122-num">'+n+"</span> "+E(s.name)+(isFin?' <small class="muted">closing step</small>':n===1?' <small class="muted">first contact</small>':"")+"</h2>"
-      +(canEdit()&&n>1&&!isFin?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-rmstep="'+n+'">'+ic("trash")+" Remove</button>":"")+"</div>";
+      +(canEdit()&&n>1&&!isFin?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-rmstep="'+n+'">'+ic("trash")+" Remove</button>":"")+"</div>"
+      +'<p class="lc122-goal">'+ic("bullseye")+' <b>Goal of this step:</b> '+E(s.goal||GOALS[n]||(isFin?"Won, stalled or lost: the talk ends here":"(write it below)"))+(s.goal?"":' <small class="muted">(default)</small>')+"</p>";
     h+='<form class="lc122-form" data-lc122-stepform="'+n+'"><div class="lc122-grid"><label>Name<input name="name" maxlength="60" value="'+E(s.name)+'"'+ro+"></label>"
       +(isFin?"":'<label>Follow-up after (hours of silence, 0 = never)<input name="timer" type="number" min="0" max="720" value="'+E(Math.round((+s.timer_minutes||0)/60))+'"'+ro+"></label>")+"</div>"
       +'<label>What we do at this step<textarea name="goal" rows="2" maxlength="600" placeholder="'+E(GOALS[n]||(isFin?"Won, stalled or lost: the talk ends here":"The aim of this step, in your words"))+'"'+ro+">"+E(s.goal||"")+"</textarea></label>"
       +(n>1&&!isFin?'<label>Step words (comma): a message you send with one of these moves the lead to this step<input name="words" value="'+E(words)+'"'+ro+"></label>":"")
       +(canEdit()?'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">Save step</button></div>':"")+"</form>";
-    if(n===1)h+=msgBlock("opener",null,"First message (opener)","Goes out when someone writes you first (Automations: Inbound DM → first reply) and is the draft for new follows and likes.");
+    if(n===1)h+=msgBlock("opener",null,"Default first message (opener)","Goes out when someone writes you first and no trigger opener below fits (Automations: Inbound DM → first reply), and is the draft for new follows and likes without their own opener.")+openersHTML();
     if(!isFin)h+=msgBlock("stage",n,n===1?"Your answer when they reply to the opener":"Message at this step","Becomes the draft when a lead at this step answers you. Never sent by itself.");
     if(!isFin)h+=msgBlock("followup",n,"Follow-up when they go quiet","Becomes a draft when a lead stays silent longer than the follow-up time after your last message. Never sent by itself.");
     else h+='<p class="small muted">Leads end here as won, stalled or lost. No message at this step.</p>';
@@ -767,6 +798,131 @@ const LC122=(()=>{
     st.forEach(s=>{h+=stepCard(s);if(canEdit()&&s.n<fin&&fin<12)h+='<div class="lc122-addstep"><button type="button" class="btn btn-ghost btn-sm" data-lc122-addstep="'+s.n+'">'+ic("plus")+" Add a step after step "+s.n+"</button></div>"});
     return h;
   }
+  /* ---------------- 9.93.0 (LC122e): openers per trigger, the CRM inbox + profile card, content concepts, the KPI model ---------------- */
+  const TRIG=[["comment","Comment on a post / reel","comment"],["like","New like","heart"],["follow","New follow","user-plus"],["story","Story reply","circle-play"],["dm","First DM","envelope"]];
+  const ANS=[["rating","They give a rating"],["yes","They say yes / interested"],["question","They ask a question"],["no","They say no / not now"],["any","Anything else"]];
+  /* the level of an XP total, the same curve as the app's top bar (pure, _t) */
+  const levelOfXp=xp=>{const v=Math.max(0,+xp||0);return 1+Math.floor(Math.sqrt(v/60))};
+  /* the monthly KPI model: target vs actual vs the pace by today (pure, _t) */
+  function kpiRows(km){
+    if(!km||km.ok===false)return[];
+    const T=km.target||{},A=km.actual||{},f=Math.max(0,Math.min(1,(+km.days_gone||0)/(+km.days||30))),left=Math.max(0,(+km.days||30)-(+km.days_gone||0));
+    return[["views","Views",""],["leads","New leads","comments, likes, follows, DMs"],["conversations","Conversations","answered the opener"],["qualified","Qualified","step "+qualN()+"+"],["offers","Offers","reached the offer step"],["pro","New Pro / VIP","paid"]].map(x=>{
+      const t=+T[x[0]]||0,a=+A[x[0]]||0,pace=Math.round(t*f),need=Math.max(0,t-a);
+      return{k:x[0],label:x[1],sub:x[2],target:t,actual:a,pace:pace,pct:t?Math.round(100*a/t):0,onPace:a>=pace,perDay:left>0?Math.ceil(need/left*10)/10:need};
+    });
+  }
+  function kpiModelHTML(){
+    const km=V.km;if(!km)return'<section class="lc122-card"><p class="muted small">Loading the monthly model…</p></section>';
+    if(km.ok===false)return'<section class="lc122-card"><p class="lc122-err">Monthly model: '+E(why(km))+" (run sql/20261207200000_lc122e_triggers_crm_content_kpi.sql)</p></section>";
+    const m=km.model||{},rows=kpiRows(km),pro=rows.find(r=>r.k==="pro")||{},A=km.actual||{};
+    const weakest=rows.filter(r=>r.target).slice().sort((a,b)=>(a.actual/Math.max(1,a.pace))-(b.actual/Math.max(1,b.pace)))[0];
+    let h='<section class="lc122-card lc122-km" data-lc122-km><div class="lc122-h"><h2>'+ic("bullseye")+" Goal: "+nf(m.target_pro)+" new Pro a month · "+E(km.month)+'</h2><b class="'+(pro.onPace?"lc122-ok":"lc122-err")+'">'+nf(pro.actual)+" / "+nf(pro.target)+(pro.onPace?" · on pace":" · behind pace ("+nf(pro.pace)+" by today)")+"</b></div>"
+      +'<table class="lc122-tbl"><tr><th>Step</th><th>Target</th><th>By today</th><th>Actual</th><th></th><th>Needed / day</th></tr>'
+      +rows.map(r=>'<tr class="'+(weakest&&weakest.k===r.k&&!r.onPace?"is-worst":"")+'"><td><b>'+E(r.label)+"</b>"+(r.sub?"<br><small class=\"muted\">"+E(r.sub)+"</small>":"")+"</td><td>"+nf(r.target)+"</td><td>"+nf(r.pace)+'</td><td><b class="'+(r.onPace?"lc122-ok":"lc122-err")+'">'+nf(r.actual)+"</b></td><td style=\"min-width:90px\">"+bar(r.pct,r.pct+"%")+"</td><td>"+(r.actual>=r.target?"done":nf(r.perDay))+"</td></tr>").join("")+"</table>";
+    if(km.owner)h+='<p class="small muted">Pro this month: '+nf(A.pro_app)+" app checkouts · "+nf(A.pro_trial)+" trials that converted · "+nf(A.pro_links)+" DM Payment Links. Trials started: "+nf(A.trials)+" · clicks on the Pro / VIP DM links: "+nf(A.checkout_clicks)+" · openers sent: "+nf(A.openers)+".</p>";
+    if(weakest&&!weakest.onPace)h+='<p class="lc122-note">'+ic("arrow-trend-down")+" The gap is at <b>"+E(weakest.label)+"</b>: "+nf(weakest.actual)+" of the "+nf(weakest.pace)+" you need by today. "+({views:"Post more reels or boost the ones that work (Content).",leads:"Turn more viewers into leads: a keyword CTA in every reel, openers on likes and follows (Playbook > step 1).",conversations:"Your openers get too few answers: test a Challenger on the opener (Playbook).",qualified:"Conversations stall before the goal question: test step 2-3 (Playbook).",offers:"Qualified people do not get the offer: send the roadmap and the offer sooner.",pro:"Offers do not close: check the offer message, the price objection and the follow-up."}[weakest.k]||"")+"</p>";
+    if(canEdit())h+='<details class="lc122-det"><summary>The model (rates worked back from the target)</summary><form class="lc122-form lc122-grid" data-lc122-kmform>'
+      +[["target_pro","New Pro a month",1],["close_rate","Offer → Pro %",.5],["offer_rate","Qualified → offer %",.5],["qual_rate","Conversation → qualified %",.5],["reply_rate","Opener → answer %",.5],["lead_per_1000_views","Leads per 1,000 views",.01]].map(x=>'<label>'+E(x[1])+'<input type="number" step="'+x[2]+'" name="'+x[0]+'" value="'+E(m[x[0]])+'"></label>').join("")
+      +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save the model</button></div></form></details>';
+    return h+"</section>";
+  }
+  /* --- Playbook: openers per trigger (step 1) --- */
+  function openerCard(o){
+    const ro=canEdit()?"":" readonly",n=o.numbers||{},A=n.A||{},Bn=n.B||{},id=o.id||"new-"+o.trigger,isNew=!o.id;
+    const fu=t=>((o.followups||[]).find(x=>x.when===t)||{}).text||"";
+    return'<form class="lc122-op" data-lc122-opform="'+E(id)+'"'+(o.id?' data-id="'+E(o.id)+'"':"")+' data-trigger="'+E(o.trigger)+'">'
+      +'<div class="lc122-h"><b>'+ic((TRIG.find(x=>x[0]===o.trigger)||[])[2]||"bolt")+" "+E(o.name||(isNew?"New opener":"Opener"))+'</b><label class="lc122-ck"><input type="checkbox" name="enabled"'+(o.enabled!==false?" checked":"")+(ro?" disabled":"")+"> On</label></div>"
+      +'<div class="lc122-grid"><label>Name<input name="name" maxlength="60" value="'+E(o.name||"")+'"'+ro+' placeholder="e.g. Reel CTA: roadmap"></label>'
+      +(o.trigger==="comment"?'<label>Keywords (comma; empty = every comment)<input name="keywords" value="'+E((o.keywords||[]).join(", "))+'"'+ro+' placeholder="roadmap, plan, elo"></label>':"")+"</div>"
+      +'<div class="lc122-ab"><div class="lc122-abv"><b>'+ic("crown")+' Champion (A)</b><textarea name="a_text" rows="3" maxlength="1000"'+ro+' placeholder="Hey {first_name}! …">'+E(o.a_text||"")+"</textarea>"+(o.id?'<small class="muted">'+nf(A.sent)+" sent · "+(pct(A.replied,A.sent)==null?"–":pct(A.replied,A.sent)+"%")+" answered · "+nf(A.won)+" won</small>":"")+"</div>"
+      +'<div class="lc122-abv is-chal"><b>'+ic("flask")+' Challenger (B)</b><textarea name="b_text" rows="3" maxlength="1000"'+ro+' placeholder="A second version to test against A">'+E(o.b_text||"")+"</textarea>"
+      +(o.id&&o.b_on?'<small class="muted">'+nf(Bn.sent)+" sent · "+(pct(Bn.replied,Bn.sent)==null?"–":pct(Bn.replied,Bn.sent)+"%")+" answered · "+nf(Bn.won)+" won</small>":"")
+      +(canEdit()?'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-genb="trigger|1">'+ic("wand-magic-sparkles")+' Generate B (Challenger)</button><label class="lc122-ck"><input type="checkbox" name="b_on"'+(o.b_on?" checked":"")+"> Test B against A (50/50)</label></div>":"")+"</div></div>"
+      +'<details class="lc122-det"'+(fu("rating")||fu("yes")||fu("any")?"":" open")+'><summary>Follow-up drafts per answer (drafted when they answer this opener; never sent by itself)</summary><div class="lc122-grid">'
+      +ANS.map(a=>'<label>'+E(a[1])+'<textarea name="fu_'+a[0]+'" rows="2" maxlength="1000"'+ro+">"+E(fu(a[0]))+"</textarea></label>").join("")+"</div></details>"
+      +(canEdit()?'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save opener</button>'+(o.id?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-opdel="'+E(o.id)+'">'+ic("trash")+" Delete</button>":'<button type="button" class="btn btn-quiet btn-sm" data-lc122-opcancel>Cancel</button>')+"</div>":"")
+      +"</form>";
+  }
+  function openersHTML(){
+    const L=(V.op&&V.op.openers)||[];
+    let h='<div class="lc122-ops" data-lc122-ops><h3>'+ic("bolt")+" Openers per trigger</h3><p class=\"small muted\">Each trigger gets its own first message. A comment, like, follow, story reply or first DM makes the person a <b>New lead</b> in the Inbox with this opener ready as a draft (Instagram only lets the app send it in a reply window: a comment gets one private reply, a DM a 24-hour window; likes and follows are always Copy & open). When they answer, the follow-up for their kind of answer is drafted. A comment opener with keywords wins over one without; without any opener the automations' own texts stay in use.</p>";
+    if(!V.op)return h+'<p class="muted small">Loading…</p></div>';
+    if(V.op.ok===false)return h+'<p class="lc122-err">'+E(why(V.op))+"</p></div>";
+    TRIG.forEach(tr=>{
+      const mine=L.filter(o=>o.trigger===tr[0]);
+      h+='<div class="lc122-optr"><div class="lc122-h"><b>'+ic(tr[2])+" "+E(tr[1])+'</b><small class="muted">'+(mine.length?nf(mine.length)+" opener"+(mine.length>1?"s":""):"none yet")+"</small>"
+        +(canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-opnew="'+tr[0]+'">'+ic("plus")+" New opener</button>":"")+"</div>"
+        +mine.map(openerCard).join("")+(V.opNew===tr[0]?openerCard({trigger:tr[0],enabled:true}):"")+"</div>";
+    });
+    return h+"</div>";
+  }
+  /* --- Inbox: CRM views, members without a lead, the profile card --- */
+  const TIERN={vip:"VIP",pro:"Pro",kids:"Kids",free:"Free"};
+  function profileHTML(){
+    const p=V.pf;if(!p)return'<p class="muted small">Loading the profile…</p>';
+    if(p.ok===false)return'<p class="lc122-err">'+E(why(p))+"</p>";
+    const l=p.lead||{},a=p.account||{},d=p.data||{},pr=d.progress||{},tr=a.trial||{},lic=a.licence||{},mem=a.member||{},pay=a.payments||{};
+    let h='<div class="lc122-pf"><div class="lc122-h"><b>'+ic("id-card")+" Profile</b>"+(V.pfMember?'<button type="button" class="btn btn-quiet btn-sm lc122-back" data-lc122-pfclose>'+ic("xmark")+"</button>":"")+"</div>";
+    if(l.id)h+='<p class="small">'+E(l.platform==="tiktok"?"TikTok":"Instagram")+" · "+E((TRIG.find(x=>x[0]===l.trigger)||[0,SRC[l.source]||l.source||""])[1])+"<br>"+(l.tags||[]).map(t=>'<em class="lc122-tag'+(t==="new_lead"?" is-new":"")+'">'+E(t==="new_lead"?"New lead":t)+"</em>").join(" ")+"</p>";
+    if(!p.app)return h+'<p class="small muted">App data (level, rating, subscription) is only shown in the owner workspace.</p></div>';
+    if(!p.email){
+      h+='<p class="small muted">Not linked to an app account yet.</p>'+((p.suggest||[]).length?'<p class="small"><b>Possible match</b></p>'+p.suggest.map(s=>'<button type="button" class="btn btn-ghost btn-sm" data-lc122-link="'+E(s.email)+'">'+E(s.email)+" <small>("+E(s.why)+")</small></button>").join(""):"")
+        +(canEdit()&&l.id?'<form class="lc122-mini" data-lc122-linkform><input name="email" type="email" placeholder="Their app e-mail"><button class="btn btn-ghost btn-sm" type="submit">Link</button></form>':"");
+      return h+"</div>";
+    }
+    const xp=+pr.xp||0,lv=levelOfXp(xp);
+    h+='<p class="small"><b>'+E(mem.name||p.email)+"</b><br><small class=\"muted\">"+E(p.email)+(mem.created_at?" · in the app since "+E(new Date(mem.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})):"")+(mem.last_active_at?" · active "+E(ago(mem.last_active_at)):"")+"</small></p>"
+      +'<div class="lc122-pfg">'+card("Level","Lv "+lv,nf(Math.round(xp))+" XP","is-main")+card("Plan",E(TIERN[a.tier]||"Free"),(lic.plan?E(lic.plan):"")+(lic.expires_at?" · until "+E(new Date(lic.expires_at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})):""),a.tier==="vip"||a.tier==="pro"?"is-good":"")+"</div>";
+    const ch=(d.chess||[]),pn=d.profile_names||{};
+    h+='<p class="small"><b>Chess</b><br>'+(ch.length?ch.map(c=>E(c.site==="lichess"?"Lichess":"Chess.com")+': <a href="'+E(c.site==="lichess"?"https://lichess.org/@/"+c.uname:"https://www.chess.com/member/"+c.uname)+'" target="_blank" rel="noopener">'+E(c.uname)+"</a> · "+(c.rating?nf(c.rating)+" Elo":"rating unknown")+(c.peak&&c.peak>c.rating?" (peak "+nf(c.peak)+")":"")).join("<br>"):(pn.chesscom||pn.lichess?E([pn.chesscom&&"Chess.com: "+pn.chesscom,pn.lichess&&"Lichess: "+pn.lichess].filter(Boolean).join(" · "))+" (not verified)":'<span class="muted">No chess account linked.</span>'))+(mem.elo?"<br><small class=\"muted\">Rating in the app: "+nf(mem.elo)+"</small>":"")+"</p>";
+    h+='<p class="small"><b>Subscription</b><br>'+E(TIERN[a.tier]||"Free")+(lic.source?" · via "+E(lic.source):"")+(a.trialing?' · <em class="lc122-tag is-new">trial now</em>':tr.trial_used?" · had a trial"+(tr.trial_converted_at?" (converted)":tr.trial_cancelled?" (cancelled)":""):"")+(a.ebook?' · <em class="lc122-tag">E-book</em>':"")
+      +(pay.n?"<br><small class=\"muted\">"+nf(pay.n)+" payment"+(+pay.n>1?"s":"")+", €"+((+pay.cents||0)/100).toFixed(2)+(pay.dm?" · bought through a DM link":"")+"</small>":"")+"</p>";
+    h+='<p class="small"><b>Source</b><br>'+E([mem.attr_platform,mem.attr_via].filter(Boolean).join(" · ")||"unknown")+(mem.referred?" · invited by a friend":"")+(l.id?" · DM lead":" · no DM flow")+"</p>";
+    h+='<p class="small"><b>Training</b><br>'+nf(pr.chapters||0)+" chapters · "+nf(pr.trims||0)+" games reviewed"+(d.games!=null?" · "+nf(d.games)+" games synced":"")+(pr.quest&&pr.quest.level?" · onboarding level "+nf(pr.quest.level):"")
+      +(d.sprint?"<br><small class=\"muted\">Sprint: "+E(d.sprint.status||"")+(d.sprint.start?" from "+nf(d.sprint.start):"")+(d.sprint.target?" to "+nf(d.sprint.target):"")+"</small>":"")+(d.kids?"<br><small class=\"muted\">Kids mode: "+nf(d.kids.done||0)+" steps done</small>":"")+"</p>";
+    if(canEdit()&&l.id)h+='<button type="button" class="btn btn-quiet btn-sm" data-lc122-unlink>Unlink the app account</button>';
+    if(!l.id&&canEdit())h+='<form class="lc122-mini" data-lc122-mlead><input name="handle" placeholder="Their @instagram"><button class="btn btn-ghost btn-sm" type="submit">Start a DM lead</button></form>';
+    return h+"</div>";
+  }
+  async function loadProfile(lead,email){V.pf=null;V.pfMember=!lead;paintPf();V.pf=await rpc("smm_profile",{p_ws:WS,p_lead:lead||null,p_email:email||null});paintPf()}
+  function paintPf(){const el=Q("[data-lc122-pfbox]");if(el)el.innerHTML=profileHTML()}
+  function addTriggerHTML(){
+    if(!canEdit())return"";
+    return'<details class="lc122-det lc122-addtr"><summary>'+ic("plus")+' Add a like, follow, story reply or comment by hand</summary><form class="lc122-mini" data-lc122-addtr><select name="trigger">'+TRIG.map(t=>'<option value="'+t[0]+'">'+E(t[1])+"</option>").join("")+'</select><input name="handle" placeholder="@username" required><select name="platform"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select><input name="text" placeholder="Their comment / reply (optional)"><button class="btn btn-ghost btn-sm" type="submit">Add as new lead</button></form><p class="small muted">Instagram sends no webhook for likes and follows: add them here, import a list (Import) or send them from another tool to the capture address (Accounts & AI).</p></details>';
+  }
+  /* --- Content concepts --- */
+  const ST={idle:"",scheduled:"Scheduled",container:"Processing on Instagram",published:"Published",error:"Error",manual:"Posted by hand",draft:"In your TikTok inbox",sending:"Sending"};
+  function contentHTML(){
+    const r=V.ct;
+    let h='<section class="lc122-card"><h2>'+ic("film")+' Content concepts</h2><p class="small muted">Put a video ready once, then send it per channel: Instagram now or at a time (the server publishes it, also when this page is closed), TikTok as a draft in your TikTok inbox (you add the sound and post it there). Without a connection or permission you get the manual way: copy the caption, open the app.</p>'
+      +(canEdit()?'<details class="lc122-det"'+(r&&r.items&&!r.items.length?" open":"")+'><summary>'+ic("plus")+' New concept</summary><form class="lc122-form" data-lc122-ctform><div class="lc122-grid"><label>Title (for you)<input name="title" maxlength="120" required></label><label>Video address (https, mp4)<input name="video_url" placeholder="https://…/video.mp4"></label></div><label>Caption (Instagram / TikTok)<textarea name="caption" rows="4" maxlength="2200" placeholder="Hook, value, CTA: comment ROADMAP…"></textarea></label><details class="lc122-det"><summary class="small">From the Creator Studio library</summary><label>Library clip id<input name="library_id" placeholder="The clip id from the Creator Studio cloud"></label></details><div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save concept</button></div></form></details>':"")+"</section>";
+    if(!r)return h+'<p class="muted">Loading…</p>';
+    if(r.ok===false)return h+'<p class="lc122-err">'+E(why(r))+"</p>";
+    const now=new Date(Date.now()+3600e3),pad=n=>String(n).padStart(2,"0"),dflt=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+"T"+pad(now.getHours())+":00";
+    (r.items||[]).forEach(c=>{
+      const ig=c.ig||{},tt=c.tt||{},igs=ig.status||"idle",tts=tt.status||"idle";
+      h+='<section class="lc122-card lc122-ct" data-lc122-ct="'+E(c.id)+'"><div class="lc122-h"><h2>'+E(c.title||"Concept")+'</h2><small class="muted">'+E(ago(c.created_at))+"</small></div>"
+        +(c.caption?'<p class="small lc122-pre">'+E(c.caption)+"</p>":"")+(c.video_url?'<p class="small"><a href="'+E(c.video_url)+'" target="_blank" rel="noopener">'+ic("film")+" Video</a></p>":c.library_id?'<p class="small muted">Library clip '+E(c.library_id)+"</p>":'<p class="small lc122-err">No video yet: edit the concept.</p>')
+        +'<div class="lc122-two"><div class="lc122-ch"><b>'+ic("instagram")+" Instagram</b> "+(ST[igs]?'<em class="lc122-tag'+(igs==="error"?" is-bad":igs==="published"?" is-ok":"")+'">'+E(ST[igs])+"</em>":"")
+          +(igs==="scheduled"&&ig.at?'<small> for '+E(new Date(ig.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small>":"")+(ig.error?'<small class="lc122-err">'+E(ig.error)+"</small>":"")+(ig.permalink?'<small><a href="'+E(ig.permalink)+'" target="_blank" rel="noopener">Open the post</a></small>':"")
+          +(canEdit()&&igs!=="published"&&igs!=="container"?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-igpub>'+ic("paper-plane")+' Publish now</button></div><div class="btn-row"><input type="datetime-local" data-lc122-igat value="'+E(dflt)+'"><button type="button" class="btn btn-ghost btn-sm" data-lc122-igsch>'+ic("clock")+" Schedule at</button></div>":"")
+          +(canEdit()&&igs==="scheduled"?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ctmark="ig|idle">Cancel the schedule</button>':"")
+          +(canEdit()&&igs==="container"?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-igcheck>'+ic("rotate")+" Check now</button>":"")
+          +'<div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctcopy="instagram">'+ic("copy")+" Copy caption & open</button>"+(canEdit()&&igs!=="published"?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ctmark="ig|manual">I posted it</button>':"")+"</div></div>"
+        +'<div class="lc122-ch"><b>'+ic("tiktok")+" TikTok</b> "+(ST[tts]?'<em class="lc122-tag'+(tts==="error"?" is-bad":tts==="draft"?" is-ok":"")+'">'+E(ST[tts])+"</em>":"")+(tt.error?'<small class="lc122-err">'+E(tt.error)+"</small>":"")
+          +(canEdit()&&tts!=="draft"&&tts!=="manual"?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-ttdraft>'+ic("upload")+" Upload as draft</button></div>":"")
+          +'<div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctcopy="tiktok">'+ic("copy")+" Copy caption & open</button>"+(canEdit()&&tts!=="manual"?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ctmark="tt|manual">I posted it</button>':"")+"</div></div></div>"
+        +(canEdit()?'<div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctedit>'+ic("pen")+' Edit</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctdel>'+ic("trash")+" Delete</button></div>":"")+"</section>";
+    });
+    if(!(r.items||[]).length)h+='<p class="muted small">No concepts yet.</p>';
+    return h;
+  }
+  async function contentAct(btn,path,body,okMsg){
+    btn.disabled=true;say("Working…");const r=await fn(path,body);btn.disabled=false;
+    if(r.ok)say(r.note||okMsg,"good");else say((r.error||"Not done.")+(r.manual?" Use Copy caption & open.":""),"bad");
+    V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return r;
+  }
   function bodyHTML(){
     if(!allowed())return'<p class="muted">The Social Media Manager is part of the Business tools.</p>';
     if(!B)return'<p class="muted">Loading…</p>';
@@ -774,7 +930,7 @@ const LC122=(()=>{
     if(!WS)return'<p class="muted">No workspace yet. Business partners get one automatically; ask Kyenzo if yours is missing.</p>';
     if(!S)return'<p class="muted">Loading…</p>';
     if(S.ok===false)return'<p class="lc122-err">'+E(why(S))+"</p>";
-    return({inbox:inboxHTML,overview:overviewHTML,playbook:playbookHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
+    return({inbox:inboxHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
   }
   function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
   function paint(){const v=Q("[data-lc122-page]");if(v){const y=window.scrollY;v.innerHTML=pageHTML();try{window.scrollTo(0,y)}catch(e){}}}
@@ -812,7 +968,7 @@ const LC122=(()=>{
 
   /* ---------------- actions ---------------- */
   const draftOf=el=>{const d=el.closest("[data-lc122-draft]");return d?{el:d,id:d.getAttribute("data-lc122-draft"),body:(Q("textarea",d)||{}).value||"",handle:d.getAttribute("data-lc122-handle"),plat:d.getAttribute("data-lc122-plat")}:null};
-  async function reloadPlaybook(){S=await rpc("smm_state",{p_ws:WS});V.ab=await rpc("smm_abtests_report",{p_ws:WS});paint()}
+  async function reloadPlaybook(){S=await rpc("smm_state",{p_ws:WS});V.ab=await rpc("smm_abtests_report",{p_ws:WS});V.op=await rpc("smm_openers_list",{p_ws:WS});paint()}
   async function refreshAfter(){const keep=V.sheetLead;S=await rpc("smm_state",{p_ws:WS});if(tab==="inbox"&&V.ibId)V.ibLead=await rpc("smm_lead_get",{p_ws:WS,p_lead:V.ibId});await loadTab();if(keep)openLead(keep)}
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
@@ -822,7 +978,26 @@ const LC122=(()=>{
     /* 9.91.0: the inbox */
     const io=t.closest("[data-lc122-ibopen]");if(io){openChat(io.getAttribute("data-lc122-ibopen"));return}
     const iv=t.closest("[data-lc122-ibview]");if(iv){V.ibf=Object.assign({},V.ibf||{},{view:iv.getAttribute("data-lc122-ibview")});V.ib=null;paint();await loadInbox(false);paint();return}
-    if(t.closest("[data-lc122-ibback]")){V.ibId=null;V.ibLead=null;paint();return}
+    if(t.closest("[data-lc122-ibback]")){V.ibId=null;V.ibLead=null;V.pfEmail=null;paint();return}
+    /* 9.93.0: CRM inbox, profile card, openers, B generator, content, KPI model */
+    const mb=t.closest("[data-lc122-member]");if(mb){V.ibId=null;V.ibLead=null;V.pfEmail=mb.getAttribute("data-lc122-member");paint();loadProfile(null,V.pfEmail);return}
+    if(t.closest("[data-lc122-pfclose]")){V.pfEmail=null;V.pf=null;paint();return}
+    const lk=t.closest("[data-lc122-link]");if(lk){await linkApp(lk.getAttribute("data-lc122-link"));return}
+    if(t.closest("[data-lc122-unlink]")){if(!confirm("Unlink this app account from the lead?"))return;await linkApp(null);return}
+    const opn=t.closest("[data-lc122-opnew]");if(opn){V.opNew=opn.getAttribute("data-lc122-opnew");paint();const f=Q('[data-lc122-opform="new-'+V.opNew+'"]');if(f)try{f.scrollIntoView({block:"center"})}catch(x){}return}
+    if(t.closest("[data-lc122-opcancel]")){V.opNew=null;paint();return}
+    const opd=t.closest("[data-lc122-opdel]");if(opd){if(!confirm("Delete this opener? Leads keep their messages."))return;const r=await rpc("smm_opener_delete",{p_ws:WS,p_id:opd.getAttribute("data-lc122-opdel")});say(r.ok?"Deleted.":why(r),r.ok?"":"bad");if(r.ok)await reloadPlaybook();return}
+    const gb=t.closest("[data-lc122-genb]");if(gb){await genB(gb);return}
+    const ctx9=t.closest("[data-lc122-ct]"),cid=ctx9&&ctx9.getAttribute("data-lc122-ct");
+    if(cid&&t.closest("[data-lc122-igpub]")){if(!confirm("Publish this on Instagram now?"))return;await contentAct(t.closest("button"),"/content/ig",{ws:WS,id:cid},"Published on Instagram.");return}
+    if(cid&&t.closest("[data-lc122-igsch]")){const v=(Q("[data-lc122-igat]",ctx9)||{}).value;if(!v){say("Pick a date and time.","bad");return}const at=new Date(v);if(isNaN(at)||at.getTime()<Date.now()+60e3){say("Pick a time in the future.","bad");return}await contentAct(t.closest("button"),"/content/ig",{ws:WS,id:cid,at:at.toISOString()},"Scheduled: the server publishes it at "+at.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+".");return}
+    if(cid&&t.closest("[data-lc122-igcheck]")){await contentAct(t.closest("button"),"/content/check",{ws:WS,id:cid},"Checked.");return}
+    if(cid&&t.closest("[data-lc122-ttdraft]")){await contentAct(t.closest("button"),"/content/tt",{ws:WS,id:cid},"In your TikTok inbox: open TikTok, add the sound and post it.");return}
+    const cm=t.closest("[data-lc122-ctmark]");if(cid&&cm){const [ch,stt]=cm.getAttribute("data-lc122-ctmark").split("|");const r=await rpc("smm_content_mark",{p_ws:WS,p_id:cid,p_channel:ch,p_status:stt});say(r.ok?"Saved.":why(r),r.ok?"good":"bad");V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return}
+    const ccp=t.closest("[data-lc122-ctcopy]");if(cid&&ccp){const c=((V.ct&&V.ct.items)||[]).find(x=>x.id===cid)||{};let ok=false;try{ok=await copyText(c.caption||"")}catch(x){}say(ok?"Caption copied: paste it in the app.":"Copy the caption by hand.");window.open(ccp.getAttribute("data-lc122-ctcopy")==="tiktok"?"https://www.tiktok.com/upload":"https://www.instagram.com/","_blank","noopener");if(c.video_url)window.open(c.video_url,"_blank","noopener");return}
+    if(cid&&t.closest("[data-lc122-ctdel]")){if(!confirm("Delete this concept?"))return;const r=await rpc("smm_content_delete",{p_ws:WS,p_id:cid});say(r.ok?"Deleted.":r.error==="busy"?"Instagram is still processing it: wait a moment.":why(r),r.ok?"":"bad");V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return}
+    if(cid&&t.closest("[data-lc122-ctedit]")){const c=((V.ct&&V.ct.items)||[]).find(x=>x.id===cid)||{};const tl=prompt("Title",c.title||"");if(tl==null)return;const cap=prompt("Caption",c.caption||"");if(cap==null)return;const vu=prompt("Video address (https)",c.video_url||"");if(vu==null)return;
+      const r=await rpc("smm_content_save",{p_ws:WS,p_item:{id:cid,title:tl,caption:cap,video_url:vu.trim(),library_id:c.library_id||""}});say(r.ok?"Saved.":r.error==="url"?"The video address must start with https://":why(r),r.ok?"good":"bad");V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return}
     const isn=t.closest("[data-lc122-ibsend]");if(isn){const w=windowOf(Object.assign({can_api:!!((V.ibLead&&V.ibLead.lead)||{}).ext_user_id},(V.ibLead&&V.ibLead.lead)||{}),!!wsSet().human_agent);composeSend(isn,w.k==="manual"?"copy":"send");return}
     const icp=t.closest("[data-lc122-ibcopy]");if(icp){composeSend(icp,"copy");return}
     const ist=t.closest("[data-lc122-ibsent]");if(ist){composeSend(ist,"sent");return}
@@ -908,6 +1083,16 @@ const LC122=(()=>{
   const kv=txt=>{const o={};String(txt||"").split(/\r?\n/).forEach(l=>{const i=l.indexOf(":");if(i<1)return;const k=l.slice(0,i).trim().toLowerCase(),v=l.slice(i+1).split(",").map(s=>s.trim()).filter(Boolean);if(k&&v.length)o[k]=v});return o};
   async function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const val=n=>{const x=f.elements[n];return x?(x.type==="checkbox"?x.checked:x.value):undefined};
+    if(f.matches("[data-lc122-opform]")){e.preventDefault();const o={id:f.getAttribute("data-id")||"",trigger:f.getAttribute("data-trigger"),name:val("name"),keywords:String(val("keywords")||"").split(",").map(x=>x.trim()).filter(Boolean),a_text:val("a_text"),b_text:val("b_text")||"",b_on:!!val("b_on"),enabled:!!val("enabled"),followups:ANS.map(a=>({when:a[0],text:val("fu_"+a[0])||""})).filter(x=>x.text.trim())};
+      if(o.b_on&&!o.b_text.trim()){say("Write version B first (or press Generate B).","bad");return}
+      const r=await rpc("smm_opener_save",{p_ws:WS,p_opener:o});say(r.ok?"Opener saved.":r.error==="texts"?"Write the champion (A) first.":why(r),r.ok?"good":"bad");if(r.ok){V.opNew=null;await reloadPlaybook()}return}
+    if(f.matches("[data-lc122-linkform]")){e.preventDefault();await linkApp(val("email"));return}
+    if(f.matches("[data-lc122-mlead]")){e.preventDefault();const r=await rpc("smm_member_lead",{p_ws:WS,p_email:V.pfEmail,p_handle:String(val("handle")||"").replace(/^@/,""),p_platform:"instagram"});say(r.ok?"DM lead made.":r.error==="handle"?"Add their Instagram username.":why(r),r.ok?"good":"bad");if(r.ok){await loadInbox(false);openChat(r.lead)}return}
+    if(f.matches("[data-lc122-addtr]")){e.preventDefault();const r=await rpc("smm_trigger_add",{p_ws:WS,p_trigger:val("trigger"),p_platform:val("platform"),p_handle:String(val("handle")||"").replace(/^@/,""),p_text:val("text")||"",p_topic:""});
+      say(r.ok?(r.draft?"New lead with its opener as the draft.":"New lead (no opener for this trigger yet: write one in the Playbook)."):r.error==="handle"?"That username does not look right.":why(r),r.ok?"good":"bad");if(r.ok){f.reset();V.ibf=Object.assign({},V.ibf||{},{view:"new"});await loadInbox(false);openChat(r.lead)}return}
+    if(f.matches("[data-lc122-kmform]")){e.preventDefault();const o={};QA("input",f).forEach(x=>{if(x.value!=="")o[x.name]=+x.value});const r=await rpc("smm_kpi_model_save",{p_ws:WS,p_model:o});say(r.ok?"Model saved.":why(r),r.ok?"good":"bad");if(r.ok){V.km=await rpc("smm_kpi_model",{p_ws:WS,p_month:null});paint()}return}
+    if(f.matches("[data-lc122-ctform]")){e.preventDefault();const r=await rpc("smm_content_save",{p_ws:WS,p_item:{title:val("title"),caption:val("caption"),video_url:String(val("video_url")||"").trim(),library_id:val("library_id")||""}});
+      say(r.ok?"Concept saved.":r.error==="url"?"The video address must start with https://":r.error==="texts"?"Give it a title or a caption.":why(r),r.ok?"good":"bad");if(r.ok){V.ct=await rpc("smm_content_list",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-filter]")){e.preventDefault();const o={};if(val("q"))o.q=val("q");if(val("stage")!=="")o.stage=+val("stage");if(val("source"))o.source=val("source");if(val("intent"))o.intent=val("intent");if(val("pinned"))o.pinned=true;if(val("active"))o.active=true;V.filter=o;V.leads=null;paint();loadTab();return}
     if(f.matches("[data-lc122-auto]")){e.preventDefault();const k=f.getAttribute("data-lc122-auto"),cur=((S.automations||{})[k]||{}).config||{},c=Object.assign({},cur);
       if(k==="comment_reply"){c.keywords=String(val("keywords")||"").split(",").map(s=>s.trim()).filter(Boolean).slice(0,30);c.any_comment=!!val("any_comment");c.public_reply=!!val("public_reply");c.public_templates=String(val("public_templates")||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,10);c.dm_template=val("dm_template")}
@@ -966,7 +1151,10 @@ const LC122=(()=>{
       const html=!ws?'<p class="small muted">DM Sales: no Social Media Manager workspace yet.</p>':await (async()=>{
         const r=range("30"),k=((await rpc("smm_kpis",{p_ws:ws.id,p_from:r.from,p_to:r.to}))||{}).kpi;
         if(!k)return'<p class="small muted">DM Sales: not available (run the LC122 SQL).</p>';
-        return'<h4>DM Sales, last 30 days</h4><div class="lc36-kpis">'+card("DM leads",nf(k.leads),"","is-main")+card("First-reply rate",k.reply_rate==null?"–":k.reply_rate+"%",nf(k.openers)+" openers")+card("Qualified",nf(k.qualified))+card("Roadmaps",nf(k.roadmaps))
+        const km=await rpc("smm_kpi_model",{p_ws:ws.id,p_month:null}),kr=kpiRows(km),pro=kr.find(x=>x.k==="pro");
+        const kmh=pro?'<div class="lc122-kmini"><b>'+ic("bullseye")+" "+nf(pro.actual)+" / "+nf(pro.target)+" new Pro this month</b> "+bar(pro.pct,pro.onPace?"on pace":"behind: "+nf(pro.pace)+" by today")
+          +'<small class="muted">'+kr.filter(x=>x.k!=="pro").map(x=>E(x.label)+" "+nf(x.actual)+"/"+nf(x.target)).join(" · ")+"</small></div>":"";
+        return kmh+'<h4>DM Sales, last 30 days</h4><div class="lc36-kpis">'+card("DM leads",nf(k.leads),"","is-main")+card("First-reply rate",k.reply_rate==null?"–":k.reply_rate+"%",nf(k.openers)+" openers")+card("Qualified",nf(k.qualified))+card("Roadmaps",nf(k.roadmaps))
           +card("Won / booked",nf(k.won),k.purchases!=null?nf(k.purchases)+" DM purchases":"","is-good")+card("Follow-ups due",nf(k.followups_pending),nf(k.followups_sent)+" sent")+"</div>"
           +await kpiChamp(ws.id)+'<p class="small"><a href="#smm">'+ic("comments")+" Open the Social Media Manager</a></p>"})();
       slots.forEach(s=>{s.innerHTML=html});
@@ -1001,6 +1189,13 @@ const LC122=(()=>{
       +".lc122 textarea,.lc122-sh textarea{width:100%;font-family:inherit}.lc122-bar input[name=q]{flex:1 1 160px}.lc122-ck{display:flex!important;gap:6px;align-items:center}.lc122-ck input{min-height:0}"
       +".lc122-tbl{width:100%;border-collapse:collapse;font-size:13.5px}.lc122-tbl th,.lc122-tbl td{padding:5px 6px;border-bottom:1px solid rgba(148,163,184,.18);text-align:left;vertical-align:top}.lc122-tbl tr.is-worst td{background:rgba(251,191,36,.08)}.lc122-tbl input{width:90px}"
       +".lc122-prog{display:block;height:5px;background:#0f172a;border-radius:4px;margin-top:3px}.lc122-prog i{display:block;height:5px;background:#4ade80;border-radius:4px}"
+      +".lc122-goal{margin:0;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.08);border-left:3px solid #38bdf8;font-size:14px}"
+      +".lc122-ops{display:grid;gap:10px;border-top:1px solid #334155;padding-top:10px}.lc122-optr{display:grid;gap:8px;padding:8px;border:1px solid #334155;border-radius:12px;background:rgba(15,23,42,.45)}.lc122-op{display:grid;gap:8px;padding:10px;border:1px dashed #475569;border-radius:10px}"
+      +".lc122-tag{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#334155;color:#e2e8f0;white-space:nowrap}.lc122-tag.is-new{background:rgba(56,189,248,.2);color:#38bdf8}.lc122-tag.is-ok{background:rgba(74,222,128,.15);color:#4ade80}.lc122-tag.is-bad{background:rgba(251,191,36,.15);color:#fbbf24}"
+      +".lc122-pfbox{display:none;min-width:0}.lc122-ib.has-pf .lc122-pfbox{display:block}.lc122-pf{display:grid;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:10px 12px}.lc122-pf p{margin:0}.lc122-pfg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lc122-pfg .lc122-kc b{font-size:18px}"
+      +"@media (min-width:1100px){.lc122-ib.has-pf{grid-template-columns:280px minmax(0,1fr) 270px!important}}@media (max-width:1099px){.lc122-ib.has-member .lc122-chat{display:none}.lc122-ib.has-pf:not(.has-member) .lc122-pfbox{grid-column:1/-1}}"
+      +".lc122-ibrow.is-member{opacity:.95;border-style:dashed}.lc122-ibsep{margin:8px 4px 2px}.lc122-addtr{margin:4px 0}.lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 140px}"
+      +".lc122-ct .lc122-ch{display:grid;gap:6px;align-content:start}.lc122-km .lc122-tbl td{vertical-align:middle}.lc122-kmini{display:grid;gap:4px;margin:4px 0 8px}"
       +".lc122-note{margin:0;padding:8px 12px;border-radius:10px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);font-size:13.5px}.lc122-err{color:#fbbf24}.lc122-ok{color:#4ade80}"
       +".lc122-leads{display:grid;gap:6px}.lc122-lead{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;color:#e2e8f0;cursor:pointer;min-width:0}"
       +".lc122-lead.is-pin{border-color:#fbbf24}.lc122-lead small{grid-column:1/-1;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc122-lead em{font-style:normal;color:#38bdf8}.lc122-lead em.is-pin{color:#fbbf24}"
@@ -1032,5 +1227,5 @@ const LC122=(()=>{
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()},300)}).observe(D.body,{childList:true,subtree:true});
     }catch(e){console.error("lc122",e)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{levelOfXp:levelOfXp,kpiRows:kpiRows,whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
 })(); /*@@end lc122*/

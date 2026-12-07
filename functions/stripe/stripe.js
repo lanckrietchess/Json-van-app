@@ -185,7 +185,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     trial: 'I ask for Pro to start right away. EUR 0 today, then the plan I picked when the trial ends until I cancel. ' + KEEP14,
     downsell: 'I ask for my Pro month to start right away. I pay EUR 25 once for 30 days of full Pro; it does not renew. ' + KEEP14,
     sprint: 'I ask for my plan to start right away. Today I pay the first payment with my Sprint price, then the normal price of the plan I picked until I cancel. ' + KEEP14,
-    annual25: 'I ask for the yearly plan to start right away. Today I pay the first year minus what I paid for my Pro month, then the yearly rate each year until I cancel. ' + KEEP14
+    annual25: 'I ask for the yearly plan to start right away. Today I pay the first year minus what I paid for my Pro month, then the yearly rate each year until I cancel. ' + KEEP14,
+    kids: 'I ask for Lanckriet Chess Kids to start right away. Today I pay the first period, then the same price each period until I cancel. ' + KEEP14
   };
   const RECEIPT_WAIVER = 'You asked for Pro to start right away. You can withdraw within 14 days of the purchase ("Withdraw from contract here" in the app, Account); you then pay only for the days you used and get the rest back.';
   function consentOf(body, flow) {
@@ -479,7 +480,9 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       if (spc) { await personalise(form, row.email, meta, false); form.discounts = [{ coupon: spc }]; meta.sprint = '1'; meta.sprint_pct = String(rw.pct); form.subscription_data.metadata = meta; }   /* LC106: the Sprint price replaces the 10 % referral discount (never both) */
       else {
         if (rw && rw.kind === 'month' && plan === 'yearly' && !opt.trial) { meta.sprint = '1'; meta.sprint_month = '1'; form.subscription_data.metadata = meta; }   /* 9.75.0: the 13th month, added after the payment */
-        await personalise(form, row.email, meta, plan === 'yearly' || !opt.trial);
+        const kp = !(rw && rw.kind === 'month') ? await kidsReward(row.email) : 0, kc = kp > 0 ? await kidsCoupon(kp) : '';
+        if (kc) { await personalise(form, row.email, meta, false); form.discounts = [{ coupon: kc }]; meta.kids_disc = '1'; form.subscription_data.metadata = meta; }   /* LC125: the 500 Elo milestone price, instead of the referral discount */
+        else await personalise(form, row.email, meta, plan === 'yearly' || !opt.trial);
       }
     }
     let sess;
@@ -489,6 +492,76 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (opt.consent) await logConsent(row.email, opt.consent, sess.id, row.device);
     const st = await pricingState(tier);
     return { status: 200, body: { ok: true, url: sess.url, session: sess.id, plan, tier, tranche, amount_cents: amount, left: st.left, locked: !!(tranche && tranche < 4) } };
+  }
+  /* ----- LC125 (9.93.0): Kids, for parents (/kids). Monthly or yearly, a guest checkout (Stripe asks the e-mail), the ticked box (LC99),
+     the licence is tier 1 with flags.kids (kids mode only; the parent signs in with that e-mail). Prices: KIDS_MONTH_CENTS (999),
+     KIDS_YEAR_CENTS (7900). Missing kids_subs table = the route refuses (not_ready), so no payment is taken without its record. ----- */
+  const KIDS_P = () => ({ month: num(E.KIDS_MONTH_CENTS, 999), year: num(E.KIDS_YEAR_CENTS, 7900) });
+  async function kidsBuy(body, ip) {
+    if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
+    const plan = body.plan === 'year' ? 'year' : body.plan === 'month' ? 'month' : '';
+    if (!plan) return { status: 400, body: { ok: false, reason: 'bad_plan' } };
+    const email = clean(body.email, 130).toLowerCase();
+    if (email && !EMAIL34.test(email)) return { status: 400, body: { ok: false, reason: 'bad_email' } };
+    const c = consentOf(body, 'kids'); if (!c) return { status: 400, body: { ok: false, reason: 'consent' } };
+    try { await DB.prepare('SELECT 1 AS ok FROM public.kids_subs LIMIT 1').first(); } catch (e) { return { status: 503, body: { ok: false, reason: 'not_ready' } }; }
+    const amount = KIDS_P()[plan], app = String(E.APP_URL).replace(/#.*$/, ''), tax = String(E.STRIPE_TAX || '') === 'inclusive';
+    const meta = { lc: 'kids', plan, src: clean(body.src, 20) || undefined, withdrawal_waiver: c.v, consent_at: c.at };
+    const form = { mode: 'subscription', customer_email: email || undefined, metadata: meta, subscription_data: { metadata: meta, description: 'Lanckriet Chess Kids, ' + (plan === 'year' ? 'yearly' : 'monthly') + '. ' + RECEIPT_WAIVER.replace('Pro', 'Kids') },
+      success_url: app + '?paid=kids&kplan=' + plan + '&session_id={CHECKOUT_SESSION_ID}#kids', cancel_url: String(E.KIDS_URL || app.replace(/\/app\.html$/, '/kids')) + '?paid=cancel',
+      automatic_tax: tax ? { enabled: true } : undefined, allow_promotion_codes: undefined,
+      custom_text: { submit: { message: 'Kids mode for your child: the rules, the basics, puzzles and a bot from 100 to 500 Elo, and a weekly report for you. ' + (plan === 'year' ? 'Renews every year' : 'Renews every month') + ' until you cancel (Account > Manage subscription). Withdraw within 14 days and you pay only for the days used.' } },
+      line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: tax ? 'inclusive' : undefined, recurring: { interval: plan },
+        product_data: { name: 'Lanckriet Chess Kids, ' + (plan === 'year' ? 'yearly' : 'monthly'), description: 'Kids mode: learn the rules, the basics, puzzles and a bot from 100 to 500 Elo. A weekly report for the parent. Sign in to the app with this e-mail address.' } } }] };
+    const sess = await stripe('POST', 'checkout/sessions', form);
+    await run1("INSERT INTO public.kids_subs (session_id, email, plan, amount_cents, consent_v) VALUES (?, ?, ?, ?, ?) ON CONFLICT (session_id) DO NOTHING", sess.id, email, plan, amount, c.v);
+    if (email) await logConsent(email, c, sess.id, '');
+    return { status: 200, body: { ok: true, url: sess.url, session: sess.id, plan, amount_cents: amount } };
+  }
+  async function kidsPaid(o) {
+    const m = o.metadata || {}, plan = m.plan === 'year' ? 'year' : 'month';
+    const email = clean((o.customer_details && o.customer_details.email) || o.customer_email, 130).toLowerCase();
+    if (!EMAIL34.test(email)) { console.error('LC125: a Kids payment without an e-mail ' + o.id); return; }
+    const have = await q1("SELECT license_key FROM public.kids_subs WHERE session_id = ? AND license_key IS NOT NULL", o.id);
+    if (have) return;   /* Stripe sent it twice */
+    await run1("INSERT INTO public.kids_subs (session_id, email, plan, amount_cents) VALUES (?, ?, ?, ?) ON CONFLICT (session_id) DO NOTHING", o.id, email, plan, +o.amount_total || 0);
+    await run1("UPDATE public.kids_subs SET status = 'paid', paid_at = now(), email = ?, subscription_id = ?, customer_id = ? WHERE session_id = ?", email, o.subscription || null, o.customer || null, o.id);
+    await afterPaid(o, email);
+    const until = now() + (plan === 'year' ? 366 : 31) * 864e5 + P34().graceMs;
+    const lic = await DB.prepare('SELECT license_key FROM public._lc_create_license(?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)')
+      .bind(email, 'stripe', 'Kids ' + (plan === 'year' ? 'yearly' : 'monthly'), 1, false, new Date(until).toISOString(), 0, { source: 'kids', kids: true, plan, session: o.id }, 3).first();
+    if (!lic || !lic.license_key) throw new Error('kids licence not created');   /* Stripe retries */
+    await run1('UPDATE public.kids_subs SET license_key = ? WHERE session_id = ?', lic.license_key, o.id);
+  }
+  /* a Kids subscription's renewal, end or refund; true when the event was about Kids */
+  async function kidsEvent(ev, o) {
+    const subId = o.subscription || (o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription) || (ev.type.indexOf('customer.subscription') === 0 ? o.id : '');
+    let k = null;
+    try { k = subId ? await q1("SELECT * FROM public.kids_subs WHERE subscription_id = ? AND status IN ('paid', 'canceled') ORDER BY paid_at DESC LIMIT 1", subId)
+                    : ev.type === 'charge.refunded' && o.customer ? await q1("SELECT * FROM public.kids_subs WHERE customer_id = ? AND status = 'paid' ORDER BY paid_at DESC LIMIT 1", o.customer) : null; } catch (e) { return false; }
+    if (!k) return false;
+    if (ev.type === 'invoice.paid') {
+      const end = o.lines && o.lines.data && o.lines.data[0] && o.lines.data[0].period && o.lines.data[0].period.end;
+      if (k.license_key && end) await run1('UPDATE public.licenses SET expires_at = GREATEST(coalesce(expires_at, to_timestamp(0)), ?::timestamptz) WHERE upper(license_key) = upper(?) AND coalesce(revoked, false) = false', new Date(end * 1000 + P34().graceMs).toISOString(), k.license_key);
+      return true;
+    }
+    if (ev.type === 'customer.subscription.deleted') { await run1("UPDATE public.kids_subs SET status = 'canceled', ended_at = now() WHERE session_id = ?", k.session_id); return true; }   /* the licence runs to its end date */
+    if (ev.type === 'charge.refunded' && o.refunded === true) {
+      await run1("UPDATE public.kids_subs SET status = 'refunded', ended_at = now() WHERE session_id = ?", k.session_id);
+      if (k.license_key) await run1("UPDATE public.licenses SET revoked = true WHERE upper(license_key) = upper(?)", k.license_key);
+      return true;
+    }
+    return false;
+  }
+  /* LC125: the milestone's Pro discount (20 % once, from the database; fails closed) */
+  async function kidsReward(email) {
+    if (!EMAIL34.test(email || '')) return 0;
+    try { const r = await q1('SELECT public._kids_reward_pct(?) AS p', email); return r ? Number(r.p) || 0 : 0; } catch (e) { return 0; }
+  }
+  async function kidsCoupon(pct) {
+    const id = 'LC-KIDS' + pct;
+    try { await stripe('GET', 'coupons/' + encodeURIComponent(id)); return id; }
+    catch (e) { try { await stripe('POST', 'coupons', { id, percent_off: pct, duration: 'once', name: 'Kids 500 Elo milestone: ' + pct + '% off' }); return id; } catch (e2) { return ''; } }
   }
   /* ----- LC36: Gift a friend. One year of Pro, paid once, for another email address. No renewal. The recipient signs in with that address. ----- */
   const giftCents = () => num(E.GIFT_PRO_YEAR_CENTS, P34().base);
@@ -623,6 +696,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       if (/^sub_[A-Za-z0-9]+$/.test(m.cancel_sub || '') && m.cancel_sub !== o.subscription) { try { await stripe('DELETE', 'subscriptions/' + m.cancel_sub); } catch (e) { console.error('LC73: could not cancel the monthly plan ' + m.cancel_sub); } }
     }
     if (m.sprint === '1') await run1('SELECT public._lc106_used(?, ?)', email, o.id);   /* LC106: the Sprint price is used, once */
+    if (m.kids_disc === '1') await run1('SELECT public._kids_reward_used(?, ?)', email, o.id);   /* LC125: the milestone price, once */
     if (m.annual25 === '1') {   /* LC99: the yearly plan with the one-time month's credit is paid: the credit is used, once */
       try { await DB.prepare('SELECT public._lc99_note(?, ?, ?)').bind(email, 'annual25_paid', o.id).run(); }
       catch (e) { console.error('LC99: the credit was not marked used for ' + o.id + ': ' + String((e && e.message) || e).slice(0, 120)); }
@@ -641,6 +715,9 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (ev.type === 'checkout.session.completed' && m.lc === 'tokens') { if (o.mode === 'payment' && o.payment_status === 'paid') await tokensPaid(o); return true; }
     if (ev.type === 'checkout.session.completed' && m.lc === 'downsell') { if (o.mode === 'payment' && o.payment_status === 'paid') await downsellPaid(o); return true; }
     if (ev.type === 'checkout.session.expired' && m.lc === 'downsell') { await run1("UPDATE public.lc97_downsell SET status = 'expired' WHERE session_id = ? AND status = 'open'", o.id); return true; }
+    if (ev.type === 'checkout.session.completed' && m.lc === 'kids') { if (o.mode === 'subscription' && o.payment_status === 'paid') await kidsPaid(o); return true; }
+    if (ev.type === 'checkout.session.expired' && m.lc === 'kids') { await run1("UPDATE public.kids_subs SET status = 'expired' WHERE session_id = ? AND status = 'open'", o.id); return true; }
+    if ((ev.type === 'invoice.paid' || ev.type === 'customer.subscription.deleted' || ev.type === 'charge.refunded') && await kidsEvent(ev, o)) return true;
     if (ev.type === 'checkout.session.completed' && m.lc === 'gift') { if (o.mode === 'payment' && o.payment_status === 'paid') await giftPaid(o); return true; }
     if (ev.type === 'checkout.session.completed' && m.lc === 'pro') { if (o.mode === 'subscription' && (o.payment_status === 'paid' || (m.trial === '1' && o.payment_status === 'no_payment_required'))) await proPaid(o); return true; }
     if (ev.type === 'customer.subscription.deleted' && o.id) { if (await q1('SELECT 1 AS ok FROM public.lc73_trials WHERE subscription_id = ? AND converted_at IS NULL', o.id)) await run1("UPDATE arena.lc34_pro_sales SET status = 'expired', slot = NULL WHERE subscription_id = ? AND status = 'paid'", o.id);   /* LC90: an unconverted trial frees its Founding place */
@@ -824,6 +901,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         else if (path === 'rescue') r = await rescue(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'annual25') r = await annual25(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'withdraw') r = await withdraw(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'kids') r = await kidsBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'sprint') r = await sprintBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'downsell') r = await downsell(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'pricing') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign(await pricingState(2), { vip: await pricingState(3), downsell: { cents: DL().cents, anchor_cents: DL().anchor, days: DL().days }, packs: Object.keys(PACKS).map((k) => ({ id: k, cents: PACKS[k].cents, tokens: PACKS[k].tokens })), portal: /^https:\/\/[^\s]{4,300}$/.test(String(E.BILLING_PORTAL_URL || '')) ? String(E.BILLING_PORTAL_URL) : '' }) };

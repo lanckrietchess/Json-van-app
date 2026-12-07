@@ -6,6 +6,8 @@ const LC110=(()=>{
         the book (#blueprint30, which keeps its own rule). Every other item is left out of the Train / Ranked / Learn / Social menus. Nothing
         is locked: a link from the coach, a course or the road still opens the page. Each menu with hidden items ends with one quiet row,
         "N more open at Level 20", to #features.
+     9.93.0: the unlock waits for BOTH Level 20 and the end of the onboarding quest (LC19), and opens one sheet that is the notice and
+     the settings at once: every new feature with its own on / off switch (the same switches as #features).
      2. Level 20: when the XP level (the level in the top bar, LC61.getUserLevel) reaches 20 through normal training, every other feature
         opens at once and stays open on this device. No extra XP gate, no second threshold: from then on LC26's quest levels open every
         route too (minLevel = 1). Pro / VIP content keeps its own tier rule.
@@ -136,12 +138,25 @@ const LC110=(()=>{
       const c=cfg();if(!c.on)return false;
       const s=st();if(s.unlockedAt)return false;
       const L=level();if(+L.level<c.level)return false;
+      if(!onboarded())return false;   /* 9.93.0: the full Hub waits for BOTH Level 20 and the end of the onboarding quest */
       s.unlockedAt=Date.now();s.atLevel=+L.level;save(s);
-      if(!exempt())say("Level "+c.level+": your full Hub is open. "+extras().length+" new features are in your menus.","good");
+      if(!exempt()){say("Level "+c.level+": your full Hub is open. "+extras().length+" new features are in your menus.","good");setTimeout(unlockSheet,900)}
       try{if(typeof LC88!=="undefined")LC88.update()}catch(e){}
       return true;
     }catch(e){return false}
   }
+  /* 9.93.0: the onboarding quest (LC19) is over: its switch is no longer "on" (the same test as LC106) */
+  function onboarded(){try{const q=LC19.quest,qs=q&&q._t&&q._t.state&&q._t.state();return !qs||!qs.on}catch(e){return true}}
+  /* 9.93.0: the unlock notice is also the settings screen: every new feature with its own on / off switch */
+  function unlockSheet(){
+    try{
+      if(typeof openSheet!=="function")return;const s=st(),ex=extras();if(!ex.length)return;
+      const rowsH=ex.map(r=>{const it=r.it,on=!s.off[it.href];return'<label class="lc110-urow"><input type="checkbox" data-lc110-tog="'+E(it.href)+'"'+(on?" checked":"")+'><span><b>'+E(it.label||it.title||it.href)+"</b>"+(it.note?"<small>"+E(it.note)+"</small>":"")+"</span></label>"}).join("");
+      openSheet({title:"Level "+cfg().level+": your full Hub",html:'<div class="lc110-unlock"><p>You finished the onboarding and reached Level '+cfg().level+'. '+ex.length+' extra features are in your menus now. Keep the ones you want: switch the rest off (you can change it any time in <a href="#features" data-close>Manage features</a>).</p><div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc110-uall="on">All on</button><button type="button" class="btn btn-quiet btn-sm" data-lc110-uall="off">All off</button></div><div class="lc110-ulist">'+rowsH+'</div><div class="btn-row"><button type="button" class="btn btn-primary" data-close>Done</button><a class="btn btn-ghost" href="#features" data-close>Preview every feature</a></div></div>',
+        onMount(sh){sh.el.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-lc110-uall]");if(!b)return;const on=b.getAttribute("data-lc110-uall")==="on",x=st();extras().forEach(r=>{if(on)delete x.off[r.it.href];else x.off[r.it.href]=1});save(x);QAin(sh.el,"[data-lc110-tog]").forEach(i=>{i.checked=on});try{Nav5.render(route())}catch(y){}})}});
+    }catch(e){console.error("lc110 sheet",e)}
+  }
+  const QAin=(r,sel)=>Array.from(r.querySelectorAll(sel));
   function markSeen(href){
     const s=st();if(!isOpen()||s.seen[href])return;
     if(!extras().some(r=>r.it.href===href))return;
@@ -317,7 +332,7 @@ const LC110=(()=>{
 
   function css(){
     if(Q("#lc110-css"))return;const s=D.createElement("style");s.id="lc110-css";
-    s.textContent=".lc110{display:grid;gap:14px;max-width:760px;margin:0 auto}.lc110-head h1{margin:2px 0 0}.lc110-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
+    s.textContent=".lc110-unlock{display:grid;gap:10px}.lc110-ulist{display:grid;gap:6px;max-height:50vh;overflow:auto}.lc110-urow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid #334155;border-radius:10px;background:#0f172a}.lc110-urow input{width:20px;height:20px;margin-top:2px}.lc110-urow span{display:grid}.lc110-urow small{color:#94a3b8}.lc110{display:grid;gap:14px;max-width:760px;margin:0 auto}.lc110-head h1{margin:2px 0 0}.lc110-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
       +".lc110-card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px 16px;display:grid;gap:10px;min-width:0}.lc110-card h2{margin:0;font-size:17px}.lc110-card p{margin:0;line-height:1.5}"
       +".lc110-note{margin:0;padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);color:#e2e8f0}"
       +".lc110-dim{color:#94a3b8;font-size:13.5px}.lc110-opt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;border:1px solid #475569;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}"
@@ -359,6 +374,6 @@ const LC110=(()=>{
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("#lc49-menu")&&!Q("[data-lc110-ownrow]"))ownerRow()},250)}).observe(D.body,{childList:true});
     }catch(e){console.error("lc110",e)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,guide:guide,visible:visible,unlocked:isOpen,cleanCfg:cleanCfg,version:VERSION,
+  return{init:init,afterRender:afterRender,mount:mount,guide:guide,visible:visible,unlocked:isOpen,cleanCfg:cleanCfg,version:VERSION,unlockSheet:unlockSheet,onboarded:onboarded,
     _t:{decide:decide,quest:quest,cfg:cfg,st:st,save:save,blank:blank,rows:rows,extras:extras,cores:cores,isCore:isCore,check:check,level:level,xpFor:xpFor,foot:foot,HELPS:HELPS,K:K,FK:FK}};
 })(); /*@@end lc110*/

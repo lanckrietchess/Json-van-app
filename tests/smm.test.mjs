@@ -59,6 +59,7 @@ psql("-d lc122e", readFileSync(ROOT + "sql/20261204100000_lc122_social_media_man
 psql("-d lc122e", readFileSync(ROOT + "sql/20261204180000_lc122b_dm_corpus_challenger.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261206100000_lc122c_fb_login.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261206200000_lc122d_playbook_inbox.sql", "utf8"));
+psql("-d lc122e", readFileSync(ROOT + "sql/20261207200000_lc122e_triggers_crm_content_kpi.sql", "utf8"));
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
@@ -89,6 +90,14 @@ const fakeFetch = async (url, opt) => {
       { id: "m-c1", created_time: "2026-11-04T09:00:00+0000", from: { id: "igsid-cleo", username: "cleo_sync" }, to: { data: [me] }, attachments: { data: [{}] } }] } }], paging: { cursors: { after: "c3" } } });
   }
   if (/\/replies$/.test(url)) return resp(200, { id: "reply1" });
+  /* 9.93.0: content publishing */
+  if (url === "https://cdn.example/v.mp4") return { ok: true, status: 200, json: async () => ({}), arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer };
+  if (/\/media$/.test(url) && opt && opt.method === "POST") return /video_url=https%3A%2F%2Fcdn.example%2Fbad/.test(String(body)) ? resp(400, { error: { message: "Media download has failed" } }) : resp(200, { id: "cont1" });
+  if (/\/cont1\?/.test(url)) return resp(200, { status_code: "FINISHED" });
+  if (/\/media_publish$/.test(url)) return resp(200, { id: "media99" });
+  if (/\/media99\?/.test(url)) return resp(200, { permalink: "https://www.instagram.com/reel/abc/" });
+  if (url === "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/") return resp(200, { data: { publish_id: "pub1", upload_url: "https://upload.tiktok.example/u1" }, error: { code: "ok" } });
+  if (url === "https://upload.tiktok.example/u1") return resp(201, {});
   if (/\/messages$/.test(url)) return body.recipient && body.recipient.id === "blocked" ? resp(400, { error: { message: "outside of allowed window" } }) : resp(200, { recipient_id: "x", message_id: "mid.out." + (++midN) });
   if (url.startsWith("https://graph.instagram.com/refresh_access_token")) return resp(200, { access_token: "NEWTOKEN", expires_in: 5184000 });
   if (url.startsWith("https://api.anthropic.com/v1/models")) return opt.headers["x-api-key"] === "sk-ant-good-key-0123456789" ? resp(200, { data: [{ id: "claude-sonnet-4-5" }, { id: "claude-haiku-4-5" }] }) : resp(401, { error: { message: "invalid x-api-key" } });
@@ -128,7 +137,11 @@ ok("our own comment: loop guard", r[0] === "own_comment", r);
 r = await smm.ingest(ctx, comment("c5", "u3", "carl", "roadmap again"));
 ok("same person again within the cooldown: no second DM", r[0] === "comment_drafted" && (await cnt(sql`select count(*) n from public.smm_log where kind = 'skipped_dup' and detail like 'comment_reply: cooldown%'`)) === 1, r);
 r = await smm.ingest(ctx, comment("c6", "u7", "dora", "nice game"));
-ok("no keyword: nothing", r[0] === "no_match", r);
+ok("9.93.0: no keyword: still a new lead with the tag new_lead, nothing sent", r[0] === "comment_lead" && (await sql`select 'new_lead' = any(tags) as t, ref_comment from public.smm_leads where handle = 'dora'`)[0].t, r);
+await sql`update public.smm_workspaces set settings = settings || '{"comment_all_leads": false}'::jsonb where id = ${ws}::uuid`;
+r = await smm.ingest(ctx, comment("c6b", "u8", "eve", "nice game"));
+ok("9.93.0: comment_all_leads off: nothing", r[0] === "no_match", r);
+await sql`update public.smm_workspaces set settings = settings - 'comment_all_leads' where id = ${ws}::uuid`;
 /* inbound DM -> opener once; echo never triggers */
 calls = [];
 r = await smm.ingest(ctx, dm("m1", "u10", "hi coach, I'm 1200 and stuck"));
@@ -164,7 +177,10 @@ s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
 ok("send twice: refused", !s.ok && s.error === "done");
 did = (await pendingFor("bob")).id;
 s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
-ok("send to a commenter who never wrote: manual, with the Instagram link", !s.ok && s.manual && /ig\.me\/m\/bob/.test(s.open), s);
+ok("9.93.0: send to a commenter who never wrote: ONE private reply to the comment", s.ok && s.private_reply, s);
+did = (await asUser(OWN, (t) => t`select public._smm_draft(${ws}::uuid, (select id from public.smm_leads where handle = 'bob'), 'reply', 'One more?', 'test', null, null) as d`))[0].d;
+s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
+ok("the second message to that commenter: manual, with the Instagram link", !s.ok && s.manual && /ig\.me\/m\/bob/.test(s.open), s);
 await sql`update public.smm_leads set last_in_at = now() - interval '3 days' where ext_user_id = 'u10'`;
 did = (await asUser(OWN, (t) => t`select public._smm_draft(${ws}::uuid, (select id from public.smm_leads where ext_user_id = 'u10'), 'follow_up', 'Still there?', 'test', null, null) as d`))[0].d;
 calls = []; s = await js(call("/smm/send", { ws, draft: did }, "owner-jwt"));
@@ -279,10 +295,12 @@ const cp = await import("../functions/social/corpus.js");
   let co = await js(call("/smm/corpus", { ws, days: 3650, generate: true, ai: true }, "owner-jwt"));
   const snap = (await sql`select * from public.smm_snapshots where id = ${co.snapshot.id}::uuid`)[0];
   ok("corpus route: snapshot stored with metrics and insights", co.ok && snap && snap.metrics.totals.threads >= 3 && Array.isArray(snap.insights), co);
-  ok("corpus route: a challenger proposed, not live, A = the champion", co.challenger && co.challenger.status === "proposed" && co.challenger.kind === "challenger" && co.challenger.a_text === (await sql`select config->>'template' as t from public.smm_automations where workspace_id = ${ws}::uuid and kind = 'dm_opener'`)[0].t && snap.challenger_id === co.challenger.id, co.challenger);
+  const champOf = async (c) => c.target === "opener" ? (await sql`select config->>'template' as t from public.smm_automations where workspace_id = ${ws}::uuid and kind = 'dm_opener'`)[0].t : (await sql`select script as t from public.smm_stages where workspace_id = ${ws}::uuid and n = ${c.stage}`)[0].t;
+  ok("corpus route: a challenger proposed, not live, A = the champion of its step", co.challenger && co.challenger.status === "proposed" && co.challenger.kind === "challenger" && co.challenger.a_text === (await champOf(co.challenger)), co.challenger);
+  const first = co.challenger;
   ok("corpus route: the AI answer was no JSON, so the rules wrote it, and the note says so", co.challenger.proposed_by !== "ai" && /rules/.test(co.note || ""), co.note);
   co = await js(call("/smm/corpus", { ws, generate: true }, "owner-jwt"));
-  ok("corpus route: no second challenger for a busy step", !co.challenger && /already has a running or proposed test/.test(co.note || ""), co.note);
+  ok("corpus route: no second challenger for a busy step", !co.challenger ? /already has a running or proposed test/.test(co.note || "") : !(co.challenger.target === first.target && co.challenger.stage === first.stage), co.note || co.challenger);
   await sql`update public.smm_abtests set status = 'rejected' where workspace_id = ${ws}::uuid`;
   aiJson = { text: "Hey {first_name}! Quick one: what is your rating right now?", hypothesis: { why: "Short openers with one question get 80% in your DMs", principle: "one clear question", expected: "reply rate +20 points", risk: "too short" }, insights: ["Openers under 60 characters get 2x more replies."] };
   calls = [];
@@ -473,6 +491,92 @@ const cp = await import("../functions/social/corpus.js");
   ok("tiktok: cron refreshes the 24 h token with the refresh token (and never sends it to Instagram)", crT.includes("tiktok_refreshed") && (await sql`select t.access_token from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok'`)[0].access_token === "act.NEW", crT);
   const su2 = await js(callT("/smm/setup", null, null, "GET"));
   ok("tiktok: setup says whether the TikTok keys are set and which redirect to register", su2.tiktok_ready === true && /smm\/callback\/tiktok$/.test(su2.tiktok_redirect));
+}
+
+/* ---------- 9.93.0: openers per trigger, new leads, follow-ups per answer, CRM, content, KPI model ---------- */
+{
+  await sql`update public.smm_automations set enabled = true, live = false where workspace_id = ${ws}::uuid and kind in ('comment_reply','dm_opener')`;
+  const save = async (o) => (await asUser(OWN, (t) => t`select public.smm_opener_save(${ws}::uuid, ${t.json(o)}) as r`))[0].r;
+  let o1 = await save({ trigger: "comment", name: "Chess roadmap", keywords: ["CHESS", ""], a_text: "Hey {first_name}! You asked about chess: what is your rating?", b_text: "Quick one {first_name}: your rating?", b_on: true,
+    followups: [{ when: "rating", text: "Nice. Here is the roadmap for your rating: {roadmap_link}" }, { when: "no", text: "No problem!" }, { when: "any", text: "Got it. What is your rating?" }, { when: "bogus", text: "x" }] });
+  ok("9.93.0 opener saved (keywords cleaned, a bad answer kind dropped)", o1.ok && (await sql`select keywords, jsonb_array_length(followups) n from public.smm_openers where id = ${o1.id}::uuid`)[0].n === 3);
+  ok("9.93.0 opener: a viewer may not save", (await asUser(MEM, (t) => t`select public.smm_opener_save(${ws}::uuid, ${t.json({ trigger: "like", a_text: "x" })}) as r`))[0].r.error === "not_allowed");
+  ok("9.93.0 opener: a bad trigger is refused", (await save({ trigger: "poke", a_text: "x" })).error === "trigger");
+  let r = await smm.ingest(ctx, comment("c90", "u90", "frank", "I love chess so much"));
+  const fr = (await sql`select * from public.smm_leads where handle = 'frank'`)[0];
+  const frd = (await sql`select body from public.smm_drafts where lead_id = ${fr.id}::uuid and status = 'pending' and kind = 'opener'`)[0];
+  ok("9.93.0 a comment that matches a trigger opener (not the automation's keywords): lead, tag new_lead, the opener as the draft (A or B)", r[0] === "comment_drafted" && fr.opener_id === o1.id && ["A", "B"].includes(fr.opener_variant) && fr.tags.includes("new_lead") && fr.ref_comment === "c90" && frd && /rating\?$/.test(frd.body), { r, fr, frd });
+  await asUser(OWN, (t) => t`select public._smm_msg(${ws}::uuid, ${fr.id}::uuid, 'out', 'Hey Frank! your rating?', 'mo-90', false, null)`);
+  ok("9.93.0 our first message ends 'new lead'", !(await sql`select tags from public.smm_leads where id = ${fr.id}::uuid`)[0].tags.includes("new_lead"));
+  await sql`update public.smm_leads set ext_user_id = 'u90' where id = ${fr.id}::uuid`;
+  r = await smm.ingest(ctx, dm("m90", "u90", "I am 1350 rapid"));
+  const ord = await sql`select kind, body from public.smm_drafts where lead_id = ${fr.id}::uuid and status = 'pending' order by created_at`;
+  ok("9.93.0 their answer to the opener (a rating): the opener's rating follow-up is the draft, the step script waits", ord.some((d) => d.kind === "opener_reply" && /roadmap for your rating: https:\/\/lanckriet\/roadmap/.test(d.body)) && !ord.some((d) => d.kind === "reply"), ord);
+  r = await smm.ingest(ctx, dm("m91", "u90", "no thanks"));
+  ok("9.93.0 only the first answer gets the opener's follow-up", (await cnt(sql`select count(*) n from public.smm_drafts where lead_id = ${fr.id}::uuid and kind = 'opener_reply'`)) === 1);
+  ok("reply class", (await sql`select public._smm_reply_class('No thanks') a, public._smm_reply_class('what does it cost?') b, public._smm_reply_class('yes please') c, public._smm_reply_class('I am 1450') d, public._smm_reply_class('cool') e`)[0].e === "any");
+  const o2 = await save({ trigger: "story", name: "Story", a_text: "Thanks for watching my story, {first_name}! What is your rating?" });
+  r = await smm.ingest(ctx, { object: "instagram", entry: [{ id: IG, time: 1, messaging: [{ sender: { id: "u91" }, recipient: { id: IG }, timestamp: 1, message: { mid: "ms91", text: "🔥", reply_to: { story: { id: "st1", url: "x" } } } }] }] });
+  const st = (await sql`select * from public.smm_leads where ext_user_id = 'u91'`)[0];
+  ok("9.93.0 a story reply: its own trigger, the story opener drafted (test mode), tag new_lead", r[0] === "opener_drafted" && st.trigger === "story" && st.opener_id === o2.id && st.tags.includes("new_lead") && (await cnt(sql`select count(*) n from public.smm_drafts where lead_id = ${st.id}::uuid and body like 'Thanks for watching my story%'`)) === 1, { r, st });
+  await save({ trigger: "like", name: "Like", a_text: "Hey {first_name}, thanks for the like! Do you play on chess.com?", followups: [{ when: "yes", text: "Great, what is your username?" }] });
+  const cp = await (await smm.route(new Request("https://x.supabase.co/functions/v1/social/smm/capture", { method: "POST", body: JSON.stringify({ key, event: "like", handle: "@gina_chess", post: "reel9", topic: "Caro-Kann trap" }) }), ctx, "/smm/capture", new URL("https://x/smm/capture"))).json();
+  const gi = (await sql`select * from public.smm_leads where handle = 'gina_chess'`)[0];
+  ok("9.93.0 capture: a like = a new lead with the like opener as the draft", cp.ok && cp.drafted && gi.tags.includes("new_lead") && gi.trigger === "like" && (await cnt(sql`select count(*) n from public.smm_drafts where lead_id = ${gi.id}::uuid and body like '%thanks for the like%'`)) === 1, { cp, gi });
+  const cp2 = await (await smm.route(new Request("https://x.supabase.co/functions/v1/social/smm/capture", { method: "POST", body: JSON.stringify({ key, event: "comment", handle: "hugo", text: "chess is life", comment: "cc1" }) }), ctx, "/smm/capture", new URL("https://x/smm/capture"))).json();
+  ok("9.93.0 capture: a comment too (with the comment opener)", cp2.ok && cp2.drafted && (await sql`select trigger from public.smm_leads where handle = 'hugo'`)[0].trigger === "comment");
+  const man = (await asUser(OWN, (t) => t`select public.smm_trigger_add(${ws}::uuid, 'follow', 'instagram', '@ivy', '', '') as r`))[0].r;
+  ok("9.93.0 a follow added by hand: a new lead", man.ok && (await sql`select 'new_lead' = any(tags) t from public.smm_leads where handle = 'ivy'`)[0].t);
+  const ib = (await asUser(OWN, (t) => t`select public.smm_inbox(${ws}::uuid, ${t.json({ view: "new" })}, 100) as r`))[0].r;
+  ok("9.93.0 inbox view 'New leads': only people with the tag, and its count", ib.ok && ib.leads.length >= 4 && ib.leads.every((l) => l.tags.includes("new_lead")) && ib.counts.new === ib.leads.length && ib.app === false, { n: ib.leads.length, c: ib.counts });
+  ok("9.93.0 inbox: a partner workspace never gets app data", (await asUser(PART, (t) => t`select public.smm_inbox(${wsP}::uuid, ${t.json({ view: "pro" })}, 100) as r`))[0].r.leads.length === 0);
+  const pf = (await asUser(OWN, (t) => t`select public.smm_profile(${ws}::uuid, ${gi.id}::uuid, null) as r`))[0].r;
+  ok("9.93.0 profile card without admin: the lead only, no app data", pf.ok && pf.app === false && pf.lead.handle === "gina_chess" && !pf.account);
+  ok("9.93.0 link to an app account: admin only", (await asUser(OWN, (t) => t`select public.smm_lead_link(${ws}::uuid, ${gi.id}::uuid, 'gina@x.be') as r`))[0].r.error === "not_allowed");
+  const ol = (await asUser(OWN, (t) => t`select public.smm_openers_list(${ws}::uuid) as r`))[0].r;
+  const fo = ol.openers.find((x) => x.id === o1.id);
+  ok("9.93.0 openers list with numbers per version", ol.ok && fo && (fo.numbers.A.sent + fo.numbers.B.sent) === 1 && (fo.numbers.A.replied + fo.numbers.B.replied) === 1, fo && fo.numbers);
+  /* the B generator */
+  let ch = await js(call("/smm/challenger", { ws, target: "stage", stage: 2, champion: "Nice. Tell me everything about your chess, let me know. What is your rating? And how long do you play?", goal: "Learn their rating" }, "owner-jwt"));
+  ok("9.93.0 Generate B: a new version (AI on the workspace key)", ch.ok && ch.text && ch.by === "ai", ch);
+  await asUser(OWN, (t) => t`select public.smm_ai_delete(${ws}::uuid)`);
+  ch = await js(call("/smm/challenger", { ws, target: "stage", stage: 2, champion: "Nice. Tell me everything about your chess, let me know. What is your rating? And how long do you play?", goal: "Learn their rating" }, "owner-jwt"));
+  ok("9.93.0 Generate B without a key: the rules (one question, no filler)", ch.ok && ch.by === "rules" && (ch.text.match(/\?/g) || []).length === 1 && !/let me know/i.test(ch.text), ch);
+  ok("9.93.0 Generate B: a viewer may not", (await call("/smm/challenger", { ws, champion: "x" }, "member-jwt")).status === 403);
+  ok("9.93.0 Generate B: no champion, a clear message", /champion/.test((await js(call("/smm/challenger", { ws, champion: "" }, "owner-jwt"))).error));
+  /* content concepts */
+  const cs = (await asUser(OWN, (t) => t`select public.smm_content_save(${ws}::uuid, ${t.json({ title: "Caro trap", caption: "The trap #chess", video_url: "https://cdn.example/v.mp4" })}) as r`))[0].r;
+  ok("9.93.0 content saved; a non-https video refused", cs.ok && (await asUser(OWN, (t) => t`select public.smm_content_save(${ws}::uuid, ${t.json({ title: "x", video_url: "http://a/b.mp4" })}) as r`))[0].r.error === "url");
+  const future = new Date(Date.now() + 3 * 3600e3).toISOString();
+  let ci = await js(call("/smm/content/ig", { ws, id: cs.id, at: future }, "owner-jwt"));
+  ok("9.93.0 Instagram: Schedule at = scheduled, nothing sent yet", ci.ok && ci.scheduled && !calls.some((c) => /media_publish/.test(c.url)) && (await sql`select ig->>'status' s from public.smm_content where id = ${cs.id}::uuid`)[0].s === "scheduled", ci);
+  ok("9.93.0 Instagram: a time in the past is refused", /future/.test((await js(call("/smm/content/ig", { ws, id: cs.id, at: "2020-01-01T00:00:00Z" }, "owner-jwt"))).error));
+  await sql`update public.smm_content set ig = jsonb_build_object('status', 'scheduled', 'at', now() - interval '1 minute') where id = ${cs.id}::uuid`;
+  calls = [];
+  const crc = await smm.cron(ctx);
+  const igc = (await sql`select ig from public.smm_content where id = ${cs.id}::uuid`)[0].ig;
+  ok("9.93.0 cron publishes what is due: container, then media_publish, permalink kept", crc.includes("content_published") && igc.status === "published" && igc.permalink === "https://www.instagram.com/reel/abc/" && calls.some((c) => /\/media$/.test(c.url) && /media_type=REELS/.test(String(c.body))), { crc, igc });
+  ok("9.93.0 Instagram: publishing twice is refused", !(await js(call("/smm/content/ig", { ws, id: cs.id }, "owner-jwt"))).ok);
+  const cs2 = (await asUser(OWN, (t) => t`select public.smm_content_save(${ws}::uuid, ${t.json({ title: "Bad", caption: "x", video_url: "https://cdn.example/bad.mp4" })}) as r`))[0].r;
+  ci = await js(call("/smm/content/ig", { ws, id: cs2.id }, "owner-jwt"));
+  ok("9.93.0 Instagram refuses the video: the exact reason, manual fallback", !ci.ok && ci.manual && /Media download has failed/.test(ci.error) && (await sql`select ig->>'status' s from public.smm_content where id = ${cs2.id}::uuid`)[0].s === "error", ci);
+  let tt = await js(call("/smm/content/tt", { ws: wsP, id: cs.id }, "partner-jwt"));
+  ok("9.93.0 TikTok: another workspace's concept is not found", !tt.ok && tt.error === "not_found");
+  const tacc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, scopes) values (${ws}::uuid, 'tiktok', 'tt-open', 'lanckrietchess', 'connected', 'user.info.basic,video.list') on conflict (workspace_id, platform) do update set status = 'connected', scopes = excluded.scopes returning id`)[0].id;
+  await sql`insert into public.smm_tokens (account_id, access_token, expires_at) values (${tacc}::uuid, 'TT', now() + interval '1 day') on conflict (account_id) do update set access_token = 'TT'`;
+  tt = await js(call("/smm/content/tt", { ws, id: cs.id }, "owner-jwt"));
+  ok("9.93.0 TikTok without video.upload: reconnect message, manual", !tt.ok && tt.manual && /video\.upload/.test(tt.error), tt);
+  await sql`update public.smm_accounts set scopes = 'user.info.basic,video.list,video.upload' where id = ${tacc}::uuid`;
+  calls = [];
+  tt = await js(call("/smm/content/tt", { ws, id: cs.id }, "owner-jwt"));
+  ok("9.93.0 TikTok: Upload as draft = inbox init + upload, status draft", tt.ok && tt.status === "draft" && calls.some((c) => /inbox\/video\/init/.test(c.url)) && calls.some((c) => c.url === "https://upload.tiktok.example/u1") && (await sql`select tt->>'status' s from public.smm_content where id = ${cs.id}::uuid`)[0].s === "draft", tt);
+  /* the KPI model */
+  const km = (await asUser(OWN, (t) => t`select public.smm_kpi_model(${ws}::uuid, null) as r`))[0].r;
+  ok("9.93.0 KPI model: 16 Pro worked back (46 offers, 92 qualified, 184 conversations, 526 leads, 210,400 views)", km.ok && km.target.pro === 16 && km.target.offers === 46 && km.target.qualified === 92 && km.target.conversations === 184 && km.target.leads === 526 && km.target.views === 210400, km.target);
+  ok("9.93.0 KPI model: actuals for the month (leads, conversations)", km.actual.leads >= 5 && km.actual.conversations >= 1 && km.actual.pro != null, km.actual);
+  const kms = (await asUser(OWN, (t) => t`select public.smm_kpi_model_save(${ws}::uuid, ${t.json({ target_pro: 20, close_rate: 500, reply_rate: "x" })}) as r`))[0].r;
+  ok("9.93.0 KPI model save: clamped, bad values ignored", kms.ok && kms.model.target_pro === 20 && kms.model.close_rate === 100 && kms.model.reply_rate === 35);
+  ok("9.93.0 KPI model save: a viewer may not", (await asUser(MEM, (t) => t`select public.smm_kpi_model_save(${ws}::uuid, ${t.json({ target_pro: 1 })}) as r`))[0].r.error === "not_allowed");
 }
 
 await sql.end();

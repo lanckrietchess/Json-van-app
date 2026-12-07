@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html)",
+      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html|kids\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -62,6 +62,10 @@
     {
       "source": "/buy/:tier",
       "destination": "/buy.html"
+    },
+    {
+      "source": "/kids",
+      "destination": "/kids.html"
     }
   ]
 }
