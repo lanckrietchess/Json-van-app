@@ -741,7 +741,9 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     }
     if (body.op === 'failed') {
       const eps = await stripe('GET', 'webhook_endpoints?limit=20');
-      return { status: 200, body: { ok: true, endpoints: (eps.data || []).map((w) => ({ id: w.id, url: w.url, status: w.status, api: w.api_version, events: w.enabled_events })), failed: failed.map(evLite) } };
+      const ws = String(E.STRIPE_WEBHOOK_SECRET || ''), wl = String(E.STRIPE_LINKS_WEBHOOK_SECRET || '');
+      const secret = { set: !!ws, whsec: /^whsec_/.test(ws), length: ws.length, same_as_links: !!ws && ws === wl, links_set: !!wl, trimmed_differs: ws !== ws.trim() };   /* facts about the secret, never the secret */
+      return { status: 200, body: { ok: true, secret, endpoints: (eps.data || []).map((w) => ({ id: w.id, url: w.url, status: w.status, api: w.api_version, events: w.enabled_events })), failed: failed.map(evLite) } };
     }
     if (body.op === 'replay') {
       const only = Array.isArray(body.ids) ? body.ids.map((x) => clean(x, 80)) : null;
