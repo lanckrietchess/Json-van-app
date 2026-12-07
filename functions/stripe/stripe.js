@@ -11,6 +11,7 @@
    Entry point: index.ts (Deno.serve). Deploy all three files together: index.ts, stripe.js, db.js. */
 import { makeDB } from './db.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { Buffer } from 'node:buffer';   /* 9.92.2: Buffer is NOT a global in Supabase's Deno runtime: without this import every Stripe signature check threw inside its try and every webhook answered bad_signature (since the webhook went live) */
 
 /* 9.26.0: ONE production address (the default for APP_URL and SUPPORT_URL), and the owner's own sites are always allowed to call this function,
    whatever ALLOWED_ORIGINS says, so a stale secret can never block payments on the live site. */
@@ -720,8 +721,81 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (ev.type === 'account.updated' && o.id)
       await DB.prepare('UPDATE arena.lc27_creators SET charges_enabled = ?, payouts_enabled = ? WHERE stripe_account = ?').bind(o.charges_enabled ? 1 : 0, o.payouts_enabled ? 1 : 0, o.id).run();
   }
+  /* 9.92.2 (7 Dec 2026): the owner's operations route. Stripe e-mailed that /webhook kept failing since 29 Nov; Stripe's API knows which
+     events were not delivered. `ops` asks Stripe for them (failed) and runs them through the same handler as the webhook (replay): the
+     events come straight from Stripe's API with the secret key, so they need no signature, and arena.lc27_events keeps each one once.
+     Locked by a one-time token in public.lc_ops_tokens (service role only, set by SQL, expires): never in the browser, never public. */
+  let whCache = null, whAt = 0;
+  async function whsecs() {
+    if (whCache && now() - whAt < 60e3) return whCache;
+    try { const r = await DB.prepare('SELECT secret FROM public.lc_stripe_whsec WHERE active ORDER BY created_at DESC LIMIT 5').all(); whCache = (r.results || []).map((x) => x.secret); }
+    catch (e) { whCache = []; }
+    whAt = now(); return whCache;
+  }
+  const evLite = (e) => { const o = (e.data && e.data.object) || {}; return { id: e.id, type: e.type, created: new Date(e.created * 1000).toISOString(), obj: o.object || '', mode: o.mode || null, status: o.status || o.payment_status || null, amount: o.amount_total || o.amount_paid || o.amount || null, link: o.payment_link || null, meta: Object.keys(o.metadata || {}), lc: (o.metadata && o.metadata.lc) || null, api: e.api_version || null, pending: e.pending_webhooks }; };
+  async function ops(body) {
+    const tok = clean(body.token, 120);
+    if (!/^[A-Za-z0-9_-]{24,120}$/.test(tok)) return { status: 403, body: { ok: false, reason: 'forbidden' } };
+    const ok = await q1('SELECT 1 AS ok FROM public.lc_ops_tokens WHERE token = ? AND expires_at > now()', tok);
+    if (!ok) return { status: 403, body: { ok: false, reason: 'forbidden' } };
+    const since = Math.floor(Date.parse(String(body.since || '')) / 1000) || Math.floor(now() / 1000) - 30 * 86400;
+    const failed = [];
+    let after = '';
+    for (let i = 0; i < 10; i++) {
+      const j = await stripe('GET', 'events?delivery_success=false&limit=100&created[gte]=' + since + (after ? '&starting_after=' + after : ''));
+      (j.data || []).forEach((e) => failed.push(e));
+      if (!j.has_more || !(j.data || []).length) break;
+      after = j.data[j.data.length - 1].id;
+    }
+    if (body.op === 'failed') {
+      const eps = await stripe('GET', 'webhook_endpoints?limit=20');
+      const ws = String(E.STRIPE_WEBHOOK_SECRET || ''), wl = String(E.STRIPE_LINKS_WEBHOOK_SECRET || '');
+      const secret = { set: !!ws, whsec: /^whsec_/.test(ws), length: ws.length, same_as_links: !!ws && ws === wl, links_set: !!wl, trimmed_differs: ws !== ws.trim() };   /* facts about the secret, never the secret */
+      return { status: 200, body: { ok: true, secret, endpoints: (eps.data || []).map((w) => ({ id: w.id, url: w.url, status: w.status, api: w.api_version, events: w.enabled_events })), failed: failed.map(evLite) } };
+    }
+    /* a new webhook endpoint for this function, signed with a secret Stripe gives only at creation (kept server-side); the old endpoint
+       whose secret does not match is DISABLED (not deleted: it can be switched back on in the Stripe dashboard) */
+    if (body.op === 'endpoint') {
+      const old = clean(body.disable, 60);
+      const url = String(E.SUPABASE_URL || '').replace(/\/+$/, '') + '/functions/v1/stripe/webhook';
+      if (!/^https:\/\//.test(url)) return { status: 500, body: { ok: false, reason: 'no_supabase_url' } };
+      const evs = ['checkout.session.completed', 'checkout.session.expired', 'invoice.paid', 'customer.subscription.deleted', 'charge.refunded'];
+      const form = { url, description: 'Lanckriet Chess app (stripe function), 9.92.2', api_version: clean(body.api, 40) || '2026-09-30.endive' };
+      evs.forEach((x, i) => { form['enabled_events[' + i + ']'] = x; });
+      const ep = await stripe('POST', 'webhook_endpoints', form);
+      if (!ep || !ep.secret) return { status: 502, body: { ok: false, reason: 'no_secret' } };
+      await DB.prepare('INSERT INTO public.lc_stripe_whsec (endpoint_id, secret, active) VALUES (?, ?, true) ON CONFLICT (endpoint_id) DO UPDATE SET secret = excluded.secret, active = true').bind(ep.id, ep.secret).run();
+      whCache = null;
+      let disabled = null;
+      if (/^we_[A-Za-z0-9]+$/.test(old)) { const d = await stripe('POST', 'webhook_endpoints/' + old, { disabled: 'true' }); disabled = d && d.id ? { id: d.id, status: d.status } : null; }
+      return { status: 200, body: { ok: true, created: { id: ep.id, url: ep.url, status: ep.status, events: ep.enabled_events }, disabled } };
+    }
+    /* a delivery test: a checkout session nobody can pay (expired at once) makes Stripe send checkout.session.expired to the endpoints;
+       the event id lands in arena.lc27_events when the signature matched */
+    if (body.op === 'ping') {
+      const cs = await stripe('POST', 'checkout/sessions', { mode: 'payment', success_url: String(E.APP_URL), cancel_url: String(E.APP_URL), 'line_items[0][quantity]': 1, 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': 100, 'line_items[0][price_data][product_data][name]': 'Webhook test (never charged)', 'metadata[lc]': 'ping' });
+      const ex = await stripe('POST', 'checkout/sessions/' + cs.id + '/expire', {});
+      return { status: 200, body: { ok: true, session: cs.id, status: ex && ex.status } };
+    }
+    if (body.op === 'replay') {
+      const only = Array.isArray(body.ids) ? body.ids.map((x) => clean(x, 80)) : null;
+      const out = [];
+      for (const e of failed.slice().reverse()) {   /* oldest first, like Stripe sent them */
+        if (only && only.indexOf(e.id) < 0) continue;
+        const first = await DB.prepare('INSERT OR IGNORE INTO arena.lc27_events (id, t) VALUES (?, ?)').bind(e.id, now()).run();
+        if (!first.meta.changes) { out.push({ id: e.id, type: e.type, result: 'already' }); continue; }
+        try { await handle(e); out.push({ id: e.id, type: e.type, result: 'done' }); }
+        catch (err) { await DB.prepare('DELETE FROM arena.lc27_events WHERE id = ?').bind(e.id).run(); out.push({ id: e.id, type: e.type, result: 'error', error: String((err && err.message) || err).slice(0, 300) }); }
+      }
+      return { status: 200, body: { ok: true, replayed: out } };
+    }
+    return { status: 400, body: { ok: false, reason: 'bad_input' } };
+  }
   async function webhook(raw, sig) {
-    if (!verifySignature(raw, sig, E.STRIPE_WEBHOOK_SECRET)) return { status: 400, body: { ok: false, reason: 'bad_signature' } };
+    /* 9.92.2: the secret in STRIPE_WEBHOOK_SECRET, or the signing secret of an endpoint this function created itself (ops `endpoint`),
+       kept in public.lc_stripe_whsec (service role only). Before, the env secret did not match the endpoint, so every event failed. */
+    const secs = [E.STRIPE_WEBHOOK_SECRET].concat(await whsecs()).filter(Boolean);
+    if (!secs.some((x) => verifySignature(raw, sig, x))) { console.error('stripe webhook: bad signature (' + secs.length + ' secret(s) tried)'); return { status: 400, body: { ok: false, reason: 'bad_signature' } }; }
     let ev; try { ev = JSON.parse(raw); } catch (e) { return { status: 400, body: { ok: false, reason: 'bad_json' } }; }
     if (!ev || typeof ev.id !== 'string') return { status: 400, body: { ok: false, reason: 'bad_json' } };
     const first = await DB.prepare('INSERT OR IGNORE INTO arena.lc27_events (id, t) VALUES (?, ?)').bind(ev.id, now()).run();
@@ -755,7 +829,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         else if (path === 'pricing') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign(await pricingState(2), { vip: await pricingState(3), downsell: { cents: DL().cents, anchor_cents: DL().anchor, days: DL().days }, packs: Object.keys(PACKS).map((k) => ({ id: k, cents: PACKS[k].cents, tokens: PACKS[k].tokens })), portal: /^https:\/\/[^\s]{4,300}$/.test(String(E.BILLING_PORTAL_URL || '')) ? String(E.BILLING_PORTAL_URL) : '' }) };
         else if (path === 'claim') r = await claim(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'entitlement') r = await entitlement(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
-        else if (path === 'admin') r = await admin(body); else return json({ ok: false, reason: 'unknown_route' }, 404, h); }
+        else if (path === 'admin') r = await admin(body);
+        else if (path === 'ops') r = await ops(body); else return json({ ok: false, reason: 'unknown_route' }, 404, h); }
       return json(r.body, r.status, h);
     } catch (e) { if (!e.status) console.error('stripe function: ' + (e && e.stack || e)); return json({ ok: false, reason: e.message === 'not_configured' ? 'not_configured' : 'server' }, e.status || 500, h); }
   };
