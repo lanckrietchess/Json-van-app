@@ -704,7 +704,7 @@
     return{n:cuts.length,sec:+cuts.reduce((s,c)=>s+c.e-c.s,0).toFixed(1)};
   }
   /* captions right after a take when the live captions did not catch it (same engines as Write captions), one take at a time */
-  let capQ=Promise.resolve();
+  let capQ=Promise.resolve(),capGen=0;
   /* 9.55.0: captions are written in the background after a take is sent to a project, and from T1 (CC). Every take has a visible state
      (writing / done / failed with the engine's own reason); before, a failure was swallowed and the message landed under the Edit Studio. */
   function capDone(t,r,L){
@@ -723,14 +723,18 @@
     if(!nle().autoCaps||!t||/\(export\)|\(edited\)/.test(t.name||""))return;
     const redo=!!(t.captions&&t.captions.length);
     if(redo&&!(t.capBy==="live"&&nle().capRedo!==false))return;
-    const phone=(()=>{try{return matchMedia("(pointer:coarse)").matches&&innerWidth<900}catch(e){return false}})();
+    /* 9.92.1: the rewrite after a take only runs on the EXACT engine (the server, seconds). Never Whisper on the device in the background:
+       one heavy model run per take, queued behind each other, froze and crashed the app and blocked "Rewrite all" for minutes. */
+    const L0=api()&&api().lc33;if(redo&&(!L0||(L0.exactOff&&L0.exactOff())||ED.capBusy))return;
+    const gen=capGen;
     const snap=redo?JSON.stringify(t.captions):"";
     ED.capSt[t.id]={state:"busy",msg:redo?"rewriting from the recording":"waiting"};
     capQ=capQ.then(()=>new Promise(r=>setTimeout(r,1200))).then(async()=>{
       const L=api()&&api().lc33;if(!L||!L.autoSubs||!takeById(t.id)){delete ED.capSt[t.id];return}
       if(!redo&&t.captions&&t.captions.length){delete ED.capSt[t.id];return}
+      if(gen!==capGen||ED.capBusy){if(ED.capSt[t.id]&&ED.capSt[t.id].state==="busy")delete ED.capSt[t.id];return}   /* a Rewrite all took over */
       if(ED.open)ED.paint();
-      const r=await L.autoSubs(t,capTick(t),undefined,redo?{noSR:true,noWhisper:phone}:undefined);
+      const r=await L.autoSubs(t,capTick(t),undefined,redo?{noSR:true,noWhisper:true}:undefined);
       if(redo){
         /* only when the owner did not touch the live captions meanwhile */
         if(r&&r.ok&&r.lines&&r.lines.length&&JSON.stringify(t.captions)===snap){const prev=JSON.parse(snap);capDone(t,r,L);t.capPrev=prev;try{T().Takes.persistMeta(t)}catch(e){}
@@ -743,15 +747,23 @@
     }).catch(e=>{ED.capSt[t.id]={state:"fail",msg:String(e&&e.message||e)};if(ED.open)ED.paint()});
   }
   async function genCaps(force){
-    const p=cur();if(!p||ED.capBusy)return;const L=api()&&api().lc33;
+    const p=cur();if(!p)return;
+    if(ED.capBusy){ED.capStop=true;say("Stopping after the take that is being written now.","",4000);return}
+    const L=api()&&api().lc33;
     if(!L||!L.autoSubs){say("The caption engine is not loaded: open the Creator Studio once, then come back.","err",5000);return}
     const cs=capState(p),list=force?cs.list:cs.none;
     if(!list.length){say(cs.list.length?"Every take on V1 has captions. Use “Rewrite all” to write them again.":"Put a take on V1 first.","",3500);return}
     if(force&&cs.n&&!confirm("Write the captions of "+list.length+" take"+(list.length===1?"":"s")+" again? Your own edits to them are replaced."))return;
-    stopPlay();ED.capBusy=true;let ok=0;const fail=[];
+    stopPlay();ED.capBusy=true;ED.capStop=false;capGen++;let ok=0,n=0;const fail=[],t0=Date.now();
     list.forEach(t=>{ED.capSt[t.id]={state:"busy",msg:"waiting"}});ED.paint();
-    for(const t of list){let r=null;try{r=await L.autoSubs(t,capTick(t))}catch(e){r={ok:false,error:String(e&&e.message||e)}}if(capDone(t,r,L))ok++;else fail.push(t)}
-    ED.capBusy=false;if(ok&&p.capsOff){p.capsOff=false;save(p)}
+    for(const t of list){
+      if(ED.capStop){ED.capSt[t.id]={state:"fail",msg:"stopped"};fail.push(t);continue}
+      n++;say("Captions: take "+n+" of "+list.length+" ("+t.name+"). Press the same button again to stop.","",60000);
+      let r=null;try{r=await L.autoSubs(t,capTick(t))}catch(e){r={ok:false,error:String(e&&e.message||e)}}
+      if(capDone(t,r,L)){ok++;try{T().Takes.persistMeta(t)}catch(e){}}else fail.push(t);
+      if(ED.open&&!ED.playing)ED.paint();   /* every finished take shows at once and is saved: a reload keeps what is done */
+    }
+    ED.capBusy=false;ED.capStop=false;if(ok&&p.capsOff){p.capsOff=false;save(p)}
     if(ED.open)ED.paint();
     say(ok?ok+" take"+(ok===1?"":"s")+" got captions: they are on T1 and in the viewer."+(fail.length?" Failed: "+fail[0].name+" ("+ED.capSt[fail[0].id].msg+")":""):"No captions: "+ED.capSt[fail[0].id].msg,ok?"ok":"err",8000);
   }
@@ -1011,7 +1023,7 @@
         +'<div class="lc79-sec" style="padding:10px;gap:8px"><b style="color:#fff">'+(cs.n?cs.n+' caption lines on the timeline':'No captions yet')+'</b>'
         +(cs.busy.length?'<span class="lc79-hint">Writing for '+esc(cs.busy.map(x=>x.name).join(", "))+'…</span>':'')
         +cs.list.map(t=>{const st=ED.capSt[t.id];return st&&st.state==="fail"?'<span class="lc79-hint lc79-err">'+esc(t.name)+': '+esc(st.msg)+'</span>':''}).join("")
-        +'<div class="lc79-row"><button type="button" class="lc79-b sm pri" data-a="cc-gen"'+(ED.capBusy?" disabled":"")+'>CC Write missing captions ('+cs.none.length+')</button><button type="button" class="lc79-b sm" data-a="cc-regen"'+(ED.capBusy||!cs.list.length?" disabled":"")+'>Rewrite all</button>'
+        +'<div class="lc79-row">'+(ED.capBusy?'<button type="button" class="lc79-b sm red" data-a="cc-gen">■ Stop writing captions</button>':'<button type="button" class="lc79-b sm pri" data-a="cc-gen">CC Write missing captions ('+cs.none.length+')</button><button type="button" class="lc79-b sm" data-a="cc-regen"'+(!cs.list.length?" disabled":"")+'>Rewrite all</button>')
         +'<button type="button" class="lc79-b sm" data-a="cc-script"'+(under?'':' disabled')+' title="Spreads your Studio script over the spoken parts of the take under the playhead">From script</button></div>'
         +'<span class="lc79-hint">The speech engine listens to every take on V1. Exact captions need the “captions” server function; without it this device does it (the first time it downloads a model of about 80 MB). Click a caption on T1 to fix a word.</span></div>'
         +'<div class="lc79-sec" style="padding:10px;gap:8px"><b style="color:#fff">Timing</b><span class="lc79-hint">Puts every caption on your voice, measured from the take’s own sound: no captions piled up on the edge of a cut or in a silence. Done by itself when a take’s captions sit badly.</span>'
