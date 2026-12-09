@@ -426,6 +426,8 @@ revoke all on function public.lc129_arrive(text, text), public.lc129_thread(text
   public.lc129_admin(int), public.lc129_cfg_save(jsonb), public.lc129_trigger_save(jsonb), public.lc129_trigger_delete(uuid), public.lc129_trigger_test(text),
   public.lc129_draft(bigint, text, text), public.lc129_owner_say(text, text) from public;
 grant execute on function public.lc129_arrive(text, text), public.lc129_thread(text), public.lc129_card(text, jsonb, text, jsonb), public.lc129_say(text, text) to anon, authenticated;
+revoke execute on function public.lc129_admin(int), public.lc129_cfg_save(jsonb), public.lc129_trigger_save(jsonb), public.lc129_trigger_delete(uuid), public.lc129_trigger_test(text),
+  public.lc129_draft(bigint, text, text), public.lc129_owner_say(text, text) from anon;   /* Supabase grants new functions to anon by default */
 grant execute on function public.lc129_admin(int), public.lc129_cfg_save(jsonb), public.lc129_trigger_save(jsonb), public.lc129_trigger_delete(uuid), public.lc129_trigger_test(text),
   public.lc129_draft(bigint, text, text), public.lc129_owner_say(text, text), public.lc126_invite_claim(text, jsonb, jsonb, text) to authenticated;
 
