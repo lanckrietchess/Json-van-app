@@ -35,7 +35,7 @@
    fill() knows {app_link} / {general_link} (the general link; personal links are made by the SQL). */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
-import { TT_SMM_SCOPES, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
+import { ttScopes, ttHas, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
 /* 9.95.0: one key check per 5 minutes is plenty (Connect and the public setup page both ask it) */
 let TT_CHECK = null;
 async function ttChecked(env, F, fresh) { if (!fresh && TT_CHECK && Date.now() - TT_CHECK.at < 300000 && TT_CHECK.key === String(env.TIKTOK_CLIENT_KEY || "")) return TT_CHECK.r; const r = await ttCheck(env, F); TT_CHECK = { at: Date.now(), key: String(env.TIKTOK_CLIENT_KEY || ""), r }; return r; }
@@ -431,7 +431,7 @@ export async function route(req, ctx, path, url) {
     if (!t.ok) return fail("token", t.error);
     try {
       const acc = (await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, scopes, stats, connected_at, last_sync_at, last_error, updated_at)
-        values (${ws}::uuid, 'tiktok', ${t.openId}, ${t.username}, 'connected', ${t.scopes || TT_SMM_SCOPES}, ${sql.json(t.stats || {})}, now(), now(), ${t.userError}, now())
+        values (${ws}::uuid, 'tiktok', ${t.openId}, ${t.username}, 'connected', ${t.scopes || ttScopes(env, false)}, ${sql.json(t.stats || {})}, now(), now(), ${t.userError}, now())
         on conflict (workspace_id, platform) do update set external_id = excluded.external_id, username = excluded.username, status = 'connected', scopes = excluded.scopes, stats = excluded.stats, connected_at = now(), last_sync_at = now(), last_error = excluded.last_error, updated_at = now() returning id`)[0].id;
       await sql`insert into public.smm_tokens (account_id, access_token, expires_at, refresh_token, refresh_expires_at, updated_at) values (${acc}::uuid, ${t.token}, ${t.expires}, ${t.refresh}, ${t.refreshExpires}, now())
         on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, refresh_token = excluded.refresh_token, refresh_expires_at = excluded.refresh_expires_at, updated_at = now()`;
@@ -807,7 +807,7 @@ export async function contentTt(ctx, ws, b) {
   if (!c) return { ok: false, error: "not_found" };
   const a = (await sql`select a.id, a.scopes, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok' and a.status = 'connected'`)[0];
   if (!a) return { ok: false, manual: true, error: "TikTok is not connected for this workspace: download the video, then upload it in TikTok yourself." };
-  if (String(a.scopes || "").indexOf("video.upload") < 0) return { ok: false, manual: true, error: "Your TikTok connection has no video.upload permission yet: press Connect TikTok again (Accounts & AI) and allow uploading drafts." };
+  if (!ttHas(a.scopes, "video.upload")) return { ok: false, manual: true, error: "Your TikTok connection has no video.upload permission: it is off by default. Once TikTok approved the Content Posting API for the app, add video.upload to the secret TIKTOK_EXTRA_SCOPES and press Connect TikTok again (Accounts & AI). Until then: Copy caption & open." };
   const url = await videoOf(ctx, c); if (!url) return { ok: false, manual: true, error: "This concept has no video: add an https link or a Creator Studio clip." };
   const vid = await F(url); if (!vid.ok) { await ttSet(sql, c.id, { status: "error", error: "video download " + vid.status }); return { ok: false, error: "The video could not be downloaded (" + vid.status + ")." }; }
   const bytes = new Uint8Array(await vid.arrayBuffer()), size = bytes.length;

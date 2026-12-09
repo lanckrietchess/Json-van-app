@@ -19,7 +19,7 @@
    instagram_business_manage_messages (reconnect once). */
 
 import { handleBoard } from "./board.js";
-import { ttKey, ttSecret, ttAuthUrl, ttScopes, ttExplain, ttCheck, TT_OWNER_SCOPES } from "./tiktok.js";
+import { ttKey, ttSecret, ttAuthUrl, ttScopes, ttExplain, ttCheck, ttHas } from "./tiktok.js";
 import { route as webhookRoute } from "./webhooks.js";
 import { route as smmRoute, cron as smmCron } from "./smm.js";
 import { FB_GRAPH, fbMode, isFb, fbDialog, fbExchange, appCheck } from "./fblogin.js";
@@ -57,7 +57,7 @@ export function authUrl(env, platform, state) {
   }
   if (platform === "tiktok") {
     if (!ttKey(env)) return null;
-    return ttAuthUrl(env, state, { owner: true, scope: ttScopes(Object.assign({}, env, { TIKTOK_SMM_SCOPES: env.TIKTOK_OWNER_SCOPES || TT_OWNER_SCOPES }), false) });
+    return ttAuthUrl(env, state, { owner: true });   /* 9.96.1: ttScopes(env, false, true): the owner's base list + TIKTOK_EXTRA_SCOPES, no video.upload by default */
   }
   return null;
 }
@@ -123,7 +123,7 @@ export async function exchange(ctx, platform, code) {
   const u = (me.data && me.data.data && me.data.data.user) || {};
   await sql`insert into public.social_tokens (platform, access_token, refresh_token, expires_at, refresh_expires_at, account_id, username, scopes, connected_at, updated_at, last_error)
     values ('tiktok', ${t.data.access_token}, ${t.data.refresh_token || null}, ${new Date(Date.now() + Number(t.data.expires_in || 86400) * 1000).toISOString()}, ${new Date(Date.now() + Number(t.data.refresh_expires_in || 31536000) * 1000).toISOString()},
-            ${String(t.data.open_id || u.open_id || "")}, ${String(u.username || u.display_name || "")}, ${String(t.data.scope || TT_SCOPES)}, now(), now(), null)
+            ${String(t.data.open_id || u.open_id || "")}, ${String(u.username || u.display_name || "")}, ${String(t.data.scope || ttScopes(env, false, true))}, now(), now(), null)
     on conflict (platform) do update set access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at, refresh_expires_at = excluded.refresh_expires_at,
       account_id = excluded.account_id, username = excluded.username, scopes = excluded.scopes, updated_at = now(), last_error = null`;
   return { ok: true };
@@ -225,6 +225,8 @@ export async function publish(ctx, onlyId) {
         out.push([q.id, "posted"]);
       } else {
         const t = T.tiktok; if (!t) { await qset(sql, q.id, "failed", { error: "tiktok_not_connected" }); out.push([q.id, "not_connected"]); continue; }
+        /* 9.96.1: without video.upload TikTok refuses the upload: say so instead of a failed init */
+        if (t.scopes && !ttHas(t.scopes, "video.upload")) { await qset(sql, q.id, "failed", { error: "tiktok_no_video_upload", detail: "Add video.upload to the secret TIKTOK_EXTRA_SCOPES once TikTok approved the Content Posting API, then connect TikTok again." }); out.push([q.id, "no_video_upload"]); continue; }
         const url = await videoUrl(ctx, q); if (!url) { await qset(sql, q.id, "failed", { error: "no_video" }); out.push([q.id, "no_video"]); continue; }
         const vid = await F(url); if (!vid.ok) { await qset(sql, q.id, "failed", { error: "video_download_" + vid.status }); out.push([q.id, "no_video"]); continue; }
         const bytes = new Uint8Array(await vid.arrayBuffer()), size = bytes.length;
