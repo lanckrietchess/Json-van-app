@@ -42,8 +42,13 @@ const LC122=(()=>{
      your own writing style, never sent by themselves); the Playbook shows that style and the bridge to the app ({app_link} = a
      personal link per lead); the tab Bulk update: preview, confirm, one personal message per open DM, "Send N by API" in batches
      with pauses through /smm/bulk/run (only inside Instagram's 24 h window), the rest as a Copy & open list, Stop.
-     Suite: python tests/run.py smm988 r996; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
-  const VERSION="9.96.0",ROUTE="smm";
+     9.97.0 (LC133): Accounts shows the Facebook Page and Instagram account the Meta login linked, Messenger, missing permissions and
+     a refused Page token ("Check connection" = /smm/meta_check); Facebook Page + Messenger through the same Meta connection (Sync
+     Messenger, the Inbox filter Messenger, replies by API inside Messenger's 24 h window); "Analyze & tag all leads" (/smm/tag_all:
+     the rules for every lead, then the AI on the workspace's key) with the phase / ELO / struggle chips and the struggle line on
+     the chat; Bulk update > "AI drafts for an app update" (/smm/ai_drafts: one draft per person in your own style, personal link).
+     Suite: python tests/run.py smm988 r996 r997; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
+  const VERSION="9.97.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -344,9 +349,9 @@ const LC122=(()=>{
     const ig=acc("instagram"),noMsg=ig&&ig.status==="connected"&&ig.scopes&&!/manage_messages/.test(ig.scopes);
     h+='<div class="lc122-acc"><div><b>'+ic("camera-retro")+" Instagram</b> "+(ig&&ig.status==="connected"?'<span class="lc122-ok">@'+E(ig.username)+"</span>":ig&&ig.status==="error"?'<span class="lc122-err">error</span>':'<span class="muted">not connected</span>')
       +(ig?"<small>"+(ig.stats&&ig.stats.followers_count!=null?nf(ig.stats.followers_count)+" followers · "+nf(ig.stats.media_count)+" posts · ":"")+"synced "+E(ago(ig.last_sync_at)||"never")+(ig.last_error?' · <span class="lc122-err">'+E(ig.last_error)+"</span>":"")+"</small>":"<small>Comments, DMs, private replies and stats. Needs a professional (Business or Creator) account.</small>")
-      +(noMsg?'<small class="lc122-err">Connected without DM permission: Reconnect to allow messages.</small>':"")+"</div>"
+      +(noMsg?'<small class="lc122-err">Connected without DM permission: Reconnect to allow messages.</small>':"")+metaInfoHTML(ig)+"</div>"
       +'<div class="btn-row">'+(canOwn()?'<button type="button" class="btn '+(ig&&ig.status==="connected"?"btn-ghost":"btn-primary")+' btn-sm" data-lc122-connect="instagram">'+ic("plug")+(ig?" Reconnect":" Connect")+"</button>":"")
-      +(ig&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync>'+ic("rotate")+" Sync</button>":"")+(ig&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="instagram">Disconnect</button>':"")+"</div></div>";
+      +(ig&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync>'+ic("rotate")+" Sync</button>":"")+(ig&&canEdit()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-metachk>'+ic("stethoscope")+" Check connection</button>":"")+(ig&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="instagram">Disconnect</button>':"")+"</div></div>";
     h+=syncCard();
     if(!ig&&w.kind==="owner")h+='<p class="small muted">Until you connect here, the owner workspace uses the Instagram account of My Instagram & TikTok (reconnect it there once so it includes messages).</p>';
     /* 9.91.0: TikTok through TikTok Login Kit: profile and videos; no DM API for this app (EEA) */
@@ -357,7 +362,13 @@ const LC122=(()=>{
       +'<div class="btn-row">'+(canOwn()?'<button type="button" class="btn '+(ttOn?"btn-ghost":"btn-primary")+' btn-sm" data-lc122-connect="tiktok">'+ic("plug")+(tt&&tt.status!=="manual"?" Reconnect":" Connect")+"</button>":"")
       +(ttOn&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync="tiktok">'+ic("rotate")+" Sync</button>":"")+(ttOn&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="tiktok">Disconnect</button>':"")
       +(canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ttcheck>'+ic("stethoscope")+" Setup check</button>":"")+"</div>"+ttCheckHTML()+"</div>";
-    ["youtube","facebook"].forEach(p=>{const a=acc(p),nm={tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[p];
+    /* 9.97.0: Facebook Page + Messenger come through the same Meta connection as Instagram */
+    const igs=ig&&ig.stats||{};
+    if(ig&&igs.page_id)h+='<div class="lc122-acc"><div><b>'+ic("facebook-messenger")+" Facebook Page · Messenger</b> "+(ig.status==="connected"&&igs.messenger?'<span class="lc122-ok">'+E(igs.page_name||igs.page_id)+"</span>":ig.status!=="connected"?'<span class="lc122-err">Reconnect needed</span>':'<span class="lc122-err">no Messenger permission</span>')
+      +"<small>Same Meta connection as Instagram. Messenger chats come into the Inbox with their history, tags, drafts, personal app links and the bulk update; replies go by API inside Messenger's 24 h window, otherwise Copy & open.</small>"
+      +(igs.messenger?"":'<small class="lc122-err">pages_messaging is not granted: add it to the Facebook Login for Business configuration, then Reconnect.</small>')+"</div>"
+      +'<div class="btn-row">'+(canEdit()&&igs.messenger&&ig.status==="connected"?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-syncfb>'+ic("rotate")+" Sync Messenger</button>":"")+"</div></div>";
+    ["youtube","facebook"].filter(p=>!(p==="facebook"&&ig&&igs.page_id)).forEach(p=>{const a=acc(p),nm={tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[p];
       h+='<form class="lc122-acc" data-lc122-manual="'+p+'"><div><b>'+E(nm)+'</b> <span class="muted small">manual: no DM API for this app</span><small>'+(a&&a.stats&&a.stats.followers!=null?nf(a.stats.followers)+" followers · updated "+E(ago(a.last_sync_at)):"Enter your numbers to keep them with the rest.")+"</small></div>"
         +(canEdit()?'<div class="lc122-mini"><input name="username" placeholder="@username" value="'+E(a?a.username:"")+'"><input name="followers" type="number" min="0" placeholder="followers" value="'+E(a&&a.stats?a.stats.followers||"":"")+'"><button class="btn btn-ghost btn-sm" type="submit">Save</button></div>':"")+"</form>"});
     h+="</section>";
@@ -607,18 +618,51 @@ const LC122=(()=>{
     if(r.challenger){tab="ab";lsSet("lc122-tab",tab)}else if(tab!=="corpus"){tab="corpus";lsSet("lc122-tab",tab)}
     paint();loadTab();
   }
-  async function runSync(btn){
+  async function runSync(btn,plats){
     const put=t=>{V.syncmsg=t;QA("[data-lc122-syncmsg]").forEach(x=>{x.textContent=t})};
-    if(btn)btn.disabled=true;let job=null,last=null;
-    for(let i=0;i<80;i++){
-      const r=await fn("/sync_dms",{ws:WS,job:job});last=r;
-      if(!r||(!r.ok&&!r.job)){put("Sync: "+((r&&r.error)||"no answer"));break}
-      job=r.job&&r.job.id;put("Syncing… "+nf(r.job.threads)+" conversations, "+nf(r.job.added)+" new messages");
-      if(r.done||!r.ok)break;
+    /* 9.97.0: Instagram, then Messenger when the Meta connection has it */
+    const ig=((S&&S.accounts)||[]).find(a=>a.platform==="instagram"),fbOn=!!(ig&&ig.stats&&ig.stats.page_id&&ig.stats.messenger);
+    plats=plats||(fbOn?["instagram","facebook"]:["instagram"]);
+    if(btn)btn.disabled=true;const done=[];let bad=false;
+    for(const pf of plats){
+      const nm=pf==="facebook"?"Messenger":"Instagram";let job=null,last=null;
+      for(let i=0;i<80;i++){
+        const r=await fn("/sync_dms",{ws:WS,job:job,platform:pf});last=r;
+        if(!r||(!r.ok&&!r.job)){put(nm+": "+((r&&r.error)||"no answer"));break}
+        job=r.job&&r.job.id;put(nm+": syncing… "+nf(r.job.threads)+" conversations, "+nf(r.job.added)+" new messages");
+        if(r.done||!r.ok)break;
+      }
+      const lab=plats.length>1?nm+(last&&last.ok?" done: ":" stopped: "):(last&&last.ok?"Done: ":"Stopped: ");
+      if(last&&last.job)done.push(lab+nf(last.job.threads)+" conversations, "+nf(last.job.added)+" new messages, "+nf(last.job.duplicates)+" already known"+(last.error?" ("+last.error+")":""));
+      else if(last&&last.error)done.push(lab+last.error);
+      if(!last||!last.ok)bad=true;
     }
     if(btn)btn.disabled=false;
-    if(last&&last.job){put((last.ok?"Done: ":"Stopped: ")+nf(last.job.threads)+" conversations, "+nf(last.job.added)+" new messages, "+nf(last.job.duplicates)+" already known."+(last.error?" "+last.error:""));say(last.ok?"DMs synced.":"Sync stopped: "+last.error,last.ok?"good":"bad")}
+    if(done.length){put(done.join(" · ")+".");say(bad?"Sync stopped: see the message.":"DMs synced.",bad?"bad":"good")}
     V.sync=await rpc("smm_sync_list",{p_ws:WS});S=await rpc("smm_state",{p_ws:WS});paint();
+  }
+  /* 9.97.0: the rules tag every lead at once; then the AI part on the workspace's key, in rounds, while people are left */
+  async function runTagAll(btn){
+    const put=t=>{V.tagmsg=t;QA("[data-lc122-tagmsg]").forEach(x=>{x.hidden=false;x.textContent=t})};
+    if(btn)btn.disabled=true;put("Tagging every lead…");
+    let r=await fn("/tag_all",{ws:WS}),n=0;
+    if(!r||!r.ok){put("Not tagged: "+((r&&r.error)||"no answer"));if(btn)btn.disabled=false;return}
+    const rules=r.tagged;let ai=r.ai||{},aiN=+ai.tagged||0;
+    while(ai&&+ai.left>0&&!ai.capped&&!ai.error&&+ai.calls>0&&n<30){n++;put("Rules: "+nf(rules)+" leads tagged. AI reading conversations… "+nf(aiN)+" done, "+nf(ai.left)+" left");r=await fn("/tag_all",{ws:WS,ai_only:true});if(!r||!r.ok)break;ai=r.ai||{};aiN+=+ai.tagged||0}
+    const c=(r&&r.counts)||{},top=Object.keys(c).filter(k=>/^Fase/.test(k)).sort().map(k=>k.replace(/^Fase (\d): /,"F$1 ")+": "+nf(c[k])).join(" · ");
+    put("Tagged "+nf(rules)+" leads by the rules"+(aiN?", "+nf(aiN)+" read by the AI":"")+(ai&&ai.error==="no_key"?" (no AI key: rules only)":ai&&ai.error?" (AI: "+ai.error+")":ai&&ai.capped?" (AI daily limit reached, the rest follows tomorrow)":"")+". "+top);
+    if(btn)btn.disabled=false;V.ib=null;await loadInbox(false);paint();say("Tags updated.","good");
+  }
+  async function runAiDrafts(f){
+    const put=t=>{V.bamsg=t;QA("[data-lc122-bamsg]").forEach(x=>{x.hidden=false;x.textContent=t})};
+    const b=V.baform||{};if(String(b.note||"").trim().length<10){put("Describe the update in a sentence first.");return}
+    if(!confirm("The AI writes one draft per person (nothing is sent yet). Go on?"))return;
+    const sb=Q('button[type="submit"]',f);if(sb)sb.disabled=true;put("Writing drafts…");
+    let r=await fn("/ai_drafts",{ws:WS,confirm:true,name:b.name,note:b.note,filter:{view:b.view||"active",days:+b.days||60,platform:b.platform||null}}),tot=0,api=0,i=0;
+    while(r&&r.ok){tot+=+r.drafted||0;api+=+r.api||0;put("Drafted "+nf(tot)+" messages ("+nf(api)+" can go by API now), "+nf(r.left)+" people left…");if(r.done||i++>40)break;r=await fn("/ai_drafts",{ws:WS,bulk:r.bulk})}
+    if(sb)sb.disabled=false;
+    put(r&&r.ok?"Ready: "+nf(tot)+" drafts ("+nf(api)+" by API now, the rest Copy & open). Check them in Updates below, then send.":"Stopped: "+((r&&r.error)||"no answer")+(tot?" ("+nf(tot)+" drafts made before)":""));
+    V.bulk=await rpc("smm_bulk_list",{p_ws:WS});if(r&&r.bulk){V.bjob=r.bulk;V.bitems=await rpc("smm_bulk_get",{p_ws:WS,p_id:r.bulk})}paint();
   }
   async function readDm(f){
     const files=[];
@@ -662,34 +706,56 @@ const LC122=(()=>{
     if(m.automated||m.sent_by==="auto")return"Automation";
     return{app:"You · from this app",instagram:"You · in Instagram",tiktok:"You · in TikTok",manual:"You · marked as sent",log:"Logged by hand",import:"You · imported"}[m.sent_by]||(m.origin==="import"?"You · imported":m.origin==="api"?"You · synced from Instagram":"You");
   }
+  /* 9.97.0: which Page and Instagram account the Meta login linked, Messenger, missing permissions, a refused token */
+  function metaInfoHTML(ig){
+    const st=(ig&&ig.stats)||{};if(!ig||!(st.page_id||st.page_name))return"";
+    const miss=st.perm_missing||[],chk=V.metaChk;
+    let h="<small>Facebook Page: <b>"+E(st.page_name||st.page_id)+"</b> · Instagram: <b>@"+E(ig.username||"")+"</b> · Messenger: "+(st.messenger?'<span class="lc122-ok">on</span>':'<span class="lc122-err">off</span>')+"</small>";
+    if(st.needs_reconnect||ig.status==="error")h+='<small class="lc122-err">'+E(ig.last_error||"Meta refused the Page token: press Reconnect and tick your Page and Instagram account.")+"</small>";
+    if(miss.length)h+='<small class="lc122-err">Missing in your Meta login: '+E(miss.join(", "))+". Add them to the Facebook Login for Business configuration in the Meta app, then Reconnect.</small>";
+    h+='<small class="muted">Messages from people without a role in your Meta app only come in once the app is Live and pages_messaging, pages_read_engagement and instagram_manage_messages have Advanced Access.</small>';
+    if(chk)h+=chk.ok===false?'<small class="lc122-err">'+E(why(chk))+"</small>":'<small class="'+(chk.alive?"lc122-ok":"lc122-err")+'">'+(chk.alive?"Checked: the Page token works"+(chk.healed?" (renewed just now)":""):E(chk.error||"Meta refused the token"))+(!chk.alive&&chk.meta_error?" · Meta: "+E(chk.meta_error):"")+"</small>";
+    return h;
+  }
   /* what the platform lets the app send right now (pure, _t): the same rules as the server's /smm/send */
   function windowOf(l,humanAgent,now){
     now=now||Date.now();
     if(!l)return{k:"none",t:""};
     if(l.platform==="tiktok")return{k:"manual",t:"TikTok has no message API for this app: copy the message and send it in TikTok."};
-    if(l.platform!=="instagram")return{k:"manual",t:"Send it in the app, then press I sent it."};
-    if(l.ref_comment&&!l.last_in_at&&!l.private_reply_at&&l.ref_comment_at&&now-Date.parse(l.ref_comment_at)<7*864e5)return{k:"open",t:"They commented: Instagram allows ONE private reply to that comment (within 7 days). Send it from here."};
-    if(!l.can_api&&!l.ext_user_id)return{k:"manual",t:"They have not written you yet: Instagram does not let an app write first. Copy & open, send it in Instagram."};
+    const fbm=l.platform==="facebook",app=fbm?"Messenger":"Instagram";
+    if(l.platform!=="instagram"&&!fbm)return{k:"manual",t:"Send it in the app, then press I sent it."};
+    if(!fbm&&l.ref_comment&&!l.last_in_at&&!l.private_reply_at&&l.ref_comment_at&&now-Date.parse(l.ref_comment_at)<7*864e5)return{k:"open",t:"They commented: Instagram allows ONE private reply to that comment (within 7 days). Send it from here."};
+    if(!l.can_api&&!l.ext_user_id)return{k:"manual",t:"They have not written you yet: "+app+" does not let an app write first. Copy & open, send it in "+app+"."};
     const li=l.last_in_at?Date.parse(l.last_in_at):0,h=li?(now-li)/3600e3:1e9;
     if(h<24)return{k:"open",t:"Reply window open: "+Math.max(1,Math.floor(24-h))+" h left to send from here.",h:h};
     if(h<168&&humanAgent)return{k:"human",t:"Over 24 h: only a reply you write yourself (human agent), "+Math.max(1,Math.floor((168-h)/24))+" days left.",h:h};
-    if(h<168)return{k:"manual",t:"Over 24 h since their last message: Instagram only accepts it from the Instagram app now. Copy & open.",h:h};
-    return{k:"manual",t:"Their last message is more than 7 days old: send it in Instagram.",h:h};
+    if(h<168)return{k:"manual",t:"Over 24 h since their last message: "+app+" only accepts it from the "+app+" app now. Copy & open.",h:h};
+    return{k:"manual",t:"Their last message is more than 7 days old: send it in "+app+".",h:h};
+  }
+  /* 9.97.0: the tag engine's facts on a lead: phase, rating, budget, struggles (+ the one-line summary) */
+  const PHASE=["","Fase 1: Opener","Fase 2: Vraag/Pijn","Fase 3: Review Link Gestuurd","Fase 4: In App / Review","Fase 5: Pro Aanbod","Fase 6: Klant/Pro"];
+  function phaseOf(l){const t=(l.tags||[]).find(x=>/^Fase [1-6]: /.test(x));return t||(l.phase?PHASE[l.phase]:"")}
+  function phaseChip(l){const p=phaseOf(l);return p?'<em class="lc122-tag is-phase">'+E(p.replace(/^Fase (\d): .*/,"F$1"))+"</em>":""}
+  function tagLine(l){
+    const tg=l.tags||[],p=phaseOf(l),el=l.elo||(((tg.find(x=>/^ELO /.test(x))||"").replace(/^ELO /,""))||""),st=tg.filter(x=>/^Struggle: /.test(x)),bud=tg.includes("Geen budget / Kan niet betalen");
+    if(!p&&!el&&!st.length&&!bud&&!l.struggle_summary)return"";
+    return'<small class="lc122-tagline">'+(p?'<em class="lc122-tag is-phase">'+E(p)+"</em>":"")+(el?'<em class="lc122-tag">ELO '+E(el)+"</em>":"")+st.map(x=>'<em class="lc122-tag">'+E(x)+"</em>").join("")+(bud?'<em class="lc122-tag is-bad">Geen budget / Kan niet betalen</em>':"")+"</small>"
+      +(l.struggle_summary?'<small class="lc122-sum">'+E(l.struggle_summary)+"</small>":"");
   }
   const lastBy=l=>!l.last_text?"":l.last_dir==="in"?"":(l.last_auto||l.last_by==="auto")?"Auto: ":"You: ";
   function inboxHTML(){
     const f=V.ibf||{view:"all"},c=(V.ib&&V.ib.counts)||{},L=(V.ib&&V.ib.leads)||[],open=V.ibId;
     const chip=(k,lab)=>'<button type="button" class="lc122-ibv'+((f.view||"all")===k?" is-on":"")+'" data-lc122-ibview="'+k+'">'+E(lab)+(c[k]!=null?" <em>"+nf(c[k])+"</em>":"")+"</button>";
-    let list='<div class="lc122-iblist"><form class="lc122-ibq" data-lc122-ibq><input name="q" placeholder="Search @name or notes" value="'+E(f.q||"")+'"><select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></form>"
+    let list='<div class="lc122-iblist"><form class="lc122-ibq" data-lc122-ibq><input name="q" placeholder="Search @name or notes" value="'+E(f.q||"")+'"><select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(f.platform==="facebook"?" selected":"")+'>Messenger</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></form>"
       +'<div class="lc122-ibviews">'+chip("all","All")+chip("new","New leads")+chip("unread","Unread")+chip("reply","Needs a reply")+chip("drafts","Drafts")+chip("pinned","Pinned")+chip("dm_ig","DM flow IG")+chip("dm_tt","DM flow TT")
-        +(V.ib&&V.ib.app?chip("vip","VIP")+chip("pro","Pro")+chip("ebook","E-book buyers")+chip("trial","Trial / payment")+chip("direct","Direct / referral"):"")+"</div>"+'<div class="lc122-ibtools"><button type="button" class="btn btn-ghost btn-sm" data-lc122-retag>'+ic("tags")+' Fix tags now</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-opendrafts>'+ic("pen-to-square")+" Draft for open leads</button></div>"+addTriggerHTML();
+        +(V.ib&&V.ib.app?chip("vip","VIP")+chip("pro","Pro")+chip("ebook","E-book buyers")+chip("trial","Trial / payment")+chip("direct","Direct / referral"):"")+"</div>"+'<div class="lc122-ibtools"><button type="button" class="btn btn-ghost btn-sm" data-lc122-retag>'+ic("tags")+' Fix tags now</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-opendrafts>'+ic("pen-to-square")+" Draft for open leads</button>"+(canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-tagall>'+ic("wand-magic-sparkles")+" Analyze & tag all leads</button>":"")+"</div>"+(V.tagmsg?'<p class="small" data-lc122-tagmsg>'+E(V.tagmsg)+"</p>":'<p class="small" data-lc122-tagmsg hidden></p>')+addTriggerHTML();
     if(!V.ib)list+='<p class="muted small">Loading…</p>';
     else if(V.ib.ok===false)list+='<p class="lc122-err">'+E(why(V.ib))+"</p>";
     else if(!L.length&&!((V.ib.members||[]).length))list+='<p class="muted small">Nobody here. People come in from DMs and comments (Instagram connected), Sync all DMs, the Import tab or Add lead.</p>';
     else list+=L.map(l=>'<button type="button" class="lc122-ibrow'+(l.id===open?" is-open":"")+(l.unread?" is-unread":"")+'" data-lc122-ibopen="'+E(l.id)+'"><span class="lc122-av">'+E(String(l.handle||l.display_name||"?").charAt(0).toUpperCase())+"</span>"
       +'<span class="lc122-ibmain"><b>@'+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+'<small class="lc122-ibprev">'+E(lastBy(l))+E(l.last_text||"No messages yet")+"</small></span>"
-      +'<span class="lc122-ibside"><small>'+E(ago(l.last_at))+"</small>"+(l.unread?'<i class="lc122-dot" title="Unread"></i>':"")+(+l.drafts?'<em class="lc122-ibd">'+ic("pen")+" draft</em>":"")+(l.platform==="tiktok"?'<em class="lc122-ibp">TikTok</em>':"")
-      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New lead · '+(l.platform==="tiktok"?"TT":"IG")+"</em>":"")+((l.tags||[]).includes("dm_funnel")?'<em class="lc122-tag is-ok">In the app</em>':"")+"</span></button>").join("");
+      +'<span class="lc122-ibside"><small>'+E(ago(l.last_at))+"</small>"+(l.unread?'<i class="lc122-dot" title="Unread"></i>':"")+(+l.drafts?'<em class="lc122-ibd">'+ic("pen")+" draft</em>":"")+(l.platform==="tiktok"?'<em class="lc122-ibp">TikTok</em>':l.platform==="facebook"?'<em class="lc122-ibp">Messenger</em>':"")+phaseChip(l)
+      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New lead · '+(l.platform==="tiktok"?"TT":l.platform==="facebook"?"FB":"IG")+"</em>":"")+((l.tags||[]).includes("dm_funnel")?'<em class="lc122-tag is-ok">In the app</em>':"")+"</span></button>").join("");
     if(V.ib&&(V.ib.members||[]).length)list+='<p class="small muted lc122-ibsep">'+(f.view==="direct"?"Customers who came in directly or through a referral (no DM flow):":"Customers without a DM lead:")+"</p>"+V.ib.members.map(m=>{const a=m.app||{},mm=a.member||{};return'<button type="button" class="lc122-ibrow is-member'+(V.pfEmail===m.email?" is-open":"")+'" data-lc122-member="'+E(m.email)+'"><span class="lc122-av">'+E(String(mm.name||m.email||"?").charAt(0).toUpperCase())+'</span><span class="lc122-ibmain"><b>'+E(mm.name||m.email)+'</b><small class="lc122-ibprev">'+E(m.email)+(mm.attr_platform?" · "+E(mm.attr_platform):"")+(mm.referred?" · referral":"")+'</small></span><span class="lc122-ibside"><em class="lc122-tag is-ok">'+E(TIERN[a.tier]||"Free")+"</em>"+(a.ebook?'<em class="lc122-tag">E-book</em>':"")+(a.trialing?'<em class="lc122-tag is-new">Trial</em>':"")+"</span></button>"}).join("");
     list+="</div>";
     const pfOn=!!(open||V.pfEmail);
@@ -703,7 +769,7 @@ const LC122=(()=>{
     const pend=(r.drafts||[]).filter(x=>x.status==="pending"),d=pend.find(x=>x.kind==="opener_reply")||pend[0],prof=l.handle?(l.platform==="tiktok"?"https://www.tiktok.com/@"+encodeURIComponent(l.handle):"https://instagram.com/"+encodeURIComponent(l.handle)):"";
     const steps=allN().map(n=>'<option value="'+n+'"'+(+l.stage===n?" selected":"")+">"+(n?n+". "+E(stepName(n)):"0. New")+"</option>").join("");
     return'<div class="lc122-chathead"><button type="button" class="btn btn-quiet btn-sm lc122-back" data-lc122-ibback>'+ic("arrow-left")+'</button><div><b>@'+E(l.handle||"lead")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")
-      +'<small class="muted">'+E(l.platform==="tiktok"?"TikTok":"Instagram")+" · "+E(SRC[l.source]||l.source)+(prof?' · <a href="'+E(prof)+'" target="_blank" rel="noopener">profile</a>':"")+"</small></div>"
+      +tagLine(l)+'<small class="muted">'+E(l.platform==="tiktok"?"TikTok":l.platform==="facebook"?"Messenger":"Instagram")+" · "+E(SRC[l.source]||l.source)+(prof?' · <a href="'+E(prof)+'" target="_blank" rel="noopener">profile</a>':"")+"</small></div>"
       +'<div class="lc122-chatctl"><select data-lc122-ibstage="'+E(l.id)+'"'+ro+">"+steps+'</select><button type="button" class="btn btn-ghost btn-sm" data-lc122-lead="'+E(l.id)+'" data-lc122-details>'+ic("id-card")+" Details</button></div></div>"
       +'<p class="lc122-win k-'+win.k+'">'+ic(win.k==="open"?"circle-check":win.k==="human"?"user-pen":"hand")+" "+E(win.t)+"</p>"
       +'<div class="lc122-thread lc122-chatthread" data-lc122-thread>'+msgs+"</div>"
@@ -957,7 +1023,7 @@ const LC122=(()=>{
       +'<form class="lc122-form" data-lc122-bform><label>Name<input name="name" maxlength="60" value="'+E(f.name||"Update "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+'"></label>'
       +'<label>Message<textarea name="template" rows="4" maxlength="900">'+E(f.template||BULK_DEF)+"</textarea></label>"
       +'<div class="lc122-grid"><label>Who<select name="view">'+[["active","Talked in the last … days"],["replied","Replied at least once"],["all","Every conversation"]].map(o=>'<option value="'+o[0]+'"'+((f.view||"active")===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+'</select></label><label>Days<input name="days" type="number" min="1" max="365" value="'+E(f.days||60)+'"></label>'
-      +'<label>Platform<select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></label>"
+      +'<label>Platform<select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(f.platform==="facebook"?" selected":"")+'>Messenger</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></label>"
       +'<label>Pause between messages (s)<input name="pause" type="number" min="2" max="60" value="'+E(f.pause||8)+'"></label></div>'
       +'<label>General link (used where no personal link can be made)<input name="fallback" value="'+E(f.fallback||"https://lanckrietchesstrainerhub.vercel.app/app.html?src=dm_ig")+'"></label>'
       +'<label class="lc122-chk"><input type="checkbox" name="replace"'+(f.replace===false?"":" checked")+'> Replace their pending follow-up draft (it is set aside, not deleted)</label>'
@@ -967,6 +1033,16 @@ const LC122=(()=>{
       +(pv.total>12?'<p class="small muted">… and '+nf(pv.total-12)+" more.</p>":"")
       +(pv.total?'<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-lc122-bcreate>'+ic("check")+" Confirm: make "+nf(pv.total)+" messages</button></div>":"")+"</div>"}
     h+="</section>";
+    /* 9.97.0: AI drafts in the owner's own voice, one per person, each with their personal review link */
+    const ba=V.baform||{},hasAi=!!((S&&S.ai)||{}).has_key;
+    h+='<section class="lc122-card"><h2>'+ic("wand-magic-sparkles")+' AI drafts for an app update</h2><p class="small muted">Your AI key writes ONE message per person in your own style (your own sent DMs are the examples), about what you describe below, using what they told you (rating, struggle, last question). Every message carries their personal game-review link. It becomes a bulk update like the one above: the API sends only to people who wrote you in the last 24 hours, the rest is Copy & open (TikTok always). Names, links, e-mails and phone numbers are left out of what the AI reads.</p>'
+      +(hasAi?"":'<p class="lc122-err small">Save an AI key in Accounts & AI first (Anthropic / Claude recommended).</p>')
+      +'<form class="lc122-form" data-lc122-baform><label>Name<input name="name" maxlength="60" value="'+E(ba.name||"AI update "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+'"></label>'
+      +'<label>What is new for them (one or two sentences)<textarea name="note" rows="3" maxlength="900" placeholder="The app now reviews your last game for free and shows the one move that cost you the game.">'+E(ba.note||"")+"</textarea></label>"
+      +'<div class="lc122-grid"><label>Who<select name="view">'+[["active","Talked in the last … days"],["replied","Replied at least once"],["all","Every conversation"]].map(o=>'<option value="'+o[0]+'"'+((ba.view||"active")===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+'</select></label><label>Days<input name="days" type="number" min="1" max="365" value="'+E(ba.days||60)+'"></label>'
+      +'<label>Platform<select name="platform"><option value="">All</option><option value="instagram">Instagram</option><option value="facebook">Messenger</option><option value="tiktok">TikTok</option></select></label></div>'
+      +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit"'+(hasAi&&canEdit()?"":" disabled")+">"+ic("wand-magic-sparkles")+" Write the drafts</button></div>"
+      +(V.bamsg?'<p class="small" data-lc122-bamsg>'+E(V.bamsg)+"</p>":'<p class="small" data-lc122-bamsg hidden></p>')+"</form></section>";
     h+='<section class="lc122-card"><h2>Updates</h2>'+(!V.bulk?'<p class="muted small">Loading…</p>':!jobs.length?'<p class="muted small">No bulk update yet.</p>':jobs.map(j=>{const c=j.counts||{},busy=run&&run.id===j.id;
       return'<div class="lc122-bjob'+(V.bjob===j.id?" is-open":"")+'"><div class="lc122-h"><b>'+E(j.name)+'</b><small class="muted">'+E(new Date(j.created_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+" · "+E(j.status)+"</small></div>"
         +'<p class="small">'+nf(c.total)+" messages · "+nf(c.sent)+" sent · "+nf(c.pending)+" waiting ("+nf(c.api_now)+" by API now) · "+nf(j.clicked)+" opened the link · "+nf(j.claimed)+" signed in</p>"
@@ -1064,6 +1140,9 @@ const LC122=(()=>{
     const iv=t.closest("[data-lc122-ibview]");if(iv){V.ibf=Object.assign({},V.ibf||{},{view:iv.getAttribute("data-lc122-ibview")});V.ib=null;paint();await loadInbox(false);paint();return}
     if(t.closest("[data-lc122-ibback]")){V.ibId=null;V.ibLead=null;V.pfEmail=null;paint();return}
     /* 9.96.0: tags, drafts for open leads, bulk update */
+    if(t.closest("[data-lc122-tagall]")){runTagAll(t.closest("[data-lc122-tagall]"));return}
+    if(t.closest("[data-lc122-metachk]")){const b=t.closest("[data-lc122-metachk]");b.disabled=true;V.metaChk=await fn("/meta_check",{ws:WS});b.disabled=false;S=await rpc("smm_state",{p_ws:WS});paint();say(V.metaChk&&V.metaChk.alive?"The Meta connection works.":"Meta connection: "+((V.metaChk&&(V.metaChk.error||V.metaChk.meta_error))||"not working"),V.metaChk&&V.metaChk.alive?"good":"bad");return}
+    if(t.closest("[data-lc122-syncfb]")){runSync(t.closest("[data-lc122-syncfb]"),["facebook"]);return}
     if(t.closest("[data-lc122-retag]")){const r=await rpc("smm_retag",{p_ws:WS});say(r.ok?"Tags checked: "+nf(r.changed)+" changed"+(r.linked?", "+nf(r.linked)+" linked to their app account":"")+".":why(r),r.ok?"good":"bad");if(r.ok){V.ib=null;await loadInbox(false);paint()}return}
     if(t.closest("[data-lc122-opendrafts]")){const r=await rpc("smm_open_drafts",{p_ws:WS});say(r.ok?nf(r.openers)+" openers and "+nf(r.replies)+" suggested replies drafted"+(r.seeded?" ("+nf(r.seeded)+" default openers added)":"")+". Nothing is sent by itself.":why(r),r.ok?"good":"bad");if(r.ok){S=await rpc("smm_state",{p_ws:WS});V.ib=null;await loadInbox(false);paint()}return}
     if(t.closest("[data-lc122-bcreate]")){const f=V.bform||{};if(!confirm("Make "+(V.bpv&&V.bpv.total)+" personal messages? Nothing is sent yet: you send the API ones with one more tap, the rest by Copy & open."))return;
@@ -1182,6 +1261,7 @@ const LC122=(()=>{
   const kv=txt=>{const o={};String(txt||"").split(/\r?\n/).forEach(l=>{const i=l.indexOf(":");if(i<1)return;const k=l.slice(0,i).trim().toLowerCase(),v=l.slice(i+1).split(",").map(s=>s.trim()).filter(Boolean);if(k&&v.length)o[k]=v});return o};
   async function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const val=n=>{const x=f.elements[n];return x?(x.type==="checkbox"?x.checked:x.value):undefined};
+    if(f.matches("[data-lc122-baform]")){e.preventDefault();V.baform={name:val("name"),note:val("note"),view:val("view"),days:val("days"),platform:val("platform")};runAiDrafts(f);return}
     if(f.matches("[data-lc122-bform]")){e.preventDefault();V.bform={name:val("name"),template:val("template"),view:val("view"),days:val("days"),platform:val("platform"),pause:val("pause"),fallback:val("fallback"),replace:!!val("replace")};
       V.bpv={ok:true,total:0,api:0,manual:0,rows:[],loading:true};V.bpv=await rpc("smm_bulk_preview",{p_ws:WS,p:{template:V.bform.template,view:V.bform.view,days:+V.bform.days||60,platform:V.bform.platform||null}});paint();return}
     if(f.matches("[data-lc122-funnel]")){e.preventDefault();const r=await rpc("smm_funnel_save",{p_ws:WS,p:{bridge_text:val("bridge"),bridge_on:!!val("bridge_on"),auto_open_drafts:!!val("auto")}});say(r.ok?"Saved.":r.error==="too_long"?"At most 700 characters.":why(r),r.ok?"good":"bad");if(r.ok){V.sty=await rpc("smm_style",{p_ws:WS});paint()}return}
@@ -1300,7 +1380,7 @@ const LC122=(()=>{
       +".lc122-prog{display:block;height:5px;background:#0f172a;border-radius:4px;margin-top:3px}.lc122-prog i{display:block;height:5px;background:#4ade80;border-radius:4px}"
       +".lc122-goal{margin:0;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.08);border-left:3px solid #38bdf8;font-size:14px}"
       +".lc122-ops{display:grid;gap:10px;border-top:1px solid #334155;padding-top:10px}.lc122-optr{display:grid;gap:8px;padding:8px;border:1px solid #334155;border-radius:12px;background:rgba(15,23,42,.45)}.lc122-op{display:grid;gap:8px;padding:10px;border:1px dashed #475569;border-radius:10px}"
-      +".lc122-tag{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#334155;color:#e2e8f0;white-space:nowrap}.lc122-tag.is-new{background:rgba(56,189,248,.2);color:#38bdf8}.lc122-tag.is-ok{background:rgba(74,222,128,.15);color:#4ade80}.lc122-tag.is-bad{background:rgba(251,191,36,.15);color:#fbbf24}"
+      +".lc122-tag{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#334155;color:#e2e8f0;white-space:nowrap}.lc122-tag.is-new{background:rgba(56,189,248,.2);color:#38bdf8}.lc122-tag.is-ok{background:rgba(74,222,128,.15);color:#4ade80}.lc122-tag.is-bad{background:rgba(251,191,36,.15);color:#fbbf24}.lc122-tag.is-phase{background:rgba(167,139,250,.18);color:#c4b5fd}.lc122-tagline{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.lc122-sum{display:block;color:#cbd5e1;font-size:12px;margin-bottom:2px}"
       +".lc122-pfbox{display:none;min-width:0}.lc122-ib.has-pf .lc122-pfbox{display:block}.lc122-pf{display:grid;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:10px 12px}.lc122-pf p{margin:0}.lc122-pfg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lc122-pfg .lc122-kc b{font-size:18px}"
       +"@media (min-width:1100px){.lc122-ib.has-pf{grid-template-columns:280px minmax(0,1fr) 270px!important}}@media (max-width:1099px){.lc122-ib.has-member .lc122-chat{display:none}.lc122-ib.has-pf:not(.has-member) .lc122-pfbox{grid-column:1/-1}}"
       +".lc122-ibrow.is-member{opacity:.95;border-style:dashed}.lc122-ibsep{margin:8px 4px 2px}.lc122-addtr{margin:4px 0}.lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 140px}"
