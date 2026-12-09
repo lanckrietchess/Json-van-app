@@ -18,6 +18,8 @@
    tells which mode the key is (a Sandbox key starts with "sb"), and every TikTok error has a fix in plain words (ttExplain). */
 export const TT_SMM_SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list,video.upload";   /* 9.93.0: video.upload for "Upload as draft" */
 export const TT_BASIC_SCOPES = "user.info.basic,video.list";
+/* the owner's own TikTok (My Instagram & TikTok, social.js): one list for both places (9.96.0: was a second copy in social.js) */
+export const TT_OWNER_SCOPES = "user.info.basic,video.list,video.upload";
 const TT = "https://open.tiktokapis.com/v2";
 const USER_FIELDS = "open_id,union_id,avatar_url,display_name,username,follower_count,following_count,likes_count,video_count";
 const clean = (v) => String(v == null ? "" : v).replace(/[​-‍﻿]/g, "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();

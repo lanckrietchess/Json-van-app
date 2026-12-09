@@ -27,7 +27,12 @@
    Instagram app are 'instagram'), and uses the HUMAN_AGENT tag only when the workspace's setting human_agent is on (Meta
    approved the Human Agent permission): without it a reply after 24 h is Copy & open, never a refused API call. TikTok per
    workspace (tiktok.js): /smm/connect {platform: tiktok}, GET /smm/callback/tiktok, /smm/sync {platform: tiktok}; cron
-   refreshes the TikTok tokens. TikTok DMs have no API for this app (EEA): import + Copy & open. */
+   refreshes the TikTok tokens. TikTok DMs have no API for this app (EEA): import + Copy & open.
+   9.96.0 (LC132): one sendDraft() for /smm/send and the bulk update (was the same steps written out in the route);
+   POST /smm/bulk/run {bulk, max} sends a bulk job's drafts that Instagram allows now (inside the 24 h window, or 7 days with the
+   workspace's human_agent setting), in batches with a pause between messages (the job's pause_ms with some jitter), stops at the
+   workspace's daily cap (daily_cap_total) and the per-minute burst (burst_per_minute) and after ~40 s; the rest waits as Copy & open.
+   fill() knows {app_link} / {general_link} (the general link; personal links are made by the SQL). */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
 import { TT_SMM_SCOPES, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
@@ -57,7 +62,8 @@ const APP = "https://lanckrietchesstrainerhub.vercel.app/app.html";
 export function fill(tpl, v) {
   const first = String(v.first_name || "").trim().split(/\s+/)[0] || "there";
   return String(tpl || "").replace(/\{first_name\}/g, first).replace(/\{handle\}/g, v.handle ? "@" + v.handle : "there").replace(/\{topic\}/g, v.topic || "chess")
-    .replace(/\{keyword\}/g, v.keyword || "").replace(/\{roadmap_link\}/g, v.roadmap_link || "").replace(/\{offer_link\}/g, v.offer_link || "").replace(/[ \t]{2,}/g, " ").trim();
+    .replace(/\{keyword\}/g, v.keyword || "").replace(/\{roadmap_link\}/g, v.roadmap_link || "").replace(/\{offer_link\}/g, v.offer_link || "")
+    .replace(/\{app_link\}|\{general_link\}/g, v.app_link || APP + "?src=dm_ig").replace(/[ \t]{2,}/g, " ").trim();
 }
 /* does a comment match the rule: any comment, or one of the keywords as a whole word (RM, roadmap, "review") */
 export function matchKeyword(text, keywords, any) {
@@ -207,6 +213,79 @@ async function autoSend(ctx, ws, kind, a, leadId, recipient, text, extra) {
   if (extra && extra.test) await sql`update public.smm_leads set abtest_id = ${extra.test}::uuid, variant = ${extra.variant} where id = ${leadId}::uuid and abtest_id is null`;
   await log(sql, ws, "sent", leadId, kind + ": " + text.slice(0, 160), { auto: kind, variant: (extra && extra.variant) || null });
   return { sent: true };
+}
+
+/* 9.96.0: one send for a draft (the Send button and the bulk update): the comment's private reply, the 24 h window, HUMAN_AGENT only
+   with the workspace's approval, the message stored as sent by the app (or by "bulk"), the draft closed. Never throws. */
+export async function sendDraft(ctx, ws, uid, d, text) {
+  const { sql } = ctx, F = ctx.fetch || fetch;
+  const manual = (why) => ({ ok: false, manual: true, error: why, open: d.platform === "instagram" && d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null });
+  if (d.platform !== "instagram") return manual("This platform has no DM API: copy the message and send it in the app, then press “I sent it”.");
+  /* 9.93.0: a lead from a comment who never wrote us gets ONE private reply to that comment (Instagram allows it within 7 days) */
+  const pr = (await sql`select ref_comment, ref_comment_at, private_reply_at, last_in_at from public.smm_leads where id = ${d.lead_id}::uuid`)[0] || {};
+  if (pr.ref_comment && !pr.last_in_at && !pr.private_reply_at && pr.ref_comment_at && Date.parse(pr.ref_comment_at) > Date.now() - 7 * 864e5) {
+    const tkc = await igToken(sql, ws); if (!tkc) return manual("Instagram is not connected for this workspace.");
+    const rc = await igSend(F, tkc, { comment_id: pr.ref_comment }, text);
+    if (!rc.ok) { await log(sql, ws, "error", d.lead_id, "Private reply failed: " + errOf(rc), {}); return { ok: false, manual: true, error: "Instagram refused the private reply: " + errOf(rc), open: d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null }; }
+    const midc = rc.data && (rc.data.message_id || rc.data.id);
+    await sql`update public.smm_drafts set status = 'sent', body = ${text}, done_at = now() where id = ${d.id}::uuid`;
+    await sql`select public._smm_msg(${ws}::uuid, ${d.lead_id}::uuid, 'out', ${text}, ${midc ? String(midc) : null}, false, ${d.variant})`;
+    await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where id = (select id from public.smm_messages where lead_id = ${d.lead_id}::uuid and dir = 'out' order by id desc limit 1)`;
+    await sql`update public.smm_leads set private_reply_at = now() where id = ${d.lead_id}::uuid`;
+    await log(sql, ws, "sent", d.lead_id, "Private reply to their comment: " + text.slice(0, 160), {});
+    return { ok: true, private_reply: true };
+  }
+  if (!d.ext_user_id) return manual("This person has not messaged you yet, so Instagram does not let an app write first: copy the message, send it in Instagram, then press “I sent it”.");
+  const w = dmWindow({ last_in_at: d.last_in_at });
+  if (w === "closed") return manual("Their last message is more than 7 days old: Instagram only lets you write in the app now.");
+  /* after 24 h Instagram only accepts a reply with the HUMAN_AGENT tag, and only from an app Meta approved for it: without that
+     approval the API call is refused (and tagging without approval breaks Meta's rules), so it is Copy & open */
+  if (w === "human" && !(await settingsOf(sql, ws)).human_agent) return manual("Their last message is more than 24 hours old. After 24 hours Instagram only accepts a reply from an app with Meta's Human Agent approval, which this app does not have yet: copy the message, send it in Instagram, then press “I sent it”.");
+  const tk = await igToken(sql, ws); if (!tk) return manual("Instagram is not connected for this workspace.");
+  const r = await igSend(F, tk, { id: d.ext_user_id }, text, w === "human" ? "HUMAN_AGENT" : null);
+  if (!r.ok) { await log(sql, ws, "error", d.lead_id, "Send failed: " + errOf(r), {}); return { ok: false, manual: true, error: "Instagram refused: " + errOf(r), open: "https://ig.me/m/" + encodeURIComponent(d.handle || "") }; }
+  const mid = r.data && (r.data.message_id || r.data.id);
+  await sql`update public.smm_drafts set status = 'sent', body = ${text}, done_at = now() where id = ${d.id}::uuid`;
+  await sql`select public._smm_msg(${ws}::uuid, ${d.lead_id}::uuid, 'out', ${text}, ${mid ? String(mid) : null}, false, ${d.variant})`;
+  if (mid) await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where workspace_id = ${ws}::uuid and ext_id = ${String(mid)}`;
+  else await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where id = (select id from public.smm_messages where lead_id = ${d.lead_id}::uuid and dir = 'out' and sent_by is null and at > now() - interval '2 minutes' order by id desc limit 1)`;
+  if (d.kind === "opener" && d.abtest_id) await sql`update public.smm_leads set abtest_id = ${d.abtest_id}::uuid, variant = ${d.variant} where id = ${d.lead_id}::uuid and abtest_id is null`;
+  if (d.kind === "follow_up") await sql`update public.smm_leads set pinned = false, pinned_reason = '' where id = ${d.lead_id}::uuid`;
+  await log(sql, ws, "sent", d.lead_id, "Sent by API: " + d.kind + (w === "human" ? " (human agent)" : ""), { draft: d.id, variant: d.variant });
+  return { ok: true };
+}
+
+/* 9.96.0: the bulk update, a batch at a time (the app calls again until nothing is left): only drafts Instagram allows now,
+   a pause between messages, the workspace's daily cap and per-minute burst, at most ~40 s per call */
+export async function bulkRun(ctx, ws, uid, b) {
+  const { sql } = ctx, sleep = ctx.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))), t0 = Date.now(), budget = ctx.budgetMs || 40000;
+  const id = String(b.bulk || "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { ok: false, error: "bad_bulk" };
+  const job0 = (await sql`select workspace_id, status from public.smm_bulk where id = ${id}::uuid`)[0];
+  if (!job0 || job0.workspace_id !== ws) return { ok: false, error: "not_found" };
+  if (job0.status === "cancelled" || job0.status === "done") return { ok: false, error: job0.status };
+  const max = Math.max(1, Math.min(20, +b.max || 10));
+  const st = (await sql`select public._smm_bulk_next(${id}::uuid, ${max}) as s`)[0].s, s = st.settings || {}, job = st.job || {};
+  const cap = +s.daily_cap_total || 150, burst = +s.burst_per_minute || 8, pause = Math.max(2000, +job.pause_ms || 8000);
+  await sql`update public.smm_bulk set status = 'running', updated_at = now() where id = ${id}::uuid`;
+  let sent = 0, failed = 0, manual = 0, stop = "", today = +st.sent_today || 0;
+  for (const did of st.next || []) {
+    if (today >= cap) { stop = "daily_cap"; break; }
+    if (Date.now() - t0 > budget) { stop = "time"; break; }
+    const recent = +(await sql`select count(*) n from public.smm_log where workspace_id = ${ws}::uuid and kind = 'sent' and at > now() - interval '1 minute'`)[0].n;
+    if (recent >= burst) { stop = "burst"; break; }
+    const d = (await sql`select d.*, l.ext_user_id, l.last_in_at, l.handle, l.platform from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where d.id = ${did}::uuid and d.status = 'pending'`)[0];
+    if (!d) continue;
+    const r = await sendDraft(ctx, ws, uid, d, String(d.body || "").slice(0, 1000));
+    if (r.ok) { sent++; today++; await sql`update public.smm_log set meta = meta || ${sql.json({ bulk: id })} where id = (select id from public.smm_log where workspace_id = ${ws}::uuid and lead_id = ${d.lead_id}::uuid and kind = 'sent' order by at desc limit 1)`; }
+    else if (r.manual) manual++; else failed++;
+    if (did !== st.next[st.next.length - 1]) await sleep(Math.round(pause * (0.75 + Math.random() * 0.5)));
+  }
+  const left = (await sql`select public._smm_bulk_next(${id}::uuid, 20) as s`)[0].s;
+  const apiLeft = (left.next || []).length, pending = +left.pending || 0;
+  await sql`update public.smm_bulk set status = ${pending === 0 ? "done" : "ready"}, updated_at = now() where id = ${id}::uuid`;
+  await log(sql, ws, "bulk", null, "Bulk update: " + sent + " sent" + (failed ? ", " + failed + " refused" : "") + (stop ? " (stopped: " + stop + ")" : ""), { bulk: id, sent, failed, manual });
+  return { ok: true, sent, failed, manual, stopped: stop || null, api_left: apiLeft, pending, manual_left: pending - apiLeft };
 }
 
 export async function ingest(ctx, body) {
@@ -418,42 +497,9 @@ export async function route(req, ctx, path, url) {
     const d = (await sql`select d.*, l.ext_user_id, l.last_in_at, l.handle, l.platform from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where d.id = ${String(b.draft || "")}::uuid and d.workspace_id = ${ws}::uuid`)[0];
     if (!d) return J({ ok: false, error: "not_found" });
     if (d.status !== "pending") return J({ ok: false, error: "done" });
-    const text = String(b.text || d.body || "").slice(0, 1000);
-    const manual = (why) => J({ ok: false, manual: true, error: why, open: d.platform === "instagram" && d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null });
-    if (d.platform !== "instagram") return manual("This platform has no DM API: copy the message and send it in the app, then press “I sent it”.");
-    /* 9.93.0: a lead from a comment who never wrote us gets ONE private reply to that comment (Instagram allows it within 7 days) */
-    const pr = (await sql`select ref_comment, ref_comment_at, private_reply_at, last_in_at from public.smm_leads where id = ${d.lead_id}::uuid`)[0] || {};
-    if (pr.ref_comment && !pr.last_in_at && !pr.private_reply_at && pr.ref_comment_at && Date.parse(pr.ref_comment_at) > Date.now() - 7 * 864e5) {
-      const tkc = await igToken(sql, ws); if (!tkc) return manual("Instagram is not connected for this workspace.");
-      const rc = await igSend(F, tkc, { comment_id: pr.ref_comment }, text);
-      if (!rc.ok) { await log(sql, ws, "error", d.lead_id, "Private reply failed: " + errOf(rc), {}); return J({ ok: false, manual: true, error: "Instagram refused the private reply: " + errOf(rc), open: d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null }); }
-      const midc = rc.data && (rc.data.message_id || rc.data.id);
-      await sql`update public.smm_drafts set status = 'sent', body = ${text}, done_at = now() where id = ${d.id}::uuid`;
-      await sql`select public._smm_msg(${ws}::uuid, ${d.lead_id}::uuid, 'out', ${text}, ${midc ? String(midc) : null}, false, ${d.variant})`;
-      await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where id = (select id from public.smm_messages where lead_id = ${d.lead_id}::uuid and dir = 'out' order by id desc limit 1)`;
-      await sql`update public.smm_leads set private_reply_at = now() where id = ${d.lead_id}::uuid`;
-      await log(sql, ws, "sent", d.lead_id, "Private reply to their comment: " + text.slice(0, 160), {});
-      return J({ ok: true, private_reply: true });
-    }
-    if (!d.ext_user_id) return manual("This person has not messaged you yet, so Instagram does not let an app write first: copy the message, send it in Instagram, then press “I sent it”.");
-    const w = dmWindow({ last_in_at: d.last_in_at });
-    if (w === "closed") return manual("Their last message is more than 7 days old: Instagram only lets you write in the app now.");
-    /* after 24 h Instagram only accepts a reply with the HUMAN_AGENT tag, and only from an app Meta approved for it: without that
-       approval the API call is refused (and tagging without approval breaks Meta's rules), so it is Copy & open */
-    if (w === "human" && !(await settingsOf(sql, ws)).human_agent) return manual("Their last message is more than 24 hours old. After 24 hours Instagram only accepts a reply from an app with Meta's Human Agent approval, which this app does not have yet: copy the message, send it in Instagram, then press “I sent it”.");
-    const tk = await igToken(sql, ws); if (!tk) return manual("Instagram is not connected for this workspace.");
-    const r = await igSend(F, tk, { id: d.ext_user_id }, text, w === "human" ? "HUMAN_AGENT" : null);
-    if (!r.ok) { await log(sql, ws, "error", d.lead_id, "Send failed: " + errOf(r), {}); return J({ ok: false, manual: true, error: "Instagram refused: " + errOf(r), open: "https://ig.me/m/" + encodeURIComponent(d.handle || "") }); }
-    const mid = r.data && (r.data.message_id || r.data.id);
-    await sql`update public.smm_drafts set status = 'sent', body = ${text}, done_at = now() where id = ${d.id}::uuid`;
-    await sql`select public._smm_msg(${ws}::uuid, ${d.lead_id}::uuid, 'out', ${text}, ${mid ? String(mid) : null}, false, ${d.variant})`;
-    if (mid) await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where workspace_id = ${ws}::uuid and ext_id = ${String(mid)}`;
-    else await sql`update public.smm_messages set sent_by = 'app', sent_uid = ${uid}::uuid where id = (select id from public.smm_messages where lead_id = ${d.lead_id}::uuid and dir = 'out' and sent_by is null and at > now() - interval '2 minutes' order by id desc limit 1)`;
-    if (d.kind === "opener" && d.abtest_id) await sql`update public.smm_leads set abtest_id = ${d.abtest_id}::uuid, variant = ${d.variant} where id = ${d.lead_id}::uuid and abtest_id is null`;
-    if (d.kind === "follow_up") await sql`update public.smm_leads set pinned = false, pinned_reason = '' where id = ${d.lead_id}::uuid`;
-    await log(sql, ws, "sent", d.lead_id, "Sent by API: " + d.kind + (w === "human" ? " (human agent)" : ""), { draft: d.id, variant: d.variant });
-    return J({ ok: true });
+    return J(await sendDraft(ctx, ws, uid, d, String(b.text || d.body || "").slice(0, 1000)));
   }
+  if (path === "/smm/bulk/run") return J(await bulkRun(ctx, ws, uid, b));
   if (path === "/smm/ai") {
     const ai = await aiKey(sql, ws); if (!ai) return J({ ok: false, error: "no_key" });
     const act = String(b.action || "");

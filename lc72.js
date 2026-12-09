@@ -230,7 +230,9 @@ const LC72=(()=>{
 
   /* ============ 4. Coach chat ============ */
   let poll=0,ownerSel=null,ownerFilter="all",chatTab="inbox";
-  const bubble=(m,mineSide)=>'<div class="lc72-msg'+(mineSide?" is-me":"")+(m.kind==="auto"?" is-auto":"")+(m.kind==="priority"?" is-prio":"")+(m.kind==="import"?" is-import":"")+'"><p>'+esc(m.body).replace(/\n/g,"<br>")+"</p>"+(m.cta&&m.cta.card?'<figure data-lc126-card="'+esc(JSON.stringify(m.cta.card))+'"></figure>':"")+(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+esc(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+">"+esc(m.cta.label||"Open")+"</a>":"")+'<small>'+esc(new Date(m.t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";
+  /* 9.96.0: a menu answer (PRO: 1 Explanation, 2 Video, 3 Tour) carries its choices as buttons; a tap sends that number as your message */
+  const optsHTML=m=>m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc72-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc72-opt="'+esc(String(o.say||"").slice(0,20))+'">'+esc(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"";
+  const bubble=(m,mineSide)=>'<div class="lc72-msg'+(mineSide?" is-me":"")+(m.kind==="auto"?" is-auto":"")+(m.kind==="priority"?" is-prio":"")+(m.kind==="import"?" is-import":"")+'"><p>'+esc(m.body).replace(/\n/g,"<br>")+"</p>"+(m.cta&&m.cta.card?'<figure data-lc126-card="'+esc(JSON.stringify(m.cta.card))+'"></figure>':"")+(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+esc(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+">"+esc(m.cta.label||"Open")+"</a>":"")+optsHTML(m)+'<small>'+esc(new Date(m.t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";
   function mountChat(view){
     view.innerHTML='<section class="lc72-chat" data-lc72-chat><p class="muted">Loading…</p></section>';
     paintChat();clearInterval(poll);poll=setInterval(()=>{if(route()==="coach-chat"&&!document.hidden)paintChat(true);else clearInterval(poll)},15000);return null;
@@ -258,6 +260,7 @@ const LC72=(()=>{
       const r=await rpc("lc72_owner_thread",{p_uid:ownerSel.uid});const d=r.data||{};
       host.innerHTML='<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc72="back">← Inbox</button></div><h2>'+esc(ownerSel.name)+(d.code?' <span class="lc72-t is-'+d.code+'">'+SHORT[d.code]+"</span>":"")+'</h2><p class="small muted">'+esc(d.email||"")+"</p>"
         +'<div class="lc72-msgs">'+(d.msgs||[]).map(x=>bubble(x,x.owner)).join("")+"</div>"
+        +'<div class="lc72-opts"><small class="muted">Send:</small>'+[["PRO",0,"PRO menu"],["PRO",1,"1 · Explanation"],["PRO",2,"2 · Video"],["PRO",3,"3 · Tour"],["LIST",0,"Product list"]].map(x=>'<button type="button" class="btn btn-quiet btn-sm" data-lc72-word="'+x[0]+'" data-n="'+x[1]+'">'+esc(x[2])+"</button>").join("")+"</div>"
         +'<form class="lc72-send stack" data-lc72-osend><textarea class="input" rows="3" maxlength="2000" placeholder="Your answer…"></textarea><div class="lc72-two"><input class="input" name="cl" maxlength="40" placeholder="Button text (optional)"><input class="input" name="ch" maxlength="300" placeholder="Button link: #books, #upgrades or https://…"></div><button class="btn btn-primary" type="submit">Send</button></form>';
       const l=Q(".lc72-msgs",host);if(l)l.scrollTop=l.scrollHeight;return;
     }
@@ -301,6 +304,10 @@ const LC72=(()=>{
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
     const own=t.closest("[data-lc72-own]");if(own){e.preventDefault();e.stopPropagation();try{const mm=Q("#lc49-menu");if(mm)mm.remove()}catch(x){}location.hash="#"+own.getAttribute("data-lc72-own");return}
+    const ow=t.closest("[data-lc72-word]");if(ow&&ownerSel){e.preventDefault();ow.disabled=true;const r=await rpc("lc129_owner_send",{p_token:null,p_uid:ownerSel.uid,p_word:ow.getAttribute("data-lc72-word"),p_n:+ow.getAttribute("data-n")||null});
+      if(r.data&&r.data.ok){paintChat()}else{ow.disabled=false;say("Not sent: run the 9.96.0 SQL file first.","bad")}return}
+    const op=t.closest("[data-lc72-opt]");if(op){e.preventDefault();if(ownerSel)return;const v=op.getAttribute("data-lc72-opt");if(!v)return;op.disabled=true;
+      const r=await rpc("lc72_chat_send",{p_body:v,p_name:myName()});if(r.data&&r.data.ok)paintChat();else{op.disabled=false;say("Could not send.","bad")}return}
     const b=t.closest("[data-lc72]");if(!b)return;const a=b.getAttribute("data-lc72"),id=b.getAttribute("data-id");
     if(a==="tab"){e.preventDefault();tab=b.getAttribute("data-t");wr("lc72-tab",tab);QA(".lc72-le .lc72-tab").forEach(x=>{x.classList.toggle("is-on",x===b);x.setAttribute("aria-selected",String(x===b))});paintTab();return}
     if(a==="cfg-save"){const c={};QA("[data-k]",b.closest(".panel")).forEach(i=>c[i.getAttribute("data-k")]=i.checked);const r=await rpc("lc72_cfg_set",{p_key:"landing",p_val:c});say(r.data&&r.data.ok?"Saved: live on the landing page.":"Could not save.",r.data&&r.data.ok?"good":"bad");await loadLand();return}
@@ -384,7 +391,7 @@ const LC72=(()=>{
       +".lc72-mine{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 10px;border:1px solid #38bdf8;color:#7dd3fc}.lc72-mine.is-A{border-color:#b45309;color:#fde68a}"
       /* chat */
       +".lc72-ch{display:flex;gap:12px;align-items:center;margin-bottom:10px}.lc72-msgs{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;padding:8px;border-radius:14px;background:#0f172a;border:1px solid #334155}"
-      +".lc72-msg{max-width:85%;align-self:flex-start;background:#1e293b;border:1px solid #334155;border-radius:14px 14px 14px 4px;padding:8px 12px}.lc72-msg p{margin:0 0 4px;line-height:1.45}.lc72-msg small{color:#94a3b8;font-size:11px}.lc72-msg .btn{margin:4px 0;min-height:40px}"
+      +".lc72-msg{max-width:85%;align-self:flex-start;background:#1e293b;border:1px solid #334155;border-radius:14px 14px 14px 4px;padding:8px 12px}.lc72-msg p{margin:0 0 4px;line-height:1.45}.lc72-msg small{color:#94a3b8;font-size:11px}.lc72-msg .btn{margin:4px 0;min-height:40px}.lc72-opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.lc72-opts .btn{margin:0}"
       +".lc72-msg.is-me{align-self:flex-end;background:#0c4a6e;border-color:#38bdf8;border-radius:14px 14px 4px 14px}.lc72-msg.is-auto{border-color:#fbbf24}.lc72-msg.is-import{opacity:.8;border-style:dashed}.lc72-msg.is-prio{border-style:dashed;opacity:.8}"
       +".lc72-send{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0}.lc72-send.stack{grid-template-columns:1fr}.lc72-send .btn{min-height:44px}"
       +".lc72-inbox{list-style:none;padding:0;display:grid;gap:6px}.lc72-inbox button{width:100%;min-height:52px;text-align:left;padding:8px 12px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:inherit;cursor:pointer}.lc72-inbox button.is-prio{border-color:#fbbf24}.lc72-inbox small{display:block;color:#94a3b8}.lc72-badge{background:#ef4444;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;font-weight:800}"
