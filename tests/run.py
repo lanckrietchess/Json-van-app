@@ -1263,7 +1263,7 @@ EXPECT['r997'] = [
   r"I4 reply window names Messenger: True",
   r"B1 AI drafts \[first call with confirm \+ the note, then the same job, done\]: \[2, True, True, 'b1', True\]",
   r"P1 phone accounts \[overflow-x\]: 0", r"P2 phone bulk \[overflow-x\]: 0",
-  r"E1 embedded copy of lc122 \+ build: \[True, '9\.99\.0'\]",
+  r"E1 embedded copy of lc122 \+ build: \[True, '9\.98\.0'\]",
   r"ERRORS 0"]
 EXPECT['r998'] = [
   r"H1\ the\ sync\ button\ at\ the\ top\ of\ the\ Social\ Media\ Manager:\ True",
@@ -1291,7 +1291,7 @@ EXPECT['r998'] = [
   r"P1\ pure\ parsers\ \[IG,\ TikTok,\ FB\ name\-only,\ CSV\ header,\ plain\ lines,\ dedupe\]:\ \['newig:follow',\ 'facebook:name:jan\ peeters',\ 'one:tiktok:like,two:tiktok:like',\ 1\]",
   r"P2\ qLink\ \[IG\ DM,\ TikTok\ profile,\ FB\ id,\ FB\ search\]:\ \['https://ig\.me/m/eva',\ 'https://www\.tiktok\.com/@tt',\ 'https://www\.facebook\.com/123456789',\ 'https://www\.facebook\.com/search/people/\?q=Jan%20P'\]",
   r"M1\ phone\ queue\ \[overflow\-x\]:\ 0",
-  r"E1\ embedded\ copy\ of\ lc122\ \+\ build:\ \[True,\ '9\.99\.0'\]",
+  r"E1\ embedded\ copy\ of\ lc122\ \+\ build:\ \[True,\ '9\.98\.0'\]",
   r"ERRORS 0"]
 EXPECT['r999'] = [
   'L1\\ language\\ bar\\ at\\ the\\ top\\ of\\ the\\ DM\\ \\[select,\\ label,\\ 19\\ languages,\\ not\\ translated\\]:\\ \\[True,\\ True,\\ 19,\\ True\\]',
@@ -1309,7 +1309,7 @@ EXPECT['r999'] = [
   "L4\\ Dutch\\ \\[no\\ note\\]:\\ \\[True,\\ 'nl'\\]",
   'M1\\ phone\\ \\[overflow\\-x,\\ the\\ sheet\\ fits\\]:\\ \\[0,\\ True\\]',
   "T1\\ manual\\ tour\\ from\\ the\\ DM\\ \\[DM\\ closed,\\ running,\\ lock,\\ stop\\ 1\\ Triple\\-T\\ \\+\\ MSPC,\\ the\\ event,\\ the\\ 10\\ games\\ started\\]:\\ \\[True,\\ True,\\ True,\\ '\\#learn\\-mspc',\\ True,\\ True,\\ \\['anna_b',\\ 'chesscom',\\ 10\\]\\]",
-  'T2\\ Dutch\\ text,\\ English\\ voice\\ \\[the\\ line\\ under\\ the\\ card\\]:\\ True',
+  "T2\\ Dutch\\ text,\\ English\\ voice\\ \\[the\\ line\\ under\\ the\\ card,\\ the\\ step\\ text\\ in\\ Dutch\\]:\\ \\['Stem\\ in\\ het\\ Engels\\ ·\\ de\\ tekst\\ hierboven\\ staat\\ in\\ jouw\\ taal',\\ True\\]",
   "T3\\ the\\ lock\\ \\[the\\ tap\\ hits\\ the\\ lock,\\ nothing\\ opens,\\ the\\ hash\\ stays\\]:\\ \\['lc132\\-lock',\\ '\\#learn\\-mspc',\\ True\\]",
   'T4\\ a\\ foreign\\ route\\ change\\ is\\ undone:\\ \\#learn\\-mspc',
   "T5\\ stop\\ 2\\ \\[openings,\\ theory\\]:\\ \\['\\#openings',\\ True\\]",

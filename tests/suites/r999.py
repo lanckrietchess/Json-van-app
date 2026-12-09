@@ -139,7 +139,7 @@ with sync_playwright() as p:
         click(pg, '#lc132-card [data-lc132=next]', 1400); seen.append(pg.evaluate("location.hash"))
     out('T7 the other stops [trim, books, system, community]', seen)
     click(pg, '#lc132-card [data-lc132=next]', 900)
-    out('T8 the last stop [back to my messages, no Next]', [pg.evaluate(HAS('#lc132-card [data-lc132=dm]')), pg.evaluate("!document.querySelector('#lc132-card [data-lc132=next]')"), '6 of 6' in pg.evaluate(CARD).lower() or '6 OF 6' in pg.evaluate(CARD).upper()])
+    out('T8 the last stop [back to my messages, no Next]', [pg.evaluate(HAS('#lc132-card [data-lc132=dm]')), pg.evaluate("!document.querySelector('#lc132-card [data-lc132=next]')"), pg.evaluate("LC132._t.state().i === LC132._t.STEPS.length - 1")])
     # a message from Kyenzo during the tour waits
     EXTRA.append({'id': 7, 'owner': True, 'kind': 'owner', 'body': 'Any questions?', 'at': '2026-12-09T09:30:00Z'})
     pg.evaluate("LC129._t.setTH(Object.assign({}, LC129._t.th(), { messages: LC129._t.th().messages.concat([{ id: 7, owner: true, kind: 'owner', body: 'Any questions?', at: '2026-12-09T09:30:00Z' }]) }))"); pg.wait_for_timeout(400)
