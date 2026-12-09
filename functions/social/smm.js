@@ -327,11 +327,22 @@ export async function ingest(ctx, body) {
     const s = await settingsOf(sql, ws), vars0 = { roadmap_link: s.roadmap_link || "", offer_link: s.offer_link || "" };
     /* comments */
     for (const ch of entry.changes || []) {
+      /* 9.98.0: a comment on the Facebook Page (field feed, item comment) goes into the Outbound queue, never an automatic message */
+      if (plat === "facebook" && ch.field === "feed") {
+        const fv = ch.value || {}, ff = fv.from || {};
+        if (fv.item === "comment" && fv.verb === "add" && ff.id && !own.has(String(ff.id))) {
+          await interaction(sql, ws, { platform: "facebook", kind: "comment", ext_user: String(ff.id), name: String(ff.name || ""), text: String(fv.message || ""), comment_id: String(fv.comment_id || ""), post_id: String(fv.post_id || ""), at: fv.created_time ? new Date(Number(fv.created_time) * 1000).toISOString() : new Date().toISOString(), source: "webhook" });
+          out.push("fb_comment");
+        }
+        continue;
+      }
       if (plat !== "instagram" || (ch.field !== "comments" && ch.field !== "live_comments")) continue;
       const v = ch.value || {}, from = v.from || {};
       if (!v.id || !from.id) continue;
       if (own.has(String(from.id)) || (from.username && s.own_username && from.username === s.own_username)) { out.push("own_comment"); continue; }   /* loop guard */
       if (!(await sql`select public._smm_event(${ws}::uuid, 'instagram', 'comment', ${"c:" + v.id}, ${sql.json(v)}) as n`)[0].n) { await log(sql, ws, "skipped_dup", null, "Comment seen before", { comment: v.id }); out.push("dup"); continue; }
+      /* 9.98.0: every comment is also an interaction for the Outbound queue (the exact text and the post) */
+      await interaction(sql, ws, { platform: "instagram", kind: "comment", handle: from.username || "", ext_user: String(from.id), text: String(v.text || ""), comment_id: String(v.id), post_id: String((v.media && v.media.id) || ""), at: new Date().toISOString(), source: "webhook" });
       const a = await automation(sql, ws, "comment_reply"); const cfg = (a && a.config) || {};
       const kw = matchKeyword(v.text, cfg.keywords, !!cfg.any_comment);
       let topic = ""; try { const p = await sql`select caption from public.smm_posts where workspace_id = ${ws}::uuid and post_id = ${String((v.media && v.media.id) || "")}`; topic = p.length ? String(p[0].caption || "").split("\n")[0].slice(0, 80) : ""; } catch (e) {}
@@ -417,6 +428,61 @@ async function fbName(ctx, ws, lid, psid) {
   } catch (e) {}
 }
 
+/* 9.98.0: one interaction (follow / comment / like) for the Outbound queue; never throws */
+export async function interaction(sql, ws, p) {
+  try { return (await sql`select public._smm_interaction(${ws}::uuid, ${sql.json(p)}) as r`)[0].r; } catch (e) { console.error("smm interaction", String(e && e.message || e)); return { ok: false }; }
+}
+/* 9.98.0: the comments of the recent posts, by API: Instagram (instagram_manage_comments) and the Facebook Page (pages_read_engagement /
+   pages_read_user_content). Followers and likers are not given to apps by Instagram, TikTok or Facebook: those come from the Data Import
+   and the capture endpoint. */
+export async function syncComments(ctx, ws, b) {
+  const { sql } = ctx, F = ctx.fetch || fetch, t0 = Date.now(), budget = Number(ctx.syncBudgetMs || 25000), fbm = b.platform === "facebook";
+  let tk = await igToken(sql, ws);
+  if (!tk) return { ok: false, error: "Instagram / Facebook is not connected for this workspace." };
+  if (fbm && !isFb(tk)) return { ok: false, error: "Facebook comments need the Facebook Login connection (Reconnect Instagram with your Page ticked)." };
+  const own = new Set([String(tk.igId || ""), String(tk.pageId || "")].filter(Boolean));
+  let posts = 0, comments = 0, added = 0, err = null;
+  const get = async (url) => { let r = await jfetch(F, url + (url.indexOf("?") > 0 ? "&" : "?") + "access_token=" + encodeURIComponent(tk.token), {}, 15000);
+    if (!r.ok) { const t2 = await fbHeal(ctx, ws, tk, r); if (t2) { tk = t2; r = await jfetch(F, url + (url.indexOf("?") > 0 ? "&" : "?") + "access_token=" + encodeURIComponent(tk.token), {}, 15000); } }
+    return r; };
+  const since = Date.now() - Number(b.days || 30) * 864e5;
+  if (!fbm) {
+    const H = hostOf(tk), node = isFb(tk) ? String(tk.igId || "") : "me";
+    const med = await get(H + "/" + node + "/media?fields=id,caption,permalink,timestamp,comments_count&limit=25");
+    if (!med.ok) err = fbDead(med) ? FB_RECONNECT : errOf(med);
+    for (const m of (med.ok && med.data && med.data.data) || []) {
+      if (Date.now() - t0 > budget) break;
+      if (!m.comments_count || (m.timestamp && Date.parse(m.timestamp) < since)) continue;
+      posts++;
+      const c = await get(H + "/" + encodeURIComponent(m.id) + "/comments?fields=id,text,timestamp,username,from&limit=50");
+      if (!c.ok) { err = err || errOf(c); continue; }
+      for (const x of (c.data && c.data.data) || []) {
+        const fid = String((x.from && x.from.id) || ""), un = String(x.username || (x.from && x.from.username) || "");
+        if (own.has(fid) || (tk.username && un.toLowerCase() === String(tk.username).toLowerCase()) || (!un && !fid)) continue;
+        comments++;
+        const r = await interaction(sql, ws, { platform: "instagram", kind: "comment", handle: un, ext_user: fid, text: String(x.text || ""), comment_id: String(x.id), post_id: String(m.id), caption: String(m.caption || "").split("\n")[0].slice(0, 200), permalink: String(m.permalink || ""), at: x.timestamp || null, source: "api" });
+        if (r && r.new) added++;
+      }
+    }
+  } else {
+    const p = await get(FB_HOST + "/" + encodeURIComponent(tk.pageId) + "/posts?fields=id,message,permalink_url,created_time,comments.limit(50){id,message,from,created_time,permalink_url}&limit=15");
+    if (!p.ok) err = fbDead(p) ? FB_RECONNECT : errOf(p);
+    for (const m of (p.ok && p.data && p.data.data) || []) {
+      if (m.created_time && Date.parse(m.created_time) < since) continue;
+      const cs = (m.comments && m.comments.data) || []; if (cs.length) posts++;
+      for (const x of cs) {
+        const fid = String((x.from && x.from.id) || "");
+        if (!fid || own.has(fid)) continue;
+        comments++;
+        const r = await interaction(sql, ws, { platform: "facebook", kind: "comment", ext_user: fid, name: String((x.from && x.from.name) || ""), text: String(x.message || ""), comment_id: String(x.id), post_id: String(m.id), caption: String(m.message || "").split("\n")[0].slice(0, 200), permalink: String(x.permalink_url || m.permalink_url || ""), at: x.created_time || null, source: "api" });
+        if (r && r.new) added++;
+      }
+    }
+  }
+  await log(sql, ws, err && !comments ? "error" : "sync", null, (fbm ? "Facebook" : "Instagram") + " comments: " + added + " new of " + comments + " on " + posts + " posts" + (err ? " (" + err.slice(0, 160) + ")" : ""), {});
+  return { ok: !err || comments > 0, error: err, platform: fbm ? "facebook" : "instagram", posts, comments, added };
+}
+
 /* ---------------- routes ---------------- */
 export async function route(req, ctx, path, url) {
   if (!path.startsWith("/smm/")) return null;
@@ -499,6 +565,14 @@ export async function route(req, ctx, path, url) {
     /* 9.93.0: every captured like / follow / comment / story reply is a new lead (tag new_lead) with its trigger opener as a draft */
     const r = (await sql`select public._smm_trigger_lead(${ws}::uuid, ${ev}, ${plat}, '', ${handle}, ${String(b.text || "").slice(0, 1000)}, ${String(b.comment || b.post || "").slice(0, 200)}, ${String(b.topic || "").slice(0, 120)}) as r`)[0].r;
     const lid = r.lead;
+    /* 9.98.0: the Outbound queue, with what the tool knows about the account (private, can get a DM) */
+    if (ev !== "story" && ["instagram", "tiktok", "facebook"].indexOf(plat) >= 0) {
+      const pv = (x) => (x === true || x === false ? x : x === "true" || x === 1 || x === "1" ? true : x === "false" || x === 0 || x === "0" ? false : undefined);
+      const q = { platform: plat, kind: ev, handle, name: String(b.name || "").slice(0, 80), text: String(b.text || "").slice(0, 2000), comment_id: String(b.comment || ""), post_id: String(b.post || ""), caption: String(b.topic || "").slice(0, 200), source: "capture" };
+      if (pv(b.is_private) !== undefined) q.is_private = pv(b.is_private);
+      if (pv(b.can_message) !== undefined) q.can_message = pv(b.can_message);
+      await interaction(sql, ws, q);
+    }
     if (b.name) await sql`update public.smm_leads set display_name = ${String(b.name).slice(0, 80)} where id = ${lid}::uuid and display_name = ''`;
     if (!r.draft && (ev === "like" || ev === "follow")) {
       const a = await automation(sql, ws, ev + "_draft");
@@ -512,7 +586,7 @@ export async function route(req, ctx, path, url) {
   const uid = await uidOf(ctx, req); if (!uid) return J({ ok: false, error: "sign_in" }, 401);
   const ws = String(b.ws || ""), role = await roleOf(sql, uid, ws);
   if (!role) return J({ ok: false, error: "not_allowed" }, 403);
-  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/check": 2 }[path] || 3;
+  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/sync_comments": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/check": 2 }[path] || 3;
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
     if (b.platform === "tiktok") {
@@ -534,6 +608,7 @@ export async function route(req, ctx, path, url) {
   }
   if (path === "/smm/corpus") return J(await runCorpus(ctx, ws, uid, b));
   if (path === "/smm/tag_all") return J(await tagAll(ctx, ws, b));
+  if (path === "/smm/sync_comments") return J(await syncComments(ctx, ws, b));
   if (path === "/smm/ai_drafts") return J(await aiDrafts(ctx, ws, uid, b));
   if (path === "/smm/meta_check") return J(await metaCheck(ctx, ws));
   if (path === "/smm/sync" && b.platform === "tiktok") return J(await syncTt(ctx, ws));
