@@ -48,7 +48,7 @@ const LC122=(()=>{
      the rules for every lead, then the AI on the workspace's key) with the phase / ELO / struggle chips and the struggle line on
      the chat; Bulk update > "AI drafts for an app update" (/smm/ai_drafts: one draft per person in your own style, personal link).
      Suite: python tests/run.py smm988 r996 r997; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
-  const VERSION="9.97.0",ROUTE="smm";
+  const VERSION="9.98.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -145,6 +145,7 @@ const LC122=(()=>{
           rpc("smm_log_list",{p_ws:WS,p_kinds:null,p_limit:12}),rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_analysis",{p_ws:WS,p_days:60})]);
         V.kpi=k;V.week=w;V.month=m;V.log=lg;V.ab=ab;V.an=an;V.km=await rpc("smm_kpi_model",{p_ws:WS,p_month:null})}
       else if(t==="inbox"){await loadInbox(true)}
+      else if(t==="queue"){await loadQueue()}
       else if(t==="bulk"){V.bulk=await rpc("smm_bulk_list",{p_ws:WS});if(V.bjob)V.bitems=await rpc("smm_bulk_get",{p_ws:WS,p_id:V.bjob})}
       else if(t==="playbook"){const [ab,op,sty]=await Promise.all([rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_openers_list",{p_ws:WS}),rpc("smm_style",{p_ws:WS})]);V.ab=ab;V.op=op;V.sty=sty}
       else if(t==="content"){V.ct=await rpc("smm_content_list",{p_ws:WS})}
@@ -164,14 +165,15 @@ const LC122=(()=>{
 
   /* ---------------- HTML ---------------- */
   const card=(label,value,sub,cls)=>'<div class="lc122-kc '+(cls||"")+'"><small>'+E(label)+"</small><b>"+value+"</b>"+(sub?"<span>"+sub+"</span>":"")+"</div>";
-  const TABS=[["inbox","comments","Inbox"],["bulk","paper-plane","Bulk update"],["overview","chart-line","Overview"],["playbook","route","Playbook"],["content","film","Content"],["leads","users","Leads"],["drafts","pen-to-square","Drafts"],["automations","bolt","Automations"],["ab","flask","A/B tests"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
+  const TABS=[["inbox","comments","Inbox"],["queue","list-check","Outbound queue"],["bulk","paper-plane","Bulk update"],["overview","chart-line","Overview"],["playbook","route","Playbook"],["content","film","Content"],["leads","users","Leads"],["drafts","pen-to-square","Drafts"],["automations","bolt","Automations"],["ab","flask","A/B tests"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
   function head(){
     const list=(B&&B.workspaces)||[],c=(S&&S.counts)||{};
     return'<header class="lc122-top"><div><p class="lc122-k">Business</p><h1>'+ic("comments")+' Social Media Manager</h1><p class="muted small">DMs, comments and leads in one pipeline. Tokens and AI keys stay on the server.</p></div>'
+      +'<div class="lc122-topact">'+(canEdit()?'<button type="button" class="btn btn-primary btn-sm" data-lc122-syncall>'+ic("rotate")+" Update & Sync All Channels</button>":"")+'<small class="muted" data-lc122-syncallmsg>'+E(V.syncall||"")+"</small></div>"
       +(list.length>1?'<label class="lc122-ws">Workspace<select data-lc122-ws>'+list.map(w=>'<option value="'+E(w.id)+'"'+(w.id===WS?" selected":"")+">"+E(w.name)+(w.kind==="owner"?" (yours)":"")+"</option>").join("")+"</select></label>":"")
       +"</header>"
       +'<nav class="lc122-tabs" role="tablist">'+TABS.map(t=>'<button type="button" role="tab" data-lc122-tab="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+ic(t[1])+"<span>"+E(t[2])+"</span>"
-        +(t[0]==="inbox"&&V.ib&&V.ib.counts&&V.ib.counts.unread?'<em>'+nf(V.ib.counts.unread)+"</em>":t[0]==="drafts"&&c.drafts?'<em>'+nf(c.drafts)+"</em>":t[0]==="leads"&&c.pinned?'<em class="is-pin">'+nf(c.pinned)+"</em>":"")+"</button>").join("")+"</nav>";
+        +(t[0]==="inbox"&&V.ib&&V.ib.counts&&V.ib.counts.unread?'<em>'+nf(V.ib.counts.unread)+"</em>":t[0]==="queue"&&V.q&&V.q.totals&&V.q.totals.open?'<em>'+nf(V.q.totals.open)+"</em>":t[0]==="drafts"&&c.drafts?'<em>'+nf(c.drafts)+"</em>":t[0]==="leads"&&c.pinned?'<em class="is-pin">'+nf(c.pinned)+"</em>":"")+"</button>").join("")+"</nav>";
   }
   function testBanner(){
     const a=(S&&S.automations)||{},on=Object.keys(a).filter(k=>a[k].enabled&&!a[k].live&&(k==="comment_reply"||k==="dm_opener"));
@@ -642,6 +644,11 @@ const LC122=(()=>{
     V.sync=await rpc("smm_sync_list",{p_ws:WS});S=await rpc("smm_state",{p_ws:WS});paint();
   }
   /* 9.97.0: the rules tag every lead at once; then the AI part on the workspace's key, in rounds, while people are left */
+  async function qFiles(list){
+    const out=[];for(const x of list){if(x.size>80e6){say(x.name+" is too large.","bad");continue}out.push({name:x.name,text:await x.text()})}
+    V.qfiles=(V.qfiles||[]).concat(out);const f=Q("[data-lc122-qimp]");V.qparsed=parseQueue(V.qfiles,f?f.elements.paste.value:"",f?f.elements.platform.value:"instagram",f?f.elements.kind.value:"follow");
+    const n=Q("[data-lc122-qn]");if(n)n.textContent=nf(V.qparsed.rows.length);const m=Q("[data-lc122-qimpmsg]");if(m)m.textContent=nf(V.qparsed.rows.length)+" people found in "+nf(V.qfiles.length)+" file(s). Press Import.";
+  }
   async function runTagAll(btn){
     const put=t=>{V.tagmsg=t;QA("[data-lc122-tagmsg]").forEach(x=>{x.hidden=false;x.textContent=t})};
     if(btn)btn.disabled=true;put("Tagging every lead…");
@@ -1013,10 +1020,126 @@ const LC122=(()=>{
     if(!WS)return'<p class="muted">No workspace yet. Business partners get one automatically; ask Kyenzo if yours is missing.</p>';
     if(!S)return'<p class="muted">Loading…</p>';
     if(S.ok===false)return'<p class="lc122-err">'+E(why(S))+"</p>";
-    return({inbox:inboxHTML,bulk:bulkHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
+    return({inbox:inboxHTML,queue:queueHTML,bulk:bulkHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
   }
   /* ---------------- 9.96.0: bulk update to every open DM ---------------- */
   const BULK_DEF="{hey|hi} {first_name}, huge update just dropped. My app is stronger than ever. Want a free review of your last game? You get a complete analysis of why you lost it: {app_link}";
+  /* ---------------- 9.98.0 (LC134): the Outbound Lead Queue ---------------- */
+  const PLN={instagram:"Instagram",tiktok:"TikTok",facebook:"Facebook"},KN={follow:"Follow",comment:"Comment",like:"Like"},KNS={follow:"Follows",comment:"Comments",like:"Likes"};
+  async function loadQueue(){const f=V.qf||{};V.q=await rpc("smm_queue",{p_ws:WS,p:{platform:f.platform||null,kind:f.kind||null,view:f.view||"open",limit:300}})}
+  /* where "Open profile / DM" goes (pure, _t) */
+  function qLink(l){
+    const h=String(l.handle||"").replace(/^@/,"");
+    if(l.platform==="instagram")return h?"https://ig.me/m/"+encodeURIComponent(h):(l.permalink||"https://www.instagram.com/direct/inbox/");
+    if(l.platform==="tiktok")return h?"https://www.tiktok.com/@"+encodeURIComponent(h):"https://www.tiktok.com/messages";
+    if(l.permalink)return l.permalink;
+    const id=String(l.ext_user_id||"");
+    if(/^\d{5,}$/.test(id))return"https://www.facebook.com/"+id;
+    return"https://www.facebook.com/search/people/?q="+encodeURIComponent(l.display_name||h||"");
+  }
+  const qCount=(pl,k)=>{const c=(V.q&&V.q.counts)||{};let n=0;Object.keys(c).forEach(x=>{const a=x.split(":");if((!pl||a[0]===pl)&&(!k||a[1]===k))n+=+c[x]||0});return n};
+  function queueHTML(){
+    const f=V.qf||{},q=V.q,tot=(q&&q.totals)||{},v=f.view||"open",items=(q&&q.items)||[];
+    let h='<section class="lc122-card lc122-qtop"><div class="lc122-h"><h2>'+ic("list-check")+' Outbound queue</h2>'+(canEdit()?'<button type="button" class="btn btn-primary btn-sm" data-lc122-syncall>'+ic("rotate")+" Update & Sync All Channels</button>":"")+"</div>"
+      +'<p class="small muted">Every new follow, comment and like of Instagram, TikTok and Facebook, once per person, without the people you already talk to in the DMs. Comments come in by themselves (live and from your recent posts); followers and likers are not given to apps by the platforms, so they come from your data exports (drop them below) or the capture endpoint. Private accounts and people who cannot get a DM are taken out at once, unless they commented (a comment can still get one private reply).</p>'
+      +'<p class="small" data-lc122-syncallmsg>'+E(V.syncall||"")+"</p>"
+      +(canEdit()?'<form class="lc122-qimp" data-lc122-qimp><label class="lc122-drop" data-lc122-qdrop>'+ic("cloud-arrow-up")+' <b>Drop your exports here</b> <small>Instagram followers_1.json · TikTok user_data.json · Facebook followers · CSV (platform, kind, username, comment, private, can_message)</small><input type="file" multiple accept=".json,.csv,.txt" data-lc122-qfile hidden></label>'
+        +'<div class="lc122-grid"><label>Platform when the file does not say<select name="platform"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="facebook">Facebook</option></select></label>'
+        +'<label>Kind when the file does not say<select name="kind"><option value="follow">Follow</option><option value="like">Like</option><option value="comment">Comment</option></select></label></div>'
+        +'<textarea name="paste" rows="2" placeholder="Or paste: one @username per line, or CSV with a header row"></textarea>'
+        +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">'+ic("file-import")+' Import <span data-lc122-qn>'+(V.qparsed?nf(V.qparsed.rows.length):"")+'</span></button><small class="muted" data-lc122-qimpmsg>'+E(V.qimpmsg||"")+"</small></div></form>":"")
+      +"</section>";
+    if(!q)return h+'<p class="muted">Loading…</p>';
+    if(q.ok===false)return h+'<p class="lc122-err">'+E(why(q))+"</p>";
+    const chip=(attr,val,lab,n,on)=>'<button type="button" class="lc122-ibv'+(on?" is-on":"")+'" '+attr+'="'+val+'">'+E(lab)+(n!=null?" <em>("+nf(n)+")</em>":"")+"</button>";
+    h+='<div class="lc122-qnav"><div class="lc122-ibviews">'+chip("data-lc122-qpl","","All channels",qCount(),!f.platform)+["instagram","tiktok","facebook"].map(p=>chip("data-lc122-qpl",p,PLN[p],qCount(p),f.platform===p)).join("")+"</div>"
+      +'<div class="lc122-ibviews">'+chip("data-lc122-qk","","Everything",qCount(f.platform),!f.kind)+["follow","comment","like"].map(k=>chip("data-lc122-qk",k,(f.platform?PLN[f.platform]+" ":"")+KNS[k],qCount(f.platform,k),f.kind===k)).join("")+"</div>"
+      +'<div class="lc122-qbar"><span class="lc122-qday'+(+q.today>=+q.limit?" is-full":"")+'">'+ic("paper-plane")+" Today: <b>"+nf(q.today)+"</b> of "+(canEdit()?'<input type="number" min="1" max="500" value="'+E(q.limit)+'" data-lc122-qlimit aria-label="Daily DM limit">':nf(q.limit))+" openers"+(+q.today>=+q.limit?" · daily limit reached":"")+"</span>"
+      +'<span class="lc122-ibviews">'+chip("data-lc122-qv","open","Open",tot.open,v==="open")+chip("data-lc122-qv","unreachable","Not reachable",tot.unreachable,v==="unreachable")+chip("data-lc122-qv","sent","Sent",tot.sent,v==="sent")+chip("data-lc122-qv","trashed","Trash",tot.trashed,v==="trashed")+"</span></div></div>";
+    if(canEdit()&&(v==="open"||v==="unreachable")&&items.length)h+='<div class="lc122-qsel"><label class="lc122-chk"><input type="checkbox" data-lc122-qall> Select all</label><button type="button" class="btn btn-quiet btn-sm" data-lc122-qtrashsel>'+ic("trash")+' Trash selected</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-qclear>'+ic("broom")+" Clear this list ("+nf(items.length)+")</button></div>";
+    if(!items.length)return h+'<p class="muted small lc122-qempty">'+(v==="open"?"Nothing to do here. Press Update & Sync All Channels, or drop an export above.":"Nothing here.")+"</p>";
+    h+='<div class="lc122-qlist">'+items.map(qRow).join("")+"</div>";
+    return h;
+  }
+  function qRow(l){
+    const v=(V.qf&&V.qf.view)||"open",hd=l.handle?"@"+l.handle:(l.display_name||"(no username)"),ed=canEdit()&&v==="open";
+    const why2=l.state==="unreachable"?(l.is_private?"Private account":l.can_message===false?"Cannot get a DM":"Not reachable"):"";
+    return'<div class="lc122-q" data-lc122-qrow="'+E(l.id)+'">'+(canEdit()&&(v==="open"||v==="unreachable")?'<input type="checkbox" data-lc122-qsel="'+E(l.id)+'" aria-label="Select">':"")
+      +'<div class="lc122-qmain"><div class="lc122-qh"><b>'+E(hd)+"</b>"+(l.display_name&&l.handle?" <small>"+E(l.display_name)+"</small>":"")+'<em class="lc122-qsrc is-'+E(l.platform)+'">'+E(PLN[l.platform]||l.platform)+" · "+E(KN[l.kind]||l.kind)+"</em>"+(why2?'<em class="lc122-tag is-bad">'+E(why2)+"</em>":"")+'<small class="muted">'+E(ago(l.at))+"</small></div>"
+      +(l.kind==="comment"&&l.comment?'<blockquote class="lc122-qc">'+E(l.comment)+"</blockquote>":"")+(l.post?'<small class="muted lc122-qpost">On: '+E(l.post)+"</small>":"")
+      +(v==="open"||v==="unreachable"?'<textarea rows="2" maxlength="1000" data-lc122-qop="'+E(l.id)+'"'+(ed?"":" readonly")+">"+E(l.opener||"")+"</textarea>":"")
+      +'<div class="btn-row lc122-qbtn">'+(l.handle?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-qcu="'+E(l.handle)+'">'+ic("at")+" Copy @username</button>":"")
+      +(v!=="sent"&&v!=="trashed"?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-qco="'+E(l.id)+'">'+ic("copy")+" Copy opener</button>":"")
+      +'<a class="btn btn-ghost btn-sm" href="'+E(qLink(l))+'" target="_blank" rel="noopener">'+ic("arrow-up-right-from-square")+" Open profile / DM</a>"
+      +(ed?'<button type="button" class="btn btn-primary btn-sm" data-lc122-qsent="'+E(l.id)+'">'+ic("check")+" Sent</button>":"")
+      +(canEdit()&&(v==="open"||v==="unreachable")?'<button type="button" class="btn btn-quiet btn-sm lc122-qtr" data-lc122-qtrash="'+E(l.id)+'" title="Move to the trash">'+ic("trash")+"</button>":"")
+      +(canEdit()&&v==="trashed"?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-qrestore="'+E(l.id)+'">'+ic("rotate-left")+" Restore</button>":"")+"</div></div></div>";
+  }
+  /* the exports and CSV / paste, read in the browser (pure, _t): rows for smm_queue_import */
+  const qBool=x=>{const t=String(x==null?"":x).trim().toLowerCase();return t===""?undefined:/^(1|true|yes|y|ja|private|privé|prive)$/.test(t)?true:/^(0|false|no|n|nee|public)$/.test(t)?false:undefined};
+  const qHandle=x=>String(x||"").trim().replace(/^https?:\/\/(www\.)?(instagram\.com|tiktok\.com\/@?|facebook\.com)\/?@?/i,"").replace(/[/?#].*$/,"").replace(/^@/,"").toLowerCase();
+  function qCsvRow(line){const out=[];let cur="",inq=false;for(let i=0;i<line.length;i++){const c=line[i];if(inq){if(c==='"'&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')inq=false;else cur+=c}else if(c==='"')inq=true;else if(c===","||c===";"||c==="\t"){out.push(cur);cur=""}else cur+=c}out.push(cur);return out.map(x=>x.trim())}
+  function parseQueue(files,paste,defPlat,defKind){
+    const rows=[],bad=[];const push=r=>{const h=qHandle(r.handle);if(!h&&!r.ext_user){bad.push(r.handle||"?");return}if(h&&!/^[a-z0-9._]{1,60}$/.test(h)){bad.push(r.handle);return}
+      const o={platform:["instagram","tiktok","facebook"].indexOf(r.platform)>=0?r.platform:defPlat,kind:["follow","comment","like"].indexOf(r.kind)>=0?r.kind:defKind,handle:h};
+      ["name","text","post_id","caption","permalink","at","ext_user","comment_id"].forEach(k=>{if(r[k])o[k]=String(r[k]).slice(0,k==="text"?2000:300)});
+      if(r.is_private!==undefined)o.is_private=r.is_private;if(r.can_message!==undefined)o.can_message=r.can_message;rows.push(o)};
+    const ts=x=>{if(x==null||x==="")return"";const n=+x;if(n>1e9&&n<1e10)return new Date(n*1000).toISOString();if(n>1e12)return new Date(n).toISOString();const d=Date.parse(String(x).replace(" ","T")+(/Z|[+-]\d\d:?\d\d$/.test(String(x))?"":"Z"));return isNaN(d)?"":new Date(d).toISOString()};
+    const fromJson=(name,o)=>{
+      /* Instagram: followers_1.json = [{string_list_data:[{value, href, timestamp}]}] (or {relationships_followers:[...]}) */
+      const ig=Array.isArray(o)?o:o&&(o.relationships_followers||o.followers);
+      if(Array.isArray(ig)&&ig.length&&ig[0]&&(ig[0].string_list_data||ig[0].title!==undefined)){ig.forEach(e=>{const d=(e.string_list_data||[])[0]||{};push({platform:"instagram",kind:/like/i.test(name)?"like":"follow",handle:d.value||e.title||(d.href||"").split("/").filter(Boolean).pop(),at:ts(d.timestamp)})});return true}
+      /* TikTok: user_data.json > Activity > Follower List > FansList [{Date, UserName}] */
+      const tt=o&&((o.Activity&&(o.Activity["Follower List"]||o.Activity["Follower list"]))||(o["Your Activity"]&&(o["Your Activity"]["Follower"]||o["Your Activity"]["Follower List"])));
+      const fans=tt&&(tt.FansList||tt.List||tt.FollowerList);
+      if(Array.isArray(fans)){fans.forEach(e=>push({platform:"tiktok",kind:"follow",handle:e.UserName||e.username||e.uniqueId,at:ts(e.Date||e.date)}));return true}
+      /* Facebook: people who follow you = {followers_v3: [{name, timestamp}]} or [{name, timestamp}] */
+      const fb=o&&(o.followers_v3||o.followers_v2||o.people_who_followed_you||o.followers)||(Array.isArray(o)?o:null);
+      if(Array.isArray(fb)&&fb.length&&fb[0]&&fb[0].name!==undefined){fb.forEach(e=>push({platform:"facebook",kind:"follow",handle:"",ext_user:"name:"+String(e.name||"").toLowerCase().slice(0,80),name:e.name,at:ts(e.timestamp)}));return true}
+      return false};
+    const fromText=(txt)=>{const lines=String(txt||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;
+      const head=qCsvRow(lines[0]).map(x=>x.toLowerCase());const col=(...ns)=>head.findIndex(h=>ns.indexOf(h)>=0);
+      const hi=col("username","handle","user","account","name_id");
+      if(hi>=0){const ix={platform:col("platform","channel"),kind:col("kind","event","type","source"),name:col("name","display_name"),text:col("text","comment","message"),post:col("post","caption","post_caption"),url:col("permalink","url","link"),at:col("date","at","time","timestamp"),priv:col("private","is_private"),can:col("can_message","messageable","can_dm")};
+        lines.slice(1).forEach(l=>{const c=qCsvRow(l),g=i=>i>=0?c[i]||"":"";const k=g(ix.kind).toLowerCase();push({platform:g(ix.platform).toLowerCase(),kind:/comment/.test(k)?"comment":/like/.test(k)?"like":/follow/.test(k)?"follow":"",handle:g(hi),name:g(ix.name),text:g(ix.text),caption:g(ix.post),permalink:g(ix.url),at:ts(g(ix.at)),is_private:qBool(g(ix.priv)),can_message:qBool(g(ix.can))})});return}
+      lines.forEach(l=>{const c=qCsvRow(l),k=String(c[1]||"").toLowerCase();push({handle:c[0],kind:/comment/.test(k)?"comment":/like/.test(k)?"like":/follow/.test(k)?"follow":"",text:c[2]||"",is_private:qBool(c[3])})})};
+    (files||[]).forEach(f=>{const t=String(f.text||"").trim();if(!t)return;if(/^[\[{]/.test(t)){try{if(fromJson(f.name||"",JSON.parse(t)))return}catch(e){}}fromText(t)});
+    if(paste)fromText(paste);
+    const seen=new Set(),uniq=[];rows.forEach(r=>{const k=r.platform+":"+r.kind+":"+(r.handle||r.ext_user);if(!seen.has(k)){seen.add(k);uniq.push(r)}});
+    return{rows:uniq,bad:bad.length};
+  }
+  /* "Update & Sync All Channels": every source the connections allow, then the queue again */
+  async function runSyncAll(){
+    const put=t=>{V.syncall=t;QA("[data-lc122-syncallmsg]").forEach(x=>{x.textContent=t})};
+    QA("[data-lc122-syncall]").forEach(b=>{b.disabled=true});
+    const A=(S&&S.accounts)||[],ig=A.find(a=>a.platform==="instagram"&&a.status!=="disconnected"&&a.has_token),tt=A.find(a=>a.platform==="tiktok"&&a.status==="connected"),fb=!!(ig&&ig.stats&&ig.stats.page_id),out=[];
+    const own=((S&&S.workspace)||{}).kind==="owner";
+    if(ig||own){
+      put("Instagram: profile and posts…");const a=await fn("/sync",{ws:WS});
+      put("Instagram: comments…");const c=await fn("/sync_comments",{ws:WS,platform:"instagram"});out.push("Instagram: "+(c&&c.ok?nf(c.added)+" new comments":((c&&c.error)||(a&&a.error)||"not connected")));
+      put("Instagram: DMs…");let j=null;for(let i=0;i<40;i++){const r=await fn("/sync_dms",{ws:WS,job:j});if(!r||!r.job||r.done||!r.ok)break;j=r.job.id}
+    }
+    if(fb){put("Facebook: Page comments…");const c=await fn("/sync_comments",{ws:WS,platform:"facebook"});out.push("Facebook: "+(c&&c.ok?nf(c.added)+" new comments":(c&&c.error)||"?"));
+      if(ig.stats.messenger){put("Messenger: chats…");let j=null;for(let i=0;i<40;i++){const r=await fn("/sync_dms",{ws:WS,job:j,platform:"facebook"});if(!r||!r.job||r.done||!r.ok)break;j=r.job.id}}}
+    else out.push("Facebook: connect the Page through Instagram (Facebook Login) for its comments");
+    if(tt){put("TikTok: profile and videos…");const r=await fn("/sync",{ws:WS,platform:"tiktok"});out.push("TikTok: "+(r&&r.ok?"videos synced; followers and likes come from your data export":(r&&r.error)||"?"))}
+    else out.push("TikTok: not connected (followers and likes come from your data export)");
+    put("Cleaning the queue…");await rpc("smm_queue_refresh",{p_ws:WS});
+    S=await rpc("smm_state",{p_ws:WS});await loadQueue();
+    put("Done "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · "+out.join(" · ")+" · "+nf((V.q&&V.q.totals&&V.q.totals.open)||0)+" open in the queue");
+    QA("[data-lc122-syncall]").forEach(b=>{b.disabled=false});paint();
+  }
+  async function qCopy(text,label){try{await navigator.clipboard.writeText(text);say("Copied "+label,"good")}catch(e){const ta=D.createElement("textarea");ta.value=text;D.body.appendChild(ta);ta.select();try{D.execCommand("copy");say("Copied "+label,"good")}catch(e2){say("Copy it by hand: "+text,"bad")}ta.remove()}}
+  const qDrop=id=>{if(V.q&&V.q.items)V.q.items=V.q.items.filter(x=>x.id!==id)};
+  async function qImport(f){
+    const pv=parseQueue(V.qfiles||[],f.elements.paste.value,f.elements.platform.value,f.elements.kind.value),m=Q("[data-lc122-qimpmsg]",f);
+    if(!pv.rows.length){if(m)m.textContent="Nothing found in that file."+(pv.bad?" "+nf(pv.bad)+" lines without a valid username.":"");return}
+    let add=0,dup=0,un=0,dm=0;
+    for(let i=0;i<pv.rows.length;i+=1000){if(m)m.textContent="Importing "+nf(Math.min(i+1000,pv.rows.length))+" of "+nf(pv.rows.length)+"…";
+      const r=await rpc("smm_queue_import",{p_ws:WS,p_rows:pv.rows.slice(i,i+1000)});if(!r||r.ok===false){if(m)m.textContent="Stopped: "+why(r);return}add+=+r.added||0;dup+=+r.duplicates||0;un+=+r.unreachable||0;dm+=+r.in_dm||0}
+    V.qimpmsg=nf(add)+" new, "+nf(dup)+" already known, "+nf(dm)+" already in your DMs (left out), "+nf(un)+" not reachable (taken out)"+(pv.bad?", "+nf(pv.bad)+" lines skipped":"")+".";
+    V.qfiles=[];V.qparsed=null;f.elements.paste.value="";await loadQueue();paint();say("Imported.","good");
+  }
   function bulkHTML(){
     const f=V.bform||{},pv=V.bpv,jobs=(V.bulk&&V.bulk.jobs)||[],run=V.brun||null;
     let h='<section class="lc122-card"><h2>'+ic("paper-plane")+' Bulk update to your DMs</h2><p class="small muted">One message to every open conversation. Each person gets their own app link ({app_link}: it opens the review of their last game and brings your whole chat into the app). {hey|hi} picks one per person, {first_name} and {handle} are filled in. Instagram only lets the app send to people who wrote you in the last 24 hours: those go by API in small batches with a pause; everyone else gets a Copy & open draft. Nobody gets a bulk message twice within 7 days, and people who asked you to stop are left out.</p>'
@@ -1140,6 +1263,18 @@ const LC122=(()=>{
     const iv=t.closest("[data-lc122-ibview]");if(iv){V.ibf=Object.assign({},V.ibf||{},{view:iv.getAttribute("data-lc122-ibview")});V.ib=null;paint();await loadInbox(false);paint();return}
     if(t.closest("[data-lc122-ibback]")){V.ibId=null;V.ibLead=null;V.pfEmail=null;paint();return}
     /* 9.96.0: tags, drafts for open leads, bulk update */
+    if(t.closest("[data-lc122-syncall]")){runSyncAll();return}
+    const qpl=t.closest("[data-lc122-qpl]");if(qpl){V.qf=Object.assign({},V.qf,{platform:qpl.getAttribute("data-lc122-qpl")||null,kind:null});await loadQueue();paint();return}
+    const qk=t.closest("[data-lc122-qk]");if(qk){V.qf=Object.assign({},V.qf,{kind:qk.getAttribute("data-lc122-qk")||null});await loadQueue();paint();return}
+    const qv=t.closest("[data-lc122-qv]");if(qv){V.qf=Object.assign({},V.qf,{view:qv.getAttribute("data-lc122-qv")});await loadQueue();paint();return}
+    const qcu=t.closest("[data-lc122-qcu]");if(qcu){qCopy("@"+qcu.getAttribute("data-lc122-qcu"),"@"+qcu.getAttribute("data-lc122-qcu"));return}
+    const qco=t.closest("[data-lc122-qco]");if(qco){const id=qco.getAttribute("data-lc122-qco"),ta=Q('[data-lc122-qop="'+id+'"]'),it=((V.q&&V.q.items)||[]).find(x=>x.id===id);qCopy(ta?ta.value:(it&&it.opener)||"","the opener");return}
+    const qs=t.closest("[data-lc122-qsent]");if(qs){const id=qs.getAttribute("data-lc122-qsent"),ta=Q('[data-lc122-qop="'+id+'"]');qs.disabled=true;const r=await rpc("smm_queue_sent",{p_ws:WS,p_lead:id,p_text:ta?ta.value:""});
+      if(r&&r.ok){qDrop(id);if(V.q){V.q.today=r.today!=null?r.today:(+V.q.today||0)+1;const tt=V.q.totals||{};tt.open=Math.max(0,(+tt.open||0)-1);tt.sent=(+tt.sent||0)+1}say("Marked as sent: in the pipeline now (step 1).","good");paint();loadQueue().then(()=>paint())}else{qs.disabled=false;say(why(r),"bad")}return}
+    const qt=t.closest("[data-lc122-qtrash]");if(qt){const id=qt.getAttribute("data-lc122-qtrash"),r=await rpc("smm_queue_trash",{p_ws:WS,p_leads:[id]});if(r&&r.ok){qDrop(id);say("Moved to the trash.","good");paint();loadQueue().then(()=>paint())}else say(why(r),"bad");return}
+    if(t.closest("[data-lc122-qtrashsel]")){const ids=QA("[data-lc122-qsel]:checked").map(x=>x.getAttribute("data-lc122-qsel"));if(!ids.length){say("Tick the people first.","bad");return}const r=await rpc("smm_queue_trash",{p_ws:WS,p_leads:ids});say(r&&r.ok?nf(r.trashed)+" moved to the trash.":why(r),r&&r.ok?"good":"bad");await loadQueue();paint();return}
+    if(t.closest("[data-lc122-qclear]")){const f=V.qf||{},n=((V.q&&V.q.items)||[]).length;if(!confirm("Move all "+n+" people of this list to the trash?"))return;const r=await rpc("smm_queue_clear",{p_ws:WS,p:{platform:f.platform||null,kind:f.kind||null,view:f.view||"open",confirm:true}});say(r&&r.ok?nf(r.trashed)+" moved to the trash. The list is clean.":why(r),r&&r.ok?"good":"bad");await loadQueue();paint();return}
+    const qre=t.closest("[data-lc122-qrestore]");if(qre){const r=await rpc("smm_queue_restore",{p_ws:WS,p_lead:qre.getAttribute("data-lc122-qrestore")});say(r&&r.ok?"Back in the queue.":why(r),r&&r.ok?"good":"bad");await loadQueue();paint();return}
     if(t.closest("[data-lc122-tagall]")){runTagAll(t.closest("[data-lc122-tagall]"));return}
     if(t.closest("[data-lc122-metachk]")){const b=t.closest("[data-lc122-metachk]");b.disabled=true;V.metaChk=await fn("/meta_check",{ws:WS});b.disabled=false;S=await rpc("smm_state",{p_ws:WS});paint();say(V.metaChk&&V.metaChk.alive?"The Meta connection works.":"Meta connection: "+((V.metaChk&&(V.metaChk.error||V.metaChk.meta_error))||"not working"),V.metaChk&&V.metaChk.alive?"good":"bad");return}
     if(t.closest("[data-lc122-syncfb]")){runSync(t.closest("[data-lc122-syncfb]"),["facebook"]);return}
@@ -1242,6 +1377,10 @@ const LC122=(()=>{
   async function onChange(e){
     const t=e.target;if(!t||!t.closest||!t.closest("[data-lc122-page]"))return;
     if(t.matches("[data-lc122-ws]")){WS=t.value;V={};S=null;paint();loadState();return}
+    if(t.matches("[data-lc122-qfile]")&&t.files){await qFiles([...t.files]);return}
+    if(t.matches("[data-lc122-qall]")){QA("[data-lc122-qsel]").forEach(x=>{x.checked=t.checked});return}
+    if(t.matches("[data-lc122-qop]")){const r=await rpc("smm_queue_opener_save",{p_ws:WS,p_lead:t.getAttribute("data-lc122-qop"),p_text:t.value});const it=((V.q&&V.q.items)||[]).find(x=>x.id===t.getAttribute("data-lc122-qop"));if(it)it.opener=t.value;if(!r||!r.ok)say(why(r),"bad");return}
+    if(t.matches("[data-lc122-qlimit]")){const r=await rpc("smm_queue_settings_save",{p_ws:WS,p:{queue_daily_limit:+t.value}});if(r&&r.ok&&V.q){V.q.limit=r.queue_daily_limit;say("Daily limit saved.","good");paint()}return}
     if(t.matches("[data-lc122-qr]")){const q=qrList()[+t.value],c=t.closest("[data-lc122-compose]"),ta=c&&Q("textarea",c);if(q&&ta){const fn=String((c.getAttribute("data-lc122-handle")||"").split(/[._]/)[0]||"");let txt=q.text.replace(/\{first_name\}/g,fn?fn.charAt(0).toUpperCase()+fn.slice(1):"").replace(/\{app_link\}/g,V.invUrl||"https://lanckrietchesstrainerhub.vercel.app/app.html");ta.value=ta.value.trim()?ta.value.trim()+"\n\n"+txt:txt;ta.focus()}t.value="";return}
     if(t.matches("[data-lc122-ibstage]")){const r=await rpc("smm_lead_save",{p_ws:WS,p_lead:{id:t.getAttribute("data-lc122-ibstage"),stage:+t.value}});say(r.ok?"Step changed.":why(r),r.ok?"good":"bad");await afterChat();return}
     if(t.matches("[data-lc122-qual]")){const r=await rpc("smm_settings_save",{p_ws:WS,p_name:null,p_settings:{qualified_step:+t.value}});say(r.ok?"Saved.":why(r),r.ok?"good":"bad");if(r.ok){S=await rpc("smm_state",{p_ws:WS});paint()}return}
@@ -1261,6 +1400,7 @@ const LC122=(()=>{
   const kv=txt=>{const o={};String(txt||"").split(/\r?\n/).forEach(l=>{const i=l.indexOf(":");if(i<1)return;const k=l.slice(0,i).trim().toLowerCase(),v=l.slice(i+1).split(",").map(s=>s.trim()).filter(Boolean);if(k&&v.length)o[k]=v});return o};
   async function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const val=n=>{const x=f.elements[n];return x?(x.type==="checkbox"?x.checked:x.value):undefined};
+    if(f.matches("[data-lc122-qimp]")){e.preventDefault();qImport(f);return}
     if(f.matches("[data-lc122-baform]")){e.preventDefault();V.baform={name:val("name"),note:val("note"),view:val("view"),days:val("days"),platform:val("platform")};runAiDrafts(f);return}
     if(f.matches("[data-lc122-bform]")){e.preventDefault();V.bform={name:val("name"),template:val("template"),view:val("view"),days:val("days"),platform:val("platform"),pause:val("pause"),fallback:val("fallback"),replace:!!val("replace")};
       V.bpv={ok:true,total:0,api:0,manual:0,rows:[],loading:true};V.bpv=await rpc("smm_bulk_preview",{p_ws:WS,p:{template:V.bform.template,view:V.bform.view,days:+V.bform.days||60,platform:V.bform.platform||null}});paint();return}
@@ -1380,7 +1520,7 @@ const LC122=(()=>{
       +".lc122-prog{display:block;height:5px;background:#0f172a;border-radius:4px;margin-top:3px}.lc122-prog i{display:block;height:5px;background:#4ade80;border-radius:4px}"
       +".lc122-goal{margin:0;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.08);border-left:3px solid #38bdf8;font-size:14px}"
       +".lc122-ops{display:grid;gap:10px;border-top:1px solid #334155;padding-top:10px}.lc122-optr{display:grid;gap:8px;padding:8px;border:1px solid #334155;border-radius:12px;background:rgba(15,23,42,.45)}.lc122-op{display:grid;gap:8px;padding:10px;border:1px dashed #475569;border-radius:10px}"
-      +".lc122-tag{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#334155;color:#e2e8f0;white-space:nowrap}.lc122-tag.is-new{background:rgba(56,189,248,.2);color:#38bdf8}.lc122-tag.is-ok{background:rgba(74,222,128,.15);color:#4ade80}.lc122-tag.is-bad{background:rgba(251,191,36,.15);color:#fbbf24}.lc122-tag.is-phase{background:rgba(167,139,250,.18);color:#c4b5fd}.lc122-tagline{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.lc122-sum{display:block;color:#cbd5e1;font-size:12px;margin-bottom:2px}"
+      +".lc122-tag{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#334155;color:#e2e8f0;white-space:nowrap}.lc122-tag.is-new{background:rgba(56,189,248,.2);color:#38bdf8}.lc122-tag.is-ok{background:rgba(74,222,128,.15);color:#4ade80}.lc122-tag.is-bad{background:rgba(251,191,36,.15);color:#fbbf24}.lc122-topact{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:420px}.lc122-topact small{text-align:right}.lc122-drop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:2px dashed #334155;border-radius:12px;padding:14px;cursor:pointer;margin:8px 0}.lc122-drop.is-over{border-color:#38bdf8;background:rgba(56,189,248,.08)}.lc122-drop small{flex-basis:100%;color:#94a3b8}.lc122-qnav{display:flex;flex-direction:column;gap:8px;margin:10px 0}.lc122-qbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.lc122-qday input{width:64px;margin:0 4px}.lc122-qday.is-full{color:#fbbf24}.lc122-qsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.lc122-qlist{display:flex;flex-direction:column;gap:8px}.lc122-q{display:flex;gap:10px;align-items:flex-start;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px}.lc122-q>input{margin-top:6px}.lc122-qmain{flex:1;min-width:0}.lc122-qh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lc122-qsrc{font-style:normal;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:#334155;color:#e2e8f0}.lc122-qsrc.is-instagram{background:rgba(236,72,153,.18);color:#f9a8d4}.lc122-qsrc.is-tiktok{background:rgba(45,212,191,.16);color:#5eead4}.lc122-qsrc.is-facebook{background:rgba(59,130,246,.2);color:#93c5fd}.lc122-qc{margin:6px 0;padding:6px 10px;border-left:3px solid #38bdf8;background:#0f172a;border-radius:6px;white-space:pre-wrap;word-break:break-word}.lc122-qpost{display:block}.lc122-q textarea{width:100%;margin-top:6px}.lc122-qbtn{margin-top:6px}.lc122-qtr{margin-left:auto}.lc122-tag.is-phase{background:rgba(167,139,250,.18);color:#c4b5fd}.lc122-tagline{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.lc122-sum{display:block;color:#cbd5e1;font-size:12px;margin-bottom:2px}"
       +".lc122-pfbox{display:none;min-width:0}.lc122-ib.has-pf .lc122-pfbox{display:block}.lc122-pf{display:grid;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:10px 12px}.lc122-pf p{margin:0}.lc122-pfg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lc122-pfg .lc122-kc b{font-size:18px}"
       +"@media (min-width:1100px){.lc122-ib.has-pf{grid-template-columns:280px minmax(0,1fr) 270px!important}}@media (max-width:1099px){.lc122-ib.has-member .lc122-chat{display:none}.lc122-ib.has-pf:not(.has-member) .lc122-pfbox{grid-column:1/-1}}"
       +".lc122-ibrow.is-member{opacity:.95;border-style:dashed}.lc122-ibsep{margin:8px 4px 2px}.lc122-addtr{margin:4px 0}.lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 140px}"
@@ -1413,11 +1553,15 @@ const LC122=(()=>{
   function init(){
     try{
       css();D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("submit",onSubmit,true);
+      /* 9.98.0: drag an export onto the queue's drop zone */
+      D.addEventListener("dragover",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(z){e.preventDefault();z.classList.add("is-over")}});
+      D.addEventListener("dragleave",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(z)z.classList.remove("is-over")});
+      D.addEventListener("drop",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(!z)return;e.preventDefault();z.classList.remove("is-over");if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)qFiles([...e.dataTransfer.files])});
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="Social Media Manager";ROUTE_TITLES[ROUTE]="social media manager"}catch(e){}}
       try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc122){lv.__lc122=1;lv.minLevel=r=>r===ROUTE?1:o(r)}}catch(e){}
       try{const it=Nav5._t.BIZ.sections[0].items;if(!it.some(x=>x.href==="#"+ROUTE))it.push({href:"#"+ROUTE,icon:"comments",label:"Social Media Manager",note:"DM pipeline, comment automations, A/B scripts, DM Sales KPIs",when:allowed})}catch(e){}
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()},300)}).observe(D.body,{childList:true,subtree:true});
     }catch(e){console.error("lc122",e)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{levelOfXp:levelOfXp,kpiRows:kpiRows,whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{parseQueue:parseQueue,qLink:qLink,levelOfXp:levelOfXp,kpiRows:kpiRows,whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
 })(); /*@@end lc122*/
