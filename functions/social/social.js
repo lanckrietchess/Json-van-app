@@ -19,6 +19,7 @@
    instagram_business_manage_messages (reconnect once). */
 
 import { handleBoard } from "./board.js";
+import { ttKey, ttSecret, ttAuthUrl, ttScopes, ttExplain, ttCheck } from "./tiktok.js";
 import { route as webhookRoute } from "./webhooks.js";
 import { route as smmRoute, cron as smmCron } from "./smm.js";
 import { FB_GRAPH, fbMode, isFb, fbDialog, fbExchange, appCheck } from "./fblogin.js";
@@ -56,8 +57,8 @@ export function authUrl(env, platform, state) {
     return "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirectUri(env, platform), response_type: "code", scope: IG_SCOPES, state }).toString();
   }
   if (platform === "tiktok") {
-    if (!env.TIKTOK_CLIENT_KEY) return null;
-    return "https://www.tiktok.com/v2/auth/authorize/?" + new URLSearchParams({ client_key: env.TIKTOK_CLIENT_KEY, scope: TT_SCOPES, response_type: "code", redirect_uri: redirectUri(env, platform), state }).toString();
+    if (!ttKey(env)) return null;
+    return ttAuthUrl(env, state, { owner: true, scope: ttScopes(Object.assign({}, env, { TIKTOK_SMM_SCOPES: env.TIKTOK_OWNER_SCOPES || TT_SCOPES }), false) });
   }
   return null;
 }
@@ -117,8 +118,8 @@ export async function exchange(ctx, platform, code) {
       on conflict (platform) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, account_id = excluded.account_id, username = excluded.username, scopes = excluded.scopes, updated_at = now(), last_error = null`;
     return { ok: true };
   }
-  const t = await jfetch(F, "https://open.tiktokapis.com/v2/oauth/token/", form({ client_key: env.TIKTOK_CLIENT_KEY, client_secret: env.TIKTOK_CLIENT_SECRET, code, grant_type: "authorization_code", redirect_uri: redirectUri(env, platform) }));
-  if (!t.ok || !t.data || !t.data.access_token) return { ok: false, error: "tiktok_token", detail: t.data };
+  const t = await jfetch(F, "https://open.tiktokapis.com/v2/oauth/token/", form({ client_key: ttKey(env), client_secret: ttSecret(env), code, grant_type: "authorization_code", redirect_uri: redirectUri(env, platform) }));
+  if (!t.ok || !t.data || !t.data.access_token) return { ok: false, error: ttExplain(t.data && t.data.error, t.data && t.data.error_description) };
   const me = await jfetch(F, "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username", { headers: { Authorization: "Bearer " + t.data.access_token } });
   const u = (me.data && me.data.data && me.data.data.user) || {};
   await sql`insert into public.social_tokens (platform, access_token, refresh_token, expires_at, refresh_expires_at, account_id, username, scopes, connected_at, updated_at, last_error)
@@ -142,7 +143,7 @@ export async function refresh(ctx) {
   }
   const tt = T.tiktok;
   if (tt && tt.refresh_token && (!tt.expires_at || Date.parse(tt.expires_at) - Date.now() < 2 * 3600e3)) {
-    const r = await jfetch(F, "https://open.tiktokapis.com/v2/oauth/token/", form({ client_key: env.TIKTOK_CLIENT_KEY, client_secret: env.TIKTOK_CLIENT_SECRET, grant_type: "refresh_token", refresh_token: tt.refresh_token }));
+    const r = await jfetch(F, "https://open.tiktokapis.com/v2/oauth/token/", form({ client_key: ttKey(env), client_secret: ttSecret(env), grant_type: "refresh_token", refresh_token: tt.refresh_token }));
     if (r.ok && r.data && r.data.access_token) { await sql`update public.social_tokens set access_token = ${r.data.access_token}, refresh_token = ${r.data.refresh_token || tt.refresh_token}, expires_at = ${new Date(Date.now() + Number(r.data.expires_in || 86400) * 1000).toISOString()}, updated_at = now(), last_error = null where platform = 'tiktok'`; out.tiktok = "refreshed"; }
     else { await note(sql, "tiktok", "refresh: " + JSON.stringify(r.data).slice(0, 200)); out.tiktok = "refresh_failed"; }
   }
@@ -293,10 +294,10 @@ export async function handle(req, ctx) {
     if (req.method === "GET" && path.startsWith("/callback/")) {
       const platform = path.split("/")[2], back = (q) => Response.redirect(APP_URL + "#my-socials?" + q, 302);
       if (platform !== "instagram" && platform !== "tiktok") return back("error=platform");
-      if (url.searchParams.get("error")) return back("error=" + encodeURIComponent(String(url.searchParams.get("error_description") || url.searchParams.get("error")).slice(0, 120)));
+      if (url.searchParams.get("error")) return back("error=" + encodeURIComponent((platform === "tiktok" ? ttExplain(url.searchParams.get("error_type") || url.searchParams.get("error"), url.searchParams.get("error_description")) : String(url.searchParams.get("error_description") || url.searchParams.get("error"))).slice(0, 700)) + "&p=" + platform);
       if (!(await checkState(env, platform, url.searchParams.get("state")))) return back("error=state");
       const r = await exchange(ctx, platform, String(url.searchParams.get("code") || ""));
-      return back(r.ok ? "connected=" + platform : "error=" + encodeURIComponent(r.error + (r.detail ? ": " + JSON.stringify(r.detail).slice(0, 120) : "")));
+      return back(r.ok ? "connected=" + platform : "error=" + encodeURIComponent(String(r.error + (r.detail ? ": " + JSON.stringify(r.detail).slice(0, 120) : "")).slice(0, 400)) + "&p=" + platform);
     }
     if (req.method !== "POST") return J({ ok: false, error: "method" }, 405);
     if (path === "/cron") {
@@ -311,6 +312,8 @@ export async function handle(req, ctx) {
     if (path === "/connect") {
       const p = String(body.platform || "");
       if (p === "instagram" && fbMode(env)) { const chk = await appCheck(env, ctx.fetch || fetch); if (!chk.ok) return J({ ok: false, error: chk.error }); }
+      /* 9.95.0: the TikTok key + secret are proved first (TikTok's own page only says "client_key") */
+      if (p === "tiktok") { const chk = await ttCheck(env, ctx.fetch || fetch); if (chk.credentials_ok === false || !chk.ready) return J({ ok: false, error: chk.error, check: chk }); }
       const u = authUrl(env, p, await makeState(env, p));
       if (!u) return J({ ok: false, error: p === "instagram" ? "IG_APP_ID is not set in the Supabase secrets" : p === "tiktok" ? "TIKTOK_CLIENT_KEY is not set in the Supabase secrets" : "platform" });
       return J({ ok: true, url: u, redirect_uri: redirectUri(env, p) });

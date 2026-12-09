@@ -130,7 +130,8 @@ const LC114=(()=>{
     const t=e.target;if(!t||!t.closest||!t.closest("[data-lc114-page]"))return;
     const c=t.closest("[data-lc114-connect]");
     if(c){const r=await fn("/connect",{platform:c.getAttribute("data-lc114-connect")});
-      if(r.ok&&r.url){say("Redirect address for your app: "+r.redirect_uri);setTimeout(()=>{location.href=r.url},700)}else say(String(r.error||"Could not start the connection."),"bad");return}
+      if(r.ok&&r.url){say("Redirect address for your app: "+r.redirect_uri);setTimeout(()=>{location.href=r.url},700)}else{say(String(r.error||"Could not start the connection."),"bad");
+        if(r.check){const b=document.querySelector("[data-lc114-ttfix]")||document.createElement("div");b.setAttribute("data-lc114-ttfix","");b.className="card lc114-ttfix";b.innerHTML="<b>TikTok setup check</b><ul>"+[r.error].concat(r.check.fix||[]).concat((r.check.redirects||[]).map(u=>"Redirect URI: "+u)).map(x=>"<li>"+E(x)+"</li>").join("")+"</ul>";c.closest(".card,div").after(b)}}return}
     const dc=t.closest("[data-lc114-disconnect]");if(dc){if(!confirm("Disconnect "+NAME[dc.getAttribute("data-lc114-disconnect")]+"? The tokens are deleted."))return;await fn("/disconnect",{platform:dc.getAttribute("data-lc114-disconnect")});load();return}
     if(t.closest("[data-lc114-sync]")){say("Syncing…");const r=await fn("/run",{what:"sync"});say(r.ok?"Synced.":"Sync failed: "+(r.error||"?"),r.ok?"good":"bad");load();return}
     const now=t.closest("[data-lc114-now]");if(now){const r=await fn("/run",{what:"publish",id:now.getAttribute("data-lc114-now")});say(r.ok?"Sent: "+JSON.stringify((r.out&&r.out.publish)||[]).slice(0,120):"Failed: "+(r.error||"?"),r.ok?"good":"bad");load();return}
