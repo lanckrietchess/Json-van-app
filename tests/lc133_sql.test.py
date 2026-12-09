@@ -31,7 +31,7 @@ col = lambda k, c: PG("select %s from public.smm_leads where id = '%s'" % (c, N[
 E = lambda t: PG("select public._smm_elo_of('%s')" % t.replace("'", "''"))
 ok(E('1350') == 1350 and E("I'm around 1200 on chess.com") == 1200 and E('rated 900 blitz') == 900 and E('mijn elo is 1450') == 1450 and E('elo: 800+') == 800,
    'the rating: a bare number, "around 1200", "rated 900", "mijn elo is 1450", "elo: 800+"')
-ok(E('I played 3 games today') in ('', None) and E('it was in 2024') in ('', None) and E('I am 15') in ('', None) and E('rating 40') in ('', None),
+ok(E('My previous goal was 2200 Rapid') in ('', None) and E("What's stopping you from gaining 200+ elo") in ('', None) and E('I want to reach 1500 but I am rated 1100') == 1100 and E('I played 3 games today') in ('', None) and E('it was in 2024') in ('', None) and E('I am 15') in ('', None) and E('rating 40') in ('', None),
    'no rating from a count, a year, an age or a too small number')
 B = lambda e: PG("select public._smm_elo_band(%s)" % e)
 ok(B(799) == 'ELO < 800' and B(800) == 'ELO 800-1200' and B(1199) == 'ELO 800-1200' and B(1200) == 'ELO 1200-1600' and B(1600) == 'ELO 1600+', 'ELO bands: < 800, 800-1200, 1200-1600, 1600+')

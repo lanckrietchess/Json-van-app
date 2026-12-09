@@ -80,6 +80,9 @@ end $$;
 create or replace function public._smm_elo_of(p_text text) returns int language plpgsql immutable as $$
 declare t text := lower(coalesce(p_text, '')); m text[]; v int;
 begin
+  -- a goal or a gain is not their rating: "my goal is 2000", "gain 200 elo", "want to reach 1500", "+300", "doel 1800"
+  t := regexp_replace(t, '(goals?|reach(ing)?|gain(ing|ed)?|aim(ing)?( for| at)?|want(ed)? to (get|be|hit|reach|break)|get to|hit|break|cross|naar|halen|doel|target|dream)[^.!?\n0-9]{0,25}\d{3,4}', ' ', 'g');
+  t := regexp_replace(t, '[+]\s*\d{3,4}|\d{3,4}\s*[+]?\s*(elo |rating )?(points|punten|gain)', ' ', 'g');
   m := regexp_match(t, '(?:elo|rating|rated|ranking|around|about|ongeveer|rond|ik ben|ik zit|i''m|i’m|\mim|i am|currently|sitting at|stuck at|vast op)\s*(?:is|of|:|~|=|at|around|about|rond|op|on)?\s*(?:is|at|around|about|rond|op)?\s*~?\s*(\d{3,4})\s*\+?');
   if m is null then m := regexp_match(t, '\m(\d{3,4})\s*\+?\s*(?:elo|rating|rated|on chess\.?com|on lichess|chess\.?com|lichess|blitz|rapid|bullet|ish)'); end if;
   if m is null then m := regexp_match(t, '^\s*~?\s*(\d{3,4})\s*\+?\s*(?:ish|elo)?\s*[.!]?\s*$'); end if;
