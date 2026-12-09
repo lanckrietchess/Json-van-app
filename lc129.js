@@ -14,7 +14,7 @@
    Suite: python tests/run.py r995, python3 tests/lc129_sql.test.py. */
 const LC129=(()=>{
   "use strict";
-  const VERSION="9.95.0",ROUTE="dm-funnel",K_INV="lc126-inv",K_SEEN="lc129-seen";
+  const VERSION="9.96.0",ROUTE="dm-funnel",K_INV="lc126-inv",K_SEEN="lc129-seen";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -38,12 +38,20 @@ const LC129=(()=>{
   const fresh=v=>v&&Date.now()-(+v.at||0)<21*864e5;
 
   /* ================= the Trimbot's review draft (pure) ================= */
-  const TIP={
-    M:"Next game, before every move: what did their last move change, and what does it threaten now?",
-    S:"Next game, before every move: which of my pieces are loose, and what does the board ask for here?",
-    P:"Next game, before every move: list your checks, captures and attacks first, then theirs.",
-    C:"Next game: when you calculate, look one move further and ask: what is their best reply?",
-    T:"Next game: keep 2 minutes on your clock for the moments that decide the game."};
+  /* 9.96.0: the draft ends with what to do in the next game, per MSPC letter (the same words as LC126's Pre-Game Focus) */
+  const FOCUS={
+    M:{wp:"See what their last move changed",alarm:"Their last move attacks something of yours or opens a line.",thought:"What does their last move threaten?"},
+    S:{wp:"Keep every piece defended",alarm:"A piece of yours has no defender.",thought:"Which of my pieces is loose after my move?"},
+    P:{wp:"Checks, captures and attacks first",alarm:"You have a check or a capture you did not look at.",thought:"My checks, captures and attacks first, then theirs."},
+    C:{wp:"Calculate one move deeper",alarm:"The line is forcing and you stopped after two moves.",thought:"What is their best reply?"},
+    T:{wp:"Time for the moments that decide",alarm:"Under a third of your time is left.",thought:"Is this a critical moment? Then take your time."}};
+  /* the other big mistakes of the game: "move 23 (Nf3)" */
+  function othersOf(list,card){
+    return(list||[]).filter(x=>x&&x.fen&&x.fen!==card.fen).sort((a,b)=>(+b.loss||0)-(+a.loss||0)).slice(0,2).map(x=>{
+      const f=x.fen.split(" "),no=+f[5]||0,b=f[1]==="b";let san="";
+      try{const c=new Chess(x.fen),u=String(x.played||""),m=/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)?c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}):c.move(u,{sloppy:true});if(m)san=m.san}catch(e){}
+      return"move "+no+(b?"...":".")+(san||"")}).filter(Boolean);
+  }
   function reviewDraft(card,info){
     info=info||{};if(!card||!card.fen)return"";
     const no=+card.no||0,side=card.side==="b"?"b":"w",mv=no?no+(side==="w"?".":"...")+String(card.san||"").replace(/[?!]+$/,""):String(card.san||"");
@@ -57,8 +65,10 @@ const LC129=(()=>{
       out.push("The better move was "+card.best+"."+why);
     }
     if(info.action)out.push(String(info.action).replace(/\s+/g," ").trim());
-    out.push(TIP[info.k]||TIP.M);
-    return out.join("\n").slice(0,1100);
+    if(info.others&&info.others.length)out.push("Other mistakes in this game: "+info.others.join(", ")+".");
+    const f=FOCUS[info.k]||FOCUS.M;
+    out.push("Your Working Point: "+f.wp+".\nAlarm signal: "+f.alarm+"\nActive thought for the next game: “"+f.thought+"”");
+    return out.join("\n").slice(0,1300);
   }
   /* the onboarding review's facts around the card: the game, the instinct rank, the MSPC letter */
   function infoFor(card){
@@ -71,6 +81,7 @@ const LC129=(()=>{
       if(b){try{const d=LC83.diagnose(Object.assign({color:card.side},b));if(d){o.k=d.k;o.action=d.action||""}}catch(e){}
         try{const L=LC103._t.instinct(b.fen,b.prevFen)||[],i=L.findIndex(x=>x.uci===b.bestUci);if(i>=0){o.rank=i+1;o.of=L.length;o.instinct=L[0]&&L[0].san!==card.best?L[0].san:""}}catch(e){}
         if(!o.k)o.k=b.k||"";}
+      o.others=othersOf(s.m&&s.m.list,card);
     }catch(e){}
     return o;
   }
@@ -108,6 +119,7 @@ const LC129=(()=>{
     return'<div class="lc129-m'+(m.owner?"":" is-me")+'"><p>'+E(m.body).replace(/\n/g,"<br>")+"</p>"
       +(m.cta&&m.cta.card?'<figure data-lc126-card="'+E(JSON.stringify(m.cta.card))+'"></figure>':"")
       +(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+E(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+" data-lc129-cta>"+E(m.cta.label||"Open")+"</a>":"")
+      +(m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc129-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc129-opt="'+E(String(o.say||"").slice(0,20))+'">'+E(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"")
       +"<small>"+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";
   }
   function sheetHTML(){
@@ -150,15 +162,23 @@ const LC129=(()=>{
       +'<div class="lc129-words">'+ts.map(t=>wordForm(t)).join("")+wordForm({id:"",word:"",kind:"product",title:"",body:"",video_url:"",link_href:"",link_label:"",enabled:true,sort:100,hits:0})+"</div>"
       +'<form class="lc129-test" data-lc129-test><input name="t" placeholder="Test a message, e.g. PRO please"><button class="btn btn-ghost btn-sm" type="submit">Test</button><div data-lc129-testout class="small"></div></form></div>';
   }
+  /* a menu word: its options (the person replies 1, 2, 3 or taps a button); an empty label drops the option */
+  function optRows(o){
+    const rows=[0,1,2,3].map(i=>{const x=o[i]||{};return'<fieldset class="lc129-opt"><legend>Option '+(i+1)+'</legend><div class="lc129-wrow"><input name="o'+i+'_label" maxlength="30" placeholder="Label (e.g. Video)" value="'+E(x.label||"")+'"><input name="o'+i+'_video_url" placeholder="Video (https://…)" value="'+E(x.video_url||"")+'"><input name="o'+i+'_href" placeholder="#pro-tour or https://…" value="'+E(x.href||"")+'"><input name="o'+i+'_link_label" maxlength="40" placeholder="Button text" value="'+E(x.link_label||"")+'"></div><textarea name="o'+i+'_body" rows="2" maxlength="1200" placeholder="What they get">'+E(x.body||"")+"</textarea></fieldset>"}).join("");
+    return'<div class="lc129-opts-edit"><p class="small muted">The menu text is the details above; the options follow as 1, 2, 3 with buttons. A Video option without a link says the video is on its way and offers the tour.</p>'+rows+"</div>";
+  }
   function wordForm(t){
     return'<form class="lc129-word'+(t.enabled?"":" is-off")+'" data-lc129-word="'+E(t.id||"")+'"><div class="lc129-wrow"><input name="word" maxlength="20" placeholder="WORD" value="'+E(t.word)+'" aria-label="Word">'
       +'<input name="title" maxlength="60" placeholder="Title in the list" value="'+E(t.title)+'" aria-label="Title">'
-      +'<select name="kind" aria-label="Kind"><option value="product"'+(t.kind!=="list"?" selected":"")+'>Product</option><option value="list"'+(t.kind==="list"?" selected":"")+">The list only</option></select>"
+      +'<select name="kind" aria-label="Kind"><option value="product"'+(t.kind==="product"||!t.kind?" selected":"")+'>Product</option><option value="menu"'+(t.kind==="menu"?" selected":"")+'>Choice menu (1, 2, 3)</option><option value="list"'+(t.kind==="list"?" selected":"")+">The list only</option></select>"
       +'<label class="lc129-sw"><input type="checkbox" name="enabled"'+(t.enabled?" checked":"")+"> On</label>"+(t.id?'<small>'+(+t.hits||0)+" answers</small>":"<small>new word</small>")+"</div>"
       +'<textarea name="body" rows="2" maxlength="1200" placeholder="The details">'+E(t.body)+"</textarea>"
       +'<div class="lc129-wrow"><input name="video_url" placeholder="Video (https://…)" value="'+E(t.video_url)+'" aria-label="Video"><input name="link_href" placeholder="#upgrades or https://…" value="'+E(t.link_href)+'" aria-label="Button link"><input name="link_label" maxlength="40" placeholder="Button text" value="'+E(t.link_label)+'" aria-label="Button text"><input name="sort" type="number" min="0" max="999" value="'+E(t.sort)+'" aria-label="Order" style="width:70px"></div>'
+      +(t.kind==="menu"?optRows(t.options||[]):"")
       +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">'+(t.id?"Save":"Add the word")+"</button>"+(t.id?'<button type="button" class="btn btn-quiet btn-sm" data-lc129-wdel="'+E(t.id)+'">Delete</button>':"")+"</div></form>";
   }
+  /* 9.96.0: Kyenzo steps in at any moment: the PRO menu, one of its options, or the product list */
+  const QUICK=[["PRO",0,"PRO menu"],["PRO",1,"1 · Explanation"],["PRO",2,"2 · Video"],["PRO",3,"3 · Tour"],["LIST",0,"Product list"]];
   function threadsHTML(th){
     const st=t=>t.claimed?'<em class="lc129-tag is-ok">signed in</em>':t.feedback_at?'<em class="lc129-tag is-ok">feedback</em>':t.card?'<em class="lc129-tag">review ready</em>':t.arrived_at?'<em class="lc129-tag">in the app</em>':'<em class="lc129-tag is-dim">link sent</em>';
     return'<div class="lc129-card"><h2>'+ic("comments")+" People from the DMs</h2>"
@@ -169,6 +189,7 @@ const LC129=(()=>{
           +'<div class="lc129-list">'+(t.messages||[]).map(m=>m.status==="draft"
             ?'<form class="lc129-m is-draft" data-lc129-draft="'+m.id+'"><b>Draft · '+E(m.kind)+'</b><textarea name="b" rows="4" maxlength="2000">'+E(m.body)+'</textarea><div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Send</button><button type="button" class="btn btn-quiet btn-sm" data-lc129-ddel="'+m.id+'">Delete</button></div></form>'
             :'<div class="lc129-m'+(m.owner?"":" is-me")+'"><small>'+E(m.owner?(m.kind==="owner"?"You":"Auto · "+m.kind):"Them")+" · "+E(ago(m.at))+"</small><p>"+E(m.body).replace(/\n/g,"<br>")+"</p></div>").join("")+"</div>"
+          +'<div class="lc129-quick"><small>Send as Kyenzo:</small>'+QUICK.map(x=>'<button type="button" class="btn btn-quiet btn-sm" data-lc129-send="'+E(x[0])+'" data-n="'+(x[1]||"")+'" data-token="'+E(t.token)+'">'+E(x[2])+"</button>").join("")+"</div>"
           +'<form class="lc129-form" data-lc129-reply="'+E(t.token)+'"><input name="t" maxlength="2000" placeholder="Your own extra message"><button class="btn btn-ghost btn-sm" type="submit">Send as Kyenzo</button></form></details>'}).join("")
         :'<p class="small muted">Nobody yet. Make a personal app link in the Social Media Manager (Inbox › Personal app link) and send it in the DM.</p>')+"</div>";
   }
@@ -194,8 +215,9 @@ const LC129=(()=>{
       ["welcome_body","feedback_body","pro_body","list_intro","feedback_mode","pro_mode"].forEach(k=>p[k]=val(f,k));p.feedback_delay_min=+val(f,"feedback_delay_min");p.pro_delay_min=+val(f,"pro_delay_min");
       const r=await rpc("lc129_cfg_save",{p:p});if(r.data&&r.data.ok){say("Flow saved.","good");load()}else say("Not saved: "+((r.data&&(r.data.error||r.data.message))||"error"),"bad");return}
     if(f.matches("[data-lc129-word]")){e.preventDefault();const p={id:f.getAttribute("data-lc129-word")||""};["word","title","kind","body","video_url","link_href","link_label","sort"].forEach(k=>p[k]=val(f,k));p.enabled=!!val(f,"enabled");
+      if(f.elements.o0_label)p.options=[0,1,2,3].map(i=>({label:val(f,"o"+i+"_label"),body:val(f,"o"+i+"_body"),video_url:val(f,"o"+i+"_video_url"),href:val(f,"o"+i+"_href"),link_label:val(f,"o"+i+"_link_label")})).filter(x=>String(x.label||"").trim());
       const r=await rpc("lc129_trigger_save",{p:p});if(r.data&&r.data.ok){say("Word "+r.data.trigger.word+" saved.","good");load()}else say({word:"A word is 2 to 20 letters or digits.",duplicate:"That word exists already.",video_url:"The video must start with https://",link_href:"The button goes to #page or https://"}[r.data&&r.data.error]||"Not saved.","bad");return}
-    if(f.matches("[data-lc129-test]")){e.preventDefault();const r=await rpc("lc129_trigger_test",{p_text:val(f,"t")});const o=Q("[data-lc129-testout]",f);if(o)o.innerHTML=r.data&&r.data.word?"<b>"+E(r.data.word)+"</b>: "+E(r.data.body).replace(/\n/g,"<br>"):"No word: no automatic answer.";return}
+    if(f.matches("[data-lc129-test]")){e.preventDefault();const r=await rpc("lc129_trigger_test",{p_text:val(f,"t")});const o=Q("[data-lc129-testout]",f);if(o)o.innerHTML=r.data&&r.data.word?"<b>"+E(r.data.word)+"</b>: "+E(r.data.body).replace(/\n/g,"<br>")+(r.data.options||[]).map((x,i)=>x?"<p><b>"+(i+1)+"</b>: "+E(x.body).replace(/\n/g,"<br>")+"</p>":"").join(""):"No word: no automatic answer.";return}
     if(f.matches("[data-lc129-draft]")){e.preventDefault();const r=await rpc("lc129_draft",{p_id:+f.getAttribute("data-lc129-draft"),p_action:"send",p_body:val(f,"b")});if(r.data&&r.data.ok){say(r.data.to==="coach_chat"?"Sent in the coach chat.":"Sent.","good");load()}else say("Not sent.","bad");return}
     if(f.matches("[data-lc129-reply]")){e.preventDefault();const tk=f.getAttribute("data-lc129-reply");OPEN=tk;const r=await rpc("lc129_owner_say",{p_token:tk,p_body:val(f,"t")});if(r.data&&r.data.ok){say("Sent.","good");load()}else say("Not sent.","bad");return}
   }
@@ -204,9 +226,14 @@ const LC129=(()=>{
     if(t.closest("[data-lc129-open]")){e.preventDefault();const v=inv();if(v&&v.done&&v.result==="ok"){location.hash="#coach-chat";return}openSheet();return}
     if(t.closest("[data-lc129-close]")){closeSheet();return}
     if(t.closest("[data-lc129-cta]")){closeSheet();return}
+    const op=t.closest("[data-lc129-opt]");if(op){e.preventDefault();const v=inv(),x=op.getAttribute("data-lc129-opt");if(!v||!x)return;op.disabled=true;
+      const r=await anon("lc129_say",{p_token:v.t,p_text:x});if(r&&r.ok){TH=Object.assign(TH||{},{messages:r.messages});paintSheet()}else{op.disabled=false;say("Could not send. Try again.","bad")}return}
     if(t.classList&&t.classList.contains("lc129-sheet")){closeSheet();return}
     if(!owner())return;
     if(t.closest("[data-lc129-reload]")){load();return}
+    const qs=t.closest("[data-lc129-send]");if(qs){const tk=qs.getAttribute("data-token"),n=+qs.getAttribute("data-n")||null;OPEN=tk;qs.disabled=true;
+      const r=await rpc("lc129_owner_send",{p_token:tk,p_uid:null,p_word:qs.getAttribute("data-lc129-send"),p_n:n});
+      if(r.data&&r.data.ok){say(r.data.to==="coach_chat"?"Sent in the coach chat.":"Sent.","good");load()}else{qs.disabled=false;say("Not sent: "+((r.data&&r.data.error)||"error"),"bad")}return}
     const dd=t.closest("[data-lc129-ddel]");if(dd){if(!confirm("Delete this draft? It is not sent."))return;await rpc("lc129_draft",{p_id:+dd.getAttribute("data-lc129-ddel"),p_action:"delete",p_body:""});load();return}
     const wd=t.closest("[data-lc129-wdel]");if(wd){if(!confirm("Delete this trigger word?"))return;await rpc("lc129_trigger_delete",{p_id:wd.getAttribute("data-lc129-wdel")});load();return}
   }
@@ -236,6 +263,8 @@ const LC129=(()=>{
       +".lc129-sw{display:inline-flex;gap:6px;align-items:center;min-height:36px}.lc129-sw input{width:auto}.lc129-words{display:grid;gap:10px}.lc129-word{display:grid;gap:6px;border:1px solid #334155;border-radius:12px;padding:10px;background:#0f172a}.lc129-word.is-off{opacity:.6}"
       +".lc129-wrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc129-wrow input,.lc129-wrow select{flex:1 1 140px;min-height:40px}.lc129-wrow input[name=word]{flex:0 1 120px;text-transform:uppercase;font-weight:800}"
       +".lc129-test{display:grid;gap:6px}.lc129-th{border:1px solid #334155;border-radius:12px;background:#0f172a;padding:8px 10px}.lc129-th summary{cursor:pointer;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:40px}.lc129-th summary small{margin-left:auto;color:#94a3b8}"
+      +".lc129-opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.lc129-opts .btn{margin:0}.lc129-quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.lc129-quick small{color:#94a3b8}"
+      +".lc129-opt{border:1px solid #334155;border-radius:10px;padding:6px 8px;margin:6px 0}.lc129-opt legend{font-size:12px;color:#94a3b8;padding:0 4px}"
       +".lc129-tag{font-style:normal;font-size:11px;border:1px solid #334155;border-radius:999px;padding:1px 7px;color:#cbd5e1}.lc129-tag.is-ok{color:#4ade80;border-color:rgba(74,222,128,.4)}.lc129-tag.is-new{color:#fbbf24;border-color:rgba(251,191,36,.5)}.lc129-tag.is-dim{color:#64748b}"
       +".lc129-rev{border-left:3px solid #38bdf8;padding:4px 10px;margin:6px 0}.lc129-rev p{margin:4px 0}.lc129-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lc129-err{color:#f87171}";
     D.head.appendChild(s);
@@ -262,6 +291,6 @@ const LC129=(()=>{
     }catch(e){console.error("lc129",e)}
   }
   return{init:init,afterRender:afterRender,mount:mount,version:VERSION,open:openSheet,
-    _t:{reviewDraft:reviewDraft,infoFor:infoFor,arrive:arrive,sendCard:sendCard,refresh:refresh,sheetHTML:sheetHTML,pageHTML:pageHTML,load:load,th:()=>TH,setTH:x=>{TH=x;chip();paintSheet()},setAD:x=>{AD=x;paint()},TIP:TIP}};
+    _t:{reviewDraft:reviewDraft,othersOf:othersOf,FOCUS:FOCUS,infoFor:infoFor,arrive:arrive,sendCard:sendCard,refresh:refresh,sheetHTML:sheetHTML,pageHTML:pageHTML,load:load,th:()=>TH,setTH:x=>{TH=x;chip();paintSheet()},setAD:x=>{AD=x;paint()}}};
 })();
 /*@@end lc129*/

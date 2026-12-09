@@ -19,7 +19,7 @@
    instagram_business_manage_messages (reconnect once). */
 
 import { handleBoard } from "./board.js";
-import { ttKey, ttSecret, ttAuthUrl, ttScopes, ttExplain, ttCheck } from "./tiktok.js";
+import { ttKey, ttSecret, ttAuthUrl, ttScopes, ttExplain, ttCheck, TT_OWNER_SCOPES } from "./tiktok.js";
 import { route as webhookRoute } from "./webhooks.js";
 import { route as smmRoute, cron as smmCron } from "./smm.js";
 import { FB_GRAPH, fbMode, isFb, fbDialog, fbExchange, appCheck } from "./fblogin.js";
@@ -27,7 +27,6 @@ import { FB_GRAPH, fbMode, isFb, fbDialog, fbExchange, appCheck } from "./fblogi
 const igHost = (row) => (isFb(row) ? FB_GRAPH : "https://graph.instagram.com");
 export const APP_URL = "https://lanckrietchesstrainerhub.vercel.app/app.html";
 const IG_SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments,instagram_business_manage_messages";
-const TT_SCOPES = "user.info.basic,video.list,video.upload";
 const enc = new TextEncoder();
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, GET, OPTIONS" } });
@@ -58,7 +57,7 @@ export function authUrl(env, platform, state) {
   }
   if (platform === "tiktok") {
     if (!ttKey(env)) return null;
-    return ttAuthUrl(env, state, { owner: true, scope: ttScopes(Object.assign({}, env, { TIKTOK_SMM_SCOPES: env.TIKTOK_OWNER_SCOPES || TT_SCOPES }), false) });
+    return ttAuthUrl(env, state, { owner: true, scope: ttScopes(Object.assign({}, env, { TIKTOK_SMM_SCOPES: env.TIKTOK_OWNER_SCOPES || TT_OWNER_SCOPES }), false) });
   }
   return null;
 }

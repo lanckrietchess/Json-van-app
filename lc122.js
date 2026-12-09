@@ -38,8 +38,12 @@ const LC122=(()=>{
      tab: concepts with Instagram Publish now / Schedule at (the server publishes, also when the page is closed) and TikTok
      Upload as draft (inbox; scope video.upload), with Copy caption & open as the manual way. Overview: the monthly KPI model
      worked back from the Pro target (default 16): target, by today, actual, needed per day, the step that lags.
-     Suite: python tests/run.py smm988; engine: node tests/smm.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py. */
-  const VERSION="9.94.0",ROUTE="smm";
+     9.96.0 (LC132): Inbox "Fix tags now" (smm_retag) and "Draft for open leads" (smm_open_drafts: openers and suggested replies in
+     your own writing style, never sent by themselves); the Playbook shows that style and the bridge to the app ({app_link} = a
+     personal link per lead); the tab Bulk update: preview, confirm, one personal message per open DM, "Send N by API" in batches
+     with pauses through /smm/bulk/run (only inside Instagram's 24 h window), the rest as a Copy & open list, Stop.
+     Suite: python tests/run.py smm988 r996; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
+  const VERSION="9.96.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -136,7 +140,8 @@ const LC122=(()=>{
           rpc("smm_log_list",{p_ws:WS,p_kinds:null,p_limit:12}),rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_analysis",{p_ws:WS,p_days:60})]);
         V.kpi=k;V.week=w;V.month=m;V.log=lg;V.ab=ab;V.an=an;V.km=await rpc("smm_kpi_model",{p_ws:WS,p_month:null})}
       else if(t==="inbox"){await loadInbox(true)}
-      else if(t==="playbook"){const [ab,op]=await Promise.all([rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_openers_list",{p_ws:WS})]);V.ab=ab;V.op=op}
+      else if(t==="bulk"){V.bulk=await rpc("smm_bulk_list",{p_ws:WS});if(V.bjob)V.bitems=await rpc("smm_bulk_get",{p_ws:WS,p_id:V.bjob})}
+      else if(t==="playbook"){const [ab,op,sty]=await Promise.all([rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_openers_list",{p_ws:WS}),rpc("smm_style",{p_ws:WS})]);V.ab=ab;V.op=op;V.sty=sty}
       else if(t==="content"){V.ct=await rpc("smm_content_list",{p_ws:WS})}
       else if(t==="leads"){V.leads=await rpc("smm_lead_list",{p_ws:WS,p_filter:V.filter||{},p_limit:200,p_offset:0})}
       else if(t==="drafts"){V.drafts=await rpc("smm_draft_list",{p_ws:WS,p_status:V.dstatus||"pending"})}
@@ -154,7 +159,7 @@ const LC122=(()=>{
 
   /* ---------------- HTML ---------------- */
   const card=(label,value,sub,cls)=>'<div class="lc122-kc '+(cls||"")+'"><small>'+E(label)+"</small><b>"+value+"</b>"+(sub?"<span>"+sub+"</span>":"")+"</div>";
-  const TABS=[["inbox","comments","Inbox"],["overview","chart-line","Overview"],["playbook","route","Playbook"],["content","film","Content"],["leads","users","Leads"],["drafts","pen-to-square","Drafts"],["automations","bolt","Automations"],["ab","flask","A/B tests"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
+  const TABS=[["inbox","comments","Inbox"],["bulk","paper-plane","Bulk update"],["overview","chart-line","Overview"],["playbook","route","Playbook"],["content","film","Content"],["leads","users","Leads"],["drafts","pen-to-square","Drafts"],["automations","bolt","Automations"],["ab","flask","A/B tests"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
   function head(){
     const list=(B&&B.workspaces)||[],c=(S&&S.counts)||{};
     return'<header class="lc122-top"><div><p class="lc122-k">Business</p><h1>'+ic("comments")+' Social Media Manager</h1><p class="muted small">DMs, comments and leads in one pipeline. Tokens and AI keys stay on the server.</p></div>'
@@ -677,7 +682,7 @@ const LC122=(()=>{
     const chip=(k,lab)=>'<button type="button" class="lc122-ibv'+((f.view||"all")===k?" is-on":"")+'" data-lc122-ibview="'+k+'">'+E(lab)+(c[k]!=null?" <em>"+nf(c[k])+"</em>":"")+"</button>";
     let list='<div class="lc122-iblist"><form class="lc122-ibq" data-lc122-ibq><input name="q" placeholder="Search @name or notes" value="'+E(f.q||"")+'"><select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></form>"
       +'<div class="lc122-ibviews">'+chip("all","All")+chip("new","New leads")+chip("unread","Unread")+chip("reply","Needs a reply")+chip("drafts","Drafts")+chip("pinned","Pinned")+chip("dm_ig","DM flow IG")+chip("dm_tt","DM flow TT")
-        +(V.ib&&V.ib.app?chip("vip","VIP")+chip("pro","Pro")+chip("ebook","E-book buyers")+chip("trial","Trial / payment")+chip("direct","Direct / referral"):"")+"</div>"+addTriggerHTML();
+        +(V.ib&&V.ib.app?chip("vip","VIP")+chip("pro","Pro")+chip("ebook","E-book buyers")+chip("trial","Trial / payment")+chip("direct","Direct / referral"):"")+"</div>"+'<div class="lc122-ibtools"><button type="button" class="btn btn-ghost btn-sm" data-lc122-retag>'+ic("tags")+' Fix tags now</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-opendrafts>'+ic("pen-to-square")+" Draft for open leads</button></div>"+addTriggerHTML();
     if(!V.ib)list+='<p class="muted small">Loading…</p>';
     else if(V.ib.ok===false)list+='<p class="lc122-err">'+E(why(V.ib))+"</p>";
     else if(!L.length&&!((V.ib.members||[]).length))list+='<p class="muted small">Nobody here. People come in from DMs and comments (Instagram connected), Sync all DMs, the Import tab or Add lead.</p>';
@@ -802,7 +807,7 @@ const LC122=(()=>{
   function playbookHTML(){
     const st=stgs(),fin=finalN(),ro=canEdit()?"":" disabled";
     if(!st.length)return'<p class="muted">No steps yet.</p>';
-    let h='<section class="lc122-card"><h2>'+ic("route")+' Your DM playbook</h2><p class="small muted">Every step of the talk: what you do there, the message that works now (the Champion) and the one you test against it (the Challenger). Edit both here. A new challenger never goes out before you press Approve & Launch; editing a message while its test runs restarts the test (the numbers so far stay in the history).</p>'
+    let h=styleCardHTML()+'<section class="lc122-card"><h2>'+ic("route")+' Your DM playbook</h2><p class="small muted">Every step of the talk: what you do there, the message that works now (the Champion) and the one you test against it (the Challenger). Edit both here. A new challenger never goes out before you press Approve & Launch; editing a message while its test runs restarts the test (the numbers so far stay in the history).</p>'
       +'<div class="lc122-bar"><label>Counts as qualified from step<select data-lc122-qual'+ro+">"+workN().map(n=>'<option value="'+n+'"'+(qualN()===n?" selected":"")+">"+n+". "+E(stepName(n))+"</option>").join("")+'</select></label><button type="button" class="btn btn-ghost btn-sm" data-lc122-tab="ab">'+ic("clock-rotate-left")+" A/B history & settings</button></div></section>";
     if(!V.ab)h+='<p class="muted small">Loading the tests…</p>';
     st.forEach(s=>{h+=stepCard(s);if(canEdit()&&s.n<fin&&fin<12)h+='<div class="lc122-addstep"><button type="button" class="btn btn-ghost btn-sm" data-lc122-addstep="'+s.n+'">'+ic("plus")+" Add a step after step "+s.n+"</button></div>"});
@@ -942,7 +947,62 @@ const LC122=(()=>{
     if(!WS)return'<p class="muted">No workspace yet. Business partners get one automatically; ask Kyenzo if yours is missing.</p>';
     if(!S)return'<p class="muted">Loading…</p>';
     if(S.ok===false)return'<p class="lc122-err">'+E(why(S))+"</p>";
-    return({inbox:inboxHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
+    return({inbox:inboxHTML,bulk:bulkHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
+  }
+  /* ---------------- 9.96.0: bulk update to every open DM ---------------- */
+  const BULK_DEF="{hey|hi} {first_name}, huge update just dropped. My app is stronger than ever. Want a free review of your last game? You get a complete analysis of why you lost it: {app_link}";
+  function bulkHTML(){
+    const f=V.bform||{},pv=V.bpv,jobs=(V.bulk&&V.bulk.jobs)||[],run=V.brun||null;
+    let h='<section class="lc122-card"><h2>'+ic("paper-plane")+' Bulk update to your DMs</h2><p class="small muted">One message to every open conversation. Each person gets their own app link ({app_link}: it opens the review of their last game and brings your whole chat into the app). {hey|hi} picks one per person, {first_name} and {handle} are filled in. Instagram only lets the app send to people who wrote you in the last 24 hours: those go by API in small batches with a pause; everyone else gets a Copy & open draft. Nobody gets a bulk message twice within 7 days, and people who asked you to stop are left out.</p>'
+      +'<form class="lc122-form" data-lc122-bform><label>Name<input name="name" maxlength="60" value="'+E(f.name||"Update "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+'"></label>'
+      +'<label>Message<textarea name="template" rows="4" maxlength="900">'+E(f.template||BULK_DEF)+"</textarea></label>"
+      +'<div class="lc122-grid"><label>Who<select name="view">'+[["active","Talked in the last … days"],["replied","Replied at least once"],["all","Every conversation"]].map(o=>'<option value="'+o[0]+'"'+((f.view||"active")===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+'</select></label><label>Days<input name="days" type="number" min="1" max="365" value="'+E(f.days||60)+'"></label>'
+      +'<label>Platform<select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></label>"
+      +'<label>Pause between messages (s)<input name="pause" type="number" min="2" max="60" value="'+E(f.pause||8)+'"></label></div>'
+      +'<label>General link (used where no personal link can be made)<input name="fallback" value="'+E(f.fallback||"https://lanckrietchesstrainerhub.vercel.app/app.html?src=dm_ig")+'"></label>'
+      +'<label class="lc122-chk"><input type="checkbox" name="replace"'+(f.replace===false?"":" checked")+'> Replace their pending follow-up draft (it is set aside, not deleted)</label>'
+      +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">'+ic("eye")+" Preview</button></div></form>";
+    if(pv){h+=pv.ok===false?'<p class="lc122-err">'+E(why(pv))+"</p>":'<div class="lc122-bpv"><p><b>'+nf(pv.total)+" people</b> · "+nf(pv.api)+" by API now (wrote you in the last 24 h) · "+nf(pv.manual)+" Copy & open"+(pv.personal?"":" · no personal links in this workspace (the general link is used)")+"</p>"
+      +(pv.rows||[]).slice(0,12).map(x=>'<div class="lc122-bpvr"><b>@'+E(x.handle||"?")+'</b> <em class="lc122-ch is-'+E(x.channel)+'">'+(x.channel==="api"?"API":"Copy & open")+"</em><p>"+E(x.text)+"</p></div>").join("")
+      +(pv.total>12?'<p class="small muted">… and '+nf(pv.total-12)+" more.</p>":"")
+      +(pv.total?'<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-lc122-bcreate>'+ic("check")+" Confirm: make "+nf(pv.total)+" messages</button></div>":"")+"</div>"}
+    h+="</section>";
+    h+='<section class="lc122-card"><h2>Updates</h2>'+(!V.bulk?'<p class="muted small">Loading…</p>':!jobs.length?'<p class="muted small">No bulk update yet.</p>':jobs.map(j=>{const c=j.counts||{},busy=run&&run.id===j.id;
+      return'<div class="lc122-bjob'+(V.bjob===j.id?" is-open":"")+'"><div class="lc122-h"><b>'+E(j.name)+'</b><small class="muted">'+E(new Date(j.created_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+" · "+E(j.status)+"</small></div>"
+        +'<p class="small">'+nf(c.total)+" messages · "+nf(c.sent)+" sent · "+nf(c.pending)+" waiting ("+nf(c.api_now)+" by API now) · "+nf(j.clicked)+" opened the link · "+nf(j.claimed)+" signed in</p>"
+        +(busy?'<p class="small"><b>'+E(run.msg||"Sending…")+'</b></p><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-bstop>Stop sending</button></div>'
+          :'<div class="btn-row">'+(c.api_now&&j.status!=="cancelled"?'<button type="button" class="btn btn-primary btn-sm" data-lc122-brun="'+E(j.id)+'" data-batch="'+E(j.batch)+'">'+ic("paper-plane")+" Send "+nf(c.api_now)+" by API</button>":"")
+          +'<button type="button" class="btn btn-ghost btn-sm" data-lc122-bopen="'+E(j.id)+'">'+(V.bjob===j.id?"Hide the list":"Copy & open list")+"</button>"
+          +(c.pending&&j.status!=="cancelled"?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-bcancel="'+E(j.id)+'">Stop this update</button>':"")+"</div>")
+        +(V.bjob===j.id?bulkItemsHTML():"")+"</div>"}).join(""))+"</section>";
+    return h;
+  }
+  function bulkItemsHTML(){
+    const it=((V.bitems&&V.bitems.items)||[]).filter(x=>x.status==="pending"&&x.channel!=="api");
+    if(!V.bitems)return'<p class="muted small">Loading…</p>';
+    if(!it.length)return'<p class="muted small">Nothing to send by hand.</p>';
+    return'<p class="small muted">Copy & open: the message is copied and the chat opens; send it there, then press I sent it.</p>'+it.map(x=>'<div class="lc122-draft" data-lc122-draft="'+E(x.draft)+'" data-lc122-handle="'+E(x.handle)+'" data-lc122-plat="'+E(x.platform)+'"><b>@'+E(x.handle)+"</b><textarea rows=\"3\" maxlength=\"1000\">"+E(x.body)+'</textarea><div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-copy>'+ic("copy")+' Copy & open</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-sent>'+ic("check")+" I sent it</button></div></div>").join("");
+  }
+  async function bulkRun(id,batch){
+    V.brun={id:id,msg:"Sending the first batch…",stop:false,sent:0};paint();
+    for(let i=0;i<40&&V.brun&&!V.brun.stop;i++){
+      const r=await fn("/bulk/run",{ws:WS,bulk:id,max:+batch||10});
+      if(!r||r.ok===false){say("Stopped: "+((r&&r.error)||"no answer"),"bad");break}
+      V.brun.sent+=+r.sent||0;V.brun.msg=V.brun.sent+" sent so far · "+r.api_left+" left by API · "+r.manual_left+" Copy & open"+(r.stopped==="burst"?" · short pause (per-minute cap)":"");paint();
+      if(r.stopped==="daily_cap"){say("The daily send cap of this workspace is reached: the rest waits for tomorrow or Copy & open.","");break}
+      if(!r.api_left)break;
+      if(r.stopped==="burst")await new Promise(x=>setTimeout(x,61000));
+    }
+    const n=V.brun?V.brun.sent:0;V.brun=null;say(n+" sent by API.","good");await loadTab();
+  }
+  /* 9.96.0: the funnel card on the Playbook: openers in your own style, the bridge to the app */
+  function styleCardHTML(){
+    const s=V.sty;if(!s||s.ok===false)return"";const st=s.style||{};
+    return'<section class="lc122-card"><h2>'+ic("pen-nib")+' Your writing style and the bridge to the app</h2>'
+      +'<p class="small muted">Read from '+nf(st.n)+" of your own DMs: "+(st.n>=20?"greeting “"+E(st.greet||"none")+"”, "+(st.cap>=0.5?"a capital at the start":"lower case")+", "+(st.dot<0.2?"no full stop at the end":"a full stop at the end")+", about "+nf(st.len)+" characters.":"too few yet, the texts stay as written.")+' New openers and suggested replies follow it. Example: “'+E(s.sample)+"”</p>"
+      +'<form class="lc122-form" data-lc122-funnel><label>The bridge: sent as a draft when they answer your “what is holding you back?” ({app_link} = their personal app link)<textarea name="bridge" rows="4" maxlength="700">'+E(s.bridge_custom?s.bridge:"")+'</textarea></label><p class="small muted">Empty = the default: “'+E(s.bridge_custom?"":s.bridge)+"”</p>"
+      +'<label class="lc122-chk"><input type="checkbox" name="bridge_on"'+(s.bridge_on?" checked":"")+'> Draft the bridge automatically</label><label class="lc122-chk"><input type="checkbox" name="auto"'+(s.auto_open_drafts?" checked":"")+'> Every hour: a draft for open leads without one (never sent by itself)</label>'
+      +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">Save</button></div></form></section>';
   }
   function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
   /* 9.95.0: TikTok's own login page only says "client_key": this panel says what TikTok accepts and what to fix */
@@ -1003,6 +1063,16 @@ const LC122=(()=>{
     const io=t.closest("[data-lc122-ibopen]");if(io){openChat(io.getAttribute("data-lc122-ibopen"));return}
     const iv=t.closest("[data-lc122-ibview]");if(iv){V.ibf=Object.assign({},V.ibf||{},{view:iv.getAttribute("data-lc122-ibview")});V.ib=null;paint();await loadInbox(false);paint();return}
     if(t.closest("[data-lc122-ibback]")){V.ibId=null;V.ibLead=null;V.pfEmail=null;paint();return}
+    /* 9.96.0: tags, drafts for open leads, bulk update */
+    if(t.closest("[data-lc122-retag]")){const r=await rpc("smm_retag",{p_ws:WS});say(r.ok?"Tags checked: "+nf(r.changed)+" changed"+(r.linked?", "+nf(r.linked)+" linked to their app account":"")+".":why(r),r.ok?"good":"bad");if(r.ok){V.ib=null;await loadInbox(false);paint()}return}
+    if(t.closest("[data-lc122-opendrafts]")){const r=await rpc("smm_open_drafts",{p_ws:WS});say(r.ok?nf(r.openers)+" openers and "+nf(r.replies)+" suggested replies drafted"+(r.seeded?" ("+nf(r.seeded)+" default openers added)":"")+". Nothing is sent by itself.":why(r),r.ok?"good":"bad");if(r.ok){S=await rpc("smm_state",{p_ws:WS});V.ib=null;await loadInbox(false);paint()}return}
+    if(t.closest("[data-lc122-bcreate]")){const f=V.bform||{};if(!confirm("Make "+(V.bpv&&V.bpv.total)+" personal messages? Nothing is sent yet: you send the API ones with one more tap, the rest by Copy & open."))return;
+      const r=await rpc("smm_bulk_create",{p_ws:WS,p:{confirm:true,name:f.name,template:f.template,fallback_url:f.fallback,replace_followups:f.replace!==false,pause_ms:Math.round((+f.pause||8)*1000),filter:{view:f.view,days:+f.days||60,platform:f.platform||null}}});
+      if(r.ok){say(nf(r.drafts)+" messages ready: "+nf(r.api)+" by API, "+nf(r.manual)+" Copy & open.","good");V.bpv=null;V.bjob=r.id;await loadTab()}else say(r.error==="slow_down"?"At most 5 bulk updates a day.":r.error==="fallback_url"?"The general link must start with https://":why(r),"bad");return}
+    const brn=t.closest("[data-lc122-brun]");if(brn){if(V.brun)return;await bulkRun(brn.getAttribute("data-lc122-brun"),brn.getAttribute("data-batch"));return}
+    if(t.closest("[data-lc122-bstop]")){if(V.brun){V.brun.stop=true;V.brun.msg="Stopping after this batch…";paint()}return}
+    const bo=t.closest("[data-lc122-bopen]");if(bo){const id=bo.getAttribute("data-lc122-bopen");if(V.bjob===id){V.bjob=null;V.bitems=null;paint();return}V.bjob=id;V.bitems=null;paint();V.bitems=await rpc("smm_bulk_get",{p_ws:WS,p_id:id});paint();return}
+    const bc=t.closest("[data-lc122-bcancel]");if(bc){if(!confirm("Stop this update? The messages not sent yet are set aside (not deleted)."))return;const r=await rpc("smm_bulk_cancel",{p_ws:WS,p_id:bc.getAttribute("data-lc122-bcancel")});say(r.ok?nf(r.discarded)+" messages set aside.":why(r),r.ok?"good":"bad");await loadTab();return}
     /* 9.93.0: CRM inbox, profile card, openers, B generator, content, KPI model */
     const mb=t.closest("[data-lc122-member]");if(mb){V.ibId=null;V.ibLead=null;V.pfEmail=mb.getAttribute("data-lc122-member");paint();loadProfile(null,V.pfEmail);return}
     if(t.closest("[data-lc122-pfclose]")){V.pfEmail=null;V.pf=null;paint();return}
@@ -1112,6 +1182,9 @@ const LC122=(()=>{
   const kv=txt=>{const o={};String(txt||"").split(/\r?\n/).forEach(l=>{const i=l.indexOf(":");if(i<1)return;const k=l.slice(0,i).trim().toLowerCase(),v=l.slice(i+1).split(",").map(s=>s.trim()).filter(Boolean);if(k&&v.length)o[k]=v});return o};
   async function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const val=n=>{const x=f.elements[n];return x?(x.type==="checkbox"?x.checked:x.value):undefined};
+    if(f.matches("[data-lc122-bform]")){e.preventDefault();V.bform={name:val("name"),template:val("template"),view:val("view"),days:val("days"),platform:val("platform"),pause:val("pause"),fallback:val("fallback"),replace:!!val("replace")};
+      V.bpv={ok:true,total:0,api:0,manual:0,rows:[],loading:true};V.bpv=await rpc("smm_bulk_preview",{p_ws:WS,p:{template:V.bform.template,view:V.bform.view,days:+V.bform.days||60,platform:V.bform.platform||null}});paint();return}
+    if(f.matches("[data-lc122-funnel]")){e.preventDefault();const r=await rpc("smm_funnel_save",{p_ws:WS,p:{bridge_text:val("bridge"),bridge_on:!!val("bridge_on"),auto_open_drafts:!!val("auto")}});say(r.ok?"Saved.":r.error==="too_long"?"At most 700 characters.":why(r),r.ok?"good":"bad");if(r.ok){V.sty=await rpc("smm_style",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-invform]")){e.preventDefault();const r=await rpc("smm_invite_create",{p_ws:WS,p_lead:f.getAttribute("data-id"),p_paste:"",p_username:String(val("user")||"").trim(),p_site:val("site"),p_name:""});
       if(!r.ok){say(r.error==="bad_username"?"That username does not look right.":r.error==="owner_workspace_only"?"App links are for the Lanckriet Chess workspace.":why(r),"bad");return}
       V.invUrl=r.url;let ok=false;try{ok=await copyText(r.url)}catch(x){}
@@ -1251,6 +1324,8 @@ const LC122=(()=>{
       +".lc122-sheet{display:grid;gap:8px}.lc122-pb{height:8px;border-radius:6px;background:#0f172a;overflow:hidden;margin-top:6px}.lc122-pb i{display:block;height:8px;background:#38bdf8;border-radius:6px}"
       +".lc122-cc .is-chal{border-color:#38bdf8}.lc122-cc.is-proposed{border-color:#fbbf24}.lc122-cc textarea{min-height:90px}.lc122-hyp td:first-child{color:#94a3b8;white-space:nowrap;width:1%}.lc122-rules li.sev3{color:#fde68a}"
       +".lc122-kcc{display:grid;gap:4px;margin:8px 0;padding:10px 12px;border:1px solid #334155;border-radius:12px;background:#1e293b}.lc122-ccwrap{display:grid;gap:10px}.lc122-ov-cc .lc122-cc{background:#0f172a}.lc122-det summary{cursor:pointer}@media(max-width:520px){.lc122-st{grid-template-columns:110px 1fr 30px}.lc122-tabs span{font-size:13px}}"
+      +".lc122-ibtools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.lc122-bpv{border:1px solid #334155;border-radius:12px;padding:10px;margin-top:10px}.lc122-bpvr{border-top:1px solid #334155;padding:6px 0}.lc122-bpvr p{margin:2px 0;font-size:13px;white-space:pre-wrap}"
+      +".lc122-ch{font-style:normal;font-size:11px;border-radius:999px;padding:1px 7px;border:1px solid #334155}.lc122-ch.is-api{border-color:#38bdf8;color:#38bdf8}.lc122-bjob{border:1px solid #334155;border-radius:12px;padding:10px;margin:8px 0}.lc122-bjob.is-open{border-color:#38bdf8}.lc122-chk{display:flex;gap:8px;align-items:center}"
       +".lc122-ib{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:12px;min-height:60vh;align-items:start}.lc122-iblist{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:78vh;overflow:auto;min-width:0}.lc122-ibq{display:flex;gap:6px}.lc122-ibq input{flex:1;min-width:0}.lc122-ibviews{display:flex;gap:4px;flex-wrap:wrap}.lc122-ibv{border:1px solid #334155;background:#0f172a;color:#cbd5e1;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;min-height:32px}.lc122-ibv.is-on{background:#38bdf8;color:#0f172a;border-color:#38bdf8}.lc122-ibv em{font-style:normal;opacity:.8}.lc122-ibrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;background:#0f172a;border:1px solid transparent;border-radius:12px;padding:8px;color:#e2e8f0;cursor:pointer;min-width:0}.lc122-ibrow.is-open{border-color:#38bdf8}.lc122-ibrow.is-unread .lc122-ibprev{color:#e2e8f0;font-weight:700}.lc122-av{width:36px;height:36px;border-radius:50%;background:#334155;display:grid;place-items:center;font-weight:800;color:#38bdf8}.lc122-ibmain{display:grid;min-width:0}.lc122-ibmain small{color:#94a3b8}.lc122-ibprev{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc122-ibside{display:grid;justify-items:end;gap:2px;font-size:11px;color:#94a3b8}.lc122-ibside em{font-style:normal;font-size:11px}.lc122-dot{width:9px;height:9px;border-radius:50%;background:#38bdf8;display:inline-block}.lc122-ibd{color:#fbbf24}.lc122-ibp{color:#f472b6}.lc122-chat{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;max-height:78vh}.lc122-chatempty{display:grid;place-items:center;text-align:center;gap:6px;padding:30px 16px;color:#94a3b8}.lc122-chathead{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.lc122-chathead>div{display:grid;min-width:0}.lc122-chatctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lc122-back{display:none}.lc122-win{margin:0;font-size:12.5px;padding:6px 10px;border-radius:10px;background:#0f172a}.lc122-win.k-open{color:#4ade80}.lc122-win.k-human{color:#fbbf24}.lc122-win.k-manual{color:#cbd5e1}.lc122-chatthread{flex:1;max-height:none;min-height:180px;overflow:auto}.lc122-msg .lc122-by{font-weight:700;color:#cbd5e1}.lc122-msg.is-auto{background:#3b0764}.lc122-compose{display:grid;gap:6px;border-top:1px solid #334155;padding-top:8px}.lc122-pstep{border-left:4px solid #38bdf8}.lc122-pstep.is-final{border-left-color:#4ade80}.lc122-num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#38bdf8;color:#0f172a;font-size:14px;margin-right:4px}.lc122-msgb{display:grid;gap:6px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px;min-width:0}.lc122-msgb h3{margin:0;font-size:14.5px}.lc122-msgb .lc122-abv{background:#1e293b;display:grid;gap:6px;min-width:0}.lc122-msgb .lc122-abv textarea{min-height:90px}.lc122-msgb input{width:100%}.lc122-stg.is-wait{color:#fbbf24}.lc122-qrrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin:6px 0}.lc122-qrrow select{min-height:34px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #334155}.lc122-inv summary{cursor:pointer}.lc122-addstep{display:flex;justify-content:center}@media(max-width:760px){.lc122-ib{grid-template-columns:1fr}.lc122-ib.has-open .lc122-iblist{display:none}.lc122-ib:not(.has-open) .lc122-chat{display:none}.lc122-back{display:inline-flex}.lc122-chat,.lc122-iblist{max-height:none}}";
     D.head.appendChild(s);
   }
