@@ -14,7 +14,7 @@
    Suite: python tests/run.py r995, python3 tests/lc129_sql.test.py. */
 const LC129=(()=>{
   "use strict";
-  const VERSION="9.96.0",ROUTE="dm-funnel",K_INV="lc126-inv",K_SEEN="lc129-seen";
+  const VERSION="9.99.0",ROUTE="dm-funnel",K_INV="lc126-inv",K_SEEN="lc129-seen";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -93,7 +93,7 @@ const LC129=(()=>{
     const v=inv();if(!v||!fresh(v)||owner())return;
     if(v.done&&v.result==="ok")return;            /* signed in: the coach chat has it all */
     const r=await anon("lc129_arrive",{p_token:v.t,p_device:dev()});
-    if(r&&r.ok){TH=r;v.arrived=v.arrived||Date.now();ls.set(K_INV,v);chip();if(r.first)setTimeout(()=>openSheet(),1400)}
+    if(r&&r.ok){TH=r;v.arrived=v.arrived||Date.now();ls.set(K_INV,v);chip();if(r.first)setTimeout(()=>{if(!(typeof LC132!=="undefined"&&LC132.running()))openSheet()},1400)}
   }
   async function sendCard(){
     const v=inv();if(!v||v.cardSent||!v.arrived||!fresh(v))return false;
@@ -114,9 +114,10 @@ const LC129=(()=>{
     if(!c){c=D.createElement("button");c.type="button";c.id="lc129-chip";c.setAttribute("data-lc129-open","1");D.body.appendChild(c)}
     const n=unread();c.innerHTML=ic("comments")+" <span>Kyenzo</span>"+(n?'<b class="lc129-n">'+n+"</b>":"");
     c.setAttribute("aria-label","Messages from Kyenzo"+(n?", "+n+" new":""));
+    try{if(typeof LC135!=="undefined")LC135.onUnread(n)}catch(e){}
   }
   function bubble(m){
-    return'<div class="lc129-m'+(m.owner?"":" is-me")+'"><p>'+E(m.body).replace(/\n/g,"<br>")+"</p>"
+    return'<div class="lc129-m'+(m.owner?"":" is-me")+'"><p'+(!m.owner||m.kind==="owner"?" data-lc117-keep":"")+">"+E(m.body).replace(/\n/g,"<br>")+"</p>"
       +(m.cta&&m.cta.card?'<figure data-lc126-card="'+E(JSON.stringify(m.cta.card))+'"></figure>':"")
       +(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+E(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+" data-lc129-cta>"+E(m.cta.label||"Open")+"</a>":"")
       +(m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc129-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc129-opt="'+E(String(o.say||"").slice(0,20))+'">'+E(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"")
@@ -125,7 +126,8 @@ const LC129=(()=>{
   function sheetHTML(){
     const v=inv(),m=(TH&&TH.messages)||[],claimed=!!(TH&&TH.claimed);
     return'<div class="lc129-sheet" role="dialog" aria-modal="true" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><b>'+ic("comments")+" Kyenzo</b><button type=\"button\" class=\"btn btn-quiet btn-sm\" data-lc129-close aria-label=\"Close\">×</button></header>"
-      +'<div class="lc129-list" data-lc129-list>'+(m.length?m.map(bubble).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+"</div>"
+      +(typeof LC135!=="undefined"?LC135.topHTML():"")
+      +'<div class="lc129-list" data-lc129-list>'+(typeof LC135!=="undefined"?LC135.listTop():"")+(m.length?m.map(bubble).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+"</div>"
       +(claimed?'<p class="small">Your chat is in the coach chat now. <a href="#coach-chat" data-lc129-close>Open it</a></p>'
         :'<form class="lc129-form" data-lc129-say><input name="t" maxlength="1000" autocomplete="off" placeholder="Write to Kyenzo… (try PRO or LIST)" aria-label="Your message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
         +(sess()?"":'<p class="small muted">Tip: sign in (Account) to keep this chat with your progress.</p>'))
@@ -133,17 +135,20 @@ const LC129=(()=>{
   }
   function openSheet(){
     if(Q(".lc129-sheet"))return;
-    const w=D.createElement("div");w.innerHTML=sheetHTML();D.body.appendChild(w.firstChild);seen();scrollEnd();
+    const w=D.createElement("div");w.innerHTML=sheetHTML();D.body.appendChild(w.firstChild);seen();
+    /* the review card at the top of the list is read first; after that the newest message */
+    const rv=Q(".lc129-sheet [data-lc135-rev]");if(rv&&!ls.get("lc129-revseen",0)){ls.set("lc129-revseen",1);const l=Q("[data-lc129-list]");if(l)l.scrollTop=0}else scrollEnd();
     refresh().catch(()=>{});
   }
-  function paintSheet(){const s=Q(".lc129-sheet");if(!s)return;const f=Q("[data-lc129-say] input",s),typed=f?f.value:"";s.outerHTML=sheetHTML();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();scrollEnd()}
+  function paintSheet(){const s=Q(".lc129-sheet");if(!s)return;const f=Q("[data-lc129-say] input",s),typed=f?f.value:"",l0=Q("[data-lc129-list]",s),y=l0?l0.scrollTop:0,end=!l0||l0.scrollTop+l0.clientHeight>=l0.scrollHeight-40;
+    s.outerHTML=sheetHTML();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
   function seen(){const m=(TH&&TH.messages)||[];if(m.length&&Q(".lc129-sheet")){ls.set(K_SEEN,Math.max(...m.map(x=>+x.id||0)));chip()}}
   function scrollEnd(){const l=Q("[data-lc129-list]");if(l)l.scrollTop=l.scrollHeight}
   function closeSheet(){const s=Q(".lc129-sheet");if(s)s.remove()}
 
   /* ================= #dm-funnel (owner) ================= */
   let AD=null,DAYS=30,OPEN="";
-  async function load(){const r=await rpc("lc129_admin",{p_days:DAYS});AD=r&&r.data&&r.data.ok?r.data:{error:(r&&r.data&&(r.data.message||r.data.error))||"Could not load"};paint()}
+  async function load(){const r=await rpc("lc129_admin",{p_days:DAYS});try{if(typeof LC135!=="undefined")await LC135.ownerLoad(DAYS)}catch(e){}AD=r&&r.data&&r.data.ok?r.data:{error:(r&&r.data&&(r.data.message||r.data.error))||"Could not load"};paint()}
   const ago=t=>{if(!t)return"";const s=(Date.now()-Date.parse(t))/1000;return s<90?"just now":s<5400?Math.round(s/60)+" min ago":s<172800?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago"};
   function flowHTML(c){
     const tg=(k,l)=>'<label class="lc129-sw"><input type="checkbox" name="'+k+'"'+(c[k]!==false?" checked":"")+"> "+E(l)+"</label>";
@@ -184,7 +189,7 @@ const LC129=(()=>{
     return'<div class="lc129-card"><h2>'+ic("comments")+" People from the DMs</h2>"
       +'<div class="lc129-bar"><label>Period <select data-lc129-days><option value="7"'+(DAYS===7?" selected":"")+'>7 days</option><option value="30"'+(DAYS===30?" selected":"")+'>30 days</option><option value="90"'+(DAYS===90?" selected":"")+">90 days</option></select></label><button type=\"button\" class=\"btn btn-ghost btn-sm\" data-lc129-reload>"+ic("rotate")+" Refresh</button></div>"
       +(th.length?th.map(t=>{const drafts=(t.messages||[]).filter(m=>m.status==="draft"),open=OPEN===t.token||drafts.length;
-        return'<details class="lc129-th"'+(open?" open":"")+' data-lc129-th="'+E(t.token)+'"><summary><b>'+E(t.name||t.username||"Someone")+"</b> "+(t.username?'<span class="muted">'+E(t.username)+" · "+E(t.site||"")+"</span> ":"")+st(t)+(drafts.length?'<em class="lc129-tag is-new">'+drafts.length+" to send</em>":"")+(t.unread?'<em class="lc129-tag is-new">'+t.unread+" new</em>":"")+'<small>'+E(ago(t.arrived_at||t.created_at))+"</small></summary>"
+        return'<details class="lc129-th"'+(open?" open":"")+' data-lc129-th="'+E(t.token)+'"><summary><b>'+E(t.name||t.username||"Someone")+"</b> "+(t.username?'<span class="muted">'+E(t.username)+" · "+E(t.site||"")+"</span> ":"")+st(t)+(drafts.length?'<em class="lc129-tag is-new">'+drafts.length+" to send</em>":"")+(t.unread?'<em class="lc129-tag is-new">'+t.unread+" new</em>":"")+(typeof LC135!=="undefined"?LC135.threadTags(t.token):"")+'<small>'+E(ago(t.arrived_at||t.created_at))+"</small></summary>"
           +(t.review?'<div class="lc129-rev"><b>Trimbot draft of their last '+(t.game&&t.game.lost?"lost ":"")+"game</b><p>"+E(t.review).replace(/\n/g,"<br>")+"</p>"+(t.card?'<figure data-lc126-card="'+E(JSON.stringify(t.card))+'"></figure>':"")+"</div>":t.arrived_at?'<p class="small muted">Waiting for the review of their last lost game in the app.</p>':"")
           +'<div class="lc129-list">'+(t.messages||[]).map(m=>m.status==="draft"
             ?'<form class="lc129-m is-draft" data-lc129-draft="'+m.id+'"><b>Draft · '+E(m.kind)+'</b><textarea name="b" rows="4" maxlength="2000">'+E(m.body)+'</textarea><div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Send</button><button type="button" class="btn btn-quiet btn-sm" data-lc129-ddel="'+m.id+'">Delete</button></div></form>'
@@ -199,7 +204,7 @@ const LC129=(()=>{
     if(AD.error)return'<div class="lc129"><p class="lc129-err">'+E(AD.error)+'</p><button type="button" class="btn btn-ghost btn-sm" data-lc129-reload>Try again</button></div>';
     return'<div class="lc129" data-lc129-page><p class="lc129-k">Owner · DM funnel</p><h1>DM funnel & trigger words</h1>'
       +'<p class="small muted">From the DM to the app: the personal link, the welcome, the review of their last lost game after '+E(AD.cfg.feedback_delay_min)+" minutes, the Pro follow-up and the trigger words. "+(AD.drafts?"<b>"+AD.drafts+" draft"+(AD.drafts===1?"":"s")+" to send.</b>":"")+"</p>"
-      +threadsHTML(AD.threads||[])+flowHTML(AD.cfg||{})+wordsHTML(AD.triggers||[])+"</div>";
+      +threadsHTML(AD.threads||[])+flowHTML(AD.cfg||{})+(typeof LC135!=="undefined"?LC135.ownerHTML():"")+wordsHTML(AD.triggers||[])+"</div>";
   }
   function paint(){const v=Q("[data-lc129-root]");if(v){const y=W.scrollY;v.innerHTML=pageHTML();try{W.scrollTo(0,y)}catch(e){}}}
   function mount(el){el.innerHTML='<div data-lc129-root>'+pageHTML()+"</div>";if(owner())load()}
