@@ -12,7 +12,8 @@ ok("tampered state fails", !(await checkState(env, "instagram", st.slice(0, -2) 
 ok("old state fails", !(await checkState(env, "instagram", await makeState(env, "instagram", Date.now() - 20 * 60e3))));
 const u1 = authUrl(env, "instagram", st), u2 = authUrl(env, "tiktok", "s");
 ok("instagram consent url", /instagram\.com\/oauth\/authorize/.test(u1) && /instagram_business_content_publish/.test(decodeURIComponent(u1)) && /functions%2Fv1%2Fsocial%2Fcallback%2Finstagram/.test(u1));
-ok("tiktok consent url", /tiktok\.com\/v2\/auth\/authorize/.test(u2) && /video\.upload/.test(decodeURIComponent(u2)));
+ok("tiktok consent url (9.96.1: the app's own scopes only, no video.upload by default)", /tiktok\.com\/v2\/auth\/authorize/.test(u2) && new URL(u2).searchParams.get("scope") === "user.info.basic,user.info.profile,user.info.stats,video.list");
+ok("9.96.1 owner tiktok: video.upload only when TIKTOK_EXTRA_SCOPES switches it on", new URL(authUrl(Object.assign({}, env, { TIKTOK_EXTRA_SCOPES: "video.upload" }), "tiktok", "s")).searchParams.get("scope") === "user.info.basic,user.info.profile,user.info.stats,video.list,video.upload");
 ok("no app id: no url", authUrl({}, "instagram", "s") === null);
 /* 9.90.0: Facebook Login for Business when IG_FB_CONFIG_ID is set (owner's My Instagram & TikTok) */
 const uF = new URL(authUrl(Object.assign({}, env, { IG_APP_ID: "29635135646126709", IG_FB_CONFIG_ID: "974247272234215" }), "instagram", st));
@@ -32,10 +33,10 @@ ok("drafts matched in order", m.length === 2 && m[0].post_id === "v1" && m[0].co
 ok("no match when the counts differ", matchDrafts([{ content_id: "c1", scheduled_at: "2026-12-01T09:00:00Z" }], [{ post_id: "v1" }, { post_id: "v2" }]).length === 0);
 
 /* fake database + providers */
-let Q = [], calls = [], fetches = [];
+let Q = [], calls = [], fetches = [], TTSCOPES = undefined;
 const sql = (strings, ...vals) => { const q = strings.join("?"); calls.push({ q, vals });
   if (/from public\.social_tokens/.test(q)) return Promise.resolve([{ platform: "instagram", access_token: "IGT", account_id: "17841", updated_at: new Date().toISOString(), expires_at: new Date(Date.now() + 50 * 864e5).toISOString() },
-    { platform: "tiktok", access_token: "TTT", refresh_token: "R", expires_at: new Date(Date.now() + 20 * 3600e3).toISOString() }]);
+    { platform: "tiktok", access_token: "TTT", refresh_token: "R", expires_at: new Date(Date.now() + 20 * 3600e3).toISOString(), scopes: TTSCOPES }]);
   if (/from public\.social_queue where/.test(q)) return Promise.resolve(Q);
   if (/from arena\.lc35_content/.test(q)) return Promise.resolve([{ path: "kyenzo/clip 1.mp4" }]);
   if (/from public\.admin_users/.test(q)) return Promise.resolve(vals[0] === "owner-id" ? [{ x: 1 }] : []);
@@ -75,6 +76,14 @@ ok("tiktok: draft_sent stored", calls.some(c => /status = \?, post_id/.test(c.q)
 fetches = [];
 r = await publish({ env: Object.assign({}, env, { TIKTOK_DIRECT: "1" }), sql, fetch: F });
 ok("tiktok direct after audit uses the publish route", fetches.some(f => /post\/publish\/video\/init/.test(f.url)));
+/* 9.96.1: a TikTok connection without video.upload: the queue says so and never calls TikTok's upload */
+fetches = []; calls = []; TTSCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list";
+r = await publish(ctx);
+ok("9.96.1 tiktok without video.upload: no upload, a clear reason", r[0][1] === "no_video_upload" && !fetches.some(f => /tiktokapis/.test(f.url)) && calls.some(c => c.vals.some(v => /TIKTOK_EXTRA_SCOPES/.test(String(v)))));
+TTSCOPES = "user.info.basic,video.list,video.upload"; fetches = [];
+r = await publish(ctx);
+ok("9.96.1 tiktok with video.upload granted: the draft upload runs", r[0][1] === "draft_sent");
+TTSCOPES = undefined;
 
 const call = (path, opt) => handle(new Request("https://x.supabase.co/functions/v1/social" + path, opt), ctx).then(x => x.json());
 ok("cron needs the key", (await call("/cron", { method: "POST", headers: { "x-social-key": "nope" } })).error === "key");

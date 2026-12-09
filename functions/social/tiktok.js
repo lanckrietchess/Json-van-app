@@ -15,11 +15,23 @@
    with a TikTok account that is not one of the sandbox's target users, or the Production key of an app that is not approved
    (or has no Login Kit / no Web platform). So: the key and secret are cleaned (ttKey / ttSecret), Connect first asks TikTok
    for a client token with the same key + secret (ttCheck, grant client_credentials: proves the pair is right without a user),
-   tells which mode the key is (a Sandbox key starts with "sb"), and every TikTok error has a fix in plain words (ttExplain). */
-export const TT_SMM_SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list,video.upload";   /* 9.93.0: video.upload for "Upload as draft" */
+   tells which mode the key is (a Sandbox key starts with "sb"), and every TikTok error has a fix in plain words (ttExplain).
+
+   9.96.1: the login asked video.upload by default (since 9.93.0), a scope the TikTok app does not have yet, so TikTok refused
+   the whole login (scope error). The default is now only the scopes the app has (user.info.basic, user.info.profile,
+   user.info.stats, video.list), for the Social Media Manager AND the owner's own TikTok. Extra scopes are asked only when they
+   are switched on in the secret TIKTOK_EXTRA_SCOPES (comma list, e.g. "video.upload" once TikTok approved the Content Posting
+   API; also video.manage, video.collab, discovery.cml.read). TIKTOK_SMM_SCOPES / TIKTOK_OWNER_SCOPES still replace the base
+   list; a base list never brings video.upload in by itself: an extra scope only comes from TIKTOK_EXTRA_SCOPES.
+   Without video.upload: the callback, the tokens, the profile / stats and the video sync work; "Upload as draft" and the
+   owner's TikTok queue say plainly that video.upload is off (Copy caption & open stays). */
+export const TT_DEFAULT_SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list";
+export const TT_SMM_SCOPES = TT_DEFAULT_SCOPES;
 export const TT_BASIC_SCOPES = "user.info.basic,video.list";
-/* the owner's own TikTok (My Instagram & TikTok, social.js): one list for both places (9.96.0: was a second copy in social.js) */
-export const TT_OWNER_SCOPES = "user.info.basic,video.list,video.upload";
+/* the owner's own TikTok (My Instagram & TikTok, social.js): the same scopes as the Social Media Manager */
+export const TT_OWNER_SCOPES = TT_DEFAULT_SCOPES;
+/* scopes that are only asked when switched on in TIKTOK_EXTRA_SCOPES (TikTok has to approve them for the app first) */
+export const TT_EXTRA_KNOWN = ["video.upload", "video.publish", "video.manage", "video.collab", "discovery.cml.read"];
 const TT = "https://open.tiktokapis.com/v2";
 const USER_FIELDS = "open_id,union_id,avatar_url,display_name,username,follower_count,following_count,likes_count,video_count";
 const clean = (v) => String(v == null ? "" : v).replace(/[​-‍﻿]/g, "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
@@ -29,16 +41,26 @@ export const ttSecret = (env) => clean(env && env.TIKTOK_CLIENT_SECRET);
 export const ttMode = (env) => { const k = ttKey(env); return !k ? "missing" : /^sb/i.test(k) ? "sandbox" : "production"; };
 export const ttRedirect = (env, owner) => String((env && env.SUPABASE_URL) || "").replace(/\/+$/, "") + (owner ? "/functions/v1/social/callback/tiktok" : "/functions/v1/social/smm/callback/tiktok");
 export const ttReady = (env) => !!(ttKey(env) && ttSecret(env));
-/* the scopes asked: TIKTOK_SMM_SCOPES (or the default), deduplicated; basic = only what Login Kit gives every app */
-export function ttScopes(env, basic) {
-  const raw = basic ? TT_BASIC_SCOPES : clean(env && env.TIKTOK_SMM_SCOPES) || TT_SMM_SCOPES, seen = new Set(), out = [];
-  for (const s of raw.split(/[\s,]+/)) { const x = s.trim(); if (x && /^[a-z0-9_.]+$/i.test(x) && !seen.has(x)) { seen.add(x); out.push(x); } }
-  if (!seen.has("user.info.basic")) out.unshift("user.info.basic");
+const scopeList = (raw) => { const seen = new Set(), out = [];
+  for (const s of String(raw || "").split(/[\s,]+/)) { const x = s.trim().toLowerCase(); if (x && /^[a-z0-9_.]+$/.test(x) && !seen.has(x)) { seen.add(x); out.push(x); } }
+  return out; };
+/* the extra scopes switched on in TIKTOK_EXTRA_SCOPES (empty = none) */
+export const ttExtraScopes = (env) => scopeList(clean(env && env.TIKTOK_EXTRA_SCOPES));
+/* the scopes asked: the base list (TIKTOK_SMM_SCOPES, or TIKTOK_OWNER_SCOPES for the owner, or the default) without any extra
+   scope, then the extras of TIKTOK_EXTRA_SCOPES; deduplicated, user.info.basic always first; basic = only what Login Kit gives every app */
+export function ttScopes(env, basic, owner) {
+  if (basic) return TT_BASIC_SCOPES;
+  const base = scopeList(clean(env && (owner ? env.TIKTOK_OWNER_SCOPES : env.TIKTOK_SMM_SCOPES)) || TT_DEFAULT_SCOPES).filter((x) => TT_EXTRA_KNOWN.indexOf(x) < 0);
+  const out = base.length ? base : scopeList(TT_DEFAULT_SCOPES);
+  for (const x of ttExtraScopes(env)) if (out.indexOf(x) < 0) out.push(x);
+  const i = out.indexOf("user.info.basic"); if (i > 0) out.splice(i, 1); if (i !== 0) out.unshift("user.info.basic");
   return out.join(",");
 }
+/* the granted scopes say whether a feature may run (TikTok sends them back with the token) */
+export const ttHas = (scopes, scope) => scopeList(scopes).indexOf(scope) >= 0;
 export function ttAuthUrl(env, state, o) {
   o = o || {};
-  return "https://www.tiktok.com/v2/auth/authorize/?" + new URLSearchParams({ client_key: ttKey(env), scope: o.scope || ttScopes(env, !!o.basic),
+  return "https://www.tiktok.com/v2/auth/authorize/?" + new URLSearchParams({ client_key: ttKey(env), scope: o.scope || ttScopes(env, !!o.basic, !!o.owner),
     response_type: "code", redirect_uri: o.redirect || ttRedirect(env, !!o.owner), state: String(state || "") }).toString();
 }
 async function call(F, url, opt) {
@@ -58,7 +80,7 @@ export function ttExplain(code, desc) {
   if (/client_key|invalid_client|unauthorized_client/.test(c) || /client_key|client key/i.test(d))
     return say("TikTok does not accept this client key for this login. 1) Copy the Client key and Client secret again from developers.tiktok.com > your app > Credentials into the Supabase secrets TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET (same environment: Sandbox and Production have different keys). 2) Sandbox: add the TikTok account you log in with under Sandbox > Target users. 3) Production: the app must be approved, with Login Kit added and Web as a platform.");
   if (/redirect/.test(c) || /redirect_uri/i.test(d)) return say("The redirect address is not registered: add it exactly under Login Kit > Web > Redirect URI (see Setup check).");
-  if (/scope/.test(c) || /scope/i.test(d)) return say("A permission is not added to the TikTok app yet: add the scopes (user.info.profile, user.info.stats, video.list; video.upload needs the Content Posting API) or press \"Connect with basic permissions\".");
+  if (/scope/.test(c) || /scope/i.test(d)) return say("TikTok refused a permission that is not added to the TikTok app: add user.info.profile, user.info.stats and video.list to the app (and the sandbox), or press \"Connect with basic permissions\". Extra scopes (video.upload…) are only asked when they are in the secret TIKTOK_EXTRA_SCOPES: take one out there if TikTok has not approved it.");
   if (/access_denied|cancel/.test(c)) return say("The TikTok login was cancelled: press Connect again and allow the permissions.");
   if (/invalid_grant|expired/.test(c) || /expired/i.test(d)) return say("The TikTok login code ran out or was already used: press Connect again.");
   if (/access_token_invalid|invalid_token/.test(c)) return say("The TikTok token is no longer valid: press Reconnect.");
@@ -71,7 +93,7 @@ export function ttExplain(code, desc) {
 export async function ttCheck(env, F) {
   const raw = String((env && env.TIKTOK_CLIENT_KEY) || ""), key = ttKey(env), sec = ttSecret(env);
   const out = { ready: !!(key && sec), mode: ttMode(env), key_hint: key ? key.slice(0, 4) + "… (" + key.length + " characters)" : "", key_cleaned: !!raw && raw !== key,
-    secret_set: !!sec, scopes: ttScopes(env, false), redirects: [ttRedirect(env, false), ttRedirect(env, true)], credentials_ok: null, error: null, fix: [] };
+    secret_set: !!sec, scopes: ttScopes(env, false), owner_scopes: ttScopes(env, false, true), extra_scopes: ttExtraScopes(env), redirects: [ttRedirect(env, false), ttRedirect(env, true)], credentials_ok: null, error: null, fix: [] };
   if (!key) { out.error = "TIKTOK_CLIENT_KEY is not set in the Supabase secrets."; return out; }
   if (!sec) { out.error = "TIKTOK_CLIENT_SECRET is not set in the Supabase secrets."; return out; }
   if (out.key_cleaned) out.fix.push("The client key in the secret has spaces, a newline or quotes around it: the app cleans it, but set the secret again without them.");
