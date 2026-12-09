@@ -109,7 +109,7 @@ export async function route(req, ctx, path, url) {
     const kind = platform === "instagram" ? String((body.entry && body.entry[0] && body.entry[0].changes && body.entry[0].changes[0] && body.entry[0].changes[0].field) || body.object || "event") : String(body.event || "event");
     await store(sql, platform, kind, body, true);
     /* 9.88.0 (LC122): the Social Media Manager reads comments and DMs at once (its own dedup, guards and test mode); a failure never fails the webhook */
-    if (platform === "instagram" && body.object === "instagram") { try { await smmIngest(ctx, body); } catch (e) { console.error("smm ingest", e); } }
+    if (platform === "instagram" && (body.object === "instagram" || body.object === "page")) {   /* 9.97.0: "page" = Messenger of the same Page */ try { await smmIngest(ctx, body); } catch (e) { console.error("smm ingest", e); } }
     return J({ ok: true });
   }
   if (req.method === "POST" && (path === "/deauth/instagram" || path === "/delete/instagram")) {

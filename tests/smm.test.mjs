@@ -328,10 +328,13 @@ const cp = await import("../functions/social/corpus.js");
     if (url.startsWith("https://graph.facebook.com/v21.0/me/accounts?")) return new URL(url).searchParams.get("access_token") === "EAALONGUSER"
       ? resp(200, { data: [{ id: "999", name: "Old page", access_token: "EAAOLDPAGE" }, { id: PAGE2, name: "Lanckriet Chess", access_token: "EAAPAGETOKEN", instagram_business_account: { id: IG2, username: "partner_ig", followers_count: 1200 } }] })
       : resp(400, { error: { message: "bad user token" } });
-    if (url.startsWith("https://graph.facebook.com/v21.0/me/permissions?")) return resp(200, { data: [{ permission: "instagram_basic", status: "granted" }, { permission: "instagram_manage_messages", status: "granted" }, { permission: "pages_show_list", status: "granted" }, { permission: "instagram_manage_insights", status: "declined" }] });
+    if (url.startsWith("https://graph.facebook.com/v21.0/me/permissions?")) return resp(200, { data: [{ permission: "instagram_basic", status: "granted" }, { permission: "instagram_manage_messages", status: "granted" }, { permission: "pages_show_list", status: "granted" }, { permission: "pages_read_engagement", status: "granted" }, { permission: "pages_manage_metadata", status: "granted" }, { permission: "pages_messaging", status: "granted" }, { permission: "instagram_manage_insights", status: "declined" }] });
     if (url === "https://graph.facebook.com/v21.0/" + PAGE2 + "/subscribed_apps") return resp(200, { success: true });
-    if (url.startsWith("https://graph.facebook.com/v21.0/me?")) return resp(200, { id: "fbuser1", name: "Kyenzo" });
-    if (url.startsWith("https://graph.facebook.com/v21.0/debug_token?")) return resp(200, { data: { type: "USER", is_valid: true, scopes: ["instagram_basic", "pages_show_list"], granular_scopes: [{ scope: "pages_show_list", target_ids: ["777"] }, { scope: "instagram_basic", target_ids: ["17841400000000777"] }] } });
+    /* 9.97.0: a Page token answers /me as the Page; debug_token of a Page token says PAGE */
+    const tq = url.indexOf("?") > 0 ? new URL(url).searchParams : new URLSearchParams();
+    if (url.startsWith("https://graph.facebook.com/v21.0/me?")) return /^EAA(PAGETOKEN|SHAREDPAGE)$/.test(tq.get("access_token") || "") ? resp(200, { id: PAGE2, name: "Lanckriet Chess" }) : resp(200, { id: "fbuser1", name: "Kyenzo" });
+    if (url.startsWith("https://graph.facebook.com/v21.0/debug_token?") && /^EAA(PAGETOKEN|SHAREDPAGE)$/.test(tq.get("input_token") || "")) return resp(200, { data: { type: "PAGE", is_valid: true, profile_id: PAGE2 } });
+    if (url.startsWith("https://graph.facebook.com/v21.0/debug_token?")) return resp(200, { data: { type: "USER", is_valid: true, scopes: ["instagram_basic", "pages_show_list"], granular_scopes: [{ scope: "pages_show_list", target_ids: [PAGE2] }, { scope: "instagram_basic", target_ids: [IG2] }] } });
     return fakeFetch(url, opt);
   };
   const ctxFB = { sql, env: envFB, fetch: fbFetch };
@@ -350,13 +353,27 @@ const cp = await import("../functions/social/corpus.js");
   ok("fb callback: back to #smm?connected=instagram", cb.status === 302 && /#smm\?connected=instagram$/.test(cb.headers.get("location")), cb.headers.get("location"));
   ok("fb callback: the Page with the Instagram account is picked, its Page token kept server side, no expiry", acc && acc.external_id === IG2 && acc.page_id === PAGE2 && acc.username === "partner_ig" && acc.status === "connected" && acc.access_token === "EAAPAGETOKEN" && acc.expires_at === null, acc);
   ok("fb callback: granted permissions stored (messages), declined ones not", acc && /instagram_manage_messages/.test(acc.scopes) && !/insights/.test(acc.scopes), acc && acc.scopes);
+  const tok2 = (await sql`select t.refresh_token, a.stats from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.workspace_id = ${wsP}::uuid and a.platform = 'instagram'`)[0];
+  ok("9.97.0 fb callback: the long-lived user token is kept server side to renew the Page token; the Page name and Messenger are on the account", tok2 && tok2.refresh_token === "EAALONGUSER" && tok2.stats.page_name === "Lanckriet Chess" && tok2.stats.messenger === true && Array.isArray(tok2.stats.perm_missing) && tok2.stats.perm_missing.length === 0, tok2);
+  /* 9.97.0: a login where the Page was not ticked (granular scopes for another Page) is refused with what to tick */
+  const unticked = async (url, opt) => String(url).startsWith("https://graph.facebook.com/v21.0/debug_token?") && !/input_token=EAAPAGETOKEN/.test(String(url)) ? resp(200, { data: { type: "USER", is_valid: true, granular_scopes: [{ scope: "pages_show_list", target_ids: ["999"] }] } }) : fbFetch(url, opt);
+  const urlU = "https://x.supabase.co/functions/v1/social/smm/callback/instagram?code=good-code&state=" + encodeURIComponent(await smm.wsState(envFB, "instagram", wsP));
+  const cbU = await smm.route(new Request(urlU), { sql, env: envFB, fetch: unticked }, "/smm/callback/instagram", new URL(urlU));
+  ok("9.97.0 fb callback: a Page that was not ticked is refused: tick the Page and its Instagram account", /did%20not%20include%20the%20Page%20Lanckriet%20Chess/.test(cbU.headers.get("location")), cbU.headers.get("location"));
+  /* 9.97.0: a personal token where the Page token should be ("impersonating a user's page" later) is refused at once */
+  const personal = async (url, opt) => String(url).startsWith("https://graph.facebook.com/v21.0/me?") ? resp(200, { id: "fbuser1", name: "Kyenzo" }) : fbFetch(url, opt);
+  const urlP = "https://x.supabase.co/functions/v1/social/smm/callback/instagram?code=good-code&state=" + encodeURIComponent(await smm.wsState(envFB, "instagram", wsP));
+  const cbP = await smm.route(new Request(urlP), { sql, env: envFB, fetch: personal }, "/smm/callback/instagram", new URL(urlP));
+  ok("9.97.0 fb callback: a token that is not the Page's (a personal profile) is refused with the Reconnect steps", /not%20to%20the%20Page/.test(cbP.headers.get("location")) && /Reconnect/.test(cbP.headers.get("location")), cbP.headers.get("location"));
+  await callFB("/smm/callback/instagram", null, null, "GET", "?code=good-code&state=" + encodeURIComponent(await smm.wsState(envFB, "instagram", wsP)));
   ok("fb callback: the Page is subscribed to the app's webhooks", fbCalls.some((c) => c.url.endsWith("/" + PAGE2 + "/subscribed_apps") && /subscribed_fields=messages/.test(c.body || "")));
   const cbBad = await callFB("/smm/callback/instagram", null, null, "GET", "?code=nope&state=" + encodeURIComponent(st));
   ok("fb callback: a refused code goes back with Meta's own words", /#smm\?error=.*Facebook%20token/.test(cbBad.headers.get("location")), cbBad.headers.get("location"));
   const errRow = (await sql`select detail, meta from public.smm_log where workspace_id = ${wsP}::uuid and kind = 'error' order by at desc limit 1`)[0];
   ok("9.90.1: a failed connect is kept in the Activity log with the step and Meta's words, never a token", errRow && /connect failed \(code_to_token\)/.test(errRow.detail) && /verification code/.test(errRow.detail) && errRow.meta.trace[0].step === "code_to_token" && !/EAA/.test(JSON.stringify(errRow.meta)), errRow);
   /* a login that lists no Page with an Instagram account: the trace says what WAS granted */
-  const noPage = async (url, opt) => String(url).startsWith("https://graph.facebook.com/v21.0/me/accounts?") ? resp(200, { data: [{ id: "777", name: "Page without IG", access_token: "EAAX" }] }) : fbFetch(url, opt);
+  const noPage = async (url, opt) => String(url).startsWith("https://graph.facebook.com/v21.0/me/accounts?") ? resp(200, { data: [{ id: "777", name: "Page without IG", access_token: "EAAX" }] })
+    : String(url).startsWith("https://graph.facebook.com/v21.0/debug_token?") ? resp(200, { data: { type: "USER", is_valid: true, scopes: ["instagram_basic", "pages_show_list"], granular_scopes: [{ scope: "pages_show_list", target_ids: ["777"] }, { scope: "instagram_basic", target_ids: ["17841400000000777"] }] } }) : fbFetch(url, opt);
   const cbNo = await smm.route(new Request("https://x.supabase.co/functions/v1/social/smm/callback/instagram?code=good-code&state=" + encodeURIComponent(await smm.wsState(envFB, "instagram", wsP))), { sql, env: envFB, fetch: noPage }, "/smm/callback/instagram", new URL("https://x.supabase.co/functions/v1/social/smm/callback/instagram?code=good-code&state=" + encodeURIComponent(await smm.wsState(envFB, "instagram", wsP))));
   const noRow = (await sql`select detail, meta from public.smm_log where workspace_id = ${wsP}::uuid and kind = 'error' order by at desc limit 1`)[0];
   const steps = noRow.meta.trace.map((x) => x.step), dbgStep = noRow.meta.trace.find((x) => x.step === "debug_token") || {};
@@ -364,6 +381,7 @@ const cp = await import("../functions/social/corpus.js");
   /* 9.90.2: a Page shared only through the granular scopes (not in /me/accounts) is found and used */
   const viaGran = async (url, opt) => { url = String(url);
     if (url.startsWith("https://graph.facebook.com/v21.0/me/accounts?")) return resp(200, { data: [] });
+    if (url.startsWith("https://graph.facebook.com/v21.0/debug_token?") && /input_token=EAASHAREDPAGE/.test(url)) return resp(200, { data: { type: "PAGE", is_valid: true } });
     if (url.startsWith("https://graph.facebook.com/v21.0/debug_token?")) return resp(200, { data: { type: "SYSTEM_USER", is_valid: true, granular_scopes: [{ scope: "pages_show_list", target_ids: [PAGE2] }, { scope: "instagram_basic", target_ids: [IG2] }] } });
     if (url.startsWith("https://graph.facebook.com/v21.0/" + PAGE2 + "?")) return resp(200, { id: PAGE2, name: "Lanckriet Chess", access_token: "EAASHAREDPAGE", instagram_business_account: { id: IG2, username: "partner_ig" } });
     return fbFetch(url, opt); };

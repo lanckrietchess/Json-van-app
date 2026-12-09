@@ -39,8 +39,9 @@ import { ttScopes, ttHas, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh,
 /* 9.95.0: one key check per 5 minutes is plenty (Connect and the public setup page both ask it) */
 let TT_CHECK = null;
 async function ttChecked(env, F, fresh) { if (!fresh && TT_CHECK && Date.now() - TT_CHECK.at < 300000 && TT_CHECK.key === String(env.TIKTOK_CLIENT_KEY || "")) return TT_CHECK.r; const r = await ttCheck(env, F); TT_CHECK = { at: Date.now(), key: String(env.TIKTOK_CLIENT_KEY || ""), r }; return r; }
-import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo } from "./fblogin.js";
+import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo, fbDead, fbProbe, fbPageToken, FB_RECONNECT } from "./fblogin.js";
 const GRAPH = "https://graph.instagram.com/v21.0";
+const FB_HOST = "https://graph.facebook.com/v21.0";
 /* the Instagram id for media / profile calls, "me" (= the Page) for messages and conversations with a Facebook token */
 const dmNode = (tk) => (isFb(tk) ? "me" : (tk.igId || "me"));
 const enc = new TextEncoder();
@@ -166,13 +167,36 @@ async function aiModels(F, ai) {
 const SYS_DM = "You write Instagram DMs for a chess coach (Kyenzo, Lanckriet Chess). Plain, warm, short (max 3 sentences), no emojis spam, no hype, never promise a rating, keep every link and every {placeholder} exactly. Answer with the message only.";
 
 /* ---------------- Instagram calls ---------------- */
-async function igSend(F, tk, recipient, text, tag) {
+async function igSend(F, tk, recipient, text, tag, plat) {
   const body = { recipient, message: { text: String(text).slice(0, 1000) } };
   if (tag) { body.messaging_type = "MESSAGE_TAG"; body.tag = tag; }
+  else if (plat === "facebook") body.messaging_type = "RESPONSE";   /* 9.97.0: Messenger asks the message type; a reply inside the 24 h window is RESPONSE */
   return jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/messages", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 async function igReply(F, tk, commentId, text) {
   return jfetch(F, hostOf(tk) + "/" + encodeURIComponent(commentId) + "/replies", { method: "POST", headers: { Authorization: "Bearer " + tk.token, "Content-Type": "application/json" }, body: JSON.stringify({ message: String(text).slice(0, 300) }) });
+}
+
+/* 9.97.0: a Page token Meta refuses (code 190, "impersonating a user's page") is made again from the long-lived user token of the
+   login (smm_tokens.refresh_token, server side only); when that fails too, the account is marked for a Reconnect with the exact steps.
+   Returns the token object to retry with, or null. */
+export async function fbHeal(ctx, ws, tk, r) {
+  const { sql } = ctx, F = ctx.fetch || fetch;
+  if (!tk || !isFb(tk) || !tk.accountId || !fbDead(r)) return null;
+  const row = (await sql`select refresh_token from public.smm_tokens where account_id = ${tk.accountId}::uuid`)[0] || {};
+  const p = await fbPageToken(F, row.refresh_token, tk.pageId);
+  if (p.ok) {
+    const pr = await fbProbe(F, p.token, tk.pageId);
+    if (pr.ok) {
+      await sql`update public.smm_tokens set access_token = ${p.token}, updated_at = now() where account_id = ${tk.accountId}::uuid`;
+      await sql`update public.smm_accounts set status = 'connected', last_error = null, stats = stats - 'needs_reconnect', updated_at = now() where id = ${tk.accountId}::uuid`;
+      await log(sql, ws, "sync", null, "Meta Page token renewed from the login (the old one was refused)", {});
+      return Object.assign({}, tk, { token: p.token });
+    }
+  }
+  await sql`update public.smm_accounts set status = 'error', last_error = ${FB_RECONNECT}, stats = stats || ${sql.json({ needs_reconnect: true, refused_at: new Date().toISOString(), meta_error: errOf(r).slice(0, 200) })}, updated_at = now() where id = ${tk.accountId}::uuid`;
+  await log(sql, ws, "error", null, "Meta refused the Page token: " + errOf(r).slice(0, 160) + ". " + FB_RECONNECT, {});
+  return null;
 }
 
 /* ---------------- the webhook engine ---------------- */
@@ -206,7 +230,8 @@ async function autoSend(ctx, ws, kind, a, leadId, recipient, text, extra) {
     await log(sql, ws, "would_send", leadId, (a.live ? "No connection, drafted: " : "Test mode, would send: ") + text.slice(0, 160), { auto: kind });
     return { sent: false, why: a.live ? "no_token" : "test" };
   }
-  const r = await igSend(F, tk, recipient, text);
+  let r = await igSend(F, tk, recipient, text, null, extra && extra.plat);
+  if (!r.ok) { const t2 = await fbHeal(ctx, ws, tk, r); if (t2) r = await igSend(F, t2, recipient, text, null, extra && extra.plat); }
   if (!r.ok) { await log(sql, ws, "error", leadId, kind + " DM failed: " + errOf(r), { auto: kind }); await sql`select public._smm_draft(${ws}::uuid, ${leadId}::uuid, 'opener', ${text}, ${"Instagram refused: " + errOf(r).slice(0, 120)}, null, null)`; return { sent: false, why: "api" }; }
   const mid = r.data && (r.data.message_id || r.data.id);
   await sql`select public._smm_msg(${ws}::uuid, ${leadId}::uuid, 'out', ${text}, ${mid ? String(mid) : null}, true, ${(extra && extra.variant) || null})`;
@@ -219,11 +244,12 @@ async function autoSend(ctx, ws, kind, a, leadId, recipient, text, extra) {
    with the workspace's approval, the message stored as sent by the app (or by "bulk"), the draft closed. Never throws. */
 export async function sendDraft(ctx, ws, uid, d, text) {
   const { sql } = ctx, F = ctx.fetch || fetch;
-  const manual = (why) => ({ ok: false, manual: true, error: why, open: d.platform === "instagram" && d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null });
-  if (d.platform !== "instagram") return manual("This platform has no DM API: copy the message and send it in the app, then press “I sent it”.");
+  const fbm = d.platform === "facebook", app = fbm ? "Messenger" : "Instagram";
+  const manual = (why) => ({ ok: false, manual: true, error: why, open: fbm ? "https://business.facebook.com/latest/inbox/messenger" : d.platform === "instagram" && d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null });
+  if (d.platform !== "instagram" && !fbm) return manual("This platform has no DM API: copy the message and send it in the app, then press “I sent it”.");
   /* 9.93.0: a lead from a comment who never wrote us gets ONE private reply to that comment (Instagram allows it within 7 days) */
   const pr = (await sql`select ref_comment, ref_comment_at, private_reply_at, last_in_at from public.smm_leads where id = ${d.lead_id}::uuid`)[0] || {};
-  if (pr.ref_comment && !pr.last_in_at && !pr.private_reply_at && pr.ref_comment_at && Date.parse(pr.ref_comment_at) > Date.now() - 7 * 864e5) {
+  if (!fbm && pr.ref_comment && !pr.last_in_at && !pr.private_reply_at && pr.ref_comment_at && Date.parse(pr.ref_comment_at) > Date.now() - 7 * 864e5) {
     const tkc = await igToken(sql, ws); if (!tkc) return manual("Instagram is not connected for this workspace.");
     const rc = await igSend(F, tkc, { comment_id: pr.ref_comment }, text);
     if (!rc.ok) { await log(sql, ws, "error", d.lead_id, "Private reply failed: " + errOf(rc), {}); return { ok: false, manual: true, error: "Instagram refused the private reply: " + errOf(rc), open: d.handle ? "https://ig.me/m/" + encodeURIComponent(d.handle) : null }; }
@@ -235,15 +261,17 @@ export async function sendDraft(ctx, ws, uid, d, text) {
     await log(sql, ws, "sent", d.lead_id, "Private reply to their comment: " + text.slice(0, 160), {});
     return { ok: true, private_reply: true };
   }
-  if (!d.ext_user_id) return manual("This person has not messaged you yet, so Instagram does not let an app write first: copy the message, send it in Instagram, then press “I sent it”.");
+  if (!d.ext_user_id) return manual("This person has not messaged you yet, so " + app + " does not let an app write first: copy the message, send it in " + app + ", then press “I sent it”.");
   const w = dmWindow({ last_in_at: d.last_in_at });
-  if (w === "closed") return manual("Their last message is more than 7 days old: Instagram only lets you write in the app now.");
+  if (w === "closed") return manual("Their last message is more than 7 days old: " + app + " only lets you write in the app now.");
   /* after 24 h Instagram only accepts a reply with the HUMAN_AGENT tag, and only from an app Meta approved for it: without that
      approval the API call is refused (and tagging without approval breaks Meta's rules), so it is Copy & open */
-  if (w === "human" && !(await settingsOf(sql, ws)).human_agent) return manual("Their last message is more than 24 hours old. After 24 hours Instagram only accepts a reply from an app with Meta's Human Agent approval, which this app does not have yet: copy the message, send it in Instagram, then press “I sent it”.");
-  const tk = await igToken(sql, ws); if (!tk) return manual("Instagram is not connected for this workspace.");
-  const r = await igSend(F, tk, { id: d.ext_user_id }, text, w === "human" ? "HUMAN_AGENT" : null);
-  if (!r.ok) { await log(sql, ws, "error", d.lead_id, "Send failed: " + errOf(r), {}); return { ok: false, manual: true, error: "Instagram refused: " + errOf(r), open: "https://ig.me/m/" + encodeURIComponent(d.handle || "") }; }
+  if (w === "human" && !(await settingsOf(sql, ws)).human_agent) return manual("Their last message is more than 24 hours old. After 24 hours " + app + " only accepts a reply from an app with Meta's Human Agent approval, which this app does not have yet: copy the message, send it in " + app + ", then press “I sent it”.");
+  let tk = await igToken(sql, ws); if (!tk) return manual("The Meta connection (Instagram / Messenger) is not working for this workspace: Reconnect it in Accounts & AI.");
+  if (fbm && !isFb(tk)) return manual("Messenger needs the Facebook Login connection: Reconnect Instagram in Accounts & AI with your Facebook Page ticked.");
+  let r = await igSend(F, tk, { id: d.ext_user_id }, text, w === "human" ? "HUMAN_AGENT" : null, d.platform);
+  if (!r.ok) { const t2 = await fbHeal(ctx, ws, tk, r); if (t2) r = await igSend(F, t2, { id: d.ext_user_id }, text, w === "human" ? "HUMAN_AGENT" : null, d.platform); }
+  if (!r.ok) { await log(sql, ws, "error", d.lead_id, "Send failed: " + errOf(r), {}); return Object.assign(manual(app + " refused: " + errOf(r)), { error: app + " refused: " + errOf(r) }); }
   const mid = r.data && (r.data.message_id || r.data.id);
   await sql`update public.smm_drafts set status = 'sent', body = ${text}, done_at = now() where id = ${d.id}::uuid`;
   await sql`select public._smm_msg(${ws}::uuid, ${d.lead_id}::uuid, 'out', ${text}, ${mid ? String(mid) : null}, false, ${d.variant})`;
@@ -290,6 +318,8 @@ export async function bulkRun(ctx, ws, uid, b) {
 
 export async function ingest(ctx, body) {
   const { sql } = ctx, out = [];
+  /* 9.97.0: object "page" = Messenger (the Page's own inbox, the same Meta connection); "instagram" = Instagram */
+  const plat = body && body.object === "page" ? "facebook" : "instagram";
   for (const entry of (body && body.entry) || []) {
     const igId = String(entry.id || ""), ws = await wsOfAccount(sql, igId);
     if (!ws) { out.push("no_workspace"); continue; }
@@ -297,7 +327,7 @@ export async function ingest(ctx, body) {
     const s = await settingsOf(sql, ws), vars0 = { roadmap_link: s.roadmap_link || "", offer_link: s.offer_link || "" };
     /* comments */
     for (const ch of entry.changes || []) {
-      if (ch.field !== "comments" && ch.field !== "live_comments") continue;
+      if (plat !== "instagram" || (ch.field !== "comments" && ch.field !== "live_comments")) continue;
       const v = ch.value || {}, from = v.from || {};
       if (!v.id || !from.id) continue;
       if (own.has(String(from.id)) || (from.username && s.own_username && from.username === s.own_username)) { out.push("own_comment"); continue; }   /* loop guard */
@@ -345,15 +375,16 @@ export async function ingest(ctx, body) {
       const msg = m.message; if (!msg || msg.is_deleted || msg.is_unsupported) continue;
       const echo = !!msg.is_echo, other = String(echo ? (m.recipient && m.recipient.id) : (m.sender && m.sender.id) || "");
       if (!other || own.has(other)) continue;
-      const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, 'instagram', ${other}, '', ${echo ? "manual" : "inbound_dm"}, '', '') as id`)[0].id;
+      const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, ${plat}, ${other}, '', ${echo ? "manual" : "inbound_dm"}, '', '') as id`)[0].id;
+      if (plat === "facebook" && !echo) await fbName(ctx, ws, lid, other);
       const text = String(msg.text || (msg.attachments ? "[attachment]" : ""));
       const isNew = (await sql`select public._smm_msg(${ws}::uuid, ${lid}::uuid, ${echo ? "out" : "in"}, ${text}, ${String(msg.mid || "")}, false, null) as n`)[0].n;
       if (!isNew) { out.push("dup_msg"); continue; }
       if (echo) { if (msg.mid) await sql`update public.smm_messages set sent_by = coalesce(sent_by, 'instagram') where workspace_id = ${ws}::uuid and ext_id = ${String(msg.mid)}`; out.push("echo"); continue; }   /* loop guard: our own messages never trigger an automation */
       /* 9.93.0: a reply to our story is its own trigger (story openers), every other first DM uses the dm openers */
-      const story = !!(msg.reply_to && msg.reply_to.story), trig = story ? "story" : "dm";
+      const story = plat === "instagram" && !!(msg.reply_to && msg.reply_to.story), trig = story ? "story" : "dm";
       if (story) await sql`update public.smm_leads set trigger = 'story', tags = case when opener_at is null then (select array(select distinct unnest(tags || array['new_lead']))) else tags end where id = ${lid}::uuid and (trigger is null or trigger = 'dm')`;
-      await log(sql, ws, "trigger", lid, (story ? "Story reply: " : "DM: ") + text.slice(0, 120), {});
+      await log(sql, ws, "trigger", lid, (story ? "Story reply: " : plat === "facebook" ? "Messenger: " : "DM: ") + text.slice(0, 120), {});
       const a = await automation(sql, ws, "dm_opener");
       const L = (await sql`select opener_at, (select count(*) from public.smm_messages where lead_id = ${lid}::uuid and dir = 'out') as outs, handle, display_name from public.smm_leads where id = ${lid}::uuid`)[0];
       const fresh = !(L.opener_at || Number(L.outs) > 0);
@@ -367,10 +398,23 @@ export async function ingest(ctx, body) {
       if ((a.config || {}).only_new_threads !== false && !fresh) { await log(sql, ws, "skipped_dup", lid, "Opener not sent: this thread already had a message from you", { auto: "dm_opener" }); out.push("not_new"); continue; }
       const ab = tko ? null : (await sql`select public._smm_variant(${ws}::uuid, 'opener', null, ${lid}::uuid) as v`)[0].v;
       const t2 = await phrase(ctx, ws, a, fill((tko && tko.text) || (ab && ab.text) || (a.config || {}).template, Object.assign({ handle: L.handle, first_name: L.display_name }, vars0)));
-      out.push((await autoSend(ctx, ws, "dm_opener", a, lid, { id: other }, t2, ab ? { test: ab.test, variant: ab.variant } : null)).sent ? "opener_sent" : "opener_drafted");
+      out.push((await autoSend(ctx, ws, "dm_opener", a, lid, { id: other }, t2, Object.assign({ plat }, ab ? { test: ab.test, variant: ab.variant } : {}))).sent ? "opener_sent" : "opener_drafted");
     }
   }
   return out;
+}
+
+/* a Messenger person's name (Messenger has no @handle): the Page asks once, best effort */
+async function fbName(ctx, ws, lid, psid) {
+  const { sql } = ctx, F = ctx.fetch || fetch;
+  try {
+    const L = (await sql`select display_name from public.smm_leads where id = ${lid}::uuid`)[0];
+    if (!L || L.display_name) return;
+    const tk = await igToken(sql, ws); if (!tk || !isFb(tk)) return;
+    const r = await jfetch(F, FB_HOST + "/" + encodeURIComponent(psid) + "?" + new URLSearchParams({ fields: "first_name,last_name,name", access_token: tk.token }), {}, 6000);
+    const nm = r.ok && r.data ? String(r.data.name || [r.data.first_name, r.data.last_name].filter(Boolean).join(" ")).slice(0, 80) : "";
+    if (nm) await sql`update public.smm_leads set display_name = ${nm} where id = ${lid}::uuid and display_name = ''`;
+  } catch (e) {}
 }
 
 /* ---------------- routes ---------------- */
@@ -389,15 +433,16 @@ export async function route(req, ctx, path, url) {
     if (url.searchParams.get("error")) { const ws0 = await wsCheck(env, "instagram", url.searchParams.get("state")); return failed(ws0, "meta_refused", String(url.searchParams.get("error_description") || url.searchParams.get("error")), [{ step: "meta_redirect", error: url.searchParams.get("error"), reason: url.searchParams.get("error_reason") }]); }
     const ws = await wsCheck(env, "instagram", url.searchParams.get("state")); if (!ws) return failed(null, "state", "state (the login link was older than 15 minutes or not made by this app: press Connect again)");
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
-    let ext = "", name = "", tok = "", expAt = null, scopes = IG_SMM_SCOPES, stats = {}, pageId = null, note = "", trace = [];
+    let ext = "", name = "", tok = "", expAt = null, scopes = IG_SMM_SCOPES, stats = {}, pageId = null, note = "", trace = [], userTok = null, userExp = null;
     if (fbMode(env)) {
       const want = ((await sql`select settings->>'own_username' as u from public.smm_workspaces where id = ${ws}::uuid`)[0] || {}).u || "";
       const f = await fbExchange(env, F, url.searchParams.get("code"), redirect, want);
       console.log("smm-callback trace", JSON.stringify({ ws, ok: f.ok, trace: f.trace }));
       if (!f.ok) return failed(ws, (f.trace[f.trace.length - 1] || {}).step || "facebook", f.error, f.trace);
       trace = f.trace;
-      ext = f.igId; name = f.username; tok = f.token; expAt = f.expires; scopes = f.scopes; stats = f.stats; pageId = f.pageId;
-      note = (f.pages > 1 ? " (" + f.pages + " Pages with Instagram: picked " + f.pageName + ")" : "") + (f.subscribed ? "" : "; " + f.subscribeError);
+      ext = f.igId; name = f.username; tok = f.token; expAt = f.expires; scopes = f.scopes; stats = f.stats; pageId = f.pageId; userTok = f.userToken; userExp = f.userExpires;
+      note = " (Page " + (f.pageName || f.pageId) + (f.need && f.need.messenger ? ", Messenger on" : "") + ")" + (f.pages > 1 ? "; " + f.pages + " Pages with Instagram, picked " + f.pageName : "") + (f.subscribed ? "" : "; " + f.subscribeError)
+        + (f.need && f.need.missing.length ? "; still missing in the Meta configuration: " + f.need.missing.join(", ") : "");
     } else {
       const a = await jfetch(F, "https://api.instagram.com/oauth/access_token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.IG_APP_ID || "", client_secret: env.IG_APP_SECRET || "", grant_type: "authorization_code", redirect_uri: redirect, code: String(url.searchParams.get("code") || "") }).toString() });
       const first = a.data && (a.data.data ? a.data.data[0] : a.data);
@@ -414,8 +459,10 @@ export async function route(req, ctx, path, url) {
         values (${ws}::uuid, 'instagram', ${ext}, ${name}, 'connected', ${scopes}, ${sql.json(stats)}, now(), now(), null, now())
         on conflict (workspace_id, platform) do update set external_id = excluded.external_id, username = excluded.username, status = 'connected', scopes = excluded.scopes, stats = excluded.stats, connected_at = now(), last_sync_at = now(), last_error = null, updated_at = now() returning id`)[0].id;
       await sql`update public.smm_accounts set page_id = ${pageId} where id = ${acc}::uuid`;
-      await sql`insert into public.smm_tokens (account_id, access_token, expires_at, updated_at) values (${acc}::uuid, ${tok}, ${expAt}, now())
-        on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, updated_at = now()`;
+      /* 9.97.0: with Facebook Login the long-lived USER token is kept too (refresh_token, server side only): it makes a new Page token
+         when Meta stops accepting the stored one, without a new login */
+      await sql`insert into public.smm_tokens (account_id, access_token, expires_at, refresh_token, refresh_expires_at, updated_at) values (${acc}::uuid, ${tok}, ${expAt}, ${userTok}, ${userExp}, now())
+        on conflict (account_id) do update set access_token = excluded.access_token, expires_at = excluded.expires_at, refresh_token = excluded.refresh_token, refresh_expires_at = excluded.refresh_expires_at, updated_at = now()`;
       await sql`update public.smm_workspaces set settings = settings || ${sql.json({ own_username: name })} where id = ${ws}::uuid`;
       await log(sql, ws, "sync", null, "Instagram @" + name + " connected" + (pageId ? " through Facebook Login" : "") + note, { trace });
       return back("connected=instagram");
@@ -465,7 +512,7 @@ export async function route(req, ctx, path, url) {
   const uid = await uidOf(ctx, req); if (!uid) return J({ ok: false, error: "sign_in" }, 401);
   const ws = String(b.ws || ""), role = await roleOf(sql, uid, ws);
   if (!role) return J({ ok: false, error: "not_allowed" }, 403);
-  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/check": 2 }[path] || 3;
+  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/check": 2 }[path] || 3;
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
     if (b.platform === "tiktok") {
@@ -486,6 +533,9 @@ export async function route(req, ctx, path, url) {
     return J({ ok: true, url: "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirect, response_type: "code", scope: IG_SMM_SCOPES, state: await wsState(env, "instagram", ws) }).toString() });
   }
   if (path === "/smm/corpus") return J(await runCorpus(ctx, ws, uid, b));
+  if (path === "/smm/tag_all") return J(await tagAll(ctx, ws, b));
+  if (path === "/smm/ai_drafts") return J(await aiDrafts(ctx, ws, uid, b));
+  if (path === "/smm/meta_check") return J(await metaCheck(ctx, ws));
   if (path === "/smm/sync" && b.platform === "tiktok") return J(await syncTt(ctx, ws));
   if (path === "/smm/sync") return J(await syncIg(ctx, ws));
   if (path === "/smm/sync_dms") return J(await syncDms(ctx, ws, b));
@@ -546,6 +596,23 @@ export async function route(req, ctx, path, url) {
   return J({ ok: false, error: "route" }, 404);
 }
 
+/* 9.97.0: "Check the Meta connection": is the stored Page token alive and the Page's own, which Page and Instagram account,
+   which permissions are missing (never a token in the answer) */
+export async function metaCheck(ctx, ws) {
+  const { sql } = ctx, F = ctx.fetch || fetch;
+  const a = (await sql`select a.id, a.external_id, a.username, a.page_id, a.stats, a.scopes, a.status, t.access_token, t.refresh_token is not null as has_user from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'instagram'`)[0];
+  if (!a) return { ok: false, error: "not_connected" };
+  if (!a.page_id) return { ok: true, login: "instagram", username: a.username, note: "Connected through Instagram Login (no Facebook Page, so no Messenger)." };
+  let pr = await fbProbe(F, a.access_token, a.page_id), healed = false;
+  if (!pr.ok && pr.dead) { const t2 = await fbHeal(ctx, ws, { token: a.access_token, igId: a.external_id, username: a.username, accountId: a.id, pageId: a.page_id }, { data: { error: { code: 190, message: pr.error } } }); if (t2) { pr = await fbProbe(F, t2.token, a.page_id); healed = pr.ok; } }
+  const st = a.stats || {}, granted = String(a.scopes || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const need = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_messaging", "instagram_basic", "instagram_manage_messages"];
+  if (pr.ok && a.status !== "connected") await sql`update public.smm_accounts set status = 'connected', last_error = null, stats = stats - 'needs_reconnect', updated_at = now() where id = ${a.id}::uuid`;
+  return { ok: true, login: "facebook", alive: pr.ok, healed, error: pr.ok ? null : pr.notPage ? pr.error : FB_RECONNECT, meta_error: pr.ok ? null : pr.error,
+    page: { id: a.page_id, name: (pr.ok && pr.name) || st.page_name || "" }, instagram: { id: a.external_id, username: a.username },
+    missing: need.filter((p) => granted.indexOf(p) < 0), messenger: granted.indexOf("pages_messaging") >= 0, can_renew: !!a.has_user };
+}
+
 /* ---------------- 9.89.0: Sync All DMs (Instagram conversations API, resumable) ---------------- */
 /* Instagram gives the conversations of a professional account and, per conversation, the details of its most recent messages
    (Meta keeps older ones out of the API): older history comes in through "Import DM export". One call works ~20 s, keeps its
@@ -557,7 +624,7 @@ export function convToThread(c, me) {
   const msgs = (c.messages && c.messages.data) || [];
   let other = parts[0] || null;
   if (!other) for (const m of msgs) { const x = mine(m.from) ? ((m.to && m.to.data) || [])[0] : m.from; if (x && !mine(x)) { other = x; break; } }
-  return { ext: String((other && other.id) || ""), handle: String((other && other.username) || ""),
+  return { ext: String((other && other.id) || ""), handle: String((other && other.username) || ""), name: String((other && other.name) || "").slice(0, 80),
     messages: msgs.filter((m) => m && m.created_time).map((m) => ({ id: String(m.id || ""), at: m.created_time, dir: mine(m.from) ? "out" : "in", body: String(m.message || (m.attachments ? "[attachment]" : "")).slice(0, 4000) })) };
 }
 /* our own side of the conversations: the stored account id / username, or else the one participant present in every conversation */
@@ -574,23 +641,27 @@ export function whoAmI(convs, tk) {
 }
 export async function syncDms(ctx, ws, b) {
   const { sql } = ctx, F = ctx.fetch || fetch, t0 = Date.now(), budget = Number(ctx.syncBudgetMs || 20000);
-  const tk = await igToken(sql, ws);
+  let tk = await igToken(sql, ws);
+  /* 9.97.0: platform "facebook" = the Page's Messenger conversations, through the same Meta connection (Page token) */
+  const fbm = b.platform === "facebook";
   if (!tk) return { ok: false, error: "Instagram is not connected for this workspace. Connect it in Accounts & AI, or use Import DM export." };
+  if (fbm && !isFb(tk)) return { ok: false, error: "Messenger needs the Facebook Login connection: Reconnect Instagram in Accounts & AI and tick your Facebook Page." };
   let job = b.job ? (await sql`select * from public.smm_sync where id = ${String(b.job)}::uuid and workspace_id = ${ws}::uuid`)[0] : null;
-  if (!job) job = (await sql`insert into public.smm_sync (workspace_id, platform, kind, label) values (${ws}::uuid, 'instagram', 'api', 'Instagram DMs (API)') returning *`)[0];
+  if (!job) job = (await sql`insert into public.smm_sync (workspace_id, platform, kind, label) values (${ws}::uuid, ${fbm ? "facebook" : "instagram"}, 'api', ${fbm ? "Messenger DMs (API)" : "Instagram DMs (API)"}) returning *`)[0];
   if (job.status !== "running") return { ok: true, done: true, job };
   let cursor = job.cursor || null, threads = 0, msgs = 0, added = 0, dup = 0, nl = 0, err = null, done = false, me = null;
   while (Date.now() - t0 < budget) {
-    const q = { platform: "instagram", fields: "id,updated_time,participants,messages.limit(50){id,created_time,from,to,message,attachments}", limit: "10", access_token: tk.token };
+    const q = { platform: fbm ? "messenger" : "instagram", fields: "id,updated_time,participants,messages.limit(50){id,created_time,from,to,message,attachments}", limit: "10", access_token: tk.token };
     if (cursor) q.after = cursor;
-    const r = await jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/conversations?" + new URLSearchParams(q), {}, 15000);
-    if (!r.ok) { err = errOf(r); break; }
+    let r = await jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/conversations?" + new URLSearchParams(q), {}, 15000);
+    if (!r.ok) { const t2 = await fbHeal(ctx, ws, tk, r); if (t2) { tk = t2; q.access_token = tk.token; r = await jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/conversations?" + new URLSearchParams(q), {}, 15000); } }
+    if (!r.ok) { err = fbDead(r) ? FB_RECONNECT : errOf(r); break; }
     const convs = (r.data && r.data.data) || [];
-    if (!me) me = whoAmI(convs, tk);
+    if (!me) me = fbm ? { igId: tk.pageId, username: "", token: tk.token } : whoAmI(convs, tk);
     for (const c of convs) {
       const th = convToThread(c, me || tk);
       if (!th.ext && !th.handle) continue;
-      const res = (await sql`select public._smm_ingest_thread(${ws}::uuid, 'instagram', ${th.ext}, ${th.handle}, '', 'dm_sync', ${sql.json(th.messages)}, 'api') as r`)[0].r || {};
+      const res = (await sql`select public._smm_ingest_thread(${ws}::uuid, ${fbm ? "facebook" : "instagram"}, ${th.ext}, ${th.handle}, ${fbm ? th.name : ""}, 'dm_sync', ${sql.json(th.messages)}, 'api') as r`)[0].r || {};
       threads++; msgs += th.messages.length; added += Number(res.added || 0); dup += Number(res.duplicates || 0); if (res.new) nl++;
     }
     const pg = r.data && r.data.paging;
@@ -599,7 +670,7 @@ export async function syncDms(ctx, ws, b) {
   }
   job = (await sql`update public.smm_sync set cursor = ${cursor}, threads = threads + ${threads}, messages = messages + ${msgs}, added = added + ${added}, duplicates = duplicates + ${dup}, new_leads = new_leads + ${nl},
       status = ${err ? "error" : done ? "done" : "running"}, last_error = ${err}, finished_at = ${err || done ? new Date().toISOString() : null} where id = ${job.id}::uuid returning *`)[0];
-  if (err || done) await log(sql, ws, err ? "error" : "sync", null, err ? "DM sync stopped: " + err : "DM sync done: " + job.added + " messages added, " + job.duplicates + " already known, " + job.new_leads + " new leads", { job: job.id });
+  if (err || done) await log(sql, ws, err ? "error" : "sync", null, (fbm ? "Messenger " : "") + (err ? "DM sync stopped: " + err : "DM sync done: " + job.added + " messages added, " + job.duplicates + " already known, " + job.new_leads + " new leads"), { job: job.id });
   return { ok: !err, done: done || !!err, error: err, job };
 }
 
@@ -664,14 +735,16 @@ export async function runCorpus(ctx, ws, uid, b) {
 /* long-lived Instagram tokens last 60 days: refresh the ones with less than 10 days left */
 export async function syncIg(ctx, ws, auto) {
   const { sql } = ctx, F = ctx.fetch || fetch;
-  const tk = await igToken(sql, ws);
+  let tk = await igToken(sql, ws);
   if (!tk) { await log(sql, ws, "sync", null, "Sync skipped: Instagram is not connected", {}); return { ok: false, error: "not_connected" }; }
   const fb = isFb(tk), H = hostOf(tk), node = fb ? String(tk.igId || "") : "me";
-  const me = await jfetch(F, H + "/" + node + "?" + new URLSearchParams({ fields: (fb ? "id" : "user_id") + ",username,followers_count,follows_count,media_count", access_token: tk.token }));
+  const meQ = () => jfetch(F, H + "/" + node + "?" + new URLSearchParams({ fields: (fb ? "id" : "user_id") + ",username,followers_count,follows_count,media_count", access_token: tk.token }));
+  let me = await meQ();
+  if (!me.ok && fb) { const t2 = await fbHeal(ctx, ws, tk, me); if (t2) { tk = t2; me = await meQ(); } else if (fbDead(me)) return { ok: false, error: FB_RECONNECT, reconnect: true }; }
   const med = await jfetch(F, H + "/" + node + "/media?" + new URLSearchParams({ fields: "id,caption,permalink,timestamp,like_count,comments_count,media_product_type", limit: "30", access_token: tk.token }));
   const err = !me.ok ? errOf(me) : !med.ok ? errOf(med) : null;
   if (me.ok) await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, stats, last_sync_at, last_error, connected_at) values (${ws}::uuid, 'instagram', ${String(me.data.user_id || me.data.id || tk.igId || "")}, ${String(me.data.username || "")}, 'connected', ${sql.json(me.data)}, now(), ${err}, now())
-    on conflict (workspace_id, platform) do update set stats = excluded.stats, username = excluded.username, last_sync_at = now(), last_error = ${err}, status = 'connected', external_id = case when smm_accounts.external_id = '' then excluded.external_id else smm_accounts.external_id end, updated_at = now()`;
+    on conflict (workspace_id, platform) do update set stats = (smm_accounts.stats - 'needs_reconnect') || excluded.stats, username = excluded.username, last_sync_at = now(), last_error = ${err}, status = 'connected', external_id = case when smm_accounts.external_id = '' then excluded.external_id else smm_accounts.external_id end, updated_at = now()`;
   else await sql`update public.smm_accounts set last_error = ${err}, status = ${auto ? 'connected' : 'error'}, last_sync_at = ${auto ? new Date().toISOString() : null}::timestamptz, updated_at = now() where workspace_id = ${ws}::uuid and platform = 'instagram'`;   /* 9.93.0: an automatic sync never takes the account offline (webhooks keep finding it) */
   let n = 0, nv = 0;
   for (const p of (med.ok && med.data && med.data.data) || []) {
@@ -823,6 +896,134 @@ export async function contentTt(ctx, ws, b) {
   return { ok: true, status: "draft", note: "Open TikTok: the video waits in your inbox (notifications). Add the caption there and post it." };
 }
 
+/* ---------------- 9.97.0: the multi-tag engine's AI part and AI drafts for a bulk update ---------------- */
+/* The rules (SQL _smm_auto_tags) tag every lead for free; the AI only reads the conversations the rules may have missed (a rating
+   written as words, "money is tight", a struggle in other words) on the WORKSPACE's own key, scrubbed (no names, links, e-mails,
+   phone numbers), at most the last 10 messages of 300 characters per person, 15 people per call, a daily cap per workspace
+   (setting ai_tags_daily, 40 calls). A lead is read again only when they wrote something new (ai_tagged_at < last_in_at). */
+export const STRUGGLE_KEYS = ["Blunders", "Opening", "Tijdnood", "Eindspel", "Geen Plan"];
+const TAG_SYS = "You read DMs between a chess coach and chess players and fill in facts for a CRM. Use only what the PLAYER wrote. Never guess a rating. Answer with JSON only.";
+export function tagPrompt(items) {
+  return "For each conversation give:\n- elo: the player's rating as a number if they said it (e.g. 1350), else null\n- budget_no: true only if the player said they have no money, cannot pay, or it is too expensive\n"
+    + "- struggles: any of " + JSON.stringify(STRUGGLE_KEYS) + " (Tijdnood = time trouble / flagging, Eindspel = endgames, Geen Plan = no plan in the middlegame), only what they said\n"
+    + "- summary: one short English line (max 120 characters) of what they struggle with, no names; empty when they said nothing about it\n"
+    + "Return exactly {\"leads\":[{\"i\":0,\"elo\":null,\"budget_no\":false,\"struggles\":[],\"summary\":\"\"}]}\n\nConversations (d: in = the player, out = the coach):\n" + JSON.stringify(items);
+}
+export function parseTags(text, n) {
+  try {
+    const t = String(text || ""), o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    return (Array.isArray(o.leads) ? o.leads : []).filter((x) => x && Number.isInteger(x.i) && x.i >= 0 && x.i < n).map((x) => ({
+      i: x.i, elo: Number.isInteger(x.elo) && x.elo >= 100 && x.elo <= 3200 ? x.elo : null, budget_no: x.budget_no === true,
+      struggles: (Array.isArray(x.struggles) ? x.struggles : []).filter((k) => STRUGGLE_KEYS.indexOf(k) >= 0), summary: scrub(String(x.summary || "")).slice(0, 120) }));
+  } catch (e) { return null; }
+}
+async function convOf(sql, ids, n, len) {
+  const rows = ids.length ? await sql`select lead_id, dir, body, at from (select lead_id, dir, body, at, row_number() over (partition by lead_id order by at desc) rn from public.smm_messages where lead_id in ${sql(ids)}) x where rn <= ${n} order by lead_id, at` : [];
+  const m = new Map(); for (const r of rows) { if (!m.has(r.lead_id)) m.set(r.lead_id, []); m.get(r.lead_id).push({ d: r.dir, t: scrub(String(r.body || "")).slice(0, len || 300) }); }
+  return m;
+}
+async function aiUsed(sql, ws, what) { return Number((await sql`select count(*) n from public.smm_log where workspace_id = ${ws}::uuid and kind = 'ai' and meta->>'what' = ${what} and at > now() - interval '1 day'`)[0].n); }
+export async function aiTagRun(ctx, ws, opt) {
+  const { sql } = ctx, F = ctx.fetch || fetch, t0 = Date.now(), budget = (opt && opt.budgetMs) || 35000, maxCalls = (opt && opt.maxCalls) || 6;
+  const ai = await aiKey(sql, ws);
+  if (!ai) return { ok: false, error: "no_key" };
+  const st = await settingsOf(sql, ws), cap = st.ai_tags_daily == null ? 40 : Math.max(0, Number(st.ai_tags_daily) || 0);
+  let used = await aiUsed(sql, ws, "tags"), calls = 0, tagged = 0, err = null;
+  while (Date.now() - t0 < budget && calls < maxCalls) {
+    if (used >= cap) { err = "daily_cap"; break; }
+    const ids = (await sql`select id from public.smm_leads where workspace_id = ${ws}::uuid and last_in_at is not null and (ai_tagged_at is null or ai_tagged_at < last_in_at) order by last_in_at desc limit 15`).map((r) => r.id);
+    if (!ids.length) break;
+    const conv = await convOf(sql, ids, 10, 300), items = ids.map((id, i) => ({ i, msgs: conv.get(id) || [] }));
+    const r = await aiCall(F, ai, TAG_SYS, tagPrompt(items), 1500);
+    calls++; used++;
+    await log(sql, ws, "ai", null, r.ok ? "AI tags: read " + ids.length + " conversations" : "AI tags failed: " + r.error, { what: "tags", n: ids.length });
+    if (!r.ok) { err = r.error; break; }
+    const res = parseTags(r.text, ids.length);
+    if (!res) { err = "The AI answer was not JSON"; await sql`update public.smm_leads set ai_tagged_at = clock_timestamp() where id in ${sql(ids)}`; continue; }
+    const got = new Set();
+    for (const x of res) { await sql`select public._smm_ai_tags_set(${ids[x.i]}::uuid, ${sql.json(x)})`; got.add(x.i); tagged++; }
+    const rest = ids.filter((_, i) => !got.has(i)); if (rest.length) await sql`update public.smm_leads set ai_tagged_at = clock_timestamp() where id in ${sql(rest)}`;
+  }
+  const left = Number((await sql`select count(*) n from public.smm_leads where workspace_id = ${ws}::uuid and last_in_at is not null and (ai_tagged_at is null or ai_tagged_at < last_in_at)`)[0].n);
+  return { ok: !err || err === "daily_cap", error: err, tagged, calls, left, cap, used };
+}
+/* /smm/tag_all: the rules for every lead (SQL, one statement), then the AI part as far as the time allows (the app calls again
+   with {ai_only: true} while `left` > 0) */
+export async function tagAll(ctx, ws, b) {
+  const { sql } = ctx;
+  let rules = null;
+  if (!b.ai_only) { await sql`select public._smm_retag(${ws}::uuid)`; rules = (await sql`select public._smm_tag_ws(${ws}::uuid, true, 20000) as r`)[0].r; await log(sql, ws, "tag", null, "Tagged " + rules.tagged + " leads (phase, rating, budget, struggles)", { counts: rules.counts }); }
+  const ai = b.ai === false ? { ok: false, error: "off" } : await aiTagRun(ctx, ws, { budgetMs: rules ? 25000 : 35000 });
+  const counts = (await sql`select public._smm_tag_counts(${ws}::uuid) as c`)[0].c;
+  return { ok: true, tagged: rules ? rules.tagged : 0, counts, ai: ai.ok || ai.error === "daily_cap" ? { tagged: ai.tagged, calls: ai.calls, left: ai.left, capped: ai.error === "daily_cap" } : { error: ai.error } };
+}
+
+/* AI drafts: one message per person in the owner's own style (his own sent DMs as examples, the greeting / capital / full stop
+   rules of _smm_style), about the update he describes (b.note), with {app_link} = that person's personal review link. The drafts
+   become a normal bulk job (9.96.0): sent by the API only inside Meta's window, the rest Copy & open (TikTok always). */
+const DRAFT_SYS = "You write short DMs for Kyenzo, a chess coach (Lanckriet Chess), in HIS own voice: copy the tone, length, greeting and punctuation of his example DMs. Plain, warm, personal, no hype, no emoji spam, never promise a rating, max 3 sentences. Answer with JSON only.";
+export function draftPrompt(style, examples, note, items) {
+  return "His style: " + JSON.stringify(style || {}) + "\nHis own DMs (examples of his voice):\n" + (examples || []).map((x) => "- " + x).join("\n")
+    + "\n\nThe news to share: " + String(note || "the app got an update") + "\n\nWrite ONE message per person below. Refer to what THEY said (their rating, their struggle, their last question) when it helps. "
+    + "Every message must contain {app_link} exactly once (their personal game-review link; never write another link). You may use {first_name}. No other placeholders.\n"
+    + "Return exactly {\"drafts\":[{\"i\":0,\"text\":\"...\"}]}\n\nPeople (d: in = them, out = Kyenzo):\n" + JSON.stringify(items);
+}
+export function parseDrafts(text, n) {
+  try {
+    const t = String(text || ""), o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    return (Array.isArray(o.drafts) ? o.drafts : []).filter((x) => x && Number.isInteger(x.i) && x.i >= 0 && x.i < n && typeof x.text === "string").map((x) => {
+      let s = x.text.replace(/https?:\/\/\S+/g, "").replace(/\{(?!app_link\}|first_name\})[^{}]*\}/g, "").replace(/[ \t]{2,}/g, " ").trim();
+      const k = s.split("{app_link}").length - 1;
+      if (k > 1) { const j = s.indexOf("{app_link}") + 10; s = s.slice(0, j) + s.slice(j).split("{app_link}").join(""); }
+      if (k === 0) s = s + " {app_link}";
+      return { i: x.i, text: s.replace(/\s+/g, " ").trim().slice(0, 700) };
+    }).filter((x) => x.text.replace("{app_link}", "").trim().length >= 15);
+  } catch (e) { return null; }
+}
+export async function aiDrafts(ctx, ws, uid, b) {
+  const { sql } = ctx, F = ctx.fetch || fetch, t0 = Date.now(), budget = ctx.budgetMs || 35000;
+  const ai = await aiKey(sql, ws);
+  if (!ai) return { ok: false, error: "Save an AI key in Accounts & AI first (Anthropic / Claude): the drafts are written on that key." };
+  let bulk = String(b.bulk || "");
+  if (!bulk) {
+    if (b.confirm !== true) return { ok: false, error: "confirm" };
+    const note = String(b.note || "").trim().slice(0, 900); if (note.length < 10) return { ok: false, error: "Describe the update in a sentence first (what is new for them)." };
+    let ids = Array.isArray(b.leads) ? b.leads.filter((x) => /^[0-9a-f-]{36}$/.test(String(x))).slice(0, 300) : [];
+    if (!ids.length) ids = (await sql`select id from public._smm_bulk_leads(${ws}::uuid, ${sql.json(b.filter || { view: "active", days: 60 })}) limit 300`).map((r) => r.id);
+    const r = (await sql`select public._smm_bulk_ai_new(${ws}::uuid, ${uid}::uuid, ${String(b.name || "")}, ${note}, ${ids}::uuid[]) as r`)[0].r;
+    if (!r.ok) return r;
+    bulk = r.id;
+  }
+  const job = (await sql`select * from public.smm_bulk where id = ${bulk}::uuid and workspace_id = ${ws}::uuid`)[0];
+  if (!job || !(job.filter && job.filter.ai)) return { ok: false, error: "not_found" };
+  const style = (await sql`select public._smm_style(${ws}::uuid) as s`)[0].s;
+  const examples = (await sql`select body from public.smm_messages where workspace_id = ${ws}::uuid and dir = 'out' and not coalesce(automated, false) and coalesce(sent_by, '') not in ('auto', 'bulk')
+      and char_length(btrim(body)) between 15 and 400 order by at desc limit 12`).map((r) => scrub(r.body).slice(0, 300));
+  let drafted = 0, api = 0, skipped = 0, calls = 0, err = null, used = await aiUsed(sql, ws, "drafts");
+  while (Date.now() - t0 < budget) {
+    if (used >= 60) { err = "AI limit of 60 draft calls a day reached: the rest continues tomorrow (press Continue)."; break; }
+    const ids = (await sql`select public._smm_bulk_ai_todo(${bulk}::uuid, 6) as ids`)[0].ids || [];
+    if (!ids.length) break;
+    const L = await sql`select id, platform, phase, elo, struggle_summary, budget_no from public.smm_leads where id in ${sql(ids)}`;
+    const byId = new Map(L.map((x) => [x.id, x])), conv = await convOf(sql, ids, 8, 300);
+    const items = ids.map((id, i) => { const x = byId.get(id) || {}; return { i, platform: x.platform, phase: x.phase, elo: x.elo, struggle: x.struggle_summary || "", no_budget: !!x.budget_no, msgs: conv.get(id) || [] }; });
+    const r = await aiCall(F, ai, DRAFT_SYS, draftPrompt(style, examples, job.template, items), 1800);
+    calls++; used++;
+    await log(sql, ws, "ai", null, r.ok ? "AI drafts: " + ids.length + " people (" + job.name + ")" : "AI drafts failed: " + r.error, { what: "drafts", bulk });
+    if (!r.ok) { err = "AI: " + r.error; break; }
+    const res = parseDrafts(r.text, ids.length) || [], got = new Set();
+    for (const x of res) {
+      const a = (await sql`select public._smm_bulk_ai_add(${bulk}::uuid, ${ids[x.i]}::uuid, ${x.text}) as r`)[0].r;
+      if (a.ok && !a.duplicate) { drafted++; if (a.channel === "api") api++; }
+      got.add(x.i);
+    }
+    for (let i = 0; i < ids.length; i++) if (!got.has(i)) { await sql`select public._smm_bulk_ai_skip(${bulk}::uuid, ${ids[i]}::uuid, 'the AI answer failed the checks')`; skipped++; }
+  }
+  const left = ((await sql`select public._smm_bulk_ai_todo(${bulk}::uuid, 40) as ids`)[0].ids || []).length;
+  if (!left) await log(sql, ws, "bulk", null, "AI bulk update ready: " + job.name, { bulk });
+  return { ok: !err, error: err, bulk, drafted, api, skipped, calls, left, done: !left };
+}
+
 export async function cron(ctx) {
   const { sql } = ctx, F = ctx.fetch || fetch, out = [];
   let rows = []; try { rows = await sql`select t.account_id, t.access_token, a.page_id from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.platform = 'instagram' and t.expires_at < now() + interval '10 days' limit 50`; } catch (e) { return ["no_tables"]; }
@@ -851,7 +1052,23 @@ export async function cron(ctx) {
       if (a.platform === "tiktok") { const r = await syncTt(ctx, a.workspace_id); out.push("auto_tt_" + (r.ok ? "ok" : "error")); continue; }
       const r = await syncIg(ctx, a.workspace_id, true); out.push("auto_ig_" + (r.ok ? "ok" : "error"));
       const d = await syncDms(Object.assign({}, ctx, { syncBudgetMs: 8000 }), a.workspace_id, {}); out.push("auto_dms_" + (d.ok ? (d.done ? "done" : "more") : "error"));
+      /* 9.97.0: Messenger through the same Page token */
+      const fbAcc = (await sql`select stats from public.smm_accounts where workspace_id = ${a.workspace_id}::uuid and platform = 'instagram' and page_id is not null and status = 'connected'`)[0];
+      if (fbAcc && fbAcc.stats && fbAcc.stats.messenger) { const m = await syncDms(Object.assign({}, ctx, { syncBudgetMs: 6000 }), a.workspace_id, { platform: "facebook" }); out.push("auto_fb_" + (m.ok ? (m.done ? "done" : "more") : "error")); }
     } catch (e) { out.push("auto_error"); }
   }
+  /* 9.97.0: a Facebook-Login account Meta refused: try once an hour to make a new Page token from the login (no new login needed
+     while the person still granted the Page) */
+  let sick = []; try { sick = await sql`select a.id, a.workspace_id, a.external_id, a.username, a.page_id, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id
+    where a.platform = 'instagram' and a.page_id is not null and a.status = 'error' and t.refresh_token is not null and a.updated_at < now() - interval '1 hour' limit 5`; } catch (e) { sick = []; }
+  for (const k of sick) {
+    const tk = { token: k.access_token, igId: k.external_id, username: k.username, accountId: k.id, pageId: k.page_id };
+    const ok = await fbHeal(ctx, k.workspace_id, tk, { data: { error: { code: 190, message: "check" } } });
+    out.push(ok ? "fb_healed" : "fb_still_refused");
+  }
+  /* 9.97.0: the AI tags of conversations that changed, one call per workspace per run, within the workspace's daily cap */
+  let aiw = []; try { aiw = await sql`select w.id from public.smm_workspaces w join public.smm_ai a on a.workspace_id = w.id where coalesce((w.settings->>'ai_tags_auto')::boolean, true)
+    and exists (select 1 from public.smm_leads l where l.workspace_id = w.id and l.last_in_at > now() - interval '2 days' and (l.ai_tagged_at is null or l.ai_tagged_at < l.last_in_at)) limit 3`; } catch (e) { aiw = []; }
+  for (const w of aiw) { if (Date.now() - budget0 > 50000) break; try { const r = await aiTagRun(ctx, w.id, { budgetMs: 8000, maxCalls: 1 }); out.push("ai_tags_" + (r.ok ? r.tagged : "error")); } catch (e) { out.push("ai_tags_error"); } }
   return out;
 }
