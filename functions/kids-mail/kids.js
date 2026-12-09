@@ -1,4 +1,4 @@
-/* kids-mail (9.93.0, LC125): the parents' mails of Kids mode.
+/* kids-mail (9.93.0, LC125; 9.95.0 LC130: daily / weekly / monthly reports in en / nl / fr / de, with the reward time): the parents' mails of Kids mode.
    POST /cron        (header x-kids-key = the vault secret kids_cron_key, or KIDS_CRON_KEY): the weekly report to every parent who
                      opted in and whose child used kids mode this week (pg_cron, Sunday 16:07 UTC); at most once every 6 days.
    POST /milestones  (same key): the 500 Elo milestone mail with the Pro code, once per child (pg_cron, every hour).
@@ -36,6 +36,61 @@ export function milestoneMail(w, pct) {
     '<p style="margin:0 0 12px;line-height:1.5;color:#cbd5e1">The discount is added by itself when you upgrade with this e-mail address within 60 days. Your child can grow step by step: the full app starts with only the main features, and Kids mode stays one tap away.</p>' +
     '<p style="margin:14px 0 0"><a href="' + APP + '/app.html#upgrades" style="display:inline-block;background:#38bdf8;color:#0f172a;font-weight:bold;text-decoration:none;padding:10px 16px;border-radius:999px">See Pro</a></p>';
   return { subject, html: wrap("A chess milestone", body), text: subject + "\nCode: " + (w.milestone_code || "") + " (" + (pct || 20) + "% off the first Pro payment, within 60 days, with this e-mail)\n" + APP + "/app.html#upgrades" };
+}
+/* 9.95.0 (LC130): daily / weekly / monthly reports, with the reward time, in the parent's language (en / nl / fr / de) */
+const T = {
+  en: { title: { daily: "{kid}'s chess day", weekly: "{kid}'s chess week", monthly: "{kid}'s chess month" }, intro: { daily: "Here is what {kid} did in Kids mode today.", weekly: "Here is what {kid} did in Kids mode in the last 7 days.", monthly: "Here is what {kid} did in Kids mode in the last 30 days." },
+    time: "Time on the app", on: "on", day: "day", days: "days", lessons: "Lessons finished", rules: "Rules learned", basics: "Basics learned", puzzles: "Puzzles solved", games: "Bot games", won: "won", level: "Bot level",
+    earned: "Reward time earned", given: "Reward time you gave", of: "of", open: "Open Kids mode", kid: "Your child",
+    foot: "You get this because you use Lanckriet Chess Kids. Choose which reports you get in the app: Kids mode > Grown-ups > Reports. Questions? Just reply.",
+    next: { rules: "Next: the rest of the rules ({n} left).", basics: "Next: the basics ({n} left).", bot: "Next: beat the {n} Elo bot.", ms: "Next: beat the 500 Elo bot 3 times out of 5 for the big milestone." } },
+  nl: { title: { daily: "De schaakdag van {kid}", weekly: "De schaakweek van {kid}", monthly: "De schaakmaand van {kid}" }, intro: { daily: "Dit deed {kid} vandaag in Kids mode.", weekly: "Dit deed {kid} de afgelopen 7 dagen in Kids mode.", monthly: "Dit deed {kid} de afgelopen 30 dagen in Kids mode." },
+    time: "Tijd in de app", on: "op", day: "dag", days: "dagen", lessons: "Lessen afgewerkt", rules: "Regels geleerd", basics: "Basisprincipes geleerd", puzzles: "Puzzels opgelost", games: "Partijen tegen de bot", won: "gewonnen", level: "Niveau van de bot",
+    earned: "Beloningstijd verdiend", given: "Beloningstijd die u gaf", of: "van", open: "Open Kids mode", kid: "Uw kind",
+    foot: "U krijgt dit omdat u Lanckriet Chess Kids gebruikt. Kies welke rapporten u krijgt in de app: Kids mode > Voor ouders > Rapporten. Vragen? Antwoord gewoon op deze mail.",
+    next: { rules: "Volgende stap: de rest van de regels (nog {n}).", basics: "Volgende stap: de basisprincipes (nog {n}).", bot: "Volgende stap: win van de bot van {n} Elo.", ms: "Volgende stap: win 3 van de 5 partijen tegen de bot van 500 Elo voor de grote mijlpaal." } },
+  fr: { title: { daily: "La journée d'échecs de {kid}", weekly: "La semaine d'échecs de {kid}", monthly: "Le mois d'échecs de {kid}" }, intro: { daily: "Voici ce que {kid} a fait aujourd'hui en mode Enfants.", weekly: "Voici ce que {kid} a fait ces 7 derniers jours en mode Enfants.", monthly: "Voici ce que {kid} a fait ces 30 derniers jours en mode Enfants." },
+    time: "Temps dans l'app", on: "sur", day: "jour", days: "jours", lessons: "Leçons terminées", rules: "Règles apprises", basics: "Bases apprises", puzzles: "Problèmes résolus", games: "Parties contre le robot", won: "gagnées", level: "Niveau du robot",
+    earned: "Temps de récompense gagné", given: "Temps de récompense accordé", of: "sur", open: "Ouvrir le mode Enfants", kid: "Votre enfant",
+    foot: "Vous recevez ce message parce que vous utilisez Lanckriet Chess Kids. Choisissez vos rapports dans l'app : mode Enfants > Parents > Rapports. Une question ? Répondez simplement.",
+    next: { rules: "Étape suivante : le reste des règles (encore {n}).", basics: "Étape suivante : les bases (encore {n}).", bot: "Étape suivante : battre le robot de {n} Elo.", ms: "Étape suivante : battre le robot de 500 Elo 3 fois sur 5 pour la grande étape." } },
+  de: { title: { daily: "{kid}s Schachtag", weekly: "{kid}s Schachwoche", monthly: "{kid}s Schachmonat" }, intro: { daily: "Das hat {kid} heute im Kindermodus gemacht.", weekly: "Das hat {kid} in den letzten 7 Tagen im Kindermodus gemacht.", monthly: "Das hat {kid} in den letzten 30 Tagen im Kindermodus gemacht." },
+    time: "Zeit in der App", on: "an", day: "Tag", days: "Tagen", lessons: "Lektionen beendet", rules: "Regeln gelernt", basics: "Grundlagen gelernt", puzzles: "Rätsel gelöst", games: "Partien gegen den Bot", won: "gewonnen", level: "Bot-Stufe",
+    earned: "Verdiente Belohnungszeit", given: "Von Ihnen gewährte Belohnungszeit", of: "von", open: "Kindermodus öffnen", kid: "Ihr Kind",
+    foot: "Sie erhalten diese E-Mail, weil Sie Lanckriet Chess Kids nutzen. Wählen Sie Ihre Berichte in der App: Kindermodus > Eltern > Berichte. Fragen? Einfach antworten.",
+    next: { rules: "Nächster Schritt: die restlichen Regeln (noch {n}).", basics: "Nächster Schritt: die Grundlagen (noch {n}).", bot: "Nächster Schritt: den {n}-Elo-Bot schlagen.", ms: "Nächster Schritt: den 500-Elo-Bot 3 von 5 Mal schlagen für den großen Meilenstein." } } };
+const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o[k] == null ? m : o[k]));
+const mins = (n, L) => (n >= 60 ? Math.floor(n / 60) + " h " + (n % 60) + " min" : n + " min");
+export function reportMail(w, kind) {
+  kind = ["daily", "weekly", "monthly"].indexOf(kind) >= 0 ? kind : "weekly";
+  const L = T[String(w.lang || "en").slice(0, 2)] || T.en, kid = (w.kid || "").trim() || L.kid;
+  const rules = (w.done || []).filter((x) => /^r-/.test(x)).length, basics = (w.done || []).filter((x) => /^b-/.test(x)).length, t = mins(+w.minutes || 0);
+  const next = rules < RULE_N ? fill(L.next.rules, { n: RULE_N - rules }) : basics < BASIC_N ? fill(L.next.basics, { n: BASIC_N - basics }) : (w.bot_level || 100) < 500 ? fill(L.next.bot, { n: (w.bot_level || 100) + 100 }) : L.next.ms;
+  const title = fill(L.title[kind], { kid }), subject = title + ": " + t + (w.wins ? ", " + w.wins + " " + L.won : "");
+  const rw = (w.reward_earned || w.reward_given) ? row(L.earned, mins(+w.reward_earned || 0) + ((w.apps || []).length ? " (" + (w.apps || []).slice(0, 4).join(", ") + ")" : "")) + row(L.given, mins(+w.reward_given || 0)) : "";
+  const body = '<p style="margin:0 0 12px;line-height:1.5">' + esc(fill(L.intro[kind], { kid })) + "</p>" +
+    '<table style="width:100%;border-collapse:collapse;background:#1e293b;border-radius:12px">' + row(L.time, t + " " + L.on + " " + (w.days || 0) + " " + ((w.days || 0) === 1 ? L.day : L.days)) +
+    row(L.lessons, String(w.done_new || 0)) + row(L.rules, rules + " " + L.of + " " + RULE_N) + row(L.basics, basics + " " + L.of + " " + BASIC_N) +
+    row(L.puzzles, String(w.puzzles_new || 0)) + row(L.games, (w.games || 0) + (w.games ? " (" + (w.wins || 0) + " " + L.won + ")" : "")) + row(L.level, (w.bot_level || 100) + " Elo") + rw + "</table>" +
+    '<p style="margin:14px 0 0;line-height:1.5">' + esc(next) + "</p>" +
+    '<p style="margin:14px 0 0"><a href="' + APP + '/app.html#kids" style="display:inline-block;background:#38bdf8;color:#0f172a;font-weight:bold;text-decoration:none;padding:10px 16px;border-radius:999px">' + esc(L.open) + "</a></p>";
+  const html = wrap(title, body).replace(/You get this because you use Lanckriet Chess Kids\.[^<]*/, esc(L.foot));
+  return { subject, html, text: subject + "\n" + L.time + ": " + t + " · " + L.lessons + ": " + (w.done_new || 0) + " · " + L.puzzles + ": " + (w.puzzles_new || 0) + " · " + L.games + ": " + (w.games || 0) + "\n" + next + "\n" + APP + "/app.html#kids" };
+}
+export async function report(ctx, kind, now) {
+  const { sql, env } = ctx, f = ctx.fetch || fetch, out = [];
+  kind = ["daily", "weekly", "monthly"].indexOf(kind) >= 0 ? kind : "weekly";
+  let rows = []; try { rows = await sql`select public._kids_report_due(${kind}) as u`; } catch (e) { if (kind === "weekly") return weekly(ctx, now); throw e; }
+  const per = kind === "daily" ? 864e5 : kind === "monthly" ? 25 * 864e5 : 6 * 864e5;
+  for (const r of rows) {
+    const w = (await sql`select public._kids_report(${r.u}::uuid, ${kind}) as w`)[0].w;
+    if (!w || !w.to || !w.opt) continue;
+    if (!w.minutes && !w.done_new && !w.games && !w.puzzles_new) { out.push("idle"); continue; }   /* no mail for a period without any use */
+    const s = await send(env, f, w.to, reportMail(w, kind), "kids-" + kind + "-" + r.u + "-" + Math.floor((now || Date.now()) / per));
+    await sql`select public._kids_report_done(${r.u}::uuid, ${kind}, ${s.status}, ${s.error})`;
+    out.push(s.status);
+  }
+  return out;
 }
 async function send(env, f, to, m, key) {
   if (!env.RESEND_API_KEY || !env.WELCOME_FROM) return { status: "no_mail", error: "RESEND_API_KEY / WELCOME_FROM not set" };
@@ -82,7 +137,8 @@ export async function handle(req, ctx) {
   if (req.method !== "POST") return J({ ok: false, error: "method" }, 405);
   if (path === "/cron" || path === "/milestones") {
     if (!(await keyOk(sql, env, req.headers.get("x-kids-key")))) return J({ ok: false, error: "key" }, 401);
-    try { return J({ ok: true, done: path === "/cron" ? await weekly(ctx) : await milestones(ctx) }); } catch (e) { console.error("kids-mail", e); return J({ ok: false, error: String((e && e.message) || e).slice(0, 200) }, 500); }
+    let body = {}; try { body = await req.json(); } catch (e) { body = {}; }
+    try { return J({ ok: true, kind: body.kind || "weekly", done: path === "/cron" ? await report(ctx, String(body.kind || "weekly")) : await milestones(ctx) }); } catch (e) { console.error("kids-mail", e); return J({ ok: false, error: String((e && e.message) || e).slice(0, 200) }, 500); }
   }
   if (path === "/test") {
     const tok = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");

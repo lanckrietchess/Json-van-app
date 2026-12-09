@@ -344,19 +344,7 @@ const LC122=(()=>{
       +(ig&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync>'+ic("rotate")+" Sync</button>":"")+(ig&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="instagram">Disconnect</button>':"")+"</div></div>";
     h+=syncCard();
     if(!ig&&w.kind==="owner")h+='<p class="small muted">Until you connect here, the owner workspace uses the Instagram account of My Instagram & TikTok (reconnect it there once so it includes messages).</p>';
-    /* 9.95.0: TikTok's own login page only says "client_key": this panel says what TikTok accepts and what to fix */
-  let TTCHK=null;
-  function ttCheckHTML(){const c=TTCHK;if(!c)return"";
-    const row=(ok,txt)=>'<li class="'+(ok===true?"is-ok":ok===false?"is-bad":"")+'">'+(ok===true?"✓ ":ok===false?"✗ ":"• ")+E(txt)+"</li>";
-    return'<div class="lc122-ttchk" data-lc122-ttchk><b>TikTok setup check</b><ul>'
-      +row(c.ready,c.ready?"Key and secret are set ("+(c.key_hint||"")+")":"Key or secret missing in the Supabase secrets")
-      +row(null,"Mode: "+(c.mode==="sandbox"?"Sandbox (only target users can log in)":c.mode==="production"?"Production (the app must be approved by TikTok)":"no key"))
-      +row(c.credentials_ok,c.credentials_ok===true?"TikTok accepts this key + secret":c.credentials_ok===false?(c.error||"TikTok refused this key + secret"):"Could not ask TikTok")
-      +(c.scopes?row(null,"Asks: "+c.scopes):"")
-      +(c.redirects||[]).map(u=>row(null,"Redirect URI to register: "+u)).join("")
-      +(c.fix||[]).map(f=>row(null,f)).join("")+"</ul>"
-      +'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-connect="tiktok" data-basic="1">Connect with basic permissions</button></div></div>'}
-  /* 9.91.0: TikTok through TikTok Login Kit: profile and videos; no DM API for this app (EEA) */
+    /* 9.91.0: TikTok through TikTok Login Kit: profile and videos; no DM API for this app (EEA) */
     const tt=acc("tiktok"),ttOn=tt&&tt.status==="connected";
     h+='<div class="lc122-acc"><div><b>'+ic("music")+" TikTok</b> "+(ttOn?'<span class="lc122-ok">@'+E(tt.username)+"</span>":tt&&tt.status==="error"?'<span class="lc122-err">error</span>':'<span class="muted">not connected</span>')
       +(ttOn?"<small>"+(tt.stats&&tt.stats.follower_count!=null?nf(tt.stats.follower_count)+" followers · "+nf(tt.stats.video_count)+" videos · ":"")+"synced "+E(ago(tt.last_sync_at)||"never")+(tt.last_error?' · <span class="lc122-err">'+E(tt.last_error)+"</span>":"")+"</small>":"<small>Profile numbers and your videos (views, likes, comments).</small>")
@@ -696,7 +684,7 @@ const LC122=(()=>{
     else list+=L.map(l=>'<button type="button" class="lc122-ibrow'+(l.id===open?" is-open":"")+(l.unread?" is-unread":"")+'" data-lc122-ibopen="'+E(l.id)+'"><span class="lc122-av">'+E(String(l.handle||l.display_name||"?").charAt(0).toUpperCase())+"</span>"
       +'<span class="lc122-ibmain"><b>@'+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+'<small class="lc122-ibprev">'+E(lastBy(l))+E(l.last_text||"No messages yet")+"</small></span>"
       +'<span class="lc122-ibside"><small>'+E(ago(l.last_at))+"</small>"+(l.unread?'<i class="lc122-dot" title="Unread"></i>':"")+(+l.drafts?'<em class="lc122-ibd">'+ic("pen")+" draft</em>":"")+(l.platform==="tiktok"?'<em class="lc122-ibp">TikTok</em>':"")
-      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New</em>':"")+"</span></button>").join("");
+      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New lead · '+(l.platform==="tiktok"?"TT":"IG")+"</em>":"")+((l.tags||[]).includes("dm_funnel")?'<em class="lc122-tag is-ok">In the app</em>':"")+"</span></button>").join("");
     if(V.ib&&(V.ib.members||[]).length)list+='<p class="small muted lc122-ibsep">'+(f.view==="direct"?"Customers who came in directly or through a referral (no DM flow):":"Customers without a DM lead:")+"</p>"+V.ib.members.map(m=>{const a=m.app||{},mm=a.member||{};return'<button type="button" class="lc122-ibrow is-member'+(V.pfEmail===m.email?" is-open":"")+'" data-lc122-member="'+E(m.email)+'"><span class="lc122-av">'+E(String(mm.name||m.email||"?").charAt(0).toUpperCase())+'</span><span class="lc122-ibmain"><b>'+E(mm.name||m.email)+'</b><small class="lc122-ibprev">'+E(m.email)+(mm.attr_platform?" · "+E(mm.attr_platform):"")+(mm.referred?" · referral":"")+'</small></span><span class="lc122-ibside"><em class="lc122-tag is-ok">'+E(TIERN[a.tier]||"Free")+"</em>"+(a.ebook?'<em class="lc122-tag">E-book</em>':"")+(a.trialing?'<em class="lc122-tag is-new">Trial</em>':"")+"</span></button>"}).join("");
     list+="</div>";
     const pfOn=!!(open||V.pfEmail);
@@ -957,6 +945,18 @@ const LC122=(()=>{
     return({inbox:inboxHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
   }
   function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
+  /* 9.95.0: TikTok's own login page only says "client_key": this panel says what TikTok accepts and what to fix */
+  let TTCHK=null;
+  function ttCheckHTML(){const c=TTCHK;if(!c)return"";
+    const row=(ok,txt)=>'<li class="'+(ok===true?"is-ok":ok===false?"is-bad":"")+'">'+(ok===true?"✓ ":ok===false?"✗ ":"• ")+E(txt)+"</li>";
+    return'<div class="lc122-ttchk" data-lc122-ttchk><b>TikTok setup check</b><ul>'
+      +row(c.ready,c.ready?"Key and secret are set ("+(c.key_hint||"")+")":"Key or secret missing in the Supabase secrets")
+      +row(null,"Mode: "+(c.mode==="sandbox"?"Sandbox (only target users can log in)":c.mode==="production"?"Production (the app must be approved by TikTok)":"no key"))
+      +row(c.credentials_ok,c.credentials_ok===true?"TikTok accepts this key + secret":c.credentials_ok===false?(c.error||"TikTok refused this key + secret"):"Could not ask TikTok")
+      +(c.scopes?row(null,"Asks: "+c.scopes):"")
+      +(c.redirects||[]).map(u=>row(null,"Redirect URI to register: "+u)).join("")
+      +(c.fix||[]).map(f=>row(null,f)).join("")+"</ul>"
+      +'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-connect="tiktok" data-basic="1">Connect with basic permissions</button></div></div>'}
   function paint(){const v=Q("[data-lc122-page]");if(v){const y=window.scrollY;v.innerHTML=pageHTML();try{window.scrollTo(0,y)}catch(e){}}}
 
   /* ---------------- the lead card ---------------- */

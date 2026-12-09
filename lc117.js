@@ -16,9 +16,17 @@ const LC117=(()=>{
      lc117_lang_set / lc117_lang_get, sql/20261203100000_lc117_lc119_lc121_r2.sql), so it follows the member to another device.
      Switcher: Account menu > "Language / Dil" (#language), ?lang=tr / ?lang=en in any app address, and a one-time offer for a
      browser set to Turkish. English stays the default. Never touches chess notation, inputs, the board or the Creator Studio. */
-  const VERSION="9.87.0";
+  const VERSION="9.95.0";
   const KEY="lc117-lang",DKEY="lc117-dict-",MTKEY="lc117-mt",ASKED="lc117-asked";
-  const LANGS=[["en","English","English"],["tr","Türkçe","Turkish"]];
+  /* 9.95.0: [code, own name, English name, the code of Chrome's on-device translator (null = not offered there), right to left].
+     tr has the full hand-written dictionary; the others a core one (menus, main buttons, Kids and Calm mode); the rest of the app is
+     translated on the device by Chrome's Translator API where it exists (Chrome on a computer, the languages it supports), else English. */
+  const LANGS=[["en","English","English",null,0],["nl","Nederlands","Dutch","nl",0],["fr","Français","French","fr",0],["de","Deutsch","German","de",0],
+    ["es","Español","Spanish","es",0],["pl","Polski","Polish","pl",0],["hu","Magyar","Hungarian","hu",0],["hr","Hrvatski","Croatian","hr",0],["nb","Norsk","Norwegian","no",0],
+    ["ru","Русский","Russian","ru",0],["uk","Українська","Ukrainian","uk",0],["ka","ქართული","Georgian",null,0],["hy","Հայերեն","Armenian",null,0],
+    ["kk","Қазақша","Kazakh",null,0],["az","Azərbaycanca","Azerbaijani",null,0],["he","עברית","Hebrew","he",1],["hi","हिन्दी","Hindi (India)","hi",0],
+    ["fil","Filipino","Filipino / Tagalog",null,0],["tr","Türkçe","Turkish","tr",0]];
+  const L=l=>LANGS.find(x=>x[0]===l)||LANGS[0];
   const D=document,Q=(s,r)=>(r||D).querySelector(s);
   const rd=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
   const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -51,7 +59,7 @@ const LC117=(()=>{
     const t=keyOf(s);if(t.nums.length&&Object.prototype.hasOwnProperty.call(d,t.k))return fill(d[t.k],t.nums);
     /* a trailing colon or full stop the dictionary does not have */
     const m=/^(.*?)([.:!?…]+)$/.exec(s);if(m&&m[1]){const a=tr1(m[1],d);if(a!=null)return a+m[2]}
-    for(const r of RULES){const x=r[0].exec(s);if(x){const v=r[1](x);if(v)return v}}
+    if(lang==="tr"||lang==="en")for(const r of RULES){   /* the date rules are Turkish */ const x=r[0].exec(s);if(x){const v=r[1](x);if(v)return v}}
     return null;
   }
   /* a text node's value: keep the spaces around it */
@@ -161,9 +169,10 @@ const LC117=(()=>{
     if(mtApi||mtTried)return mtApi;mtTried=true;
     try{
       const T=window.Translator;if(!T||typeof T.create!=="function")return null;
-      const av=await T.availability({sourceLanguage:"en",targetLanguage:lang});
+      const tl=L(lang)[3];if(!tl)return null;
+      const av=await T.availability({sourceLanguage:"en",targetLanguage:tl});
       if(av==="unavailable"||av==="no")return null;
-      mtApi=await T.create({sourceLanguage:"en",targetLanguage:lang});
+      mtApi=await T.create({sourceLanguage:"en",targetLanguage:tl});
     }catch(e){mtApi=null}
     return mtApi;
   }
@@ -190,10 +199,11 @@ const LC117=(()=>{
   async function apply(l,why){
     if(!valid(l))l="en";
     const was=lang;lang=l;
-    try{D.documentElement.setAttribute("lang",l)}catch(e){}
+    try{D.documentElement.setAttribute("lang",l);D.documentElement.setAttribute("dir",L(l)[4]?"rtl":"ltr")}catch(e){}
     if(l==="en"){if(was!=="en")restore();return}
+    if(was!=="en"&&was!==l)restore();
     dict=await loadDict(l);
-    if(!dict){lang=was;if(was==="en")D.documentElement.setAttribute("lang","en");try{toast("The Turkish texts could not load. Check your connection and try again.","bad")}catch(e){}return}
+    if(!dict){lang=was;D.documentElement.setAttribute("lang",was);D.documentElement.setAttribute("dir",L(was)[4]?"rtl":"ltr");try{toast("The "+L(l)[2]+" texts could not load. Check your connection and try again.","bad")}catch(e){}return}
     mtTried=false;mtApi=null;
     observe();walk(D.body);
   }
@@ -202,7 +212,7 @@ const LC117=(()=>{
     wr(KEY,{l:l,at:Date.now()});
     try{App.profile=App.profile||{};App.profile.lang=l;App.save()}catch(e){}
     await apply(l,"set");
-    if(!opts.quiet){try{toast(l==="tr"?"Dil: Türkçe. İstediğin zaman Hesap menüsünden değiştirebilirsin.":"Language: English.","good")}catch(e){}}
+    if(!opts.quiet){try{toast(l==="tr"?"Dil: Türkçe. İstediğin zaman Hesap menüsünden değiştirebilirsin.":(tr1("Language")||"Language")+": "+L(l)[1]+".","good")}catch(e){}}
     if(!opts.noServer)saveServer(l);
     try{if(typeof Nav5!=="undefined"&&Nav5.render)Nav5.render(String(location.hash||"").replace(/^#/,""))}catch(e){}
   }
@@ -223,9 +233,11 @@ const LC117=(()=>{
   /* ---------- the page #language and the menu row ---------- */
   function pageHTML(){
     const mt=!!(window.Translator&&typeof window.Translator.create==="function");
-    return '<section class="section lc117" data-lc117-keep><header class="page-head"><h1>Language · Dil</h1><p class="muted">English is the default. Türkçe is available for the whole app.</p></header>'
-      +'<div class="lc117-list" role="radiogroup" aria-label="Language">'+LANGS.map(x=>'<button type="button" class="lc117-opt'+(x[0]===lang?" is-on":"")+'" role="radio" aria-checked="'+(x[0]===lang)+'" data-lc117-set="'+x[0]+'"><b>'+E(x[1])+'</b><small>'+E(x[2])+'</small></button>').join("")+'</div>'
-      +'<div class="panel pad lc117-note"><p><b>Türkçe</b>: menüler, butonlar, koçun adımları, oyun incelemesi ve jetonlar Türkçedir. Uzun ders metinleri '+(mt?'bu cihazda tarayıcının kendi çeviricisiyle çevrilir (sunucu yok, ücret yok).':'bu tarayıcıda İngilizce kalır (bilgisayarda Chrome kullanırsan onlar da çevrilir).')+' Satranç notasyonu (Nf3, Bxh7+) değişmez. Kendi anahtarınla çalışan yapay zekâ koçu Türkçe cevap verir.</p>'
+    return '<section class="section lc117" data-lc117-keep><header class="page-head"><h1>Language</h1><p class="muted">English is the default.</p></header>'
+      +'<div class="lc117-list" role="radiogroup" aria-label="Language">'+LANGS.map(x=>'<button type="button" class="lc117-opt'+(x[0]===lang?" is-on":"")+'" role="radio" aria-checked="'+(x[0]===lang)+'" data-lc117-set="'+x[0]+'" lang="'+x[0]+'"'+(x[4]?' dir="rtl"':"")+'><b>'+E(x[1])+'</b><small>'+E(x[2])+"</small></button>").join("")+"</div>"
+      +'<div class="panel pad lc117-note"><p><b>What is translated</b>: Türkçe covers the whole app. The other languages cover the menus, the main buttons, Kids mode and Calm mode. '
+      +(mt?'On this device the rest is translated by your browser’s own translator (no server, no cost) for '+LANGS.filter(x=>x[3]&&x[0]!=="en").map(x=>x[1]).join(", ")+'.':'On a computer with Chrome the rest can be translated by the browser’s own translator; on this device the rest stays in English.')
+      +' Chess moves (e4, Nf3) and the MSPC words stay as they are. The AI coach (with your own key) answers in your language.</p>'
       +'<p class="muted small">Your choice is saved on this device and, when you are signed in, on your account.</p></div></section>';
   }
   function mount(view){
@@ -236,7 +248,7 @@ const LC117=(()=>{
   }
   function css(){
     if(Q("#lc117-css"))return;const s=D.createElement("style");s.id="lc117-css";
-    s.textContent=".lc117-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.lc117-opt{display:grid;gap:2px;text-align:left;min-height:64px;padding:12px 14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#e2e8f0}.lc117-opt.is-on{border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.25)}.lc117-opt small{color:#94a3b8}.lc117-note p{margin:0 0 8px}.lc117-offer{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:95;width:min(92vw,420px);display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:#1e293b;border:1px solid #38bdf8;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#e2e8f0;font-size:14px}.lc117-offer span{flex:1}.lc117-offer button{min-height:44px}";
+    s.textContent=".lc117-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}html[dir=rtl] .board-b72b1,html[dir=rtl] .k-board,html[dir=rtl] [data-kb],html[dir=rtl] .chessboard-63f37,html[dir=rtl] svg{direction:ltr}.lc117-opt{display:grid;gap:2px;text-align:left;min-height:64px;padding:12px 14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#e2e8f0}.lc117-opt.is-on{border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.25)}.lc117-opt small{color:#94a3b8}.lc117-note p{margin:0 0 8px}.lc117-offer{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:95;width:min(92vw,420px);display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:#1e293b;border:1px solid #38bdf8;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#e2e8f0;font-size:14px}.lc117-offer span{flex:1}.lc117-offer button{min-height:44px}";
     D.head.appendChild(s);
   }
   /* a browser in Turkish that never chose: one small offer, never a pop-up over a sheet */
@@ -244,10 +256,11 @@ const LC117=(()=>{
     try{
       if(rd(KEY,null)||rd(ASKED,0))return;
       const nav=String((navigator.languages&&navigator.languages[0])||navigator.language||"").toLowerCase();
-      if(nav.indexOf("tr")!==0)return;
+      const code=(nav.split("-")[0]==="no"||nav.split("-")[0]==="nn")?"nb":nav.indexOf("tl")===0?"fil":nav.split("-")[0];
+      if(code==="en"||!valid(code))return;
       wr(ASKED,Date.now());
       const b=D.createElement("div");b.className="lc117-offer";b.setAttribute("data-lc117-keep","");b.setAttribute("role","dialog");b.setAttribute("aria-label","Language");
-      b.innerHTML='<span>Uygulamayı Türkçe kullanmak ister misin?</span><button type="button" class="btn btn-primary btn-sm" data-lc117-offer="tr">Türkçe</button><button type="button" class="btn btn-ghost btn-sm" data-lc117-offer="en">English</button>';
+      b.innerHTML=(code==="tr"?'<span>Uygulamayı Türkçe kullanmak ister misin?</span>':'<span>'+E(L(code)[1])+'?</span>')+'<button type="button" class="btn btn-primary btn-sm" data-lc117-offer="'+code+'" lang="'+code+'">'+E(L(code)[1])+'</button><button type="button" class="btn btn-ghost btn-sm" data-lc117-offer="en">English</button>';
       D.body.appendChild(b);
       b.addEventListener("click",e=>{const x=e.target.closest("[data-lc117-offer]");if(!x)return;const l=x.getAttribute("data-lc117-offer");b.remove();set(l,{quiet:l==="en"})});
       setTimeout(()=>{try{b.remove()}catch(e){}},30000);
@@ -258,7 +271,7 @@ const LC117=(()=>{
     try{
       if(typeof LC92==="undefined"||!LC92.complete||LC92.complete.__lc117)return;
       const o=LC92.complete;
-      const w=function(cfg,sys,user,opts){if(lang==="tr")sys=String(sys||"")+"\n\nLanguage: answer in Turkish (Türkçe). Keep chess notation (e4, Nf3, Bxh7+) and the words MSPC, Move, Specifics, Priorities, Calculation as they are.";return o.call(this,cfg,sys,user,opts)};
+      const w=function(cfg,sys,user,opts){if(lang!=="en")sys=String(sys||"")+"\n\nLanguage: answer in "+L(lang)[2]+" ("+L(lang)[1]+"). Keep chess notation (e4, Nf3, Bxh7+) and the words MSPC, Move, Specifics, Priorities, Calculation as they are.";return o.call(this,cfg,sys,user,opts)};
       w.__lc117=true;LC92.complete=w;
     }catch(e){}
   }
@@ -267,7 +280,7 @@ const LC117=(()=>{
       css();
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="Language";ROUTE_TITLES[ROUTE]="the language page"}catch(e){}}
       try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc117){lv.__lc117=1;lv.minLevel=r=>r===ROUTE?1:o(r)}}catch(e){}
-      try{if(typeof PM_ITEMS!=="undefined"&&!PM_ITEMS.some(x=>x[0]==="#"+ROUTE)){const i=PM_ITEMS.findIndex(x=>x[0]==="#upgrades");PM_ITEMS.splice(i>=0?i+1:PM_ITEMS.length,0,["#"+ROUTE,"language","Language / Dil"])}}catch(e){}
+      try{if(typeof PM_ITEMS!=="undefined"&&!PM_ITEMS.some(x=>x[0]==="#"+ROUTE)){const i=PM_ITEMS.findIndex(x=>x[0]==="#upgrades");PM_ITEMS.splice(i>=0?i+1:PM_ITEMS.length,0,["#"+ROUTE,"language","Language"])}}catch(e){}
       wrapAI();
       /* ?lang=tr in the address wins, then the saved choice, then the profile */
       let want=null;
@@ -283,7 +296,7 @@ const LC117=(()=>{
     }catch(e){console.error("lc117",e)}
   }
   function afterRender(){try{wrapAI();if(lang!=="en"&&dict){walk(D.body)}}catch(e){}}
-  return{init:init,afterRender:afterRender,mount:mount,set:set,current:current,t:s=>lang==="en"?s:(tr1(s)||s),version:VERSION,
+  return{init:init,afterRender:afterRender,mount:mount,set:set,current:current,lang:current,langs:()=>LANGS.map(x=>x.slice()),t:s=>lang==="en"?s:(tr1(s)||s),version:VERSION,
     _t:{keyOf:keyOf,fill:fill,tr1:tr1,trText:trText,mtWorthy:mtWorthy,walk:walk,restore:restore,apply:apply,useDict:d=>{dict=d},RULES:RULES}};
 })();
 /*@@end lc117*/
