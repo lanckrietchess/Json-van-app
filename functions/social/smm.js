@@ -30,7 +30,10 @@
    refreshes the TikTok tokens. TikTok DMs have no API for this app (EEA): import + Copy & open. */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
-import { TT_SMM_SCOPES, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync } from "./tiktok.js";
+import { TT_SMM_SCOPES, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
+/* 9.95.0: one key check per 5 minutes is plenty (Connect and the public setup page both ask it) */
+let TT_CHECK = null;
+async function ttChecked(env, F, fresh) { if (!fresh && TT_CHECK && Date.now() - TT_CHECK.at < 300000 && TT_CHECK.key === String(env.TIKTOK_CLIENT_KEY || "")) return TT_CHECK.r; const r = await ttCheck(env, F); TT_CHECK = { at: Date.now(), key: String(env.TIKTOK_CLIENT_KEY || ""), r }; return r; }
 import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo } from "./fblogin.js";
 const GRAPH = "https://graph.instagram.com/v21.0";
 /* the Instagram id for media / profile calls, "me" (= the Page) for messages and conversations with a Facebook token */
@@ -342,8 +345,8 @@ export async function route(req, ctx, path, url) {
   if (req.method === "GET" && path === "/smm/callback/tiktok") {
     const back = (q) => Response.redirect(APP + "#smm?" + q, 302);
     const ws = await wsCheck(env, "tiktok", url.searchParams.get("state"));
-    const fail = async (step, reason) => { console.error("smm-callback-tiktok FAILED", JSON.stringify({ ws, step, reason })); if (ws) { try { await log(sql, ws, "error", null, "TikTok connect failed (" + step + "): " + reason, { step }); } catch (e) {} } return back("error=" + encodeURIComponent(String(reason).slice(0, 300)) + "&p=tiktok"); };
-    if (url.searchParams.get("error")) return fail("tiktok_refused", String(url.searchParams.get("error_description") || url.searchParams.get("error")));
+    const fail = async (step, reason) => { console.error("smm-callback-tiktok FAILED", JSON.stringify({ ws, step, reason })); if (ws) { try { await log(sql, ws, "error", null, "TikTok connect failed (" + step + "): " + reason, { step }); } catch (e) {} } return back("error=" + encodeURIComponent(String(reason).slice(0, 700)) + "&p=tiktok"); };
+    if (url.searchParams.get("error")) return fail("tiktok_refused", ttExplain(url.searchParams.get("error_type") || url.searchParams.get("error"), url.searchParams.get("error_description")));
     if (!ws) return fail("state", "state (the login link was older than 15 minutes or not made by this app: press Connect again)");
     const t = await ttExchange(env, F, url.searchParams.get("code"));
     if (!t.ok) return fail("token", t.error);
@@ -357,7 +360,7 @@ export async function route(req, ctx, path, url) {
       return back("connected=tiktok");
     } catch (e) { return fail("database", "Saving the connection failed: " + String((e && e.message) || e).slice(0, 200)); }
   }
-  if (req.method === "GET" && path === "/smm/setup") return J(Object.assign(await setupInfo(env, F), { tiktok_ready: ttReady(env), tiktok_redirect: ttRedirect(env) }));
+  if (req.method === "GET" && path === "/smm/setup") return J(Object.assign(await setupInfo(env, F), { tiktok_ready: ttReady(env), tiktok_redirect: ttRedirect(env), tiktok_owner_redirect: ttRedirect(env, true), tiktok: await ttChecked(env, F) }));
   if (req.method === "POST" && path === "/smm/capture") {
     let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
     const key = String(b.key || ""); if (key.length < 20) return J({ ok: false, error: "key" }, 401);
@@ -387,9 +390,13 @@ export async function route(req, ctx, path, url) {
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
     if (b.platform === "tiktok") {
-      if (!ttReady(env)) return J({ ok: false, error: "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET are not set on the social function yet." });
-      return J({ ok: true, login: "tiktok", url: ttAuthUrl(env, await wsState(env, "tiktok", ws)) });
+      if (!ttReady(env)) return J({ ok: false, error: "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET are not set on the social function yet.", check: await ttChecked(env, F, true) });
+      /* 9.95.0: prove the key + secret first; a wrong pair would only show TikTok's "client_key" page */
+      const chk = await ttChecked(env, F, true);
+      if (chk.credentials_ok === false) { await log(sql, ws, "error", null, "TikTok connect stopped before the login: " + chk.error, { check: chk }); return J({ ok: false, error: chk.error, check: chk }); }
+      return J({ ok: true, login: "tiktok", mode: chk.mode, check: chk, url: ttAuthUrl(env, await wsState(env, "tiktok", ws), { basic: !!b.basic }) });
     }
+    if (b.platform === "tiktok_check") return J({ ok: true, check: await ttChecked(env, F, true) });
     if (b.platform !== "instagram") return J({ ok: false, error: "This platform has no DM API for this app yet: keep it as a manual account (stats by hand, leads by import)." });
     if (!env.IG_APP_ID || !env.IG_APP_SECRET) return J({ ok: false, error: "IG_APP_ID / IG_APP_SECRET are not set on the social function yet." });
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
@@ -637,9 +644,16 @@ export async function syncIg(ctx, ws, auto) {
 
 export async function syncTt(ctx, ws) {
   const { sql } = ctx, F = ctx.fetch || fetch;
-  const a = (await sql`select a.id, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok' and a.status = 'connected'`)[0];
+  const a = (await sql`select a.id, t.access_token, t.refresh_token, t.expires_at from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok' and a.status in ('connected', 'error')`)[0];
   if (!a) return { ok: false, error: "not_connected" };
-  const r = await ttSync(F, a.access_token);
+  /* 9.95.0: an access token lives 24 h: refresh it first when it ran out (or TikTok says it did), then sync once more */
+  const renew = async () => { if (!a.refresh_token) return false; const t = await ttRefresh(ctx.env || {}, F, a.refresh_token);
+    if (!t.ok) { await sql`update public.smm_accounts set last_error = ${t.error}, status = 'error', updated_at = now() where id = ${a.id}::uuid`; return false; }
+    await sql`update public.smm_tokens set access_token = ${t.token}, expires_at = ${t.expires}, refresh_token = ${t.refresh}, refresh_expires_at = ${t.refreshExpires}, updated_at = now() where account_id = ${a.id}::uuid`;
+    await sql`update public.smm_accounts set status = 'connected', updated_at = now() where id = ${a.id}::uuid`; a.access_token = t.token; return true; };
+  if (a.expires_at && Date.parse(a.expires_at) < Date.now() + 60000) await renew();
+  let r = await ttSync(F, a.access_token);
+  if (r.expired && (await renew())) r = await ttSync(F, a.access_token);
   if (r.user) await sql`update public.smm_accounts set stats = ${sql.json(r.user)}, username = coalesce(nullif(${String(r.user.username || r.user.display_name || "")}, ''), username), last_sync_at = now(), last_error = ${r.error}, updated_at = now() where id = ${a.id}::uuid`;
   else await sql`update public.smm_accounts set last_error = ${r.error}, updated_at = now() where id = ${a.id}::uuid`;
   for (const v of r.videos) await sql`insert into public.smm_posts (workspace_id, platform, post_id, caption, permalink, posted_at, likes, comments, views, synced_at) values (${ws}::uuid, 'tiktok', ${v.id}, ${v.caption}, ${v.permalink}, ${v.posted_at}, ${v.likes}, ${v.comments}, ${v.views}, now())

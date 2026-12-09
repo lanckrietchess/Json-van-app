@@ -589,6 +589,6 @@ const LC126=(()=>{
   }
   return{init:init,afterRender:afterRender,version:VERSION,guide:guide,preGame:preGame,makeFramework:makeFramework,paintSystem:paintSystem,cardPng:cardPng,board:miniBoard,recommendation:recommendation,
     _t:{eloCost:eloCost,costs:costs,chapterFor:chapterFor,openingExit:openingExit,exitLine:exitLine,planFor:planFor,sessionOn:sessionOn,planLine:planLine,cardOf:cardOf,bestOf:bestOf,cardOfWorst:cardOfWorst,
-      r:()=>route_,boardSvg:boardSvg,windowStats:windowStats,noteOf:noteOf,focusOf:focusOf,claim:claim,dmCheck:dmCheck,hydrate:hydrate,readInvite:readInvite,challenges:challenges,MG:MG}};
+      firstCard:firstCard,r:()=>route_,boardSvg:boardSvg,windowStats:windowStats,noteOf:noteOf,focusOf:focusOf,claim:claim,dmCheck:dmCheck,hydrate:hydrate,readInvite:readInvite,challenges:challenges,MG:MG}};
 })();
 /*@@end lc126*/

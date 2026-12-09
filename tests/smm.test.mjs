@@ -469,7 +469,7 @@ const cp = await import("../functions/social/corpus.js");
   /* TikTok per workspace */
   const envT = Object.assign({}, env, { TIKTOK_CLIENT_KEY: "ttkey", TIKTOK_CLIENT_SECRET: "ttsecret" });
   const ttFetch = async (url, opt) => { url = String(url);
-    if (url === "https://open.tiktokapis.com/v2/oauth/token/") { const b = new URLSearchParams(String(opt.body)); return b.get("grant_type") === "refresh_token" ? resp(200, { access_token: "act.NEW", expires_in: 86400, refresh_token: "rft.NEW", refresh_expires_in: 31536000 }) : b.get("code") === "tt-code" ? resp(200, { access_token: "act.1", expires_in: 86400, refresh_token: "rft.1", refresh_expires_in: 31536000, open_id: "tt-open-1", scope: "user.info.basic,video.list" }) : resp(400, { error: "invalid_grant", error_description: "Authorization code is expired." }); }
+    if (url === "https://open.tiktokapis.com/v2/oauth/token/") { const b = new URLSearchParams(String(opt.body)); if (b.get("grant_type") === "client_credentials") return b.get("client_key") === "ttkey" && b.get("client_secret") === "ttsecret" ? resp(200, { access_token: "clt.1", expires_in: 7200, token_type: "Bearer" }) : resp(200, { error: "invalid_client", error_description: "Client key or secret is incorrect.", log_id: "x" }); return b.get("grant_type") === "refresh_token" ? resp(200, { access_token: "act.NEW", expires_in: 86400, refresh_token: "rft.NEW", refresh_expires_in: 31536000 }) : b.get("code") === "tt-code" ? resp(200, { access_token: "act.1", expires_in: 86400, refresh_token: "rft.1", refresh_expires_in: 31536000, open_id: "tt-open-1", scope: "user.info.basic,video.list" }) : resp(400, { error: "invalid_grant", error_description: "Authorization code is expired." }); }
     if (url.startsWith("https://open.tiktokapis.com/v2/user/info/")) return resp(200, { data: { user: { open_id: "tt-open-1", username: "lanckrietchess", follower_count: 5400, video_count: 120 } }, error: { code: "ok" } });
     if (url.startsWith("https://open.tiktokapis.com/v2/video/list/")) return resp(200, { data: { videos: [{ id: "v1", title: "The Vienna trap", create_time: 1765000000, share_url: "https://www.tiktok.com/@lanckrietchess/video/v1", view_count: 12000, like_count: 900, comment_count: 40 }] }, error: { code: "ok" } });
     return fakeFetch(url, opt); };
@@ -491,6 +491,26 @@ const cp = await import("../functions/social/corpus.js");
   ok("tiktok: cron refreshes the 24 h token with the refresh token (and never sends it to Instagram)", crT.includes("tiktok_refreshed") && (await sql`select t.access_token from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok'`)[0].access_token === "act.NEW", crT);
   const su2 = await js(callT("/smm/setup", null, null, "GET"));
   ok("tiktok: setup says whether the TikTok keys are set and which redirect to register", su2.tiktok_ready === true && /smm\/callback\/tiktok$/.test(su2.tiktok_redirect));
+  /* 9.95.0: the "client_key" fix */
+  const tk = await import("../functions/social/tiktok.js");
+  const envQ = Object.assign({}, env, { TIKTOK_CLIENT_KEY: ' "ttkey"\n', TIKTOK_CLIENT_SECRET: "ttsecret " });
+  ok("9.95 tiktok: a key pasted with quotes / newline / spaces is cleaned before it goes to TikTok", tk.ttKey(envQ) === "ttkey" && new URL(tk.ttAuthUrl(envQ, "s")).searchParams.get("client_key") === "ttkey" && tk.ttSecret(envQ) === "ttsecret");
+  const cq = await tk.ttCheck(envQ, ttFetch);
+  ok("9.95 tiktok: the setup check proves the key + secret with a client token and says the key was cleaned", cq.credentials_ok === true && cq.key_cleaned === true && cq.mode === "production" && cq.redirects.length === 2 && /callback\/tiktok$/.test(cq.redirects[1]), cq);
+  ok("9.95 tiktok: a Sandbox key (sb…) is named as Sandbox with the target-user fix", tk.ttMode({ TIKTOK_CLIENT_KEY: "sbawabc123" }) === "sandbox" && /Target users/.test((await tk.ttCheck({ TIKTOK_CLIENT_KEY: "sbawabc123", TIKTOK_CLIENT_SECRET: "x" }, ttFetch)).fix.join(" ")));
+  const ctxW = { sql, env: Object.assign({}, env, { TIKTOK_CLIENT_KEY: "ttkey", TIKTOK_CLIENT_SECRET: "WRONG" }), fetch: ttFetch };
+  const cw = await js(smm.route(new Request("https://x.supabase.co/functions/v1/social/smm/connect", { method: "POST", headers: { authorization: "Bearer owner-jwt" }, body: JSON.stringify({ ws, platform: "tiktok" }) }), ctxW, "/smm/connect", new URL("https://x.supabase.co/functions/v1/social/smm/connect")));
+  ok("9.95 tiktok: a wrong key / secret stops Connect BEFORE TikTok's page, with the fix and the check", !cw.ok && !cw.url && /client key/i.test(cw.error) && /Credentials/.test(cw.error) && cw.check && cw.check.credentials_ok === false, cw);
+  const cbCk = await callT("/smm/callback/tiktok", null, null, "GET", "?error=invalid_request&error_type=client_key&error_description=client_key&state=" + encodeURIComponent(await smm.wsState(envT, "tiktok", ws)));
+  ok("9.95 tiktok: TikTok's client_key answer comes back as a fix in plain words", /Target%20users|Target users/.test(decodeURIComponent(cbCk.headers.get("location") || "")), cbCk.headers.get("location"));
+  const tb = await js(callT("/smm/connect", { ws, platform: "tiktok", basic: true }, "owner-jwt"));
+  ok("9.95 tiktok: 'Connect with basic permissions' asks only user.info.basic + video.list", tb.ok && new URL(tb.url).searchParams.get("scope") === "user.info.basic,video.list", tb);
+  const chk2 = await js(callT("/smm/connect", { ws, platform: "tiktok_check" }, "owner-jwt"));
+  ok("9.95 tiktok: Setup check answers for the owner", chk2.ok && chk2.check && chk2.check.credentials_ok === true, chk2);
+  await sql`update public.smm_tokens set expires_at = now() - interval '1 hour' where account_id = (select id from public.smm_accounts where workspace_id = ${ws}::uuid and platform = 'tiktok')`;
+  const sy2 = await js(callT("/smm/sync", { ws, platform: "tiktok" }, "owner-jwt"));
+  ok("9.95 tiktok: Sync refreshes an expired 24 h token first, then syncs", sy2.ok && (await sql`select t.expires_at > now() as fresh from public.smm_tokens t join public.smm_accounts a on a.id = t.account_id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok'`)[0].fresh, sy2);
+  ok("9.95 tiktok: every TikTok error code has a fix", /redirect/i.test(tk.ttExplain("redirect_uri", "")) && /scope/i.test(tk.ttExplain("scope_not_authorized", "")) && /again/.test(tk.ttExplain("access_denied", "")));
 }
 
 /* ---------- 9.93.0: openers per trigger, new leads, follow-ups per answer, CRM, content, KPI model ---------- */

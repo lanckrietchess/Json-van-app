@@ -7,9 +7,9 @@
 <meta name="description" content="Kids mode by coach Kyenzo Lanckriet: your child learns the rules, the basics, puzzles and plays a friendly bot from 100 to 500 Elo. A weekly report for you. Monthly or yearly, cancel any time.">
 <meta property="og:title" content="Lanckriet Chess Kids">
 <meta property="og:description" content="Screen time that trains thinking: the rules, the basics, puzzles and a friendly bot. A weekly report for the parent.">
-<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.94.0">
+<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.95.0">
 <meta name="theme-color" content="#0f172a">
-<link rel="icon" href="/icons/icon-192.png?v=9.94.0" sizes="192x192">
+<link rel="icon" href="/icons/icon-192.png?v=9.95.0" sizes="192x192">
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <style>
 *{box-sizing:border-box}
@@ -55,6 +55,8 @@ h2{font-size:24px;margin:0 0 14px;text-align:center}
 footer{border-top:1px solid #1e293b;padding:18px 0 30px;color:#94a3b8;font-size:13px;text-align:center}
 footer a{color:#94a3b8;margin:0 6px}
 button[disabled]{opacity:.5;cursor:not-allowed}
+.src{color:#94a3b8;font-size:13px;line-height:1.6;padding-left:20px}.src a{color:#7dd3fc}sup a{color:#7dd3fc;text-decoration:none}
+.lang{position:fixed;right:10px;bottom:10px;z-index:9;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px}
 </style>
 </head>
 <body>
@@ -62,27 +64,38 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 
 <div class="hero"><div class="snow"></div><div class="w" style="position:relative">
   <span class="tag">🎄 A Christmas gift that is not another scroll app</span>
-  <h1>Give your child <em>screen time that trains thinking</em>.</h1>
-  <p class="lead">Chess asks a child to slow down, look, plan and try again after a mistake. Kids mode by coach Kyenzo Lanckriet turns that into short daily steps: the rules, the basics, puzzles and a friendly bot. No feed, no likes, no strangers to chat with.</p>
-  <div class="row"><a class="btn b1" href="#plans">Choose a plan</a><a class="btn b2" href="/app.html#kids">Try the first lessons free</a></div>
+  <h1 data-i18n="hero.h">Give your child <em>screen time that trains thinking</em>.</h1>
+  <p class="lead" data-i18n="hero.p">Chess asks a child to slow down, look, plan and try again after a mistake. Kids mode by coach Kyenzo Lanckriet turns that into short daily steps: the rules, the basics, puzzles and a friendly bot. No feed, no likes, no strangers to chat with.</p>
+  <div class="row"><a class="btn b1" href="#plans" data-i18n="cta.plan">Choose a plan</a><a class="btn b2" href="/app.html#kids" data-i18n="cta.try">Try the first lessons free</a></div>
 </div></div>
 
-<section><div class="w">
-  <h2>Four steps, at your child's pace</h2>
+<section id="science"><div class="w">
+  <h2 data-i18n="sci.h">What the research says, honestly</h2>
   <div class="grid">
-    <div class="card"><div class="n">1</div><h3>Learn the rules</h3><p>How every piece moves, check, checkmate, castling and the special moves, one small task at a time on the board.</p></div>
-    <div class="card"><div class="n">2</div><h3>The basics</h3><p>Develop your pieces, guard the king, do not give pieces away, look at what the other side wants.</p></div>
-    <div class="card"><div class="n">3</div><h3>Puzzles</h3><p>Short puzzles: win a free piece, find the checkmate. Every one is checked by a chess engine.</p></div>
-    <div class="card"><div class="n">4</div><h3>Play the bot</h3><p>A friendly bot from 100 to 500 Elo. It gets stronger only when your child beats it.</p></div>
+    <div class="card"><h3 data-i18n="sci.1h">📱 Short videos and attention</h3><p data-i18n="sci.1p">A 2025 review of 71 studies with 98,299 people found that heavier use of short videos (TikTok, Reels, Shorts) went together with weaker attention and weaker inhibitory control: the brake that stops an impulse. Most studies were snapshots, so they do not prove that the videos cause it, and compulsive use mattered more than time alone.<sup><a href="#src">1</a></sup></p></div>
+    <div class="card"><h3 data-i18n="sci.2h">♟️ What chess asks of a child</h3><p data-i18n="sci.2p">Chess asks for the opposite habit: stay with one problem, keep a few moves in mind, choose, and live with the result. That is practice of working memory, planning and waiting before acting, every move. In Kids mode every lesson repeats one rule: stop, look, then move.</p></div>
+    <div class="card"><h3 data-i18n="sci.3h">🔬 What we do not promise</h3><p data-i18n="sci.3p">Children who play chess train these skills in chess. Whether they carry over to school, to saying no to a temptation or to peer pressure is not proven: careful reviews found small effects that shrink in better studies.<sup><a href="#src">2</a></sup> So no medical or school claims here, only this: screen time that asks your child to think, not to scroll.</p></div>
   </div>
 </div></section>
 
 <section><div class="w">
-  <h2>Made for parents too</h2>
+  <h2 data-i18n="steps.h">Five steps, at your child's pace</h2>
   <div class="grid">
-    <div class="card"><h3>📬 A weekly report</h3><p>Every Sunday an e-mail with the time spent in Kids mode, what was done and learned, and the bot level reached.</p></div>
-    <div class="card"><h3>🏆 The 500 Elo milestone</h3><p>When the rules and the basics are done and the 500 bot is beaten again and again, you get a mail with a discount code for the full Pro app.</p></div>
-    <div class="card"><h3>🔒 A grown-ups corner</h3><p>Settings and the switch to the full app sit behind a small sum only a grown-up solves. Your child can go back to Kids mode any time.</p></div>
+    <div class="card"><div class="n">1</div><h3 data-i18n="steps.1h">Learn the rules</h3><p data-i18n="steps.1p">How every piece moves, check, checkmate, castling and the special moves, one small task at a time on the board.</p></div>
+    <div class="card"><div class="n">2</div><h3 data-i18n="steps.2h">The basics</h3><p data-i18n="steps.2p">Develop your pieces, guard the king, do not give pieces away, look at what the other side wants.</p></div>
+    <div class="card"><div class="n">3</div><h3 data-i18n="steps.3h">Puzzles</h3><p data-i18n="steps.3p">Short puzzles: win a free piece, find the checkmate. Every one is checked by a chess engine.</p></div>
+    <div class="card"><div class="n">4</div><h3 data-i18n="steps.4h">Play the bot</h3><p data-i18n="steps.4p">A friendly bot from 100 to 500 Elo. It gets stronger only when your child beats it.</p></div>
+    <div class="card"><div class="n">5</div><h3 data-i18n="steps.5h">Play real people</h3><p data-i18n="steps.5p">Then the step to real games: ChessKid.com (by Chess.com) or Chess.com with a parent's account, and the full app with game reviews and Pro when your child is ready.</p></div>
+  </div>
+</div></section>
+
+<section><div class="w">
+  <h2 data-i18n="par.h">Made for parents too</h2>
+  <div class="grid">
+    <div class="card"><h3 data-i18n="par.1h">📬 Daily, weekly and monthly reports</h3><p data-i18n="par.1p">An e-mail with the time spent in Kids mode, the lessons, puzzles and bot games, and the reward time. You choose: every day, every week, every month.</p></div>
+    <div class="card"><h3 data-i18n="par.4h">⏳ Earn screen time by learning</h3><p data-i18n="par.4p">You pick the apps (TikTok, YouTube, games…). A finished lesson earns 15 minutes, a puzzle solved at the first try 3 minutes, up to your daily limit. You unlock the minutes in Google Family Link or Apple Screen Time: no web app can block or open other apps, so that stays in your hands.</p></div>
+    <div class="card"><h3 data-i18n="par.2h">🏆 The 500 Elo milestone</h3><p data-i18n="par.2p">When the rules and the basics are done and the 500 bot is beaten again and again, you get a mail with a discount code for the full Pro app.</p></div>
+    <div class="card"><h3 data-i18n="par.3h">🔒 A grown-ups corner</h3><p data-i18n="par.3p">Settings and the switch to the full app sit behind a small sum only a grown-up solves. Your child can go back to Kids mode any time.</p></div>
   </div>
   <ul class="why" style="max-width:640px;margin:16px auto 0">
     <li>No chat, no comments, no social feed inside Kids mode.</li>
@@ -92,7 +105,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 </div></section>
 
 <section id="plans"><div class="w">
-  <h2>Choose a plan</h2>
+  <h2 data-i18n="plans.h">Choose a plan</h2>
   <div class="plans">
     <button class="plan" type="button" data-plan="month"><div class="s">Monthly</div><div class="p">€9.99<span class="s"> / month</span></div><div class="s">Renews every month until you cancel.</div></button>
     <button class="plan on" type="button" data-plan="year"><span class="best">Best for Christmas</span><div class="s">Yearly</div><div class="p">€79<span class="s"> / year</span></div><div class="s">About €6.58 a month. Renews every year until you cancel.</div></button>
@@ -112,6 +125,15 @@ button[disabled]{opacity:.5;cursor:not-allowed}
   <p style="color:#cbd5e1;margin:0 0 12px">Then Kids mode will be too easy. The full app has game reviews, opening courses and the MSPC thinking system.</p>
   <a class="btn b2" href="/app.html#upgrades">Go here for the full app</a>
 </div></div></section>
+
+<section id="src"><div class="w" style="max-width:760px">
+  <h2 style="font-size:18px" data-i18n="src.h">Sources</h2>
+  <ol class="src">
+    <li>Nguyen, L. et al. (2025). Feeds, feelings, and focus: a systematic review and meta-analysis examining the cognitive and mental health correlates of short-form video use. <i>Psychological Bulletin</i>, 151(9), 1125–1146. <a href="https://doi.org/10.1037/bul0000498" rel="noopener">doi:10.1037/bul0000498</a></li>
+    <li>Sala, G. &amp; Gobet, F. (2016). Do the benefits of chess instruction transfer to academic and cognitive skills? A meta-analysis. <i>Educational Research Review</i>, 18, 46–57; and Sala, G. &amp; Gobet, F. (2017). Does far transfer exist? <i>Current Directions in Psychological Science</i>, 26(6), 515–520. <a href="https://doi.org/10.1177/0963721417712760" rel="noopener">doi:10.1177/0963721417712760</a></li>
+    <li>Google Family Link: <a href="https://support.google.com/families/answer/7103340" rel="noopener">manage your child's screen time</a>. Apple Screen Time: Settings › Screen Time › App Limits.</li>
+  </ol>
+</div></section>
 
 <footer><div class="w">Lanckriet Chess · Kyenzo Lanckriet · <a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/app.html#withdraw">Withdraw from contract here</a></div></footer>
 
@@ -141,5 +163,6 @@ button[disabled]{opacity:.5;cursor:not-allowed}
   });
 })();
 </script>
+<script src="/assets/landing-i18n.js?v=9.95.0" defer></script>
 </body>
 </html>

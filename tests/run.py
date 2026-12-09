@@ -11,7 +11,7 @@ prints. Exit code 1 when anything fails. Screenshots land in tests/shots/."""
 import os, re, sys, subprocess, shutil
 TESTS = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(TESTS)
 EXPECT = {
-  'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.94\.0', '9\.94\.0', 'sw\.js\?v=9\.94\.0', '\{\"build\":\"9\.94\.0\"\}'\]",
+  'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.95\.0', '9\.95\.0', 'sw\.js\?v=9\.95\.0', '\{\"build\":\"9\.95\.0\"\}'\]",
               r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 6\]",
               r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: https://lanckrietchesstrainerhub\.vercel\.app/app\.html\?fresh=1793615024470",
               r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 10 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
@@ -31,9 +31,9 @@ EXPECT = {
               r"studio recording \[while recording: Stop, timer runs, pause shown\], \[after: Record, Export shown, takes\]: \[\['Stop', True, False\], \['Record', True\]\]",
               r"studio scenes \[saved, board off, loaded back\]: \[\['Board and camera'\], True, True\]", r"studio subtitles \[position, size saved for Render edit\]: \[0\.3, 'l'\]",
               r"studio \[silence default, auto subtitles button\]: \['\.8', True\]", r"landing install click \[prompted, still on landing, message\]: \[1, True, 'Installing",
-              r"landing phone \[overflow-x\]: 0", r"no prompt available \[no new page, steps sheet open, steps, use-in-browser link\]: \[1, \[True, 1, True\]\]", r"app \[CONFIG\.version, footer shows, SiteURL production\]: \['9\.94\.0', 'v9\.94\.0', 'https://lanckrietchesstrainerhub\.vercel\.app/'\]",
-              r"preview check \[live, old live, per-commit link, localhost\]: \[False, False, True, False\]", r"service worker \[script, controls the page, caches\]: \['/sw\.js\?v=9\.94\.0', True, \[[^\]]*'lc-shell-nf1-9\.94\.0'[^\]]*\]\]",
-              r"old 9\.25\.0 shell cache deleted: True", r"network-first: the page is the newest build: 9\.94\.0", r"owner \[owner account, admin on, switcher, label\]: \[True, True, True, 'Admin Mode", r"auto subtitles \[ok, on device, captions, track not mic, busy after, players left\]: \[True, True, [23], \['audio', False\], False, 0\]", r"auto subtitles \[first two lines, max 8 words, inside the clip\]: \[\['Every move starts with the opponent', 'what did their last move'\], [1-8], True\]"],
+              r"landing phone \[overflow-x\]: 0", r"no prompt available \[no new page, steps sheet open, steps, use-in-browser link\]: \[1, \[True, 1, True\]\]", r"app \[CONFIG\.version, footer shows, SiteURL production\]: \['9\.95\.0', 'v9\.95\.0', 'https://lanckrietchesstrainerhub\.vercel\.app/'\]",
+              r"preview check \[live, old live, per-commit link, localhost\]: \[False, False, True, False\]", r"service worker \[script, controls the page, caches\]: \['/sw\.js\?v=9\.95\.0', True, \[[^\]]*'lc-shell-nf1-9\.95\.0'[^\]]*\]\]",
+              r"old 9\.25\.0 shell cache deleted: True", r"network-first: the page is the newest build: 9\.95\.0", r"owner \[owner account, admin on, switcher, label\]: \[True, True, True, 'Admin Mode", r"auto subtitles \[ok, on device, captions, track not mic, busy after, players left\]: \[True, True, [23], \['audio', False\], False, 0\]", r"auto subtitles \[first two lines, max 8 words, inside the clip\]: \[\['Every move starts with the opponent', 'what did their last move'\], [1-8], True\]"],
   'mspc': [r"\[multiple-choice buttons, interactive steps\]: \[0, 1\]", r"M, after tapping \w\d: Correct", r"S \(tap stage from the file\): Correct", r"P, check: Correct",
            r"after dragging 170px left \[columns, session, board px\]: \['\d+px \d+px', '\{\"trainer\":0\.\d+\}', \d+\]", r"phone \[handle hidden, inline columns, overflow-x\]: \[True, '', 0\]",
            r"clinic S, wrong phase: Not that phase", r"clinic C, Ndf6: Correct", r"clinic miscalc \[feedback, struggles, log\]: \['Tagged: .*\['calc'\], 1\]",
@@ -63,7 +63,7 @@ EXPECT = {
                 r"B sees the ELO board: .*#1 KY KyenzoTest 2105", r"admin insights: Last 30 days, from players who share anonymous stats\. 2 on the leaderboard\. 1 Players 1 Drills finished 25% First-try accuracy 1 Coach questions",
                 r"admin insights \[players on the board, question\]: \[True, True\]", r"admin insights, wrong token: The worker refused the admin secret\.", r"admin hides Bram: Bram \(hidden\), Anna", r"A board after the admin hid Bram: Anna / 1"],
   'touch': [r"touch drag without LC55 \[page scrolls, piece in the air\]: \[True, True\]", r"touch drag with LC55 \[page stays put, piece in the air\]: \[True, True\]",
-            r"touch swipe from an empty square with LC55 \[page scrolls, no piece in the air\]: \[True, True\]", r"touch real app \[LC55 on, build, embedded copy equals lc55\.js\]: \[True, '9\.94\.0', True\]"],
+            r"touch swipe from an empty square with LC55 \[page scrolls, no piece in the air\]: \[True, True\]", r"touch real app \[LC55 on, build, embedded copy equals lc55\.js\]: \[True, '9\.95\.0', True\]"],
   'lc56': [r"bot\ \[board\ starts\ above\ 560\ px,\ board\ ends\ inside\ the\ 844\ px\ screen,\ quest\ strip\ below\ the\ board,\ touch\-action\]:\ \[True,\ True,\ True,\ 'none'\]",
             r"trim\ \[board\ starts\ above\ 300\ px,\ controls\ under\ it,\ scan\ button\ in\ the\ controls\]:\ \[True,\ True,\ True\]",
             r"middlegame\ \[Instant\ Play\ above\ 460\ px,\ stats\ below\ it\]:\ \[True,\ True\]",
@@ -84,7 +84,7 @@ EXPECT = {
             r"scan,\ no\ connection\ \[message,\ no\ crash,\ spinner\ gone\]:\ \[True,\ True\]",
             r"scan,\ free\ member\ \[no\ camera,\ upgrade\ pop\-up\]:\ \[True,\ True\]",
             r"scan,\ guest\ \[no\ camera,\ sign\-in\ hint\]:\ \[True,\ True\]",
-            r"LC56\ \[embedded\ copy\ equals\ lc56\.js,\ build,\ init\]:\ \[True,\ '9\.94\.0',\ True\]"],
+            r"LC56\ \[embedded\ copy\ equals\ lc56\.js,\ build,\ init\]:\ \[True,\ '9\.95\.0',\ True\]"],
   'lc57': [r"sheet\ \[benefit\ wording,\ not\ the\ old\ two\-button\ text\]:\ \[True,\ True,\ True\]",
             r"sheet\ \[box\ NOT\ pre\-ticked,\ button\ off,\ No\ thanks\ present\]:\ \[False,\ True,\ True\]",
             r"sheet,\ ticked\ and\ accepted\ \[button\ on,\ consent\ stored,\ queued,\ mail\ sent,\ inbox\ message\ with\ the\ address\]:\ \[True,\ True,\ True,\ True,\ True\]",
@@ -98,7 +98,7 @@ EXPECT = {
             r"mail\ not\ configured,\ Redeem\ now\ \[token\ credited\ once,\ wallet\ claimed\]:\ \[True,\ True\]",
             r"No\ thanks\ \[no\ consent,\ nothing\ queued,\ no\ mail,\ sheet\ closed,\ not\ asked\ again\]:\ \[False,\ False,\ 0,\ True,\ False\]",
             r"account\ card,\ first\ time\ \[unticked\ \+\ button\ off;\ ticking\ and\ accepting\ shows\ the\ key\ field\]:\ \[\[False,\ True\],\ True,\ True\]",
-            r"LC57\ \[embedded\ copy\ equals\ lc57\.js,\ both\ old\ sheets\ hand\ over\ to\ it,\ build\]:\ \[True,\ 2,\ '9\.94\.0'\]"],
+            r"LC57\ \[embedded\ copy\ equals\ lc57\.js,\ both\ old\ sheets\ hand\ over\ to\ it,\ build\]:\ \[True,\ 2,\ '9\.95\.0'\]"],
   'lc58': [r"before\ the\ scan\ \[no\ working\ points,\ no\ cached\ games\]:\ \[0,\ 0\]",
             r"scan\ of\ 4\ games\ \[4\ games\ cached,\ 4\ graphs\ saved,\ 4\ mistake\ counts,\ own\-colour\ leaks\ only:\ P\ and\ S/M,\ never\ the\ opponent's\ C\]:\ \[4,\ 4,\ 4,\ True\]",
             r"working\ points\ \[filled\ by\ the\ scan,\ 3\ at\ most,\ a\ toast\ told\ the\ member\]:\ \[3,\ True,\ True\]",
@@ -109,7 +109,7 @@ EXPECT = {
             r"no\ linked\ account\ \[nothing\ scanned,\ nothing\ cached\]:\ \[0,\ 0\]",
             r"switched\ off\ \[lc58\-off\ stops\ it\]:\ 0",
             r"three\ working\ points\ already\ there\ \[kept,\ none\ added,\ no\ \"filled\ in\"\ toast\]:\ \[3,\ True\]",
-            r"LC58\ \[embedded\ copy\ equals\ lc58\.js,\ build\]:\ \[True,\ '9\.94\.0'\]"],
+            r"LC58\ \[embedded\ copy\ equals\ lc58\.js,\ build\]:\ \[True,\ '9\.95\.0'\]"],
   'lc59': [r"join\ at\ 1437\ \[Catch\-Up\ Bonus\ pop\-up:\ \+6,\ one\ token\ per\ hundred,\ tokens\ claimed\ into\ the\ wallet,\ no\ milestone\ pop\-up\ for\ hundreds\ below\ the\ start\]:\ \[True,\ 6,\ True,\ True\]",
             r"milestone\ 1500\ \[congratulation,\ the\ three\-step\ reward\ ladder,\ Peak\ Gain\ line,\ box\ unticked,\ fields\ hidden\ until\ ticked\]:\ \[True,\ True,\ True,\ \[False,\ True\]\]",
             r"ticking\ the\ website\ box\ shows\ first\ name\ \+\ message:\ True",
@@ -629,7 +629,7 @@ EXPECT['lc98'] = [r"landing,\ no\ segment\ saved\ \(9\.65\.0:\ the\ bar\ is\ alw
   r"Command\ Center\ \[Sources\ \&\ lanes\ panel\ with\ rows,\ LC73\ sources\ have\ Copy\ link\]:\ \[3,\ \['https://lanckrietchesstrainerhub\.vercel\.app/\?src=fb\-ads',\ 'https://lanckrietchesstrainerhub\.vercel\.app/'\]\]",
   r"member\ \[lanes\ page\ owner\ only,\ seg\ editor\ owner\ only,\ no\ lane\ calls\]:\ \[True,\ True,\ True\]",
   r"helpers\ \[slugify,\ slug\ rules,\ landing\ link,\ app\ link,\ deep\ link\]:\ \['facebook\-ads\-nov\-2026\-te',\ \[True,\ False,\ False,\ False,\ True\],\ 'https://lanckrietchesstrainerhub\.vercel\.app/\?src=fb\-ads\&elo=2000\-plus',\ 'https://lanckrietchesstrainerhub\.vercel\.app/app\.html\?src=tt\-bio',\ 'https://lanckrietchesstrainerhub\.vercel\.app/app\.html\?u=USERNAME\&site=chesscom\&src=mc\-x',\ 'https://lanckrietchesstrainerhub\.vercel\.app/'\]",
-  r"LC98\ \[embedded\ copy\ equals\ lc98\.js,\ LC73\ and\ LC75\ too,\ init\ and\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ '9\.94\.0'\]"]
+  r"LC98\ \[embedded\ copy\ equals\ lc98\.js,\ LC73\ and\ LC75\ too,\ init\ and\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ '9\.95\.0'\]"]
 EXPECT['lc99'] = [r"phone\ one\-time\ month\ confirm\ \[open,\ heading,\ terms,\ box\ unchecked,\ pay\ off,\ pay\ label,\ options\ hidden\]:\ \[True,\ 'Your\ one\-time\ Pro\ month',\ \['€25\ today,\ paid\ once\.\ No\ subscription:\ it\ does\ not\ renew\ and\ nothing\ else\ is\ charged\.',\ '30\ days\ of\ full\ Pro,\ starting\ the\ moment\ you\ pay\.',\ 'Want\ to\ keep\ Pro\ after\ that\?\ During\ your\ month\ \(and\ 7\ days\ after\ it\)\ you\ can\ switch\ to\ yearly,\ and\ your\ €25\ counts\ toward\ the\ first\ year\.'\],\ False,\ True,\ 'Pay\ €25\ securely',\ True\]",
   r"phone\ waiver\ wording:\ I\ ask\ for\ my\ Pro\ month\ to\ start\ right\ away\.\ I\ pay\ €25\ once\ for\ 30\ days\ of\ full\ Pro;\ it\ does\ not\ renew\.\ I\ can\ still\ withdraw\ within\ 14\ days\ with\ “Withdraw\ from\ contract\ here”\ \(Account\);\ I\ then\ pay\ only\ for\ the\ days\ I\ used\ and\ get\ the\ rest\ back\.",
   r"phone\ confirm\ layout\ \[overflow\-x,\ box\ >=\ 44px\ tall,\ pay\ >=\ 44px\]:\ \[0,\ True,\ True\]",
@@ -666,7 +666,7 @@ EXPECT['lc99'] = [r"phone\ one\-time\ month\ confirm\ \[open,\ heading,\ terms,\
   r"owner\ log\ layout\ \[overflow\-x\]:\ 0",
   r"member\ \[owner\ only,\ no\ admin\ call\]:\ \[True,\ True\]",
   r"helpers\ \[numbers,\ credit\ capped\ below\ the\ price,\ wording\]:\ \[\[19950,\ 2500,\ 17450,\ 'Founding\ Member'\],\ 100,\ 'I\ ask\ for\ the\ yearly\ plan\ to\ start\ right\ away\.\ I\ pay\ €174\.50\ today\ for\ my\ first\ year,\ then\ €199\.50\ each\ year\ until\ I\ cancel\.\ I\ can\ still\ withdraw\ within\ 14\ days\ with\ “Withdraw\ from\ contract\ here”\ \(Account\);\ I\ then\ pay\ only\ for\ the\ days\ I\ used\ and\ get\ the\ rest\ back\.'\]",
-  r"LC99\ \[embedded\ copies\ equal\ lc73\ /\ lc90\ /\ lc97\ /\ lc99,\ init\ \+\ afterRender\ wired,\ one\ waiver\ version\ everywhere,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ True,\ True,\ '9\.94\.0'\]"]
+  r"LC99\ \[embedded\ copies\ equal\ lc73\ /\ lc90\ /\ lc97\ /\ lc99,\ init\ \+\ afterRender\ wired,\ one\ waiver\ version\ everywhere,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ True,\ True,\ '9\.95\.0'\]"]
 EXPECT['lc100'] = [
     r"phone\ withdraw\ page\ \[h1,\ fields,\ contract\ options\]:\ \['Withdraw\ from\ contract\ here💬',\ True,\ 9\]",
     r"phone\ empty\ form\ \[message,\ no\ call\]:\ \['Enter\ your\ name\.',\ True\]",
@@ -719,7 +719,7 @@ EXPECT['lc100'] = [
     r"landing\ segments\ without\ any\ video\ saved\ \[bar\ shown,\ 5\ segments,\ coming\ soon,\ MSPC\ card\ hidden,\ no\ owner\ link\]:\ \[True,\ \['0\ \-\ 800\ Elo',\ '800\ \-\ 1200\ Elo',\ '1200\ \-\ 1600\ Elo',\ '1600\ \-\ 2000\ Elo',\ '2000\+\ Elo'\],\ 'The\ 800\ \-\ 1200\ Elo\ video\ is\ coming\ soon\.',\ True,\ True\]",
     r"landing\ owner\ link\ \(after\ the\ server\ confirms\ an\ admin\):\ /app\.html\#seg\-videos",
     r"giveaway\ page\ heading:\ Gain\ the\ most\ ELO\ by\ 9\ December\?💬",
-    r"LC100\ \[embedded.*\]:\ \[True,\ True,\ True,\ True,\ True,\ True,\ True,\ True,\ True,\ True,\ '9\.94\.0'\]",
+    r"LC100\ \[embedded.*\]:\ \[True,\ True,\ True,\ True,\ True,\ True,\ True,\ True,\ True,\ True,\ '9\.95\.0'\]",
     r"ERRORS 0"]
 EXPECT['lc102'] = [
   r"quick start text \[quick\.3\]: No account, no install\. I read your last lost game right here, on your own device\.",
@@ -881,7 +881,7 @@ EXPECT['ai982'] = [
   r"\#ai\-keys\ after\ save\ \[active\ line,\ Remove\ button\]:\ \[True,\ True\]",
   r"Account\ menu\ \[Power\ the\ app\ with\ AI\ right\ after\ My\ Membership\ \&\ Upgrades,\ in\ the\ menu\]:\ \[1,\ '\#upgrades',\ True\]",
   r"arena\ \[no\ AI\ call\ went\ to\ the\ Arena\]:\ 0",
-  r"LC92\ \[inline\ copy\ equals\ lc92\.js,\ build\]:\ \[True,\ '9\.82\.0',\ '9\.94\.0'\]",
+  r"LC92\ \[inline\ copy\ equals\ lc92\.js,\ build\]:\ \[True,\ '9\.82\.0',\ '9\.95\.0'\]",
   r"ERRORS\ 0"]
 EXPECT['lc111'] = [
   r"pure\ \[common,\ ordered:\ your\ line\ first,\ holds:\ level\ 4\ in\ trial,\ level\ 3,\ not\ a\ tree\ item,\ unlocked,\ owner,\ no\ trial;\ cleanCfg\]:\ \[2,\ \['b\*',\ 'a'\],\ True,\ False,\ False,\ False,\ False,\ False,\ '\{\"on\":false,\"trialMax\":5\}',\ '\{\"on\":false,\"trialMax\":1\}'\]",
@@ -895,7 +895,7 @@ EXPECT['lc111'] = [
   r"Pro\ \[whole\ game:\ more\ moves\ than\ the\ preview,\ no\ lock\]:\ \[True,\ True\]",
   r"trial\ \[LC97\.trialing,\ level\ 3\ open,\ level\ 4\ held\ \(line\ and\ lead\ item\),\ level\ 2\ line\ open,\ a\ middlegame\ lesson\ not\ held\]:\ \['trialing',\ True,\ False,\ False,\ True,\ False\]",
   r"trial\ gate\ \[kick,\ says\ Levels\ 1\ to\ 3,\ no\ credits\ button\]:\ \[True,\ True,\ True\]",
-  r"embedded\ \[lc111\ equals\ lc111\.js,\ lc97\ /\ lc100\ too,\ init\ \+\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ '9\.83\.0',\ '9\.94\.0'\]",
+  r"embedded\ \[lc111\ equals\ lc111\.js,\ lc97\ /\ lc100\ too,\ init\ \+\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ '9\.83\.0',\ '9\.95\.0'\]",
   r"ERRORS\ 0"]
 EXPECT['books984'] = [
   r"signBook\ \[signed,\ one\ hour,\ the\ path\],\ \[other\ address\ unchanged\]:\ \['https://wllljllajadiwjdsageu\.supabase\.co/storage/v1/object/sign/lc78\-books/roadmap\-2000/abc\-123\.pdf\?token=abc',\ \[\['lc78\-books/roadmap\-2000/abc\-123\.pdf',\ 'POST',\ 3600\]\],\ 'https://example\.com/book\.pdf'\]",
@@ -903,7 +903,7 @@ EXPECT['books984'] = [
   r"landing\ footer\ \[legal\ links\ outside\ the\ CMS\]:\ \['/privacy\.html',\ '/terms\.html',\ '/delete\-account\.html'\]",
   r"terms\ \[title,\ sections,\ contact,\ withdrawal,\ content\ licence\]:\ \['Terms\ of\ Service',\ 12,\ True,\ True,\ True\]",
   r"privacy\ \[Instagram\ /\ TikTok\ section,\ processors,\ rights\ \+\ deletion\ link,\ authority,\ contact\ e\-mail\]:\ \[True,\ True,\ True,\ True,\ True\]",
-  r"embedded\ \[lc70\ /\ lc75\ /\ lc77\ equal\ their\ files,\ build\]:\ \[True,\ True,\ True,\ '9\.94\.0'\]",
+  r"embedded\ \[lc70\ /\ lc75\ /\ lc77\ equal\ their\ files,\ build\]:\ \[True,\ True,\ True,\ '9\.95\.0'\]",
   r"ERRORS\ 0"]
 EXPECT['lc113'] = [
   r"pure\ \[skips:\ free,\ Pro\ member,\ pending\ Pro,\ pending\ VIP,\ pending\ e\-book,\ e\-book\ owner\]:\ \[\[\],\ \['sprint',\ 'upgrade',\ 'book'\],\ \['sprint',\ 'upgrade',\ 'book'\],\ \['sprint',\ 'upgrade',\ 'book'\],\ \['book'\],\ \['book'\]\]",
@@ -915,12 +915,12 @@ EXPECT['lc113'] = [
   r"queue\ form\ \[rpc,\ platform,\ clip,\ caption,\ batch,\ iso\ time\]:\ \[1,\ 'tiktok',\ 'clip\-1',\ 'Fork\ reel',\ 'Dec\ 1',\ True\]",
   r"winner\ OK\ without\ a\ clip\ \[rpc,\ toast\]:\ \[\['social_rule_approve'\],\ True\]",
   r"Connect\ \[function\ route,\ platform,\ exact\ error\ shown\]:\ \[\['fn:/connect'\],\ \['instagram'\],\ True\]",
-  r"embedded\ \[lc113\ /\ lc114\ /\ lc88\ /\ lc106\ equal\ their\ files,\ init\ \+\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ '9\.94\.0'\]",
+  r"embedded\ \[lc113\ /\ lc114\ /\ lc88\ /\ lc106\ equal\ their\ files,\ init\ \+\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ '9\.95\.0'\]",
   r"buy\ page\ \[logged\ click,\ tier,\ src,\ went\ to\ Stripe\ with\ the\ e\-mail\]:\ \[\['lc113_dm_open'\],\ \['pro'\],\ \['ig'\],\ 'https://buy\.stripe\.com/test123\?prefilled_email=kyenzo%40gmail\.com'\]",
   r"ERRORS\ 0"]
 EXPECT['r2987'] = [
   r"turkish nav \[html lang, Antrenman in the menu, address cleaned\]: \['tr', True, ''\]",
-  r"turkish toast: True", r"notation stays \[Nxf7 in the move list\]: True", r"language page \[two choices, Türkçe on\]: \[2, True\]",
+  r"turkish toast: True", r"notation stays \[Nxf7 in the move list\]: True", r"language page \[two choices, Türkçe on\]: \[19, True\]",
   r"back to English without a reload \[lang, Train, no Antrenman, saved\]: \['en', True, True, 'en'\]", r"account menu row: True",
   r"turkish browser offer \[shown once, Türkçe applies\]: \[True, 'tr', True\]",
   r"review with 0 tokens \[ran, no token wall, classification table, Brilliant row, deep coaching card\]: \[True, True, True, True, True\]",
@@ -1028,10 +1028,10 @@ EXPECT['smm988'] = [
   'activity\\ \\[digest\\ chips,\\ error\\ row\\]:\\ \\[4,\\ 1\\]',
   'no\\ sideways\\ scroll:\\ 0',
   'data\\ briefing\\ \\[no\\ Paying\\ share\\ card,\\ DM\\ Sales\\ card\\ filled\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True\\]',
-  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.94\\.0'\\]",
+  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.95\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc102', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc102', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1088,7 +1088,7 @@ EXPECT['lc101'] = [
     r"guest:\ no\ welcome\ call:\ 0",
     r"owner\ inbox\ \[line,\ pinned\ row\]:\ \['Every\ member\ who\ wrote\ to\ you\ or\ got\ a\ message\ from\ you',\ True\]",
     r"owner\ automated\ messages\ \[first\ form,\ its\ title\]:\ \['welcome',\ 'Welcome:\ the\ first\ time\ a\ member\ is\ signed\ in\ sent\ 3×'\]",
-    r"LC101\ \[embedded\ copies\ equal\ lc72\ /\ lc99,\ menu\ line,\ build\]:\ \[True,\ True,\ True,\ '9\.94\.0'\]",
+    r"LC101\ \[embedded\ copies\ equal\ lc72\ /\ lc99,\ menu\ line,\ build\]:\ \[True,\ True,\ True,\ '9\.95\.0'\]",
     r"ERRORS\ 0"]
 EXPECT['lc103'] = [
     "menu\\ \\[Moments\\ button,\\ before\\ a\\ scan:\\ no\\ Showbar\\]:\\ \\['◆\\ Moments',\\ True\\]",
@@ -1196,7 +1196,7 @@ EXPECT['r993'] = [
     'F5\\ card\\ on\\ Theory\\ >\\ Openings\\ \\[card,\\ line\\ button,\\ chapter\\ links\\]:\\ \\[True,\\ True,\\ True\\]',
     "F6\\ the\\ line\\ opens\\ \\[trainer\\ line,\\ mode\\]:\\ \\[True,\\ 'train',\\ 'drill'\\]",
     'F7\\ phone\\ \\[overflow\\-x\\]:\\ 0',
-    'K1\\ layer\\ \\[shown,\\ its\\ home\\ button\\ on\\ top\\ \\(app\\ bar\\ hidden\\),\\ four\\ tiles,\\ html\\ class\\]:\\ \\[True,\\ True,\\ 4,\\ True\\]',
+    'K1\\ layer\\ \\[shown,\\ its\\ home\\ button\\ on\\ top\\ \\(app\\ bar\\ hidden\\),\\ four\\ tiles,\\ html\\ class\\]:\\ \\[True,\\ True,\\ 5,\\ True\\]',
     'K2\\ rules\\ free\\ \\[items,\\ open,\\ locked\\]:\\ \\[12,\\ 3,\\ 9\\]',
     'K3\\ lesson\\ task\\ \\[board\\ 64\\ squares,\\ task\\ text\\]:\\ \\[64,\\ True\\]',
     'K4\\ bot\\ levels\\ free\\ \\[open,\\ locked\\]:\\ \\[\\[100\\],\\ 4\\]',
@@ -1209,7 +1209,7 @@ EXPECT['r993'] = [
     'K11\\ paid\\ \\[bot\\ 100\\ open,\\ 200\\ waits\\ for\\ a\\ win\\ \\(not\\ a\\ lock\\ to\\ buy\\)\\]:\\ \\[True,\\ True\\]',
     'K12\\ paid\\ rules\\ \\[all\\ open\\]:\\ 0',
     'K13\\ Kids\\ mode\\ pill\\ on\\ other\\ pages:\\ True',
-    'P1\\ page\\ \\[title,\\ four\\ parts,\\ two\\ plans,\\ Pro\\ link,\\ pay\\ off\\]:\\ \\[True,\\ 4,\\ 2,\\ True,\\ True\\]',
+    'P1\\ page\\ \\[title,\\ four\\ parts,\\ two\\ plans,\\ Pro\\ link,\\ pay\\ off\\]:\\ \\[True,\\ 5,\\ 2,\\ True,\\ True\\]',
     'P2\\ e\\-mail\\ only\\ \\[pay\\ off\\]:\\ True',
     'P3\\ ticked\\ \\[pay\\ on,\\ month\\ picked\\]:\\ \\[False,\\ True\\]',
     "P4\\ checkout\\ call\\ \\[plan,\\ e\\-mail,\\ consent,\\ version,\\ exact\\ words,\\ src\\]:\\ \\['month',\\ 'parent@x\\.be',\\ True,\\ 'w2\\-2026\\-11\\-23',\\ True,\\ 'ig'\\]",
@@ -1228,8 +1228,34 @@ EXPECT['r993'] = [
     'S11\\ TikTok\\ draft\\ \\[sent\\]:\\ c1',
     'S12\\ no\\ sideways\\ scroll:\\ 0',
     'S13\\ phone\\ content\\ \\[overflow\\-x\\]:\\ 0',
-    "B1\\ build\\ \\[lc123,\\ lc124,\\ lc125\\ inline\\ equal,\\ inits,\\ /kids\\ rewrite,\\ version\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.94\\.0'\\]",
+    "B1\\ build\\ \\[lc123,\\ lc124,\\ lc125\\ inline\\ equal,\\ inits,\\ /kids\\ rewrite,\\ version\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.95\\.0'\\]",
     'ERRORS 0']
+EXPECT['r995'] = [
+  r"A1 arrival \[arrive called with the token, the welcome in the sheet, the chip\]: \['tok12345abc', True, True\]",
+  r"A2 the card \+ the Trimbot draft \[token, from, better square, draft names the move and the better move, the game lost\]: \['tok12345abc', 'h5', 'd3', True, True, True\]",
+  r"A3 a guest sends pro \[sent, the answer with its button shown\]: \['pro', True\]",
+  r"A4 phone \[overflow-x, the sheet fits\]: \[0, True\]", r"A5 closed \[no sheet, the chip stays\]: \[True, True\]",
+  r"D1 owner page \[title, the thread with its draft to send, the Trimbot draft, the flow form, the words, the test box\]: \[True, True, True, True, 2, True\]",
+  r"D2 send the draft \[lc129_draft send with its text\]: \['send', 2\]", r"D3 test box \[the word shown\]: True",
+  r"D4 save the flow \[mode auto, delay 3, welcome on\]: \['auto', 3, True\]",
+  r"T1 TikTok setup check \[panel, key refused shown, Sandbox named, two redirects, basic-permissions button\]: \[True, True, 2, True\]",
+  r"K1 Kids home \[five steps, the reward strip with the app\]: \[5, True\]", r"K2 earning \[15 for a lesson, the daily cap\]: \[15, 5, 0\]",
+  r"K3 a finished lesson \[15 minutes on today\]: 15", r"K4 step 5 \[ChessKid link, full app, Pro\]: \[True, True, True\]",
+  r"K5 grown-ups \[reward card, the honest how-to \(Family Link, Screen Time, no web app can block\), Give minutes, reports\]: \[True, True, True, True, 3\]",
+  r"K6 give 15 minutes \[rpc with the way\]: \[15, 'family_link'\]", r"K7 reports \[daily on, weekly, monthly\]: \{'daily': True, 'weekly': True, 'monthly': True\}", r"K8 phone \[overflow-x\]: 0",
+  r"M1 modes \[Kids behind a sum, Calm mode link, in the Account menu\]: \[True, True, True\]", r"M2 a wrong sum \[stays on #modes\]: #modes",
+  r"S1 Calm home \[layer on, app bar hidden, 4 steps, today, big type\]: \[True, True, 4, True, True\]",
+  r"S2 repetition \[learned after 2 days, repeat today\]: \[True, False, \['a'\]\]",
+  r"S3 calm computer \[the computer answered, take back returns to the start\]: \[32, True\]",
+  r"S4 movement break after the game \[card, 2 minutes, seated version, recommended = Not now\]: \[True, True, True, False\]", r"S5 the break counted: 1",
+  r"S6 two players \[Black to move after e4, no computer\]: True", r"S7 required break \[Done waits for the timer, no Not now\]: \[True, True\]",
+  r"S8 family update text: Rita's chess week in Calm mode: 0 lessons, 0 games, 0 movement breaks\. The computer is at level 200\. Fancy a game together\?", r"S9 phone \[overflow-x\]: 0",
+  r"L1 Dutch \[html lang, Trainen in the menu\]: \['nl', True\]", r"L2 language page \[19 choices, Nederlands on\]: \[19, True\]",
+  r"L3 Hebrew \[lang, right to left\]: \['he', 'rtl'\]", r"L4 back to English \[lang, left to right\]: \['en', 'ltr'\]", r"L5 every dictionary \[17 core files load, PRO-free placeholders\]: 17",
+  r"P1 seniors\.html \[science cards, 5 sources, the no-claims card, the 4 steps, the language picker, font >= 20px\]: \[5, True, 4, True, True\]",
+  r"P2 seniors\.html in Dutch \[hero, the science heading\]: \[True, 'Wat het onderzoek zegt, eerlijk'\]", r"P3 seniors phone \[overflow-x\]: 0",
+  r"P4 kids\.html \[science section, 3 sources, five steps, reward card, reports card\]: \[True, 3, True, True, True\]", r"P5 kids phone \[overflow-x\]: 0",
+  r"E2 embedded copies: \[True, True, True, True, True, True\]"]
 EXPECT['r994'] = [
     "I1\\ invite\\ kept\\ \\[token\\ on\\ the\\ device,\\ the\\ address\\ cleaned,\\ opened\\ anonymously,\\ the\\ name\\]:\\ \\['tok12345abc',\\ False,\\ 'Anna',\\ 'anna_b'\\]",
     "I2\\ claim\\ after\\ sign\\-in\\ \\[token,\\ the\\ card\\ of\\ the\\ biggest\\ mistake,\\ the\\ move,\\ done\\ on\\ the\\ device\\]:\\ \\['tok12345abc',\\ 'h5',\\ 'd3',\\ '4\\.Qxf7\\+',\\ 'ok'\\]",
@@ -1273,7 +1299,7 @@ EXPECT['r994'] = [
     'Q1\\ quick\\ reply\\ \\[the\\ price\\ per\\ week\\ in\\ the\\ message\\]:\\ True',
     "Q2\\ personal\\ app\\ link\\ \\[lead,\\ username,\\ the\\ link\\ in\\ the\\ message\\]:\\ \\['l1',\\ 'anna_b',\\ True\\]",
     'Q3\\ the\\ quick\\ replies\\ editor\\ on\\ the\\ Playbook:\\ True',
-    "B1\\ build\\ \\[lc126,\\ lc127,\\ lc128\\ inline\\ equal,\\ inits,\\ version,\\ menus\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.94\\.0',\\ True\\]",
+    "B1\\ build\\ \\[lc126,\\ lc127,\\ lc128\\ inline\\ equal,\\ inits,\\ version,\\ menus\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.95\\.0',\\ True\\]",
     'ERRORS 0']
 NEEDS_NODE = {'unit', 'server', 'ai', 'members', 'community'}
 def node_ok():

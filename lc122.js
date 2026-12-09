@@ -350,7 +350,8 @@ const LC122=(()=>{
       +(ttOn?"<small>"+(tt.stats&&tt.stats.follower_count!=null?nf(tt.stats.follower_count)+" followers · "+nf(tt.stats.video_count)+" videos · ":"")+"synced "+E(ago(tt.last_sync_at)||"never")+(tt.last_error?' · <span class="lc122-err">'+E(tt.last_error)+"</span>":"")+"</small>":"<small>Profile numbers and your videos (views, likes, comments).</small>")
       +'<small class="muted">TikTok DMs: TikTok gives no message API to apps for accounts in the EU. Import your TikTok DMs (Import tab: TikTok data export) and answer them with Copy & open from the Inbox.</small></div>'
       +'<div class="btn-row">'+(canOwn()?'<button type="button" class="btn '+(ttOn?"btn-ghost":"btn-primary")+' btn-sm" data-lc122-connect="tiktok">'+ic("plug")+(tt&&tt.status!=="manual"?" Reconnect":" Connect")+"</button>":"")
-      +(ttOn&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync="tiktok">'+ic("rotate")+" Sync</button>":"")+(ttOn&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="tiktok">Disconnect</button>':"")+"</div></div>";
+      +(ttOn&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync="tiktok">'+ic("rotate")+" Sync</button>":"")+(ttOn&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="tiktok">Disconnect</button>':"")
+      +(canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ttcheck>'+ic("stethoscope")+" Setup check</button>":"")+"</div>"+ttCheckHTML()+"</div>";
     ["youtube","facebook"].forEach(p=>{const a=acc(p),nm={tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[p];
       h+='<form class="lc122-acc" data-lc122-manual="'+p+'"><div><b>'+E(nm)+'</b> <span class="muted small">manual: no DM API for this app</span><small>'+(a&&a.stats&&a.stats.followers!=null?nf(a.stats.followers)+" followers · updated "+E(ago(a.last_sync_at)):"Enter your numbers to keep them with the rest.")+"</small></div>"
         +(canEdit()?'<div class="lc122-mini"><input name="username" placeholder="@username" value="'+E(a?a.username:"")+'"><input name="followers" type="number" min="0" placeholder="followers" value="'+E(a&&a.stats?a.stats.followers||"":"")+'"><button class="btn btn-ghost btn-sm" type="submit">Save</button></div>':"")+"</form>"});
@@ -683,7 +684,7 @@ const LC122=(()=>{
     else list+=L.map(l=>'<button type="button" class="lc122-ibrow'+(l.id===open?" is-open":"")+(l.unread?" is-unread":"")+'" data-lc122-ibopen="'+E(l.id)+'"><span class="lc122-av">'+E(String(l.handle||l.display_name||"?").charAt(0).toUpperCase())+"</span>"
       +'<span class="lc122-ibmain"><b>@'+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+'<small class="lc122-ibprev">'+E(lastBy(l))+E(l.last_text||"No messages yet")+"</small></span>"
       +'<span class="lc122-ibside"><small>'+E(ago(l.last_at))+"</small>"+(l.unread?'<i class="lc122-dot" title="Unread"></i>':"")+(+l.drafts?'<em class="lc122-ibd">'+ic("pen")+" draft</em>":"")+(l.platform==="tiktok"?'<em class="lc122-ibp">TikTok</em>':"")
-      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New</em>':"")+"</span></button>").join("");
+      +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New lead · '+(l.platform==="tiktok"?"TT":"IG")+"</em>":"")+((l.tags||[]).includes("dm_funnel")?'<em class="lc122-tag is-ok">In the app</em>':"")+"</span></button>").join("");
     if(V.ib&&(V.ib.members||[]).length)list+='<p class="small muted lc122-ibsep">'+(f.view==="direct"?"Customers who came in directly or through a referral (no DM flow):":"Customers without a DM lead:")+"</p>"+V.ib.members.map(m=>{const a=m.app||{},mm=a.member||{};return'<button type="button" class="lc122-ibrow is-member'+(V.pfEmail===m.email?" is-open":"")+'" data-lc122-member="'+E(m.email)+'"><span class="lc122-av">'+E(String(mm.name||m.email||"?").charAt(0).toUpperCase())+'</span><span class="lc122-ibmain"><b>'+E(mm.name||m.email)+'</b><small class="lc122-ibprev">'+E(m.email)+(mm.attr_platform?" · "+E(mm.attr_platform):"")+(mm.referred?" · referral":"")+'</small></span><span class="lc122-ibside"><em class="lc122-tag is-ok">'+E(TIERN[a.tier]||"Free")+"</em>"+(a.ebook?'<em class="lc122-tag">E-book</em>':"")+(a.trialing?'<em class="lc122-tag is-new">Trial</em>':"")+"</span></button>"}).join("");
     list+="</div>";
     const pfOn=!!(open||V.pfEmail);
@@ -944,6 +945,18 @@ const LC122=(()=>{
     return({inbox:inboxHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
   }
   function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
+  /* 9.95.0: TikTok's own login page only says "client_key": this panel says what TikTok accepts and what to fix */
+  let TTCHK=null;
+  function ttCheckHTML(){const c=TTCHK;if(!c)return"";
+    const row=(ok,txt)=>'<li class="'+(ok===true?"is-ok":ok===false?"is-bad":"")+'">'+(ok===true?"✓ ":ok===false?"✗ ":"• ")+E(txt)+"</li>";
+    return'<div class="lc122-ttchk" data-lc122-ttchk><b>TikTok setup check</b><ul>'
+      +row(c.ready,c.ready?"Key and secret are set ("+(c.key_hint||"")+")":"Key or secret missing in the Supabase secrets")
+      +row(null,"Mode: "+(c.mode==="sandbox"?"Sandbox (only target users can log in)":c.mode==="production"?"Production (the app must be approved by TikTok)":"no key"))
+      +row(c.credentials_ok,c.credentials_ok===true?"TikTok accepts this key + secret":c.credentials_ok===false?(c.error||"TikTok refused this key + secret"):"Could not ask TikTok")
+      +(c.scopes?row(null,"Asks: "+c.scopes):"")
+      +(c.redirects||[]).map(u=>row(null,"Redirect URI to register: "+u)).join("")
+      +(c.fix||[]).map(f=>row(null,f)).join("")+"</ul>"
+      +'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-connect="tiktok" data-basic="1">Connect with basic permissions</button></div></div>'}
   function paint(){const v=Q("[data-lc122-page]");if(v){const y=window.scrollY;v.innerHTML=pageHTML();try{window.scrollTo(0,y)}catch(e){}}}
 
   /* ---------------- the lead card ---------------- */
@@ -1046,7 +1059,11 @@ const LC122=(()=>{
     const ad=t.closest("[data-lc122-aidraft]");if(ad){ad.disabled=true;const r=await fn("/ai",{ws:WS,action:"draft",lead:ad.getAttribute("data-lc122-aidraft")});ad.disabled=false;
       const out=Q("[data-lc122-aiout]");if(out)out.innerHTML=r.ok?'<div class="lc122-pre">'+E(r.text)+'</div><button type="button" class="btn btn-ghost btn-sm" data-lc122-copytext="'+E(r.text)+'">'+ic("copy")+" Copy</button>":'<p class="lc122-err">'+E(r.error||"No answer")+"</p>";return}
     const ct=t.closest("[data-lc122-copytext]");if(ct){let ok=false;try{ok=await copyText(ct.getAttribute("data-lc122-copytext"))}catch(x){}say(ok?"Copied.":"Could not copy.");return}
-    const cn=t.closest("[data-lc122-connect]");if(cn){const r=await fn("/connect",{ws:WS,platform:cn.getAttribute("data-lc122-connect")});if(r.ok&&r.url)location.href=r.url;else say(r.error||"Could not start the connection.","bad");return}
+    const tc=t.closest("[data-lc122-ttcheck]");if(tc){const r=await fn("/connect",{ws:WS,platform:"tiktok_check"});TTCHK=r.check||{ready:false,error:r.error};paint();return}
+    const cn=t.closest("[data-lc122-connect]");if(cn){const pf=cn.getAttribute("data-lc122-connect"),r=await fn("/connect",{ws:WS,platform:pf,basic:cn.getAttribute("data-basic")==="1"});
+      if(r.check)TTCHK=r.check;
+      if(r.ok&&r.url){if(pf==="tiktok"&&r.mode==="sandbox")say("Sandbox key: log in with a TikTok account that is a target user of the sandbox.");setTimeout(()=>{location.href=r.url},pf==="tiktok"?900:0)}
+      else{say(r.error||"Could not start the connection.","bad");if(r.check)paint()}return}
     if(t.closest("[data-lc122-sync]")){const pf=t.closest("[data-lc122-sync]").getAttribute("data-lc122-sync")||"";say("Syncing…");const r=await fn("/sync",pf?{ws:WS,platform:pf}:{ws:WS});say(r.ok?"Synced "+nf(r.posts)+" posts.":"Sync: "+(r.error||"?"),r.ok?"good":"bad");refreshAfter();return}
     const dc=t.closest("[data-lc122-disc]");if(dc){if(!confirm("Disconnect this account? Its token is deleted; leads stay."))return;const r=await rpc("smm_account_disconnect",{p_ws:WS,p_platform:dc.getAttribute("data-lc122-disc")});say(r.ok?"Disconnected.":why(r),r.ok?"":"bad");refreshAfter();return}
     if(t.closest("[data-lc122-aitest]")){say("Testing the key…");const r=await fn("/ai",{ws:WS,action:"test"});say(r.ok?"The key works ("+r.model+").":"The provider said: "+(r.error||"?"),r.ok?"good":"bad");refreshAfter();return}
@@ -1228,6 +1245,7 @@ const LC122=(()=>{
       +".lc122-ab{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.lc122-abv{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px}.lc122-abv.is-win{border-color:#4ade80}.lc122-abv p{white-space:pre-wrap;font-size:13.5px;color:#cbd5e1}"
       +".lc122-hours{display:flex;align-items:flex-end;gap:2px;height:80px}.lc122-hours i{flex:1;background:#38bdf8;border-radius:3px 3px 0 0;min-height:2px}.lc122-pre{white-space:pre-wrap;font-size:14px;line-height:1.5;background:#0f172a;border-radius:10px;padding:10px;overflow-wrap:anywhere}"
       +".lc122-acc{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #334155;border-radius:12px;background:#0f172a;padding:10px 12px}.lc122-acc small{display:block;color:#94a3b8}"
+      +".lc122-ttchk{flex-basis:100%;border-top:1px solid #334155;padding-top:8px;font-size:13px}.lc122-ttchk ul{margin:6px 0;padding:0;list-style:none}.lc122-ttchk li{color:#cbd5e1;margin:3px 0;overflow-wrap:anywhere}.lc122-ttchk li.is-ok{color:#4ade80}.lc122-ttchk li.is-bad{color:#f87171}"
       +".lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 120px;min-width:0}.lc122-code{display:block;background:#0f172a;border-radius:8px;padding:6px 8px;font-size:12.5px;overflow-wrap:anywhere}"
       +".lc122-thread{display:grid;gap:6px;max-height:340px;overflow:auto;padding:4px}.lc122-msg{max-width:85%;padding:7px 10px;border-radius:12px;display:grid;gap:2px;font-size:14px;overflow-wrap:anywhere}.lc122-msg.is-in{background:#334155;justify-self:start}.lc122-msg.is-out{background:#0c4a6e;justify-self:end}.lc122-msg small{color:#94a3b8;font-size:11px}"
       +".lc122-sheet{display:grid;gap:8px}.lc122-pb{height:8px;border-radius:6px;background:#0f172a;overflow:hidden;margin-top:6px}.lc122-pb i{display:block;height:8px;background:#38bdf8;border-radius:6px}"
