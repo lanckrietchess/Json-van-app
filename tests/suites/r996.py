@@ -89,20 +89,21 @@ with sync_playwright() as p:
     try: pg.wait_for_function("!!document.querySelector('#lc132-card')", timeout=6000)
     except Exception: pass
     t = pg.evaluate(CARDTXT) or ''
-    out('T1 the tour starts [page, card, step 1 of 5, Next]', [pg.evaluate("!!document.querySelector('.lc132-page')"), bool(t), '1 OF 5' in t.upper(), pg.evaluate("!!document.querySelector('[data-lc132=next]')")])
-    pg.evaluate("document.querySelector('[data-lc132=next]').click()"); pg.wait_for_timeout(1800)
-    t = pg.evaluate(CARDTXT) or ''
-    out('T2 step 2 [opens the openings, the opening courses, Back]', [pg.evaluate("location.hash"), 'opening courses' in t, pg.evaluate("!!document.querySelector('[data-lc132=back]')")])
-    pg.evaluate("document.querySelector('[data-lc132=next]').click()"); pg.wait_for_timeout(1800)
-    out('T3 step 3 [the Trimbot]', [pg.evaluate("location.hash"), 'Trimbot' in (pg.evaluate(CARDTXT) or '')])
-    pg.evaluate("document.querySelector('[data-lc132=next]').click()"); pg.wait_for_timeout(1800)
-    out('T4 step 4 [Working Points]', [pg.evaluate("location.hash"), 'Working Points' in (pg.evaluate(CARDTXT) or '')])
-    pg.evaluate("document.querySelector('[data-lc132=next]').click()"); pg.wait_for_timeout(1800)
-    out('T5 last step [upgrades, Try Pro free, Ask me in the chat, no Next]', [pg.evaluate("location.hash"), pg.evaluate("!!document.querySelector('[data-lc132=trial]')"), pg.evaluate("!!document.querySelector('#lc132-card a[href=\"#coach-chat\"]')"), pg.evaluate("!document.querySelector('[data-lc132=next]')")])
+    out('T1 the tour starts [page, card, mode choice, automatic + manual]', [pg.evaluate("!!document.querySelector('.lc132-page')"), bool(t), pg.evaluate("!!document.querySelector('#lc132-card [data-lc132=auto]')"), pg.evaluate("!!document.querySelector('#lc132-card [data-lc132=manual]')")])
+    nx = lambda: (pg.evaluate("document.querySelector('#lc132-card [data-lc132=next]').click()"), pg.wait_for_timeout(1500))
+    pg.evaluate("document.querySelector('#lc132-card [data-lc132=manual]').click()"); pg.wait_for_timeout(1500)
+    nx(); t = pg.evaluate(CARDTXT) or ''
+    out('T2 stop 2 [opens the openings, the opening courses, Back]', [pg.evaluate("location.hash"), 'opening courses' in t, pg.evaluate("!!document.querySelector('[data-lc132=back]')")])
+    nx(); nx()
+    out('T3 stop 3 [Trim, 10 reviews]', [pg.evaluate("location.hash"), '10' in (pg.evaluate(CARDTXT) or '')])
+    nx(); nx()
+    out('T4 stop 4 [your own framework]', [pg.evaluate("location.hash"), 'framework' in (pg.evaluate(CARDTXT) or '')])
+    nx(); nx()
+    out('T5 last step [Try Pro free, Ask me in the chat, no Next]', [pg.evaluate("!!document.querySelector('[data-lc132=trial]')"), pg.evaluate("!!document.querySelector('#lc132-card a[href=\"#coach-chat\"]')"), pg.evaluate("!document.querySelector('[data-lc132=next]')")])
     out('T6 phone [overflow-x, the card fits]', [pg.evaluate(OVER), pg.evaluate("document.querySelector('#lc132-card').getBoundingClientRect().width <= innerWidth")])
     pg.evaluate("document.querySelector('[data-lc132=back]').click()"); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelector('[data-lc132=end]').click()"); pg.wait_for_timeout(400)
-    out('T7 End [card gone, ring gone, not resumed]', [pg.evaluate("!document.querySelector('#lc132-card')"), pg.evaluate("!document.querySelector('.lc132-ring')"), pg.evaluate("LC132._t.cur() === null")])
+    out('T7 End [card gone, ring gone, lock gone, not resumed]', [pg.evaluate("!document.querySelector('#lc132-card')"), pg.evaluate("!document.querySelector('.lc132-ring')"), pg.evaluate("!document.querySelector('#lc132-lock')"), pg.evaluate("LC132._t.cur() === null")])
     # ---------- the PRO menu in the coach chat ----------
     go(pg, '#coach-chat', 2200)
     out('C1 coach chat [the menu with three buttons]', pg.evaluate("document.querySelectorAll('[data-lc72-opt]').length"))
