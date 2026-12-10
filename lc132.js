@@ -9,12 +9,12 @@
    when a stop takes too long, so the tour never breaks halfway. Esc or × ends it and unlocks at once.
    Stops: 1 Think (Triple-T and MSPC, #learn-mspc), 2 Theory (#openings, then the Ranked button, pointed at, not opened),
    3 Trim (10 deep reviews a day with Pro instead of 1), 4 Learn (the Vault #books, the player's own MSPC framework #system),
-   5 Socials (#community, the Social menu), 6 back to the messages: from the DM, LC135.tourDone() opens every mistake, the gift
-   and the Pro buttons; otherwise "Try Pro free" / "Ask me in the chat".
+   5 Socials (#community, the Social menu), 6 back to the messages: from the DM, LC135.tourDone() tells the server (LC138), which
+   posts the card that opens the personal training schedule (#my-plan); otherwise "Try Pro free" / "Ask me in the chat".
    The step is kept for 2 hours (localStorage lc132-tour): a reload resumes it. No server, no AI. Suites: r996, r999. */
 const LC132=(()=>{
   "use strict";
-  const VERSION="9.99.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
+  const VERSION="9.102.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -31,7 +31,7 @@ const LC132=(()=>{
     {id:"vault",route:"books",stop:4,sel:["[data-lc128-vault]","[data-lc107-lib]",".lc69-bh","#view h1"],title:"4 · Learn: the Vault",text:"Learn is the Vault: my books and courses, and the Review Vault with my own game reviews by theme."},
     {id:"framework",route:"system",stop:4,sel:[".fw-pt","[data-lc126-lesson]",".fw","#view h1"],title:"Your own MSPC framework",text:"This is your own MSPC framework. The app follows every game you play and keeps updating it with what you struggle with: your Working Points, what each leak costs you, and the one lesson to train next."},
     {id:"social",route:"community",stop:5,sel:['[data-n5="social"]',".lc46-list","#view h1"],point:true,title:"5 · Socials",text:"And Social: the community, your friends, challenges against them, and your referral link. When a friend joins, you both get tokens."},
-    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Every mistake of your game is open now in your messages, with a present: the tendencies of your last 10 games."}];
+    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Your personal training schedule is waiting in your messages: tap the card to open it."}];
   const STOPS=6;
   let T=null,box=null,ring=null,lock=null,timer=null,wd=null,auto=null,fix=0;
   const cur=()=>{const s=ls.get(K,{});return s&&s.on&&Date.now()-(+s.at||0)<2*36e5?s:null};

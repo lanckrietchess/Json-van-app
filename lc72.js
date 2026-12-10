@@ -232,7 +232,7 @@ const LC72=(()=>{
   let poll=0,ownerSel=null,ownerFilter="all",chatTab="inbox";
   /* 9.96.0: a menu answer (PRO: 1 Explanation, 2 Video, 3 Tour) carries its choices as buttons; a tap sends that number as your message */
   const optsHTML=m=>m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc72-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc72-opt="'+esc(String(o.say||"").slice(0,20))+'">'+esc(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"";
-  const bubble=(m,mineSide)=>'<div class="lc72-msg'+(mineSide?" is-me":"")+(m.kind==="auto"?" is-auto":"")+(m.kind==="priority"?" is-prio":"")+(m.kind==="import"?" is-import":"")+'"><p'+(m.kind==="auto"?"":" data-lc117-keep")+">"+esc(m.body).replace(/\n/g,"<br>")+"</p>"+(m.cta&&m.cta.card?'<figure data-lc126-card="'+esc(JSON.stringify(m.cta.card))+'"></figure>':"")+(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+esc(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+">"+esc(m.cta.label||"Open")+"</a>":"")+optsHTML(m)+'<small>'+esc(new Date(m.t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";
+  const bubble=(m,mineSide)=>'<div class="lc72-msg'+(mineSide?" is-me":"")+(m.kind==="auto"?" is-auto":"")+(m.kind==="priority"?" is-prio":"")+(m.kind==="import"?" is-import":"")+'"><p'+(m.kind==="auto"?"":" data-lc117-keep")+">"+esc(m.body).replace(/\n/g,"<br>")+"</p>"+(m.cta&&m.cta.card?'<figure data-lc126-card="'+esc(JSON.stringify(m.cta.card))+'"></figure>':"")+(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+esc(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+">"+esc(m.cta.label||"Open")+"</a>":"")+(m.cta&&m.cta.lc138&&typeof LC138!=="undefined"?LC138.ctaHTML(m):"")+optsHTML(m)+'<small>'+esc(new Date(m.t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";
   function mountChat(view){
     view.innerHTML='<section class="lc72-chat" data-lc72-chat><p class="muted">Loading…</p></section>';
     paintChat();clearInterval(poll);poll=setInterval(()=>{if(route()==="coach-chat"&&!document.hidden)paintChat(true);else clearInterval(poll)},15000);return null;
@@ -410,5 +410,5 @@ const LC72=(()=>{
     new MutationObserver(()=>{clearTimeout(deb);deb=setTimeout(()=>{try{scan()}catch(e){}},150)}).observe(document.body,{childList:true,subtree:true});
     setTimeout(()=>{autoCheck();notice(false)},6000);
   }
-  return{init:init,afterRender:afterRender,paintShelf:paintShelf,extras:extras,me:me,unlock:unlock,upload:upload,decorate:decorate,titled:titled,mark:mark,TITLE:TITLE,version:"9.37.0"};
+  return{init:init,afterRender:afterRender,paintChat:paintChat,paintShelf:paintShelf,extras:extras,me:me,unlock:unlock,upload:upload,decorate:decorate,titled:titled,mark:mark,TITLE:TITLE,version:"9.37.0"};
 })(); /*@@end lc72*/

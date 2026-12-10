@@ -1,9 +1,9 @@
 # r999 (9.99.0): real Chromium, Supabase stubbed.
 # LC135: the language bar in the DM (the note for a language other than English / Dutch, Kyenzo's own words never translated),
-#        the review card of the last lost game (one mistake open, the rest locked with the Pro-tour note; What went wrong, Your
+#        the review card of the last lost game (since 9.102.0 complete: every mistake open, Previous / Next; What went wrong, Your
 #        thought process, What you should have thought (M / S / P / C), Working point with Alarm signal and Active thought), the
-#        board large with × (find the move, show both moves, Esc), back from the tour: every mistake open, the gift (10 games),
-#        the Pro buttons, "Not for me right now" -> the book in the thread; notifications (Kyenzo, a friend, queued during the tour).
+#        board large with × (find the move, show both moves, Esc); "I've seen my review" brings the tour message (LC138, stubbed);
+#        back from the tour the schedule card; notifications (Kyenzo, a friend, queued during the tour).
 # LC132: the tour from the DM: manual (the lock swallows taps outside the card, a foreign route change is undone, Ranked is
 #        pointed at and not opened, the last stop goes back to the messages) and automatic (every stop by itself, the English voice
 #        with en-GB even in Dutch, mute, pause, then back to the DM); the coach chat gets the bar; #dm-funnel the state and settings.
@@ -33,6 +33,8 @@ MSGS = [{'id': 1, 'owner': True, 'kind': 'welcome', 'body': 'Great, you made it.
         {'id': 2, 'owner': False, 'kind': 'chat', 'body': 'thanks coach', 'at': '2026-12-09T09:01:00Z'},
         {'id': 3, 'owner': True, 'kind': 'owner', 'body': 'Hey Anna, Kyenzo here himself.', 'at': '2026-12-09T09:02:00Z'}]
 BOOK = {'id': 4, 'owner': True, 'kind': 'downsell', 'body': 'No problem at all, Anna. Start with my book for EUR 9.99.', 'cta': {'label': 'Get the book · EUR 9.99', 'href': '/buy/ebook?src=dm_app'}, 'at': '2026-12-09T09:05:00Z'}
+TOURMSG = {'id': 9, 'owner': True, 'kind': 'schedule', 'body': 'Great, that was your complete game review. Take the Pro Tour meanwhile.', 'cta': {'lc138': 'tour'}, 'at': '2026-12-09T09:06:00Z'}
+PLANMSG = {'id': 10, 'owner': True, 'kind': 'schedule', 'body': 'Your personal training schedule is ready, Anna.', 'cta': {'lc138': 'plan'}, 'at': '2026-12-09T09:16:00Z'}
 STATE = {'lang': None, 'tour_done': False, 'downsell': False, 'claimed': False}
 CHAT = {'ok': True, 'allowed': True, 'msgs': [{'id': 5, 'owner': True, 'kind': 'auto', 'body': 'Welcome to the app.', 't': '2026-12-09T09:00:00Z'},
                                               {'id': 6, 'owner': True, 'kind': 'chat', 'body': 'Kyenzo typed this himself.', 't': '2026-12-09T09:03:00Z'}]}
@@ -57,6 +59,11 @@ def sb(r):
             if e == 'lang': STATE['lang'] = (args.get('p_data') or {}).get('lang')
             if e == 'tour_done': STATE['tour_done'] = True
             return J(r, {'ok': True, 'event': e, 'sent': sent, 'state': dict(STATE, downsell=sent), 'messages': MSGS + ([BOOK] if sent else [])})
+        if fn == 'lc138_step':
+            e = args.get('p_event'); m = {'review_done': TOURMSG, 'tour_done': PLANMSG}.get(e)
+            if m and m not in EXTRA: EXTRA.append(m)
+            return J(r, {'ok': True, 'event': e, 'posted': 'tour' if e == 'review_done' else 'plan' if e == 'tour_done' else None, 'state': {'now': '2026-12-09T09:06:00Z'}, 'messages': MSGS + EXTRA})
+        if fn == 'lc138_state': return J(r, {'ok': True, 'state': {'now': '2026-12-09T09:06:00Z'}})
         if fn == 'lc129_admin': return J(r, ADMIN)
         if fn == 'lc135_admin': return J(r, A135)
         if fn == 'lc135_cfg_save': return J(r, {'ok': True, 'cfg': A135['cfg']})
@@ -93,15 +100,16 @@ with sync_playwright() as p:
     out('L1 language bar at the top of the DM [select, label, 19 languages, not translated]', [pg.evaluate(HAS('.lc129-sheet [data-lc135-lang]')), 'Select your language' in pg.evaluate(TXT('.lc129-sheet .lc135-lang')),
         pg.evaluate("document.querySelectorAll('.lc129-sheet [data-lc135-lang] option').length"), pg.evaluate("!!document.querySelector('.lc129-sheet .lc135-lang label[data-lc117-keep]')")])
     out('L2 only bot messages are translated [welcome, their own, Kyenzo himself]', pg.evaluate("Array.from(document.querySelectorAll('.lc129-sheet .lc129-m p')).slice(-3).map(p => p.hasAttribute('data-lc117-keep'))"))
-    out('R1 review card [card, 3 mistakes, biggest open first, 2 locked, the lock note]', [pg.evaluate(HAS('.lc129-sheet [data-lc135-rev]')), pg.evaluate("document.querySelectorAll('[data-lc135-pick]').length"),
+    out('R1 review card [card, 3 mistakes, biggest open first, nothing locked, Mistake 1 of 3]', [pg.evaluate(HAS('.lc129-sheet [data-lc135-rev]')), pg.evaluate("document.querySelectorAll('[data-lc135-pick]').length"),
         pg.evaluate("document.querySelector('[data-lc135-pick=\"0\"]').classList.contains('is-on') && document.querySelector('[data-lc135-pick=\"0\"]').innerText.indexOf('Qxe5+') >= 0"),
-        pg.evaluate("document.querySelectorAll('.lc135-chip.is-locked').length"), 'only one mistake' in pg.evaluate(TXT('[data-lc135-locknote]')) and 'Pro tour' in pg.evaluate(TXT('[data-lc135-locknote]')) and '10 games' in pg.evaluate(TXT('[data-lc135-locknote]'))])
+        pg.evaluate("document.querySelectorAll('.lc135-chip.is-locked').length"), pg.evaluate(TXT('[data-lc135-pos]'))])
     out('R2 the four parts [headings, M S P C, alarm + active thought, the better move named]', [pg.evaluate("Array.from(document.querySelectorAll('[data-lc135-rev] .lc135-sec h4')).map(h => h.innerText.split(':')[0])"),
         pg.evaluate("Array.from(document.querySelectorAll('.lc135-mspc li > b')).map(b => b.innerText).join('')"),
-        'Alarm signal' in pg.evaluate(TXT('.lc135-wp')) and 'Active thought' in pg.evaluate(TXT('.lc135-wp')), 'Qxf7#' in pg.evaluate(TXT('[data-lc135-rev] .lc135-secs'))])
+        'Alarm Signal' in pg.evaluate(TXT('.lc135-wp')) and 'Active Thought' in pg.evaluate(TXT('.lc135-wp')), 'Qxf7#' in pg.evaluate(TXT('[data-lc135-rev] .lc135-secs'))])
     out('R3 the review card is read first [list at the top]', pg.evaluate("document.querySelector('[data-lc129-list]').scrollTop"))
     click(pg, '[data-lc135-pick="1"]')
-    out('R4 a locked mistake stays locked [still the first, the note shakes]', [pg.evaluate("document.querySelector('[data-lc135-pick=\"0\"]').classList.contains('is-on')"), pg.evaluate("!!document.querySelector('[data-lc135-locknote].is-shake')")])
+    out('R4 another mistake opens at once [the second, Mistake 2 of 3]', [pg.evaluate("document.querySelector('[data-lc135-pick=\"1\"]').classList.contains('is-on')"), pg.evaluate(TXT('[data-lc135-pos]'))])
+    click(pg, '[data-lc135-pick="0"]')
     click(pg, '[data-lc135-board]', 900)
     out('B1 the board opens large [overlay, 64 squares, ×, wider than the thumbnail]', [pg.evaluate(HAS('#lc135-ov')), pg.evaluate("document.querySelectorAll('#lc135-ov .lc126-b > *').length"), pg.evaluate(HAS('#lc135-ov [data-lc135-close]')),
         pg.evaluate("document.querySelector('#lc135-ov .lc126-b').getBoundingClientRect().width > document.querySelector('.lc135-thumb').getBoundingClientRect().width")])
@@ -120,6 +128,8 @@ with sync_playwright() as p:
     out('M1 phone [overflow-x, the sheet fits]', [pg.evaluate(OVER), pg.evaluate("document.querySelector('.lc129-box').getBoundingClientRect().width <= innerWidth")])
     # ---------- the manual tour from the review card, the lock ----------
     pg.evaluate("localStorage.setItem('lc132-mute', 'true')")
+    click(pg, '.lc129-sheet [data-lc135-next]', 1500)
+    out('R5 I have seen my review [the step, the tour message with its two buttons, the review says done]', [[c.get('p_event') for c in calls('lc138_step')][:1], pg.evaluate(HAS('.lc129-sheet [data-lc138-cta=tour] [data-lc135-tour=auto]')), pg.evaluate(HAS('.lc129-sheet [data-lc135-after]'))])
     click(pg, '[data-lc135-tour="manual"]', 2200)
     out('T1 manual tour from the DM [DM closed, running, lock, stop 1 Triple-T + MSPC, the event, the 10 games started]', [pg.evaluate("!document.querySelector('.lc129-sheet')"), pg.evaluate("LC132.running()"), pg.evaluate(HAS('#lc132-lock')),
         pg.evaluate("location.hash"), 'Triple-T' in pg.evaluate(CARD) and 'MSPC' in pg.evaluate(CARD), ('tour_start', 'manual') in events(), pg.evaluate("window.__mf && window.__mf.slice(0, 3)")])
@@ -141,26 +151,16 @@ with sync_playwright() as p:
     click(pg, '#lc132-card [data-lc132=next]', 900)
     out('T8 the last stop [back to my messages, no Next]', [pg.evaluate(HAS('#lc132-card [data-lc132=dm]')), pg.evaluate("!document.querySelector('#lc132-card [data-lc132=next]')"), pg.evaluate("LC132._t.state().i === LC132._t.STEPS.length - 1")])
     # a message from Kyenzo during the tour waits
-    EXTRA.append({'id': 7, 'owner': True, 'kind': 'owner', 'body': 'Any questions?', 'at': '2026-12-09T09:30:00Z'})
-    pg.evaluate("LC129._t.setTH(Object.assign({}, LC129._t.th(), { messages: LC129._t.th().messages.concat([{ id: 7, owner: true, kind: 'owner', body: 'Any questions?', at: '2026-12-09T09:30:00Z' }]) }))"); pg.wait_for_timeout(400)
+    EXTRA.append({'id': 11, 'owner': True, 'kind': 'owner', 'body': 'Any questions?', 'at': '2026-12-09T09:30:00Z'})
+    pg.evaluate("LC129._t.setTH(Object.assign({}, LC129._t.th(), { messages: LC129._t.th().messages.concat([{ id: 11, owner: true, kind: 'owner', body: 'Any questions?', at: '2026-12-09T09:30:00Z' }]) }))"); pg.wait_for_timeout(400)
     out('N1 during the tour a new message waits [no note, queued]', [pg.evaluate("!document.querySelector('#lc135-note')"), pg.evaluate("LC135._t.queue().length")])
     click(pg, '#lc132-card [data-lc132=dm]', 1600)
     out('D1 back in the DM [tour off, lock gone, the DM open, the event]', [pg.evaluate("LC132.running()"), pg.evaluate("!document.querySelector('#lc132-lock')"), pg.evaluate(HAS('.lc129-sheet')), ('tour_done', None) in events()])
     out('D2 every mistake open [no lock, no note, all 3 can be picked]', [pg.evaluate("document.querySelectorAll('.lc135-chip.is-locked').length"), pg.evaluate("!document.querySelector('[data-lc135-locknote]')"), pg.evaluate("LC135.unlocked()")])
     click(pg, '.lc129-sheet [data-lc135-pick="2"]', 600)
     out('D3 another mistake [its move in the card]', [pg.evaluate("document.querySelector('.lc129-sheet [data-lc135-pick=\"2\"]').classList.contains('is-on')"), 'Nf3' in pg.evaluate(TXT('.lc129-sheet [data-lc135-rev] .lc135-secs'))])
-    out('D4 the Pro buttons [gift, trial, a year with the week price, not for me]', [pg.evaluate(HAS('.lc129-sheet [data-lc135-gift]')), pg.evaluate(HAS('.lc129-sheet [data-lc135-pro=trial]')),
-        pg.evaluate(TXT('.lc129-sheet [data-lc135-pro=year]')), pg.evaluate(HAS('.lc129-sheet [data-lc135-no]'))])
+    out('D4 the schedule card instead of the old gift / Pro block [plan card, no gift, no Pro buttons, tour_done step]', [pg.evaluate(HAS('.lc129-sheet [data-lc138-open]')), pg.evaluate("!document.querySelector('[data-lc135-gift], [data-lc135-pro], [data-lc135-no]')"), 'tour_done' in [c.get('p_event') for c in calls('lc138_step')]])
     out('N2 the waiting message after the tour [no extra note: the DM is open and shows it]', [pg.evaluate("!document.querySelector('#lc135-note')"), 'Any questions?' in pg.evaluate(TXT('.lc129-sheet [data-lc129-list]'))])
-    click(pg, '.lc129-sheet [data-lc135-no]', 1200)
-    out('S1 Not for me right now [the event, the book in the thread with its button]', [('no_budget', None) in events(), pg.evaluate("Array.from(document.querySelectorAll('.lc129-sheet .lc129-m a')).map(a => a.getAttribute('href') + ' | ' + a.innerText).filter(x => x.indexOf('ebook') >= 0)")])
-    pg.evaluate("LC119._t.all = async () => Array.from({ length: 10 }, (x, i) => ({ id: 'g' + i, t: Date.now() - i * 1000, sum: { blunders: 1, mistakes: i % 2 ? 2 : 1, acc: 70 + i, lk: { M: 2, P: i % 3 }, ph: { middlegame: 2, endgame: 1 } } }))")
-    click(pg, '.lc129-sheet [data-lc135-gift]', 900)
-    out('G1 the gift [dialog, 10 games, the biggest leak, Working point, the event]', [pg.evaluate(HAS('#lc135-gift')), 'last 10 games' in pg.evaluate(TXT('#lc135-gift')).lower(),
-        'Move' in pg.evaluate(TXT('#lc135-gift .lc135-tend')), 'Actieve gedachte' in pg.evaluate(TXT('#lc135-gift')), ('gift', None) in events()])
-    click(pg, '#lc135-gift [data-lc135-gclose]', 300)
-    click(pg, '.lc129-sheet [data-lc135-pro=trial]', 900)
-    out('P1 Try Pro free [the event, the DM steps aside]', [('pro_click', None) in events(), pg.evaluate("!document.querySelector('.lc129-sheet')")])
     c.close(); EXTRA.clear()
     # ---------- the automatic tour ----------
     c, pg = fresh(br, 'auto', APP + '#home')
@@ -169,6 +169,7 @@ with sync_playwright() as p:
       const ss = window.speechSynthesis; ss.speak = u => { window.__said.push([u.lang, u.text]); setTimeout(() => u.onend && u.onend(), 60); }; ss.cancel = () => {}; })()""")
     pg.evaluate("LC117.set('nl')"); pg.wait_for_timeout(1200)
     sheet(pg)
+    click(pg, '.lc129-sheet [data-lc135-next]', 1200)
     click(pg, '[data-lc135-tour="auto"]', 600)
     out('A1 automatic [running, locked, Pause, the event]', [pg.evaluate("LC132.running()"), pg.evaluate(HAS('#lc132-lock')), pg.evaluate(HAS('#lc132-card [data-lc132=pause]')), ('tour_start', 'auto') in events()])
     pg.wait_for_function("!LC132.running()", timeout=30000); pg.wait_for_timeout(800)
@@ -188,7 +189,7 @@ with sync_playwright() as p:
     c.close()
     # ---------- notifications: Kyenzo and a friend ----------
     c, pg = fresh(br, 'notes', APP + '#home', MEMBER)
-    pg.evaluate("document.title = 'Lanckriet Chess'; LC129._t.setTH(Object.assign({}, LC129._t.th(), { messages: LC129._t.th().messages.concat([{ id: 8, owner: true, kind: 'owner', body: 'New one', at: '2026-12-09T10:00:00Z' }]) }))"); pg.wait_for_timeout(400)
+    pg.evaluate("document.title = 'Lanckriet Chess'; LC129._t.setTH(Object.assign({}, LC129._t.th(), { messages: LC129._t.th().messages.concat([{ id: 12, owner: true, kind: 'owner', body: 'New one', at: '2026-12-09T10:00:00Z' }]) }))"); pg.wait_for_timeout(400)
     out('N3 a new message from Kyenzo [note, the badge on the chip, (n) in the title]', [pg.evaluate(TXT('#lc135-note')), pg.evaluate(TXT('#lc129-chip .lc129-n')) != '', pg.evaluate("document.title.slice(0, 4)")])
     click(pg, '#lc135-note [data-lc135-nopen]', 700)
     out('N4 Open [the DM opens, the note goes]', [pg.evaluate(HAS('.lc129-sheet')), pg.evaluate("!document.querySelector('#lc135-note')")])
