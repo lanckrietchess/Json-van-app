@@ -1284,7 +1284,7 @@ EXPECT['r998'] = [
   r"L1\ the\ daily\ limit\ is\ saved:\ \{'queue_daily_limit':\ 60\}",
   r"I1\ the\ files\ are\ read\ \[people\ found\]:\ 6\ people\ found\ in\ 3\ file\(s\)\.\ Press\ Import\.",
   r"I2\ import\ \[rows,\ IG\ followers,\ TikTok\ fan,\ CSV\ liker,\ private\ flag,\ comment\ text\]:\ \[6,\ \['ig_one',\ 'ig_two'\],\ \['tt_fan'\],\ True,\ True,\ 'great,\ thanks'\]",
-  r"I3\ the\ result\ line:\ 3\ new,\ 1\ already\ known,\ 0\ already\ in\ your\ DMs\ \(left\ out\),\ 1\ not\ reachable\ \(taken\ out\)\.",
+  r"I3\ the\ result\ line:\ 0\ new\ leads\ ·\ 3\ rows\ added,\ 1\ already\ known,\ 0\ already\ in\ your\ DMs\ \(left\ out\),\ 1\ not\ reachable\ \(taken\ out\)\.",
   r"Y1\ Update\ \&\ Sync\ All\ Channels\ \[the\ steps\ in\ order\]:\ \['/sync',\ '/sync_comments:instagram',\ '/sync_dms',\ '/sync_comments:facebook',\ '/sync_dms:facebook',\ '/sync:tiktok',\ 'smm_queue_refresh'\]",
   r"Y2\ the\ summary:\ True",
   r"Y3\ the\ button\ is\ there\ on\ another\ tab\ too:\ True",
