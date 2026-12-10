@@ -164,7 +164,7 @@ with sync_playwright() as p:
     out('P3 the Instagram chat in the DM [3 imported lines first, kept as written, then the welcome]', [pg.evaluate("Array.from(document.querySelectorAll('.lc129-sheet .lc129-m')).map(m => m.classList.contains('is-import') ? 'import' : 'msg')"),
         pg.evaluate("Array.from(document.querySelectorAll('.lc129-sheet .lc129-m.is-import p')).every(p => p.hasAttribute('data-lc117-keep'))")])
     out('P4 the old chat is not "new" [the chip counts the welcome only]', pg.evaluate("LC129._t.th() && LC129._t.th().messages.filter(m => m.owner && m.kind !== 'import').length"))
-    out('P5 the review card with the Pro tour ready', [pg.evaluate(HAS('.lc129-sheet [data-lc135-rev]')), pg.evaluate(HAS('.lc129-sheet [data-lc135-tour="auto"]')), pg.evaluate(HAS('.lc129-sheet [data-lc135-tour="manual"]'))])
+    out('P5 the complete review card, ready for the next step (9.102.0)', [pg.evaluate(HAS('.lc129-sheet [data-lc135-rev]')), pg.evaluate(HAS('.lc129-sheet [data-lc135-next]')), pg.evaluate("!document.querySelector('.lc129-sheet .lc135-chip.is-locked')")])
     out('P6 phone [overflow-x]', pg.evaluate(OVER))
     c.close()
     # ---------- an expired personal link: the general flow ----------

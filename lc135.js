@@ -3,20 +3,23 @@
    1. "Select your language" at the top of the DM (the LC129 guest thread and the coach chat): LC117 translates the page, the tour
       texts and the automatic messages; a language other than English or Dutch gets the note that Kyenzo himself only reads English
       and Dutch. Kyenzo's own messages and the person's own messages are never translated (data-lc117-keep). The tour voice is English.
-   2. The review card of their last lost game (LC42's first review, lc42-onb): a bar with the mistakes of the game, the biggest one
-      open and the others locked until the Pro tour is done; per mistake What went wrong (LC83.diagnose), Your thought process (the
-      instinct list of LC103 and the blind spot), What you should have thought (MSPC step by step, LC93's board facts) and the Working
-      point (Alarm signal = when, Active thought = what). The board opens large (× to close): find the better move, show both moves.
-   3. Pro tour (LC132, manual or automatic, the page locked around it); back in the DM every mistake is open, the gift (the tendencies
-      of the last 10 games, LC119 / LC126.makeFramework, started when the tour starts), the Pro buttons and "Not for me right now"
-      (the book, server side). The check-in and the downsell come from the server (lc135_tick, triggers), once per link.
+   2. The complete review of their last lost game (LC42's first review, lc42-onb), since 9.102.0 with nothing locked: a bar with every
+      mistake, Previous / Next ("Mistake i of n"); per mistake What went wrong (LC83.diagnose), Your thought process (the instinct list
+      of LC103 and the blind spot), What you should have thought (MSPC step by step, each step explained in plain words in the text,
+      Specifics with the pawn structure of the position: closed / open / half-open centre, an isolated pawn; LC93's board facts) and
+      the Working Point with its Alarm Signal and Active Thought, each defined in one line. The board opens large (× to close).
+      "I've seen my review: what's next?" = LC138.step('review_done'): the server posts ONE message (schedule + the Pro Tour).
+   3. Pro tour (LC132, manual or automatic, the page locked around it); its end = LC138.step('tour_done'): the card that opens the
+      personal training schedule (#my-plan, LC138). The last 10 to 100 games are analysed in the background from review_done on
+      (LC126.makeFramework). The 9.99.0 gift / Pro / "Not for me" block is gone (LC138's offer replaces it); the check-in and the
+      book downsell still come from the server (lc135_tick, triggers), once per link.
    4. Notifications: a new message from Kyenzo (the LC129 thread) or from a friend (LC46 DMs): a note, "(n)" in the tab title and the
       app badge; during the tour they wait until it is done.
    Owner: #dm-funnel gets the state per person and the check-in / downsell settings (lc135_admin, lc135_cfg_save).
    Suite: python tests/run.py r999, python3 tests/lc135_sql.test.py. */
 const LC135=(()=>{
   "use strict";
-  const VERSION="9.99.0",K="lc135",K_INV="lc126-inv",KEEP_LANGS=["en","nl"];
+  const VERSION="9.102.0",K="lc135",K_INV="lc126-inv",KEEP_LANGS=["en","nl"];
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -72,6 +75,28 @@ const LC135=(()=>{
 
   /* ================= 2. the review card ================= */
   const NAMES={M:"Move: what their last move did",S:"Specifics: the whole board",P:"Priorities: your checks, captures and attacks",C:"Calculation: check the line"};
+  /* 9.102.0: every MSPC step explained in plain words inside the text */
+  const EXPLAIN={M:"Move, the 1st MSPC step, means: before anything else, look at what their last move did: what it attacks, threatens or stopped defending.",
+    S:"Specifics, the 2nd step, means: read the whole board (material, loose pieces, king safety, the pawn structure) and make a plan from it.",
+    P:"Priorities, the 3rd step, means: list your checks, captures and attacks first, because forcing moves decide most games.",
+    C:"Calculation, the 4th step, means: before you play the move, follow the line to the end against their best reply."};
+  const TRIPLE_T="This review follows my Triple-T method: Think (how you think during the game: MSPC on every move), Theory (what you need to know) and Trim (cutting your mistakes out by reviewing your own games, like this one).";
+  const WP_DEF="Working Point = the one habit to fix first. Alarm Signal = the moment on the board that tells you to switch it on. Active Thought = the exact question you then ask yourself.";
+  /* the pawn structure in the centre, for Specifics: closed / open / half-open, an isolated d-pawn */
+  function structureOf(fen){
+    const rows=String(fen||"").split(" ")[0].split("/");if(rows.length!==8)return null;
+    const at={};rows.forEach((row,ri)=>{let f=0;for(const ch of row){if(/\d/.test(ch)){f+=+ch;continue}at["abcdefgh"[f]+(8-ri)]=ch;f++}});
+    const pawns=(file,c)=>{const o=[];for(let r=1;r<=8;r++)if(at[file+r]===c)o.push(r);return o};
+    const wd=pawns("d","P"),we=pawns("e","P"),bd=pawns("d","p"),be=pawns("e","p");
+    const blocked=(w,b)=>w.some(r=>b.indexOf(r+1)>=0);
+    const iso=(c)=>pawns("d",c).length&&!pawns("c",c).length&&!pawns("e",c).length;
+    if(iso("P")||iso("p"))return{k:"iqp",text:"There is an isolated pawn on the d-file ("+(iso("P")?"White":"Black")+"): the side with it wants activity and an attack, the other side blocks the square in front of it and trades pieces."};
+    if(blocked(wd,bd)&&blocked(we,be)||blocked(wd,bd)&&!we.length&&!be.length||blocked(we,be)&&!wd.length&&!bd.length)return{k:"closed",text:"The centre is closed here (the pawns in the middle block each other): Specifics then means playing on the wings with pawn breaks, and bringing the knights to good squares before the bishops."};
+    if(!wd.length&&!we.length&&!bd.length&&!be.length)return{k:"open",text:"The centre is open here (no pawns on the d- and e-file): Specifics then means open lines for your rooks and bishops, and a king in the middle is in danger."};
+    const half=(!wd.length)!==(!bd.length)||(!we.length)!==(!be.length);
+    if(half)return{k:"half",text:"The centre is half-open here: one side has a pawn on a central file and the other does not. That file belongs to the rook that gets there first."};
+    return{k:"fluid",text:"The centre is still fluid: pawns can be traded, so every pawn move changes which lines open."};
+  }
   function game(){try{return Store.get("lc42-onb",null)||null}catch(e){return ls.get("lc42-onb",null)}}
   function mistakes(){
     const s=game(),l=(s&&s.m&&Array.isArray(s.m.list)?s.m.list:[]).filter(x=>x&&x.fen&&x.bestUci&&x.played);
@@ -105,11 +130,12 @@ const LC135=(()=>{
     const bestLine=a.brank>2?" The better move "+best+" is only #"+a.brank+" on instinct: you only find it with a fixed way of thinking.":"";
     const mspc=["M","S","P","C"].map(k=>{const l=(a.facts[k]||[]).map(factText).filter(Boolean).slice(0,2);
       const fb={M:"Ask first: what does their last move threaten?",S:"Count the material and find every loose piece, yours and theirs.",P:"List your checks, captures and attacks before any quiet move.",C:"Check the move against their best reply before you play it."}[k];
-      return'<li><b>'+k+'</b><span><em>'+E(NAMES[k])+"</em> "+E(l.length?l.join(" "):fb)+(k==="C"?" "+E("The move here: "+best+"."):"")+"</span></li>"}).join("");
+      const st2=k==="S"?structureOf(x.fen):null;
+      return'<li><b>'+k+'</b><span><em>'+E(EXPLAIN[k])+"</em> "+(st2?E(st2.text)+" ":"")+E(l.length?l.join(" "):fb)+(k==="C"?" "+E("The move here: "+best+"."):"")+"</span></li>"}).join("");
     return'<div class="lc135-sec"><h4>What went wrong</h4><p>'+E(wrong)+"</p></div>"
       +'<div class="lc135-sec"><h4>Your thought process</h4><p class="small muted">What the coach bot thinks went on in your head</p><p>'+E(instLine+bestLine)+(blind?" "+E(blind):"")+"</p></div>"
       +'<div class="lc135-sec"><h4>What you should have thought</h4><ol class="lc135-mspc">'+mspc+"</ol></div>"
-      +'<div class="lc135-sec lc135-wp"><h4>Working point'+(f.wp?": "+E(f.wp):"")+'</h4><p><b>Alarm signal</b> <span>(when)</span> '+E((d.alarm&&d.alarm.say)||f.alarm)+'</p><p><b>Active thought</b> <span>(what you think)</span> '+E(f.thought)+"</p></div>";
+      +'<div class="lc135-sec lc135-wp"><h4>Working Point'+(f.wp?": "+E(f.wp):"")+'</h4><p class="small muted">'+E(WP_DEF)+'</p><p><b>Alarm Signal</b> <span>(when)</span> '+E((d.alarm&&d.alarm.say)||f.alarm)+'</p><p><b>Active Thought</b> <span>(what you think)</span> '+E(f.thought)+"</p></div>";
   }
   function thumbHTML(x){
     let svg="";const p=x.played||{};
@@ -118,24 +144,26 @@ const LC135=(()=>{
   }
   function reviewHTML(){
     const l=mistakes();if(!l.length)return"";
-    const open=unlocked(),s=st();let sel=Math.max(0,Math.min(l.length-1,+s.sel||0));if(!open)sel=0;
-    const a=analyse(l[sel]);
-    const chips=l.map((x,i)=>{const lock=!open&&i>0;return'<button type="button" class="lc135-chip'+(i===sel?" is-on":"")+(lock?" is-locked":"")+'" data-lc135-pick="'+i+'"'+(lock?' aria-disabled="true" title="Locked until the Pro tour"':"")+">"+(lock?"🔒 ":"")+"<b>"+E(moveNo(x)+sanOf(x))+"</b>"+((+x.loss||0)>0?"<small>−"+(+x.loss).toFixed(1)+"</small>":"")+"</button>"}).join("");
-    const tour=typeof LC132!=="undefined";
-    return'<section class="lc135-rev" data-lc135-rev><p class="lc135-k">Your last lost game</p><h3>'+(open?"Every mistake of the game":"The mistake that cost you the game")+"</h3>"
+    const s=st();let sel=Math.max(0,Math.min(l.length-1,+s.sel||0));
+    const a=analyse(l[sel]),done=reviewed();
+    const chips=l.map((x,i)=>'<button type="button" class="lc135-chip'+(i===sel?" is-on":"")+'" data-lc135-pick="'+i+'" aria-pressed="'+(i===sel)+'"><b>'+E(moveNo(x)+sanOf(x))+"</b>"+((+x.loss||0)>0?"<small>−"+(+x.loss).toFixed(1)+"</small>":"")+"</button>").join("");
+    return'<section class="lc135-rev" data-lc135-rev><p class="lc135-k">Your last lost game · complete review</p><h3>'+(l.length===1?"The mistake that cost you the game":"Every mistake of the game, the biggest first")+"</h3>"
+      +'<p class="small lc135-tt">'+E(TRIPLE_T)+"</p>"
       +'<div class="lc135-bar" role="group" aria-label="The mistakes of the game">'+chips+"</div>"
-      +(!open&&l.length>1?'<p class="lc135-lock" data-lc135-locknote>'+ic("lock")+" This is only one mistake of your game. The whole game, all "+l.length+" mistakes and the tendencies of your last 10 games open with the Pro tour (2 minutes).</p>":"")
+      +'<div class="lc135-nav"><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="-1"'+(sel===0?" disabled":"")+'>‹ Previous</button><span data-lc135-pos>Mistake '+(sel+1)+" of "+l.length+'</span><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="1"'+(sel>=l.length-1?" disabled":"")+">Next ›</button></div>"
       +'<div class="lc135-grid">'+thumbHTML(a.x)+'<div class="lc135-secs">'+sectionsHTML(a)+"</div></div>"
-      +(open?doneHTML():tour?'<div class="lc135-tour"><p><b>Take the Pro tour</b> to open the rest. How do you want it?</p><div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc135-tour="auto">'+ic("play")+' Automatic · with my voice</button><button type="button" class="btn btn-ghost btn-sm" data-lc135-tour="manual">'+ic("hand-pointer")+" Manual · I tap Next</button></div></div>":"")
+      +(done?'<p class="lc135-after small" data-lc135-after>'+ic("check")+" Review done. Your training schedule is being built: see the message below.</p>"
+        :'<div class="lc135-tour"><button type="button" class="btn btn-primary" data-lc135-next>'+"I've seen my review: what's next?"+"</button></div>")
       +"</section>";
   }
-  function doneHTML(){
-    const week=priceWeek();
-    return'<div class="lc135-done"><button type="button" class="btn btn-gold lc135-gift" data-lc135-gift>🎁 Your present: the tendencies of your last 10 games</button>'
-      +'<div class="lc135-pro"><p><b>Ready to fix this for good?</b> Pro gives you 10 deep reviews a day, every course and level, and your own framework that updates after every game.</p>'
-      +'<div class="btn-row">'+(typeof LC90!=="undefined"?'<button type="button" class="btn btn-primary btn-sm" data-lc135-pro="trial">'+ic("bolt")+" Try Pro free</button>":"")
-      +'<button type="button" class="btn btn-ghost btn-sm" data-lc135-pro="year">Pro · '+E(priceYear())+" a year"+(week?" (about "+E(week)+" a week)":"")+"</button>"
-      +'<button type="button" class="btn btn-quiet btn-sm" data-lc135-no>Not for me right now</button></div></div></div>';
+  const reviewed=()=>{const s=st(),v=inv();return !!(s.reviewed&&(!v||!s.t||s.t===v.t))};
+  async function reviewDone(btn){
+    if(btn)btn.disabled=true;
+    put({reviewed:Date.now(),t:(inv()||{}).t||""});prefetch();
+    let r=null;try{if(typeof LC138!=="undefined")r=await LC138.step("review_done")}catch(e){r=null}
+    repaint();
+    setTimeout(()=>{const ls2=Q("[data-lc129-list]");if(ls2)ls2.scrollTop=ls2.scrollHeight;const m=QA(".lc129-m, .lc72-msg");if(m.length)m[m.length-1].scrollIntoView({block:"end",behavior:"smooth"})},150);
+    return r;
   }
   /* the founding yearly price: LC34's live pricing when it is loaded, else the default EUR 199.50 */
   let YEAR=19950;
@@ -148,7 +176,7 @@ const LC135=(()=>{
   /* ---------- the large board ---------- */
   let BO=null;
   function openBoard(){
-    const l=mistakes();if(!l.length)return;const s=st();const i=unlocked()?Math.max(0,Math.min(l.length-1,+s.sel||0)):0,x=l[i],flip=side()==="b";
+    const l=mistakes();if(!l.length)return;const s=st();const i=Math.max(0,Math.min(l.length-1,+s.sel||0)),x=l[i],flip=side()==="b";
     closeBoard();
     const o=D.createElement("div");o.id="lc135-ov";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","The board");
     o.innerHTML='<div class="lc135-ovbox"><header><b>'+E(moveNo(x)+sanOf(x))+'</b><span class="small muted">Find the better move</span><button type="button" class="lc135-x" data-lc135-close aria-label="Close the board">×</button></header>'
@@ -170,45 +198,13 @@ const LC135=(()=>{
       stat.textContent=k==="best"?"The better move: "+(x.bestSan||u)+".":"Your move in the game: "+sanOf(x)+".";stat.className="lc135-ovs "+(k==="best"?"is-ok":"is-bad")}catch(e){}
   }
 
-  /* ---------- the gift: the last 10 games ---------- */
-  let GIFT_T=0;
-  async function lastTen(){try{const all=await LC119._t.all();return all.filter(g=>g&&g.sum).sort((a,b)=>(+b.t||0)-(+a.t||0)).slice(0,10)}catch(e){return[]}}
+  /* ---------- the games behind the training schedule: the last 100, analysed in the background ---------- */
   function who(){const v=inv()||{},s=game()||{};return{user:v.u||s.user||"",site:v.site||s.site||""}}
   function prefetch(){
-    /* the 10 games are analysed in the background while the tour runs (LC119, one by one) */
     const w=who();if(!w.user||!/^(chesscom|lichess)$/.test(w.site)||typeof LC126==="undefined"||!LC126.makeFramework)return;
     if((+st().pre||0)>Date.now()-6*36e5)return;put({pre:Date.now()});
-    try{LC126.makeFramework(w.user,w.site,10)}catch(e){}
+    try{LC126.makeFramework(w.user,w.site,100)}catch(e){}
   }
-  function tendHTML(games){
-    if(!games.length)return'<p>Your last 10 games are being analysed on this device. This takes a few minutes: keep the app open.</p>';
-    let P=null;try{P=LC119._t.profile(games)}catch(e){P=null}
-    const n=games.length,sum=k=>games.reduce((t,g)=>t+(+((g.sum||{})[k])||0),0);
-    const bm=(sum("blunders")+sum("mistakes"))/n,acc=games.filter(g=>g.sum&&g.sum.acc!=null).map(g=>+g.sum.acc);
-    const lk={};games.forEach(g=>{const L=(g.sum&&g.sum.lk)||{};Object.keys(L).forEach(k=>lk[k]=(lk[k]||0)+(+L[k]||0))});
-    const top=Object.keys(lk).sort((a,b)=>lk[b]-lk[a]).filter(k=>lk[k]>0);
-    const ph={};games.forEach(g=>{const p=(g.sum&&g.sum.ph)||{};Object.keys(p).forEach(k=>ph[k]=(ph[k]||0)+(+p[k]||0))});
-    const worstPh=Object.keys(ph).sort((a,b)=>ph[b]-ph[a])[0];
-    const LETTER={M:"Move: missing what their last move does",S:"Specifics: loose pieces and the whole board",P:"Priorities: checks, captures and attacks you did not look at",C:"Calculation: stopping the line too early",T:"Time: the clock in the moments that decide"};
-    const f=focusOf({k:top[0]||"M"});
-    return'<p class="lc135-k">Your last '+n+" game"+(n===1?"":"s")+"</p>"
-      +'<ul class="lc135-tend"><li><b>'+bm.toFixed(1)+"</b> blunders and mistakes per game</li>"+(acc.length?"<li><b>"+Math.round(acc.reduce((a,b)=>a+b,0)/acc.length)+"%</b> accuracy</li>":"")
-      +(top.length?"<li>Your biggest leak: <b>"+E(LETTER[top[0]]||top[0])+"</b> ("+lk[top[0]]+" times)</li>":"")
-      +(top[1]?"<li>Second: <b>"+E(LETTER[top[1]]||top[1])+"</b> ("+lk[top[1]]+" times)</li>":"")
-      +(worstPh?"<li>Most of it happens in the <b>"+E(worstPh)+"</b></li>":"")+"</ul>"
-      +'<div class="lc135-sec lc135-wp"><h4>Your Working point</h4><p><b>Alarm signal</b> '+E(f.alarm)+'</p><p><b>Active thought</b> '+E(f.thought)+"</p></div>"
-      +(n<10?'<p class="small muted">'+n+" of 10 games analysed; the rest follow while the app is open.</p>":"")
-      +'<div class="btn-row"><a class="btn btn-ghost btn-sm" href="#system" data-lc135-gclose>Open my framework</a></div>';
-  }
-  async function openGift(){
-    closeGift();prefetch();event("gift").catch(()=>{});
-    const o=D.createElement("div");o.id="lc135-gift";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Your present");
-    o.innerHTML='<div class="lc135-ovbox"><header><b>🎁 The tendencies of your last 10 games</b><button type="button" class="lc135-x" data-lc135-gclose aria-label="Close">×</button></header><div data-lc135-gbody><p class="muted">Loading…</p></div></div>';
-    D.body.appendChild(o);
-    const fill=async()=>{const b=Q("[data-lc135-gbody]");if(!b){clearInterval(GIFT_T);return}const g=await lastTen();b.innerHTML=tendHTML(g);if(g.length>=10)clearInterval(GIFT_T)};
-    await fill();clearInterval(GIFT_T);GIFT_T=setInterval(fill,6000);
-  }
-  function closeGift(){clearInterval(GIFT_T);const o=Q("#lc135-gift");if(o)o.remove()}
 
   /* ================= 3. the tour, start and finish ================= */
   function startTour(mode){
@@ -222,11 +218,12 @@ const LC135=(()=>{
   function tourDone(){
     put({unlocked:true,doneAt:Date.now(),t:(inv()||{}).t||st().t||""});
     event("tour_done").catch(()=>{});
+    try{if(typeof LC138!=="undefined")LC138.step("tour_done").catch(()=>{})}catch(e){}
     flush();
     const v=inv();
     if(v&&v.done&&v.result==="ok"){location.hash="#coach-chat";return}
     try{if(typeof LC129!=="undefined"&&LC129.open)LC129.open()}catch(e){}
-    setTimeout(()=>{const r=Q("[data-lc135-rev]");if(r)r.scrollIntoView({block:"start"})},250);
+    setTimeout(()=>{const ls2=Q("[data-lc129-list]");if(ls2)ls2.scrollTop=ls2.scrollHeight},900);
   }
 
   /* ================= the top of the DM (LC129 sheet, coach chat) ================= */
@@ -297,23 +294,15 @@ const LC135=(()=>{
   /* ================= events ================= */
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
-    const pk=t.closest("[data-lc135-pick]");if(pk){e.preventDefault();e.stopPropagation();const i=+pk.getAttribute("data-lc135-pick")||0;
-      if(!unlocked()&&i>0){const n=Q("[data-lc135-locknote]",pk.closest("[data-lc135-rev]")||D);if(n){n.classList.remove("is-shake");void n.offsetWidth;n.classList.add("is-shake")}say("Locked: take the Pro tour to open every mistake.","");return}
-      put({sel:i});repaint();return}
+    const pk=t.closest("[data-lc135-pick]");if(pk){e.preventDefault();e.stopPropagation();put({sel:+pk.getAttribute("data-lc135-pick")||0});repaint();return}
+    const sp=t.closest("[data-lc135-step]");if(sp){e.preventDefault();e.stopPropagation();const n=mistakes().length,i=Math.max(0,Math.min(n-1,(+st().sel||0)+(+sp.getAttribute("data-lc135-step")||0)));put({sel:i});repaint();
+      setTimeout(()=>{const r=Q("[data-lc135-rev]");if(r)r.scrollIntoView({block:"start"})},60);return}
+    const nx=t.closest("[data-lc135-next]");if(nx){e.preventDefault();e.stopPropagation();reviewDone(nx);return}
     if(t.closest("[data-lc135-board]")){e.preventDefault();e.stopPropagation();openBoard();return}
     if(t.closest("[data-lc135-close]")){e.preventDefault();closeBoard();return}
     const sh=t.closest("[data-lc135-show]");if(sh){e.preventDefault();showMove(sh.getAttribute("data-lc135-show"));return}
     if(t.id==="lc135-ov"){closeBoard();return}
-    if(t.closest("[data-lc135-gift]")){e.preventDefault();e.stopPropagation();openGift();return}
-    if(t.closest("[data-lc135-gclose]")){closeGift();return}
-    if(t.id==="lc135-gift"){closeGift();return}
     const tr=t.closest("[data-lc135-tour]");if(tr){e.preventDefault();e.stopPropagation();startTour(tr.getAttribute("data-lc135-tour")==="auto"?"auto":"manual");return}
-    const pr=t.closest("[data-lc135-pro]");if(pr){e.preventDefault();e.stopPropagation();event("pro_click").catch(()=>{});
-      const sh2=Q(".lc129-sheet");if(sh2)sh2.remove();
-      if(pr.getAttribute("data-lc135-pro")==="trial"&&typeof LC90!=="undefined"){try{LC90.open({from:"dm-tour"})}catch(x){location.hash="#upgrades"}}else location.hash="#upgrades";return}
-    const no=t.closest("[data-lc135-no]");if(no){e.preventDefault();e.stopPropagation();no.disabled=true;
-      const r=await event("no_budget");
-      if(r&&r.ok){say(r.sent?"Kyenzo sent you something that fits better.":"Got it. No pressure.","");if(r.state&&r.state.claimed&&r.sent)note("kyenzo","New message from Kyenzo")}else{no.disabled=false;say("Could not send. Try again.","bad")}return}
     const op=t.closest("[data-lc135-nopen]");if(op){const k=op.getAttribute("data-lc135-nopen");const n=Q("#lc135-note");if(n)n.remove();
       if(k==="friend"){try{location.hash="#community";setTimeout(()=>{try{LC46._t.showDMs()}catch(x){}},400)}catch(x){}}
       else{const v=inv();if(v&&v.done&&v.result==="ok"||!v)location.hash="#coach-chat";else try{LC129.open()}catch(x){}}return}
@@ -321,7 +310,7 @@ const LC135=(()=>{
   }
   function onChange(e){const s=e.target;if(s&&s.matches&&s.matches("[data-lc135-lang]"))setLang(s.value)}
   function onSubmit(e){const f=e.target;if(f&&f.matches&&f.matches("[data-lc135-cfg]")){e.preventDefault();if(owner())saveCfg(f)}}
-  function onKey(e){if(e.key==="Escape"){if(Q("#lc135-ov")){closeBoard();e.stopPropagation()}else if(Q("#lc135-gift")){closeGift();e.stopPropagation()}}}
+  function onKey(e){if(e.key==="Escape"&&Q("#lc135-ov")){closeBoard();e.stopPropagation()}}
 
   function css(){
     if(Q("#lc135-css"))return;const s=D.createElement("style");s.id="lc135-css";
@@ -333,7 +322,7 @@ const LC135=(()=>{
       +".lc135-grid{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;align-items:start;margin-top:8px}@media(max-width:560px){.lc135-grid{grid-template-columns:1fr}.lc135-thumb{max-width:260px;margin:0 auto}}"
       +".lc135-thumb{position:relative;display:block;width:100%;padding:0;border:2px solid #334155;border-radius:10px;overflow:hidden;background:#1e293b;cursor:zoom-in}.lc135-thumb svg{display:block;width:100%;height:auto}.lc135-zoom{position:absolute;right:6px;bottom:6px;background:rgba(15,23,42,.85);color:#e2e8f0;font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px}"
       +".lc135-sec{margin:0 0 10px}.lc135-sec h4{margin:0 0 3px;font-size:14px;color:#38bdf8}.lc135-sec p{margin:0 0 4px;font-size:14px;line-height:1.45}.lc135-mspc{margin:0;padding:0;list-style:none;display:grid;gap:5px}.lc135-mspc li{display:grid;grid-template-columns:24px 1fr;gap:6px;font-size:13.5px;line-height:1.4}.lc135-mspc li>b{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#1e293b;color:#38bdf8}.lc135-mspc em{display:block;font-style:normal;color:#94a3b8;font-size:12px}"
-      +".lc135-wp{border-left:3px solid #fbbf24;padding-left:9px}.lc135-wp span{color:#94a3b8;font-size:12px}.lc135-tour,.lc135-pro{margin-top:8px;padding-top:8px;border-top:1px solid #1e293b}.lc135-tour p,.lc135-pro p{margin:0 0 6px;font-size:14px}.lc135-gift{width:100%;margin-top:6px}"
+      +".lc135-wp{border-left:3px solid #fbbf24;padding-left:9px}.lc135-wp span{color:#94a3b8;font-size:12px}.lc135-tour,.lc135-pro{margin-top:8px;padding-top:8px;border-top:1px solid #1e293b}.lc135-tour .btn{width:100%}.lc135-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;font-size:13px;font-weight:700}.lc135-tt{margin:0 0 8px;color:#cbd5e1}.lc135-after{margin:8px 0 0;color:#4ade80}.lc135-tour p,.lc135-pro p{margin:0 0 6px;font-size:14px}.lc135-gift{width:100%;margin-top:6px}"
       +"#lc135-ov,#lc135-gift{position:fixed;inset:0;z-index:140;background:rgba(2,6,23,.82);display:grid;place-items:center;padding:12px}.lc135-ovbox{width:min(96vw,600px);max-height:94vh;overflow:auto;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:12px}.lc135-ovbox header{display:flex;align-items:center;gap:8px;margin-bottom:8px}.lc135-ovbox header .small{flex:1}"
       +".lc135-x{border:0;background:#1e293b;color:#e2e8f0;width:36px;height:36px;border-radius:999px;font-size:22px;line-height:1;cursor:pointer;margin-left:auto}.lc135-ovb .lc126-bw,.lc135-ovb>div{width:min(100%,560px);margin:0 auto}.lc135-ovs{margin:8px 0;font-weight:700}.lc135-ovs.is-ok{color:#4ade80}.lc135-ovs.is-bad{color:#f87171}"
       +".lc135-tend{margin:6px 0 10px;padding-left:18px;display:grid;gap:4px}.lc135-note-pop{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:150;display:flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:min(94vw,440px)}.lc135-note-pop p{margin:0;flex:1;font-size:14px}.lc135-dot{width:10px;height:10px;border-radius:999px;background:#f87171;flex:0 0 auto}.lc135-note-pop .lc135-x{width:30px;height:30px;font-size:18px;margin:0}"
@@ -352,7 +341,7 @@ const LC135=(()=>{
   }
   return{init:init,afterRender:afterRender,version:VERSION,topHTML:topHTML,listTop:listTop,chatTop:chatTop,tourDone:tourDone,onUnread:onUnread,startTour:startTour,
     ownerLoad:ownerLoad,ownerHTML:ownerHTML,threadTags:threadTags,unlocked:unlocked,
-    _t:{langHTML:langHTML,reviewHTML:reviewHTML,mistakes:mistakes,analyse:analyse,openBoard:openBoard,openGift:openGift,tendHTML:tendHTML,note:note,flush:flush,queue:()=>QUEUE.slice(),
+    _t:{langHTML:langHTML,reviewHTML:reviewHTML,mistakes:mistakes,analyse:analyse,openBoard:openBoard,structureOf:structureOf,reviewDone:reviewDone,reviewed:reviewed,prefetch:prefetch,note:note,flush:flush,queue:()=>QUEUE.slice(),
       setLang:setLang,NOTE:NOTE,event:event,state:st,put:put,pollFriends:pollFriends,price:()=>({year:priceYear(),week:priceWeek()})}};
 })();
 /*@@end lc135*/

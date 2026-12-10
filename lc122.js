@@ -48,7 +48,7 @@ const LC122=(()=>{
      the rules for every lead, then the AI on the workspace's key) with the phase / ELO / struggle chips and the struggle line on
      the chat; Bulk update > "AI drafts for an app update" (/smm/ai_drafts: one draft per person in your own style, personal link).
      Suite: python tests/run.py smm988 r996 r997; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
-  const VERSION="9.101.0",ROUTE="smm";
+  const VERSION="9.102.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -147,7 +147,7 @@ const LC122=(()=>{
       else if(t==="inbox"){await loadInbox(true)}
       else if(t==="queue"){await loadQueue()}
       else if(t==="bulk"){V.bulk=await rpc("smm_bulk_list",{p_ws:WS});if(V.bjob)V.bitems=await rpc("smm_bulk_get",{p_ws:WS,p_id:V.bjob})}
-      else if(t==="playbook"){const [ab,op,sty]=await Promise.all([rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_openers_list",{p_ws:WS}),rpc("smm_style",{p_ws:WS})]);V.ab=ab;V.op=op;V.sty=sty}
+      else if(t==="playbook"){const [ab,op,sty,scr]=await Promise.all([rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_openers_list",{p_ws:WS}),rpc("smm_style",{p_ws:WS}),rpc("smm_script_get",{p_ws:WS})]);V.ab=ab;V.op=op;V.sty=sty;V.scr=scr}
       else if(t==="content"){V.ct=await rpc("smm_content_list",{p_ws:WS})}
       else if(t==="automations"){await loadOnb()}
       else if(t==="leads"){V.leads=await rpc("smm_lead_list",{p_ws:WS,p_filter:V.filter||{},p_limit:200,p_offset:0})}
@@ -934,7 +934,7 @@ const LC122=(()=>{
   function playbookHTML(){
     const st=stgs(),fin=finalN(),ro=canEdit()?"":" disabled";
     if(!st.length)return'<p class="muted">No steps yet.</p>';
-    let h=styleCardHTML()+'<section class="lc122-card"><h2>'+ic("route")+' Your DM playbook</h2><p class="small muted">Every step of the talk: what you do there, the message that works now (the Champion) and the one you test against it (the Challenger). Edit both here. A new challenger never goes out before you press Approve & Launch; editing a message while its test runs restarts the test (the numbers so far stay in the history).</p>'
+    let h=styleCardHTML()+scriptCardHTML()+'<section class="lc122-card"><h2>'+ic("route")+' Your DM playbook</h2><p class="small muted">Every step of the talk: what you do there, the message that works now (the Champion) and the one you test against it (the Challenger). Edit both here. A new challenger never goes out before you press Approve & Launch; editing a message while its test runs restarts the test (the numbers so far stay in the history).</p>'
       +'<div class="lc122-bar"><label>Counts as qualified from step<select data-lc122-qual'+ro+">"+workN().map(n=>'<option value="'+n+'"'+(qualN()===n?" selected":"")+">"+n+". "+E(stepName(n))+"</option>").join("")+'</select></label><button type="button" class="btn btn-ghost btn-sm" data-lc122-tab="ab">'+ic("clock-rotate-left")+" A/B history & settings</button></div></section>";
     if(!V.ab)h+='<p class="muted small">Loading the tests…</p>';
     st.forEach(s=>{h+=stepCard(s);if(canEdit()&&s.n<fin&&fin<12)h+='<div class="lc122-addstep"><button type="button" class="btn btn-ghost btn-sm" data-lc122-addstep="'+s.n+'">'+ic("plus")+" Add a step after step "+s.n+"</button></div>"});
@@ -1240,6 +1240,17 @@ const LC122=(()=>{
       +'<label class="lc122-chk"><input type="checkbox" name="bridge_on"'+(s.bridge_on?" checked":"")+'> Draft the bridge automatically</label><label class="lc122-chk"><input type="checkbox" name="auto"'+(s.auto_open_drafts?" checked":"")+'> Every hour: a draft for open leads without one (never sent by itself)</label>'
       +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">Save</button></div></form></section>';
   }
+  /* 9.102.0: the conversation script: +200 Elo, "what did you already try?", your answer per method, then the free Game Review link */
+  const SCRIPT_KEYS=[["puzzles","Puzzles / tactics"],["videos","YouTube / videos"],["openings","Opening theory"],["play","Just playing a lot"],["courses","Courses / books"],["coach","A coach / lessons"],["engine","The engine / game review"],["nothing","Nothing yet"],["other","Anything else"]];
+  function scriptCardHTML(){
+    const r=V.scr;if(!r||r.ok===false)return"";const sc=r.script||{},cu=r.custom||{};
+    const ta=(k,l,rows)=>'<label>'+E(l)+(cu[k]?' <em class="lc122-tag">your text</em>':' <span class="small muted">(default)</span>')+'<textarea name="'+k+'" rows="'+(rows||2)+'" maxlength="600">'+E(sc[k]||"")+"</textarea></label>";
+    return'<section class="lc122-card" data-lc122-scriptcard><h2>'+ic("comments")+' Conversation script: +200 Elo, what they tried, your answer</h2>'
+      +'<p class="small muted">The order: your opener asks how their chess is going, its follow-up asks what holds them back from +200 Elo. Their answer gets the draft below (“what did you already try?”). Their answer to that gets YOUR answer for the method they name, then the free Game Review and personal training schedule with their app link (the bridge above). Every text is a draft you send yourself. Empty a field to go back to the default.</p>'
+      +'<form class="lc122-form" data-lc122-script><label class="lc122-chk"><input type="checkbox" name="on"'+(sc.on!==false?" checked":"")+'> Ask what they tried before the Game Review link</label>'
+      +ta("tried","The question after their +200 Elo answer",2)+SCRIPT_KEYS.map(k=>ta(k[0],"When they tried: "+k[1],3)).join("")
+      +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">Save the script</button></div></form></section>';
+  }
   function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
   /* 9.95.0: TikTok's own login page only says "client_key": this panel says what TikTok accepts and what to fix */
   let TTCHK=null;
@@ -1455,6 +1466,8 @@ const LC122=(()=>{
     if(f.matches("[data-lc122-baform]")){e.preventDefault();V.baform={name:val("name"),note:val("note"),view:val("view"),days:val("days"),platform:val("platform")};runAiDrafts(f);return}
     if(f.matches("[data-lc122-bform]")){e.preventDefault();V.bform={name:val("name"),template:val("template"),view:val("view"),days:val("days"),platform:val("platform"),pause:val("pause"),fallback:val("fallback"),replace:!!val("replace")};
       V.bpv={ok:true,total:0,api:0,manual:0,rows:[],loading:true};V.bpv=await rpc("smm_bulk_preview",{p_ws:WS,p:{template:V.bform.template,view:V.bform.view,days:+V.bform.days||60,platform:V.bform.platform||null}});paint();return}
+    if(f.matches("[data-lc122-script]")){e.preventDefault();const p={on:!!val("on")},sc0=(V.scr&&V.scr.script)||{},cu0=(V.scr&&V.scr.custom)||{};["tried"].concat(SCRIPT_KEYS.map(k=>k[0])).forEach(k=>{const v=val(k);if(cu0[k]||String(v).trim()!==String(sc0[k]||"").trim())p[k]=v});   /* an unchanged default stays the default */
+      const r=await rpc("smm_script_save",{p_ws:WS,p:p});say(r.ok?"Script saved.":r.error==="too_long"?"At most 600 characters per answer.":why(r),r.ok?"good":"bad");if(r.ok){V.scr=await rpc("smm_script_get",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-funnel]")){e.preventDefault();const r=await rpc("smm_funnel_save",{p_ws:WS,p:{bridge_text:val("bridge"),bridge_on:!!val("bridge_on"),auto_open_drafts:!!val("auto")}});say(r.ok?"Saved.":r.error==="too_long"?"At most 700 characters.":why(r),r.ok?"good":"bad");if(r.ok){V.sty=await rpc("smm_style",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-invform]")){e.preventDefault();const r=await rpc("smm_invite_create",{p_ws:WS,p_lead:f.getAttribute("data-id"),p_paste:"",p_username:String(val("user")||"").trim(),p_site:val("site"),p_name:""});
       if(!r.ok){say(r.error==="bad_username"?"That username does not look right.":r.error==="owner_workspace_only"?"App links are for the Lanckriet Chess workspace.":why(r),"bad");return}
