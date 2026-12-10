@@ -452,7 +452,7 @@ declare
   v_reels jsonb; rhythm jsonb; outreach jsonb; dm jsonb; gen jsonb; drops jsonb := '[]'::jsonb; worst jsonb; sales jsonb; ab jsonb; imp jsonb; via jsonb; bysrc jsonb;
   c record; prev numeric; prev_name text; r numeric; worst_rate numeric; t_names text[] := array['Outreach', 'Replies', 'Link clicks', 'Account linked', 'Tour done', 'Pro / Book'];
   vals numeric[]; i int; min_n int; days_wk numeric; days_mo numeric; mo_days numeric;
-  st_n int := 0; tj jsonb; ab2 jsonb; mkey text; va jsonb; vb jsonb; zv numeric; na numeric; nb numeric; xa numeric; xb numeric;
+  wf jsonb; wf_rate numeric; st_n int := 0; tj jsonb; ab2 jsonb; mkey text; va jsonb; vb jsonb; zv numeric; na numeric; nb numeric; xa numeric; xb numeric;
   pro_w int := 0; pro_m int := 0; book_w int := 0; book_m int := 0; pro_c bigint := 0; book_c bigint := 0; pro_dm int := 0; book_dm int := 0; total_rows int;
 begin
   if not public._smm_can(p_ws) then return jsonb_build_object('ok', false, 'error', 'not_allowed'); end if;
@@ -504,8 +504,11 @@ begin
   for i in 2..6 loop
     prev := vals[i - 1]; r := public._lc137_rate(vals[i], prev);
     drops := drops || jsonb_build_object('from', t_names[i - 1], 'to', t_names[i], 'prev', prev, 'next', vals[i], 'rate', r, 'lost', greatest(0, prev - vals[i]), 'few', prev < 10);
-    if prev > 0 and (worst_rate is null or r < worst_rate) then worst_rate := r; worst := drops -> (jsonb_array_length(drops) - 1); end if;
+    -- the biggest drop: the lowest rate among steps with 10+ people; only when none has 10, the lowest of the small ones
+    if prev >= 10 and (worst_rate is null or r < worst_rate) then worst_rate := r; worst := drops -> (jsonb_array_length(drops) - 1); end if;
+    if prev > 0 and (wf_rate is null or r < wf_rate) then wf_rate := r; wf := drops -> (jsonb_array_length(drops) - 1); end if;
   end loop;
+  worst := coalesce(worst, wf);
   dm := dm || jsonb_build_object('steps', drops, 'worst', worst);
 
   -- the general app link (TikTok, link in bio): no DM before the click

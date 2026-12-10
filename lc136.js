@@ -16,7 +16,7 @@
    Suite: python tests/run.py r9100, python3 tests/lc136_sql.test.py. */
 const LC136=(()=>{
   "use strict";
-  const VERSION="9.100.0",K="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",DAYS=7,NAME=/^[A-Za-z0-9_-]{2,30}$/,TOK=/^[A-Za-z0-9_-]{8,24}$/;
+  const VERSION="9.101.0",K="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",DAYS=7,NAME=/^[A-Za-z0-9_-]{2,30}$/,TOK=/^[A-Za-z0-9_-]{8,24}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -42,14 +42,16 @@ const LC136=(()=>{
     const raw=String(P.get("lead")||""),lead=TOK.test(raw)?raw:"",pl=PLAT[String(P.get("platform")||"").toLowerCase()]||"";
     const src=slug(P.get("source"))||(lead?(pl==="messenger"?"messenger":"instagram"):pl||"direct");
     const o={v:1,at:Date.now(),lead:lead,platform:pl||PLAT[src]||"",source:src,bad:raw&&!lead?"bad_token":""};
+    /* 9.101.0: the general link's A/B variant (?v=a|b), kept for the funnel (lc137_variant) */
+    const vv=String(P.get("v")||"").toLowerCase();if(/^[ab]$/.test(vv))o.abv=vv;
     /* a chess name in the link (?u=): LC94 already took it for the review; a copy stays here for after sign-up */
     const d=ss.get(K_DEEP),pu=String(P.get("u")||"");
     if(d&&NAME.test(d.u||"")){o.u=d.u;o.site=d.site==="lichess"?"lichess":"chesscom"}
     else if(NAME.test(pu)){o.u=pu;o.site=/^li/i.test(String(P.get("site")||""))?"lichess":"chesscom"}
     const old=ls.get(K,null);
-    if(old&&old.v===1&&old.lead===o.lead&&old.source===o.source&&!old.done&&Date.now()-(+old.at||0)<DAYS*864e5)ls.set(K,Object.assign(old,{at:Date.now()},o.u?{u:o.u,site:o.site}:{}));
+    if(old&&old.v===1&&old.lead===o.lead&&old.source===o.source&&!old.done&&Date.now()-(+old.at||0)<DAYS*864e5)ls.set(K,Object.assign(old,{at:Date.now()},o.u?{u:o.u,site:o.site}:{},o.abv&&!old.abv?{abv:o.abv}:{}));
     else ls.set(K,o);
-    ["start","lead","platform","source"].forEach(k=>P.delete(k));
+    ["start","lead","platform","source","v"].forEach(k=>P.delete(k));
     try{history.replaceState(history.state,"",u.pathname+(P.toString()?"?"+P.toString():"")+u.hash)}catch(e){}
     /* the funnel's source (LC94) when this device has none yet */
     try{if(localStorage.getItem("lc94-src")==null)localStorage.setItem("lc94-src",JSON.stringify(FUNNEL[o.platform]||src))}catch(e){}
@@ -107,6 +109,7 @@ const LC136=(()=>{
         s=put({token:r.token,kind:"general",named:pn?pn.u:"",u:s.u||(pn?pn.u:""),site:s.site||(pn?pn.site:"")});
         setInv(r.token,{via:"general",source:s.source});
       }
+      if(s.abv&&s.token&&!s.abSent){const r=await anon("lc137_variant",{p_token:s.token,p_device:dev(),p_variant:s.abv});if(r&&r.ok!==undefined)s=put({abSent:1})}
       /* the name: from the link, the sheet, or a linked account */
       if(!s.u){const pn=profileName();if(pn)s=put({u:pn.u,site:pn.site})}
       if(s.kind==="general"&&s.u&&s.named!==s.u){

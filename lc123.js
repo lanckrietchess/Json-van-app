@@ -7,13 +7,13 @@ const LC123=(()=>{
      (/?edit=1, /kids) or a small action (the walkthrough video link, "View the app as"). Routes that are not in this build are
      left out. A search box filters the list; Esc, a click outside or a route change closes it. Owner only (the pill only exists
      in admin mode). No server, no data: it only opens what was already there. Suite: python tests/run.py r993. */
-  const VERSION="9.93.0";
+  const VERSION="9.101.0";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
   /* [label, what, sub] ; what = "#route" | "cms:<data-m>" | "url:/path" | "fn:<name>" */
   const GROUPS=[
-    ["Overview","gauge",[["Admin dashboard (Data Briefing)","#admin-lc30","Members, money, DM sales, 16-Pro model"],["Funnel Command Center","#analytics","Landing → review → sign-in → paid"],["Monthly KPI model: 16 Pro","fn:kpi","Targets, pace and the step that lags"]]],
+    ["Overview","gauge",[["Growth dashboard","#growth","1 reel a day, outreach, the DM funnel, 4 Pro a week, A/B, imports"],["Admin dashboard (Data Briefing)","#admin-lc30","Members, money, the growth summary"],["Funnel Command Center","#analytics","Landing → review → sign-in → paid"]]],
     ["Data Manager","database",[["Data management & backups","cms:data","Export, import, back up the content"],["Insights","cms:insights","What players do"],["Live data (GitHub)","cms:sync","The content feed"],["Export master JSON","cms:masterexport",""],["Publish","cms:publish","Make admin edits live"]]],
     ["Link Manager","link",[["Short links, sources & partners","#analytics","LC73 links, ManyChat fill-in"],["Sources & lanes","#lanes","Copy a tracked link per source"],["DM Sales & Stripe Links","#dm-sales","/buy/pro, /buy/vip, /buy/ebook"]]],
     ["Walkthrough & landing","video",[["Walkthrough video link","fn:walk","The video on the landing page and in the app"],["Landing videos per Elo","#seg-videos","One YouTube video per rating"],["Landing page editor","url:/?edit=1","Edit the texts in place"],["Wall of Love","#wall-cms","People, screenshots, chats"]]],
@@ -61,7 +61,6 @@ const LC123=(()=>{
     if(what.indexOf("cms:")===0){cmsOpen(what.slice(4));return}
     if(what==="fn:walk"){const b=D.createElement("button");b.type="button";b.setAttribute("data-lc39-video","");b.style.display="none";D.body.appendChild(b);b.click();setTimeout(()=>b.remove(),50);return}
     if(what==="fn:viewas"){try{const p=Q(".lc30-admin-pill")||Q("#lc49-float");if(typeof LC49!=="undefined"&&LC49.openMenu)LC49.openMenu(p);else if(typeof LC49!=="undefined")LC49.open()}catch(e){}return}
-    if(what==="fn:kpi"){try{localStorage.setItem("lc122-tab","overview")}catch(e){}location.hash="#smm";return}
   }
   function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
