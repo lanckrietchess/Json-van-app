@@ -14,7 +14,7 @@
    Suite: python tests/run.py r995, python3 tests/lc129_sql.test.py. */
 const LC129=(()=>{
   "use strict";
-  const VERSION="9.99.0",ROUTE="dm-funnel",K_INV="lc126-inv",K_SEEN="lc129-seen";
+  const VERSION="9.100.0",ROUTE="dm-funnel",K_INV="lc126-inv",K_SEEN="lc129-seen";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -107,7 +107,7 @@ const LC129=(()=>{
     const v=inv();if(!v||busy)return;busy=true;
     try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet()}}finally{busy=false}
   }
-  const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.id>s).length};
+  const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
   function chip(){
     const v=inv();let c=Q("#lc129-chip");
     if(!v||!fresh(v)||owner()||!TH){if(c)c.remove();return}
@@ -117,7 +117,7 @@ const LC129=(()=>{
     try{if(typeof LC135!=="undefined")LC135.onUnread(n)}catch(e){}
   }
   function bubble(m){
-    return'<div class="lc129-m'+(m.owner?"":" is-me")+'"><p'+(!m.owner||m.kind==="owner"?" data-lc117-keep":"")+">"+E(m.body).replace(/\n/g,"<br>")+"</p>"
+    return'<div class="lc129-m'+(m.owner?"":" is-me")+(m.kind==="import"?" is-import":"")+'"><p'+(!m.owner||m.kind==="owner"||m.kind==="import"?" data-lc117-keep":"")+">"+E(m.body).replace(/\n/g,"<br>")+"</p>"
       +(m.cta&&m.cta.card?'<figure data-lc126-card="'+E(JSON.stringify(m.cta.card))+'"></figure>':"")
       +(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+E(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+" data-lc129-cta>"+E(m.cta.label||"Open")+"</a>":"")
       +(m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc129-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc129-opt="'+E(String(o.say||"").slice(0,20))+'">'+E(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"")
@@ -270,7 +270,7 @@ const LC129=(()=>{
       +".lc129-test{display:grid;gap:6px}.lc129-th{border:1px solid #334155;border-radius:12px;background:#0f172a;padding:8px 10px}.lc129-th summary{cursor:pointer;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:40px}.lc129-th summary small{margin-left:auto;color:#94a3b8}"
       +".lc129-opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.lc129-opts .btn{margin:0}.lc129-quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.lc129-quick small{color:#94a3b8}"
       +".lc129-opt{border:1px solid #334155;border-radius:10px;padding:6px 8px;margin:6px 0}.lc129-opt legend{font-size:12px;color:#94a3b8;padding:0 4px}"
-      +".lc129-tag{font-style:normal;font-size:11px;border:1px solid #334155;border-radius:999px;padding:1px 7px;color:#cbd5e1}.lc129-tag.is-ok{color:#4ade80;border-color:rgba(74,222,128,.4)}.lc129-tag.is-new{color:#fbbf24;border-color:rgba(251,191,36,.5)}.lc129-tag.is-dim{color:#64748b}"
+      +".lc129-m.is-import{opacity:.78}.lc129-m.is-import p{font-size:13px}.lc129-tag{font-style:normal;font-size:11px;border:1px solid #334155;border-radius:999px;padding:1px 7px;color:#cbd5e1}.lc129-tag.is-ok{color:#4ade80;border-color:rgba(74,222,128,.4)}.lc129-tag.is-new{color:#fbbf24;border-color:rgba(251,191,36,.5)}.lc129-tag.is-dim{color:#64748b}"
       +".lc129-rev{border-left:3px solid #38bdf8;padding:4px 10px;margin:6px 0}.lc129-rev p{margin:4px 0}.lc129-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lc129-err{color:#f87171}";
     D.head.appendChild(s);
   }

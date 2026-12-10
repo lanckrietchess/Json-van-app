@@ -48,7 +48,7 @@ const LC122=(()=>{
      the rules for every lead, then the AI on the workspace's key) with the phase / ELO / struggle chips and the struggle line on
      the chat; Bulk update > "AI drafts for an app update" (/smm/ai_drafts: one draft per person in your own style, personal link).
      Suite: python tests/run.py smm988 r996 r997; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
-  const VERSION="9.98.0",ROUTE="smm";
+  const VERSION="9.100.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -149,6 +149,7 @@ const LC122=(()=>{
       else if(t==="bulk"){V.bulk=await rpc("smm_bulk_list",{p_ws:WS});if(V.bjob)V.bitems=await rpc("smm_bulk_get",{p_ws:WS,p_id:V.bjob})}
       else if(t==="playbook"){const [ab,op,sty]=await Promise.all([rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_openers_list",{p_ws:WS}),rpc("smm_style",{p_ws:WS})]);V.ab=ab;V.op=op;V.sty=sty}
       else if(t==="content"){V.ct=await rpc("smm_content_list",{p_ws:WS})}
+      else if(t==="automations"){await loadOnb()}
       else if(t==="leads"){V.leads=await rpc("smm_lead_list",{p_ws:WS,p_filter:V.filter||{},p_limit:200,p_offset:0})}
       else if(t==="drafts"){V.drafts=await rpc("smm_draft_list",{p_ws:WS,p_status:V.dstatus||"pending"})}
       else if(t==="ab"){V.ab=await rpc("smm_abtests_report",{p_ws:WS})}
@@ -228,6 +229,11 @@ const LC122=(()=>{
   const digestHTML=d=>'<div class="lc122-chips">'+Object.keys(d).sort((a,b)=>d[b]-d[a]).map(k=>'<span class="lc122-chip k-'+E(k)+'">'+E(LOGK[k]||k)+" "+nf(d[k])+"</span>").join("")+(Object.keys(d).length?"":'<span class="muted small">Nothing happened.</span>')+"</div>";
   const logRow=g=>'<div class="lc122-log k-'+E(g.kind)+'"><small>'+E(ago(g.at))+" · "+E(LOGK[g.kind]||g.kind)+(g.handle?' · <a href="#" data-lc122-lead="'+E(g.lead)+'">@'+E(g.handle)+"</a>":"")+"</small><span>"+E(g.detail)+"</span></div>";
 
+  /* 9.100.0: an Instagram / Messenger lead row gets "App link" beside it (one click: message + personal link copied) */
+  function onbWrap(l,row){
+    if(!onbOwn()||!canEdit()||(l.platform!=="instagram"&&l.platform!=="facebook"))return row;
+    return'<div class="lc122-onbwrap lc122-onbhost">'+row+'<button type="button" class="btn btn-ghost btn-sm lc122-onbbtn" data-lc122-onblead="'+E(l.id)+'" data-mode="msg" title="Copy a message with their personal app link">'+ic("link")+" App link</button></div>";
+  }
   function leadsHTML(){
     const f=V.filter||{},L=(V.leads&&V.leads.leads)||[];
     let h='<form class="lc122-bar" data-lc122-filter><input name="q" placeholder="Search @name or notes" value="'+E(f.q||"")+'">'
@@ -240,10 +246,10 @@ const LC122=(()=>{
     if(!V.leads)return h+'<p class="muted">Loading…</p>';
     if(V.leads.ok===false)return h+'<p class="lc122-err">'+E(why(V.leads))+"</p>";
     if(!L.length)return h+'<p class="muted">No leads here yet. They come from comments and DMs (Instagram connected), the Import tab or "Add lead".</p>';
-    return h+'<div class="lc122-leads">'+L.map(l=>'<button type="button" class="lc122-lead'+(l.pinned?" is-pin":"")+'" data-lc122-lead="'+E(l.id)+'"><span class="lc122-who">'+(l.pinned?ic("thumbtack")+" ":"")+"<b>@"+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+"</span>"
+    return h+'<div class="lc122-leads">'+L.map(l=>onbWrap(l,'<button type="button" class="lc122-lead'+(l.pinned?" is-pin":"")+'" data-lc122-lead="'+E(l.id)+'"><span class="lc122-who">'+(l.pinned?ic("thumbtack")+" ":"")+"<b>@"+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+"</span>"
       +'<span class="lc122-stg s'+(+l.stage)+'">'+(l.outcome?E(l.outcome):(+l.stage?l.stage+". "+E(stepName(+l.stage)):"New"))+"</span>"
       +'<small class="lc122-meta">'+E(SRC[l.source]||l.source)+(l.source_topic?" · "+E(l.source_topic):"")+((l.intents||[]).length?" · "+l.intents.map(E).join(", "):"")+((l.tags||[]).length?" · #"+l.tags.map(E).join(" #"):"")+"</small>"
-      +'<small class="lc122-last">'+(l.last_text?(l.last_dir==="in"?"↙ ":"↗ ")+E(l.last_text):"No messages yet")+" · "+E(ago(l.updated_at))+(+l.drafts?' · <em>'+nf(l.drafts)+" draft"+(+l.drafts>1?"s":"")+"</em>":"")+(l.pinned_reason?' · <em class="is-pin">'+E(l.pinned_reason)+"</em>":"")+"</small></button>").join("")+"</div>";
+      +'<small class="lc122-last">'+(l.last_text?(l.last_dir==="in"?"↙ ":"↗ ")+E(l.last_text):"No messages yet")+" · "+E(ago(l.updated_at))+(+l.drafts?' · <em>'+nf(l.drafts)+" draft"+(+l.drafts>1?"s":"")+"</em>":"")+(l.pinned_reason?' · <em class="is-pin">'+E(l.pinned_reason)+"</em>":"")+"</small></button>")).join("")+"</div>";
   }
   function draftHTML(d,lead){
     lead=lead||d.lead||{};const ai=S&&S.ai&&S.ai.has_key;
@@ -264,10 +270,73 @@ const LC122=(()=>{
     return h+(L.length?L.map(d=>draftHTML(d)).join(""):'<p class="muted">No drafts.</p>');
   }
   const lines=a=>(a||[]).join("\n"),csv=a=>(a||[]).join(", ");
+  /* ================= 9.100.0 LC136: Onboarding & DM Links ================= */
+  const APP_URL="https://lanckrietchesstrainerhub.vercel.app/";
+  const ONB_SRC=[["tiktok","TikTok"],["instagram","Instagram (bio, story)"],["messenger","Facebook / Messenger"],["youtube","YouTube"],["bio","Link in bio"]];
+  const onbSlug=x=>String(x||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"direct";
+  const onbOwn=()=>!!(S&&S.workspace&&S.workspace.kind==="owner");
+  const generalUrl=src=>{const st=wsSet();if(!onbOwn()&&st.app_link)return st.app_link;return APP_URL+"?start=dm-onboarding&source="+onbSlug(src)};
+  const onbTpl=()=>{const st=wsSet();return{p:st.onboard_msg||"Here is your personal link, {first_name}: {link} It opens your last lost game with my review straight away, and our chat comes along into the app.",
+    g:st.onboard_general_msg||"Here you go: {link} It finds your last lost game and shows you the moment it went wrong, with my review."}};
+  const generalMsg=src=>{const u=generalUrl(src),m=onbTpl().g.replace(/\{first_name\},?\s?/g,"").replace(/\{link\}/g,u);return m.indexOf(u)<0?m+" "+u:m};
+  async function loadOnb(){
+    const [st,ib]=await Promise.all([rpc("smm_onboard_stats",{p_ws:WS,p_days:30}),onbOwn()?rpc("smm_inbox",{p_ws:WS,p_filter:{view:"all",q:V.onbQ||""},p_limit:80}):Promise.resolve(null)]);
+    V.onbStats=st;V.onbLeads=ib;
+  }
+  const onbPlat=p=>p==="facebook"?"Messenger":p==="tiktok"?"TikTok":"Instagram";
+  function onbMadeHTML(id){
+    const r=(V.onbMade||{})[id];if(!r)return"";
+    if(r.ok===false)return'<p class="lc122-err small">'+E(why(r))+"</p>";
+    return'<p class="lc122-onbmade small"><input readonly value="'+E(r.url)+'" aria-label="The link" data-lc122-onbsel> '+(r.kind==="personal"?nf(r.messages||0)+" chat message"+((+r.messages||0)===1?"":"s")+" come along"+(r.username?" · review of "+E(r.username)+" starts at once":" · they type their chess name in the app")+(r.claimed?" · signed in":r.opened?" · opened":r.expires_at?" · valid until "+E(new Date(r.expires_at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})):""):"TikTok has no chat to bring along: the general link")+"</p>";
+  }
+  function onbHTML(){
+    const own=onbOwn(),src=V.onbSrc||"tiktok",known=ONB_SRC.some(x=>x[0]===src),url=generalUrl(src),T=onbTpl();
+    const gs=(V.onbStats&&V.onbStats.general)||[],ps=(V.onbStats&&V.onbStats.personal)||{},g=gs.find(x=>x.source===onbSlug(src));
+    const L=((V.onbLeads&&V.onbLeads.leads)||[]).filter(l=>l.platform==="instagram"||l.platform==="facebook").slice(0,30);
+    let h='<section class="lc122-card lc122-onb" data-lc122-onbcard><h3>'+ic("link")+" Onboarding &amp; DM Links</h3>"
+      +'<div class="lc122-onbpart"><h4>A. General DM onboarding link</h4><p class="small muted">For TikTok and every other outreach. Whoever taps it lands in the app in a DM with you: Kyenzo\'s welcome, their Chess.com / Lichess username (one question), the TrimBot review of their last lost game, then the Pro tour. Every new person becomes a lead here once they give their chess name.</p>'
+      +'<div class="lc122-onbrow2"><label class="small">Source <select data-lc122-onbsrc>'+ONB_SRC.map(x=>'<option value="'+x[0]+'"'+(x[0]===src?" selected":"")+">"+E(x[1])+"</option>").join("")+'<option value="other"'+(known?"":" selected")+">Other…</option></select></label>"
+      +(known?"":'<label class="small">Name <input data-lc122-onbother value="'+E(src)+'" maxlength="24" placeholder="e.g. youtube-shorts"></label>')+"</div>"
+      +'<input class="lc122-onburl" readonly value="'+E(url)+'" data-lc122-onburl aria-label="General link">'
+      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-onbcopy="link">'+ic("copy")+' Copy general link</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-onbcopy="msg">'+ic("comment")+" Copy message + link</button></div>"
+      +(own?'<p class="small muted">Last 30 days via '+E(onbSlug(src))+": "+(g?nf(g.sessions)+" opened · "+nf(g.named)+" gave their chess name · "+nf(g.tour)+" finished the tour · "+nf(g.signed_in)+" signed in":"nobody yet")+(gs.length>1?" · all sources: "+gs.map(x=>E(x.source)+" "+nf(x.sessions)).join(", "):"")+"</p>":"")+"</div>";
+    h+='<div class="lc122-onbpart"><h4>B. Personal lead link (Instagram &amp; Messenger)</h4>';
+    if(!own)h+='<p class="small muted">Personal links bring the chat into the Lanckriet Chess app, so they exist in the Lanckriet Chess workspace only. Use your general link above.</p></div>';
+    else{
+      h+='<p class="small muted">One click per lead: a link that brings your Instagram or Messenger chat with them into the app\'s DM, starts the review of their last lost game and puts the Pro tour ready. The button "App link" is also on every Instagram / Messenger lead in the Inbox and the Leads tab. Each link is personal: only for this lead, a code instead of their id, valid 60 days until opened.</p>'
+        +(ps.made!=null?'<p class="small">Last 30 days: '+nf(ps.made)+" personal links · "+nf(ps.opened)+" opened · "+nf(ps.signed_in)+" signed in · "+nf(ps.tour)+" finished the tour</p>":"")
+        +'<form class="lc122-bar" data-lc122-onbq><input name="q" placeholder="Search a lead (@name)" value="'+E(V.onbQ||"")+'"><button class="btn btn-ghost btn-sm" type="submit">'+ic("magnifying-glass")+" Search</button></form>";
+      if(!V.onbLeads)h+='<p class="muted small">Loading…</p>';
+      else if(V.onbLeads.ok===false)h+='<p class="lc122-err">'+E(why(V.onbLeads))+"</p>";
+      else if(!L.length)h+='<p class="muted small">No Instagram or Messenger leads'+(V.onbQ?" for that search":"")+" yet.</p>";
+      else h+='<div class="lc122-onblist">'+L.map(l=>'<div class="lc122-onbli" data-lc122-onbli="'+E(l.id)+'"><span><b>@'+E(l.handle||l.display_name||"lead")+"</b> <small>"+E(onbPlat(l.platform))+(l.display_name&&l.handle?" · "+E(l.display_name):"")+"</small></span>"
+        +(canEdit()?'<span class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-onblead="'+E(l.id)+'" data-mode="msg">'+ic("copy")+' Copy message + link</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-onblead="'+E(l.id)+'" data-mode="link">Link only</button></span>':"")
+        +onbMadeHTML(l.id)+"</div>").join("")+"</div>";
+      h+="</div>";
+    }
+    if(canEdit())h+='<details class="lc122-det"><summary class="small">'+ic("pen")+' The messages that go with the links</summary><form class="lc122-mini lc122-onbtpl" data-lc122-onbtpl><label class="small">Personal link ({first_name}, {link})<textarea name="p" rows="2" maxlength="600">'+E(T.p)+'</textarea></label><label class="small">General link ({link})<textarea name="g" rows="2" maxlength="600">'+E(T.g)+'</textarea></label><button class="btn btn-ghost btn-sm" type="submit">Save</button></form></details>';
+    return h+"</section>";
+  }
+  /* one click: make (or reuse) the lead's link and copy it, with the message or alone */
+  async function onbLead(id,mode,btn){
+    if(btn)btn.disabled=true;
+    try{
+      const r=await rpc("smm_onboard_link",{p_ws:WS,p_lead:id});
+      V.onbMade=V.onbMade||{};V.onbMade[id]=r;
+      if(!r||r.ok===false){say(why(r||{}),"bad");return r}
+      const txt=mode==="link"?r.url:r.message;let ok=false;try{ok=await copyText(txt)}catch(x){}
+      const c=btn&&btn.closest("[data-lc122-chat]"),ta=c&&Q("[data-lc122-compose] textarea",c);
+      if(ta&&mode!=="link"&&!ta.value.trim())ta.value=r.message;
+      say((ok?"Copied":"Ready")+(mode==="link"?": the link":": message + link")+(r.kind==="personal"?" for @"+(r.handle||"lead")+" ("+(r.platform==="messenger"?"Messenger":"Instagram")+", "+nf(r.messages||0)+" chat messages come along)":" (general link)")+(ok?". Paste it in the chat.":". Copy it from the box."),"good");
+      const li=Q('[data-lc122-onbli="'+id+'"]');if(li){const old=Q(".lc122-onbmade,.lc122-err",li);if(old)old.remove();li.insertAdjacentHTML("beforeend",onbMadeHTML(id))}
+      else{const hd=btn&&btn.closest(".lc122-onbhost");if(hd){const old=Q(".lc122-onbmade",hd);if(old)old.remove();hd.insertAdjacentHTML("beforeend",onbMadeHTML(id))}}
+      return r;
+    }finally{if(btn)btn.disabled=false}
+  }
   function autoHTML(){
     const A=(S&&S.automations)||{},w=(S&&S.workspace)||{},s=w.settings||{},acc=((S&&S.accounts)||[]).find(a=>a.platform==="instagram"&&a.status==="connected");
     const ro=canEdit()?"":" disabled";
-    let h=(acc?"":'<p class="lc122-note">'+ic("plug")+" Instagram is not connected for this workspace"+(w.kind==="owner"?" (the owner workspace falls back to the account in My Instagram & TikTok)":"")+". Live automations then only write drafts.</p>")+testBanner();
+    let h=onbHTML()+(acc?"":'<p class="lc122-note">'+ic("plug")+" Instagram is not connected for this workspace"+(w.kind==="owner"?" (the owner workspace falls back to the account in My Instagram & TikTok)":"")+". Live automations then only write drafts.</p>")+testBanner();
     h+=AUTO.map(([k,title,help])=>{const a=A[k]||{enabled:false,live:false,config:{}},c=a.config||{};
       let f="";
       if(k==="comment_reply")f='<label>Keywords (comma)<input name="keywords" value="'+E(csv(c.keywords))+'"></label><label class="lc122-ck"><input type="checkbox" name="any_comment"'+(c.any_comment?" checked":"")+"> Every comment (no keyword needed)</label>"
@@ -777,7 +846,7 @@ const LC122=(()=>{
     const steps=allN().map(n=>'<option value="'+n+'"'+(+l.stage===n?" selected":"")+">"+(n?n+". "+E(stepName(n)):"0. New")+"</option>").join("");
     return'<div class="lc122-chathead"><button type="button" class="btn btn-quiet btn-sm lc122-back" data-lc122-ibback>'+ic("arrow-left")+'</button><div><b>@'+E(l.handle||"lead")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")
       +tagLine(l)+'<small class="muted">'+E(l.platform==="tiktok"?"TikTok":l.platform==="facebook"?"Messenger":"Instagram")+" · "+E(SRC[l.source]||l.source)+(prof?' · <a href="'+E(prof)+'" target="_blank" rel="noopener">profile</a>':"")+"</small></div>"
-      +'<div class="lc122-chatctl"><select data-lc122-ibstage="'+E(l.id)+'"'+ro+">"+steps+'</select><button type="button" class="btn btn-ghost btn-sm" data-lc122-lead="'+E(l.id)+'" data-lc122-details>'+ic("id-card")+" Details</button></div></div>"
+      +'<div class="lc122-chatctl lc122-onbhost"><select data-lc122-ibstage="'+E(l.id)+'"'+ro+">"+steps+'</select>'+(onbOwn()&&canEdit()&&(l.platform==="instagram"||l.platform==="facebook")?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-onblead="'+E(l.id)+'" data-mode="msg" title="Copy a message with their personal app link">'+ic("link")+" App link</button>":"")+'<button type="button" class="btn btn-ghost btn-sm" data-lc122-lead="'+E(l.id)+'" data-lc122-details>'+ic("id-card")+" Details</button></div></div>"
       +'<p class="lc122-win k-'+win.k+'">'+ic(win.k==="open"?"circle-check":win.k==="human"?"user-pen":"hand")+" "+E(win.t)+"</p>"
       +'<div class="lc122-thread lc122-chatthread" data-lc122-thread>'+msgs+"</div>"
       +(canEdit()?'<div class="lc122-compose" data-lc122-compose data-lc122-handle="'+E(l.handle||"")+'" data-lc122-plat="'+E(l.platform||"instagram")+'"'+(d?' data-lc122-draft="'+E(d.id)+'"':"")+">"
@@ -1258,6 +1327,11 @@ const LC122=(()=>{
     if(!t.closest("[data-lc122-page]")&&!t.closest(".lc122-sh")&&!t.closest("[data-lc122-kpi]"))return;
     const tb=t.closest("[data-lc122-tab]");if(tb){tab=tb.getAttribute("data-lc122-tab");lsSet("lc122-tab",tab);V.aitext=V.aitext&&tab==="analysis"?V.aitext:"";paint();loadTab();return}
     const ld=t.closest("[data-lc122-lead]");if(ld){e.preventDefault();const id=ld.getAttribute("data-lc122-lead");if(ld.hasAttribute("data-lc122-details")||t.closest(".lc122-sh")){V.sheetLead=id;openLead(id)}else{try{if(V.sheet)V.sheet.close()}catch(x){}openChat(id)}return}
+    /* 9.100.0: Onboarding & DM Links */
+    const ob=t.closest("[data-lc122-onblead]");if(ob){e.preventDefault();e.stopPropagation();if(canEdit())onbLead(ob.getAttribute("data-lc122-onblead"),ob.getAttribute("data-mode")||"msg",ob);return}
+    const oc=t.closest("[data-lc122-onbcopy]");if(oc){e.preventDefault();const src=V.onbSrc||"tiktok",txt=oc.getAttribute("data-lc122-onbcopy")==="msg"?generalMsg(src):generalUrl(src);let ok=false;try{ok=await copyText(txt)}catch(x){}
+      say(ok?(oc.getAttribute("data-lc122-onbcopy")==="msg"?"Copied: message + general link.":"Copied: "+txt):"Copy it from the box.",ok?"good":"");if(!ok){const i=Q("[data-lc122-onburl]");if(i){i.focus();i.select()}}return}
+    if(t.matches("[data-lc122-onbsel]")){t.select();return}
     /* 9.91.0: the inbox */
     const io=t.closest("[data-lc122-ibopen]");if(io){openChat(io.getAttribute("data-lc122-ibopen"));return}
     const iv=t.closest("[data-lc122-ibview]");if(iv){V.ibf=Object.assign({},V.ibf||{},{view:iv.getAttribute("data-lc122-ibview")});V.ib=null;paint();await loadInbox(false);paint();return}
@@ -1377,6 +1451,8 @@ const LC122=(()=>{
   async function onChange(e){
     const t=e.target;if(!t||!t.closest||!t.closest("[data-lc122-page]"))return;
     if(t.matches("[data-lc122-ws]")){WS=t.value;V={};S=null;paint();loadState();return}
+    if(t.matches("[data-lc122-onbsrc]")){V.onbSrc=t.value==="other"?"other-source":t.value;paint();return}
+    if(t.matches("[data-lc122-onbother]")){V.onbSrc=onbSlug(t.value);paint();return}
     if(t.matches("[data-lc122-qfile]")&&t.files){await qFiles([...t.files]);return}
     if(t.matches("[data-lc122-qall]")){QA("[data-lc122-qsel]").forEach(x=>{x.checked=t.checked});return}
     if(t.matches("[data-lc122-qop]")){const r=await rpc("smm_queue_opener_save",{p_ws:WS,p_lead:t.getAttribute("data-lc122-qop"),p_text:t.value});const it=((V.q&&V.q.items)||[]).find(x=>x.id===t.getAttribute("data-lc122-qop"));if(it)it.opener=t.value;if(!r||!r.ok)say(why(r),"bad");return}
@@ -1401,6 +1477,9 @@ const LC122=(()=>{
   async function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const val=n=>{const x=f.elements[n];return x?(x.type==="checkbox"?x.checked:x.value):undefined};
     if(f.matches("[data-lc122-qimp]")){e.preventDefault();qImport(f);return}
+    if(f.matches("[data-lc122-onbq]")){e.preventDefault();V.onbQ=String(val("q")||"").trim();V.onbLeads=null;paint();await loadOnb();paint();return}
+    if(f.matches("[data-lc122-onbtpl]")){e.preventDefault();const r=await rpc("smm_onboard_msg_save",{p_ws:WS,p_personal:val("p"),p_general:val("g")});
+      if(r&&r.ok){S.workspace.settings=Object.assign({},S.workspace.settings||{},{onboard_msg:val("p"),onboard_general_msg:val("g")});say("Saved.","good");paint()}else say(r&&r.error==="no_link"?"Each message needs {link}.":why(r||{}),"bad");return}
     if(f.matches("[data-lc122-baform]")){e.preventDefault();V.baform={name:val("name"),note:val("note"),view:val("view"),days:val("days"),platform:val("platform")};runAiDrafts(f);return}
     if(f.matches("[data-lc122-bform]")){e.preventDefault();V.bform={name:val("name"),template:val("template"),view:val("view"),days:val("days"),platform:val("platform"),pause:val("pause"),fallback:val("fallback"),replace:!!val("replace")};
       V.bpv={ok:true,total:0,api:0,manual:0,rows:[],loading:true};V.bpv=await rpc("smm_bulk_preview",{p_ws:WS,p:{template:V.bform.template,view:V.bform.view,days:+V.bform.days||60,platform:V.bform.platform||null}});paint();return}
@@ -1526,7 +1605,7 @@ const LC122=(()=>{
       +".lc122-ibrow.is-member{opacity:.95;border-style:dashed}.lc122-ibsep{margin:8px 4px 2px}.lc122-addtr{margin:4px 0}.lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 140px}"
       +".lc122-ct .lc122-ch{display:grid;gap:6px;align-content:start}.lc122-km .lc122-tbl td{vertical-align:middle}.lc122-kmini{display:grid;gap:4px;margin:4px 0 8px}"
       +".lc122-note{margin:0;padding:8px 12px;border-radius:10px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);font-size:13.5px}.lc122-err{color:#fbbf24}.lc122-ok{color:#4ade80}"
-      +".lc122-leads{display:grid;gap:6px}.lc122-lead{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;color:#e2e8f0;cursor:pointer;min-width:0}"
+      +".lc122-leads{display:grid;gap:6px}.lc122-onbwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.lc122-onbwrap>.lc122-onbmade{grid-column:1/-1}.lc122-onbbtn{align-self:center;white-space:nowrap}.lc122-onb{margin-bottom:12px;border-color:#38bdf8}.lc122-onb h3{margin:0}.lc122-onb h4{margin:4px 0;font-size:14px;color:#38bdf8}.lc122-onbpart{display:grid;gap:6px;border-top:1px solid #334155;padding-top:8px}.lc122-onbpart p{margin:0}.lc122-onbrow2{display:flex;gap:10px;flex-wrap:wrap}.lc122-onbrow2 label{display:grid;gap:2px}.lc122-onburl,.lc122-onbmade input{width:100%;min-width:0;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:7px 9px;font:inherit;font-size:13px}.lc122-onblist{display:grid;gap:6px;max-height:420px;overflow:auto}.lc122-onbli{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;border:1px solid #334155;border-radius:10px;padding:7px 9px;background:#0f172a}.lc122-onbli>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc122-onbli .lc122-onbmade,.lc122-onbli .lc122-err{grid-column:1/-1;margin:0}.lc122-onbmade{display:grid;gap:4px;color:#94a3b8}.lc122-onbtpl textarea{width:100%}@media(max-width:560px){.lc122-onbli,.lc122-onbwrap{grid-template-columns:1fr}.lc122-onbli .btn-row{justify-content:flex-start}}.lc122-lead{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;color:#e2e8f0;cursor:pointer;min-width:0}"
       +".lc122-lead.is-pin{border-color:#fbbf24}.lc122-lead small{grid-column:1/-1;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc122-lead em{font-style:normal;color:#38bdf8}.lc122-lead em.is-pin{color:#fbbf24}"
       +".lc122-stg{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:#0f172a;color:#38bdf8;white-space:nowrap;align-self:start}"
       +".lc122-draft{display:grid;gap:6px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px}.lc122-draft small{color:#94a3b8}"
