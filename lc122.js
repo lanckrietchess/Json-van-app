@@ -48,7 +48,7 @@ const LC122=(()=>{
      the rules for every lead, then the AI on the workspace's key) with the phase / ELO / struggle chips and the struggle line on
      the chat; Bulk update > "AI drafts for an app update" (/smm/ai_drafts: one draft per person in your own style, personal link).
      Suite: python tests/run.py smm988 r996 r997; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
-  const VERSION="9.100.0",ROUTE="smm";
+  const VERSION="9.101.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -141,9 +141,9 @@ const LC122=(()=>{
     if(!WS||!S||S.ok===false)return;const my=++busy;const t=tab;
     try{
       if(t==="overview"){const sel=V.tf||lsGet("lc122-tf","30"),r=range(sel);
-        const [k,w,m,lg,ab,an]=await Promise.all([rpc("smm_kpis",{p_ws:WS,p_from:r.from,p_to:r.to}),rpc("smm_kpis",{p_ws:WS,p_from:range("week").from,p_to:range("week").to}),rpc("smm_kpis",{p_ws:WS,p_from:range("month").from,p_to:range("month").to}),
-          rpc("smm_log_list",{p_ws:WS,p_kinds:null,p_limit:12}),rpc("smm_abtests_report",{p_ws:WS}),rpc("smm_analysis",{p_ws:WS,p_days:60})]);
-        V.kpi=k;V.week=w;V.month=m;V.log=lg;V.ab=ab;V.an=an;V.km=await rpc("smm_kpi_model",{p_ws:WS,p_month:null})}
+        /* 9.101.0: the goals, the funnel, Pro pace and A/B come from the Growth dashboard (LC137); this tab keeps the DM operations */
+        const [k,lg,an]=await Promise.all([rpc("smm_kpis",{p_ws:WS,p_from:r.from,p_to:r.to}),rpc("smm_log_list",{p_ws:WS,p_kinds:null,p_limit:12}),rpc("smm_analysis",{p_ws:WS,p_days:60})]);
+        V.kpi=k;V.log=lg;V.an=an}
       else if(t==="inbox"){await loadInbox(true)}
       else if(t==="queue"){await loadQueue()}
       else if(t==="bulk"){V.bulk=await rpc("smm_bulk_list",{p_ws:WS});if(V.bjob)V.bitems=await rpc("smm_bulk_get",{p_ws:WS,p_id:V.bjob})}
@@ -185,23 +185,16 @@ const LC122=(()=>{
     if(!V.kpi)return'<p class="muted">Loading…</p>';
     if(V.kpi.ok===false)return'<p class="lc122-err">'+E(why(V.kpi))+"</p>";
     const st=k.active_by_stage||{},maxSt=Math.max(1,...workN().map(n=>+st[n]||0));
-    const src=k.leads_by_source||{};
-    let h=kpiModelHTML()+'<div class="lc122-bar"><label>Time frame<select data-lc122-tf>'+[["7","Last 7 days"],["30","Last 30 days"],["90","Last 90 days"],["365","Last year"],["week","This week"],["month","This month"]].map(o=>'<option value="'+o[0]+'"'+(sel===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></label>"
+    let h='<div class="lc122-bar"><label>Time frame<select data-lc122-tf>'+[["7","Last 7 days"],["30","Last 30 days"],["90","Last 90 days"],["365","Last year"],["week","This week"],["month","This month"]].map(o=>'<option value="'+o[0]+'"'+(sel===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></label>"
       +'<button type="button" class="btn btn-ghost btn-sm" data-lc122-refresh>'+ic("rotate")+" Refresh</button></div>"+testBanner();
-    h+='<div class="lc122-kpis">'+card("Leads",nf(k.leads),Object.keys(src).map(s=>E(SRC[s]||s)+" "+nf(src[s])).join(" · ")||"none yet","is-main")
-      +card("Openers sent",nf(k.openers),"first reply "+(k.reply_rate==null?"–":k.reply_rate+"%")+" ("+nf(k.first_replies)+")","is-main")
-      +card("Qualified (step "+qualN()+"+)",nf(k.qualified))+card("Roadmaps delivered",nf(k.roadmaps))
-      +card("Won / booked",nf(k.won),k.purchases!=null?"DM purchases (Stripe): "+nf(k.purchases):"","is-good")
-      +card("Follow-ups","<span>"+nf(k.followups_pending)+" pending</span>",nf(k.followups_sent)+" sent · "+nf(k.pinned)+" pinned",k.followups_pending?"is-warn":"")
-      +card("Response time",mins(k.response_minutes),"median, their message → your reply")+card("Pipeline velocity",k.velocity_days==null?"–":k.velocity_days+" d","opener → won")+card("Stalled",nf(k.stalled))+"</div>";
-    h+='<section class="lc122-card lc122-ov-cc"><div class="lc122-h"><h2>'+ic("chess-king")+' Champion vs Challenger</h2><button type="button" class="btn btn-ghost btn-sm" data-lc122-tab="ab">Open Scripts & A/B</button></div>'+championPanel(false)+"</section>"+analyzeBar(true);
-    h+='<div class="lc122-two"><section class="lc122-card"><h2>Active leads by step</h2>'+workN().map(n=>'<div class="lc122-st"><span>'+n+". "+E(stepName(n))+'</span><i style="width:'+Math.round(100*(+st[n]||0)/maxSt)+'%"></i><b>'+nf(st[n]||0)+"</b></div>").join("")+"</section>"
-      +'<section class="lc122-card"><h2>Goals</h2>'+goalsHTML()+"</section></div>";
+    /* 9.101.0: the Growth dashboard (LC137): reels, outreach, the funnel and its biggest drop, Pro pace, books, A/B, the import log, goals */
+    h+='<div data-lc137="full" data-head="0" data-ws="'+E(WS)+'" data-days="'+E(sel)+'"'+(canEdit()?' data-edit="1"':"")+"></div>";
+    h+='<div class="lc122-kpis">'+card("Follow-ups","<span>"+nf(k.followups_pending)+" pending</span>",nf(k.followups_sent)+" sent · "+nf(k.pinned)+" pinned",k.followups_pending?"is-warn":"")
+      +card("Response time",mins(k.response_minutes),"median, their message → your reply")+card("Pipeline velocity",k.velocity_days==null?"–":k.velocity_days+" d","opener → won")+card("Stalled",nf(k.stalled))+"</div>"+analyzeBar(true);
     const rules=diagnose(V.an||{});
     h+='<div class="lc122-two"><section class="lc122-card"><h2>Where leads drop</h2>'+(rules.length?rulesHTML(rules):'<p class="muted small">Needs a few leads that moved past their step timer.</p>')+"</section>"
       +'<section class="lc122-card"><h2>Content that brings leads</h2>'+((k.top_topics||[]).length?'<table class="lc122-tbl"><tr><th>Post / keyword</th><th>Leads</th><th>Replied</th><th>Won</th></tr>'+k.top_topics.map(x=>"<tr><td>"+E(String(x.topic||"").slice(0,48))+"</td><td>"+nf(x.leads)+"</td><td>"+nf(x.replied)+"</td><td>"+nf(x.won)+"</td></tr>").join("")+"</table>":'<p class="muted small">No leads in this time frame.</p>')+"</section></div>";
-    const tests=((V.ab&&V.ab.tests)||[]).filter(t=>t.status==="running");
-    h+='<div class="lc122-two"><section class="lc122-card"><h2>A/B tests running</h2>'+(tests.length?tests.map(t=>{const n=t.numbers||{},A=n.A||{},Bv=n.B||{};return'<p class="small"><b>'+E(t.name||t.target)+"</b> · A "+nf(A.sent)+" sent, "+(pct(A.replied,A.sent)==null?"–":pct(A.replied,A.sent)+"%")+" reply · B "+nf(Bv.sent)+" sent, "+(pct(Bv.replied,Bv.sent)==null?"–":pct(Bv.replied,Bv.sent)+"%")+" reply</p>"}).join(""):'<p class="muted small">None. Start one in Scripts & A/B.</p>')+"</section>"
+    h+='<div class="lc122-two"><section class="lc122-card"><h2>Active leads by step</h2>'+workN().map(n=>'<div class="lc122-st"><span>'+n+". "+E(stepName(n))+'</span><i style="width:'+Math.round(100*(+st[n]||0)/maxSt)+'%"></i><b>'+nf(st[n]||0)+"</b></div>").join("")+"</section>"
       +'<section class="lc122-card"><h2>Last 24 hours</h2>'+digestHTML((V.log&&V.log.digest)||{})+((V.log&&V.log.log)||[]).slice(0,8).map(logRow).join("")+"</section></div>";
     return h;
   }
@@ -211,15 +204,6 @@ const LC122=(()=>{
   const finalN=()=>{const s=stgs();return s.length?s[s.length-1].n:6};
   const workN=()=>{const a=[];for(let i=1;i<finalN();i++)a.push(i);return a};
   const allN=()=>{const a=[];for(let i=0;i<=finalN();i++)a.push(i);return a};
-  const GM=[["leads","Leads"],["openers","Openers sent"],["reply_rate","First-reply rate %"],["qualified","Qualified"],["roadmaps","Roadmaps delivered"],["won","Won / booked"],["followups_sent","Follow-ups sent"]];
-  function goalsHTML(){
-    const goals=(S&&S.goals)||[],g=(p,m)=>{const x=goals.find(y=>y.period===p&&y.metric===m);return x?+x.target:""};
-    const act=(p,m)=>{const k=((p==="week"?V.week:V.month)||{}).kpi||{};return k[m]};
-    const rows=GM.filter(m=>g("week",m[0])!==""||g("month",m[0])!=="");
-    let h=rows.length?'<table class="lc122-tbl"><tr><th></th><th>This week</th><th>This month</th></tr>'+rows.map(m=>"<tr><td>"+E(m[1])+"</td>"+["week","month"].map(p=>{const t=g(p,m[0]),a=act(p,m[0]);if(t==="")return"<td>–</td>";const r=Math.min(100,Math.round(100*(+a||0)/(t||1)));return'<td><b>'+nf(a==null?0:a)+"</b> / "+nf(t)+'<i class="lc122-prog"><i style="width:'+r+'%"></i></i></td>'}).join("")+"</tr>").join("")+"</table>":'<p class="muted small">No goals set.</p>';
-    if(canEdit())h+='<details class="lc122-det"><summary>Set goals</summary><form data-lc122-goals class="lc122-form"><table class="lc122-tbl"><tr><th></th><th>Per week</th><th>Per month</th></tr>'+GM.map(m=>"<tr><td>"+E(m[1])+'</td><td><input type="number" min="0" step="1" name="week.'+m[0]+'" value="'+E(g("week",m[0]))+'"></td><td><input type="number" min="0" step="1" name="month.'+m[0]+'" value="'+E(g("month",m[0]))+'"></td></tr>').join("")+'</table><button class="btn btn-primary btn-sm" type="submit">Save goals</button></form></details>';
-    return h;
-  }
   function rulesHTML(rules){
     return'<ul class="lc122-rules">'+rules.map(r=>"<li>"+(r.kind==="drop"?ic("arrow-trend-down")+" <b>Step "+r.stage+" ("+E(r.name)+")</b> loses "+r.drop+"% of the leads that reached it. Rework that message first."
       :r.kind==="objection"?ic("comment-slash")+" Most common objection: <b>"+E(r.objection)+"</b> ("+nf(r.leads)+" leads"+(r.stage?", mostly at step "+r.stage:"")+"). Answer it in the script before they raise it."
@@ -275,7 +259,7 @@ const LC122=(()=>{
   const ONB_SRC=[["tiktok","TikTok"],["instagram","Instagram (bio, story)"],["messenger","Facebook / Messenger"],["youtube","YouTube"],["bio","Link in bio"]];
   const onbSlug=x=>String(x||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"direct";
   const onbOwn=()=>!!(S&&S.workspace&&S.workspace.kind==="owner");
-  const generalUrl=src=>{const st=wsSet();if(!onbOwn()&&st.app_link)return st.app_link;return APP_URL+"?start=dm-onboarding&source="+onbSlug(src)};
+  const generalUrl=src=>{const st=wsSet();if(!onbOwn()&&st.app_link)return st.app_link;return APP_URL+"?start=dm-onboarding&source="+onbSlug(src)+(/^[ab]$/.test(V.onbV||"")?"&v="+V.onbV:"")};
   const onbTpl=()=>{const st=wsSet();return{p:st.onboard_msg||"Here is your personal link, {first_name}: {link} It opens your last lost game with my review straight away, and our chat comes along into the app.",
     g:st.onboard_general_msg||"Here you go: {link} It finds your last lost game and shows you the moment it went wrong, with my review."}};
   const generalMsg=src=>{const u=generalUrl(src),m=onbTpl().g.replace(/\{first_name\},?\s?/g,"").replace(/\{link\}/g,u);return m.indexOf(u)<0?m+" "+u:m};
@@ -296,7 +280,8 @@ const LC122=(()=>{
     let h='<section class="lc122-card lc122-onb" data-lc122-onbcard><h3>'+ic("link")+" Onboarding &amp; DM Links</h3>"
       +'<div class="lc122-onbpart"><h4>A. General DM onboarding link</h4><p class="small muted">For TikTok and every other outreach. Whoever taps it lands in the app in a DM with you: Kyenzo\'s welcome, their Chess.com / Lichess username (one question), the TrimBot review of their last lost game, then the Pro tour. Every new person becomes a lead here once they give their chess name.</p>'
       +'<div class="lc122-onbrow2"><label class="small">Source <select data-lc122-onbsrc>'+ONB_SRC.map(x=>'<option value="'+x[0]+'"'+(x[0]===src?" selected":"")+">"+E(x[1])+"</option>").join("")+'<option value="other"'+(known?"":" selected")+">Other…</option></select></label>"
-      +(known?"":'<label class="small">Name <input data-lc122-onbother value="'+E(src)+'" maxlength="24" placeholder="e.g. youtube-shorts"></label>')+"</div>"
+      +(known?"":'<label class="small">Name <input data-lc122-onbother value="'+E(src)+'" maxlength="24" placeholder="e.g. youtube-shorts"></label>')
+      +(own?'<label class="small" title="Post two versions of the link (e.g. two bios or two reels) and compare them on the Growth dashboard">A/B <select data-lc122-onbv><option value="">No variant</option><option value="a"'+(V.onbV==="a"?" selected":"")+'>Variant A</option><option value="b"'+(V.onbV==="b"?" selected":"")+">Variant B</option></select></label>":"")+"</div>"
       +'<input class="lc122-onburl" readonly value="'+E(url)+'" data-lc122-onburl aria-label="General link">'
       +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-onbcopy="link">'+ic("copy")+' Copy general link</button><button type="button" class="btn btn-ghost btn-sm" data-lc122-onbcopy="msg">'+ic("comment")+" Copy message + link</button></div>"
       +(own?'<p class="small muted">Last 30 days via '+E(onbSlug(src))+": "+(g?nf(g.sessions)+" opened · "+nf(g.named)+" gave their chess name · "+nf(g.tour)+" finished the tour · "+nf(g.signed_in)+" signed in":"nobody yet")+(gs.length>1?" · all sources: "+gs.map(x=>E(x.source)+" "+nf(x.sessions)).join(", "):"")+"</p>":"")+"</div>";
@@ -962,30 +947,6 @@ const LC122=(()=>{
   const ANS=[["rating","They give a rating"],["yes","They say yes / interested"],["question","They ask a question"],["no","They say no / not now"],["any","Anything else"]];
   /* the level of an XP total, the same curve as the app's top bar (pure, _t) */
   const levelOfXp=xp=>{const v=Math.max(0,+xp||0);return 1+Math.floor(Math.sqrt(v/60))};
-  /* the monthly KPI model: target vs actual vs the pace by today (pure, _t) */
-  function kpiRows(km){
-    if(!km||km.ok===false)return[];
-    const T=km.target||{},A=km.actual||{},f=Math.max(0,Math.min(1,(+km.days_gone||0)/(+km.days||30))),left=Math.max(0,(+km.days||30)-(+km.days_gone||0));
-    return[["views","Views",""],["leads","New leads","comments, likes, follows, DMs"],["conversations","Conversations","answered the opener"],["qualified","Qualified","step "+qualN()+"+"],["offers","Offers","reached the offer step"],["pro","New Pro / VIP","paid"]].map(x=>{
-      const t=+T[x[0]]||0,a=+A[x[0]]||0,pace=Math.round(t*f),need=Math.max(0,t-a);
-      return{k:x[0],label:x[1],sub:x[2],target:t,actual:a,pace:pace,pct:t?Math.round(100*a/t):0,onPace:a>=pace,perDay:left>0?Math.ceil(need/left*10)/10:need};
-    });
-  }
-  function kpiModelHTML(){
-    const km=V.km;if(!km)return'<section class="lc122-card"><p class="muted small">Loading the monthly model…</p></section>';
-    if(km.ok===false)return'<section class="lc122-card"><p class="lc122-err">Monthly model: '+E(why(km))+" (run sql/20261207200000_lc122e_triggers_crm_content_kpi.sql)</p></section>";
-    const m=km.model||{},rows=kpiRows(km),pro=rows.find(r=>r.k==="pro")||{},A=km.actual||{};
-    const weakest=rows.filter(r=>r.target).slice().sort((a,b)=>(a.actual/Math.max(1,a.pace))-(b.actual/Math.max(1,b.pace)))[0];
-    let h='<section class="lc122-card lc122-km" data-lc122-km><div class="lc122-h"><h2>'+ic("bullseye")+" Goal: "+nf(m.target_pro)+" new Pro a month · "+E(km.month)+'</h2><b class="'+(pro.onPace?"lc122-ok":"lc122-err")+'">'+nf(pro.actual)+" / "+nf(pro.target)+(pro.onPace?" · on pace":" · behind pace ("+nf(pro.pace)+" by today)")+"</b></div>"
-      +'<table class="lc122-tbl"><tr><th>Step</th><th>Target</th><th>By today</th><th>Actual</th><th></th><th>Needed / day</th></tr>'
-      +rows.map(r=>'<tr class="'+(weakest&&weakest.k===r.k&&!r.onPace?"is-worst":"")+'"><td><b>'+E(r.label)+"</b>"+(r.sub?"<br><small class=\"muted\">"+E(r.sub)+"</small>":"")+"</td><td>"+nf(r.target)+"</td><td>"+nf(r.pace)+'</td><td><b class="'+(r.onPace?"lc122-ok":"lc122-err")+'">'+nf(r.actual)+"</b></td><td style=\"min-width:90px\">"+bar(r.pct,r.pct+"%")+"</td><td>"+(r.actual>=r.target?"done":nf(r.perDay))+"</td></tr>").join("")+"</table>";
-    if(km.owner)h+='<p class="small muted">Pro this month: '+nf(A.pro_app)+" app checkouts · "+nf(A.pro_trial)+" trials that converted · "+nf(A.pro_links)+" DM Payment Links. Trials started: "+nf(A.trials)+" · clicks on the Pro / VIP DM links: "+nf(A.checkout_clicks)+" · openers sent: "+nf(A.openers)+".</p>";
-    if(weakest&&!weakest.onPace)h+='<p class="lc122-note">'+ic("arrow-trend-down")+" The gap is at <b>"+E(weakest.label)+"</b>: "+nf(weakest.actual)+" of the "+nf(weakest.pace)+" you need by today. "+({views:"Post more reels or boost the ones that work (Content).",leads:"Turn more viewers into leads: a keyword CTA in every reel, openers on likes and follows (Playbook > step 1).",conversations:"Your openers get too few answers: test a Challenger on the opener (Playbook).",qualified:"Conversations stall before the goal question: test step 2-3 (Playbook).",offers:"Qualified people do not get the offer: send the roadmap and the offer sooner.",pro:"Offers do not close: check the offer message, the price objection and the follow-up."}[weakest.k]||"")+"</p>";
-    if(canEdit())h+='<details class="lc122-det"><summary>The model (rates worked back from the target)</summary><form class="lc122-form lc122-grid" data-lc122-kmform>'
-      +[["target_pro","New Pro a month",1],["close_rate","Offer → Pro %",.5],["offer_rate","Qualified → offer %",.5],["qual_rate","Conversation → qualified %",.5],["reply_rate","Opener → answer %",.5],["lead_per_1000_views","Leads per 1,000 views",.01]].map(x=>'<label>'+E(x[1])+'<input type="number" step="'+x[2]+'" name="'+x[0]+'" value="'+E(m[x[0]])+'"></label>').join("")
-      +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save the model</button></div></form></details>';
-    return h+"</section>";
-  }
   /* --- Playbook: openers per trigger (step 1) --- */
   function openerCard(o){
     const ro=canEdit()?"":" readonly",n=o.numbers||{},A=n.A||{},Bn=n.B||{},id=o.id||"new-"+o.trigger,isNew=!o.id;
@@ -1182,18 +1143,24 @@ const LC122=(()=>{
     const put=t=>{V.syncall=t;QA("[data-lc122-syncallmsg]").forEach(x=>{x.textContent=t})};
     QA("[data-lc122-syncall]").forEach(b=>{b.disabled=true});
     const A=(S&&S.accounts)||[],ig=A.find(a=>a.platform==="instagram"&&a.status!=="disconnected"&&a.has_token),tt=A.find(a=>a.platform==="tiktok"&&a.status==="connected"),fb=!!(ig&&ig.stats&&ig.stats.page_id),out=[];
-    const own=((S&&S.workspace)||{}).kind==="owner";
+    const own=((S&&S.workspace)||{}).kind==="owner",t0=Date.now(),steps=[],num={rows:0,new_leads:0,duplicates:0};
+    const step=(name,r)=>{const ok=!!(r&&r.ok!==false&&!r.error);steps.push({name:name,ok:ok,detail:String(ok?(r&&r.added!=null?nf(r.added)+" added":"done"):(r&&r.error)||"no answer").slice(0,120)});
+      if(r&&r.job){num.rows+=+r.job.threads||0;num.new_leads+=+r.job.new_leads||0;num.duplicates+=+r.job.duplicates||0}else if(r&&r.added!=null)num.rows+=+r.added||0;return r};
     if(ig||own){
-      put("Instagram: profile and posts…");const a=await fn("/sync",{ws:WS});
-      put("Instagram: comments…");const c=await fn("/sync_comments",{ws:WS,platform:"instagram"});out.push("Instagram: "+(c&&c.ok?nf(c.added)+" new comments":((c&&c.error)||(a&&a.error)||"not connected")));
-      put("Instagram: DMs…");let j=null;for(let i=0;i<40;i++){const r=await fn("/sync_dms",{ws:WS,job:j});if(!r||!r.job||r.done||!r.ok)break;j=r.job.id}
+      put("Instagram: profile and posts…");const a=step("Instagram: profile and posts",await fn("/sync",{ws:WS}));
+      put("Instagram: comments…");const c=step("Instagram: comments",await fn("/sync_comments",{ws:WS,platform:"instagram"}));out.push("Instagram: "+(c&&c.ok?nf(c.added)+" new comments":((c&&c.error)||(a&&a.error)||"not connected")));
+      put("Instagram: DMs…");let j=null,lr=null;for(let i=0;i<40;i++){const r=await fn("/sync_dms",{ws:WS,job:j});lr=r;if(!r||!r.job||r.done||!r.ok)break;j=r.job.id}step("Instagram: DMs",lr);
     }
-    if(fb){put("Facebook: Page comments…");const c=await fn("/sync_comments",{ws:WS,platform:"facebook"});out.push("Facebook: "+(c&&c.ok?nf(c.added)+" new comments":(c&&c.error)||"?"));
-      if(ig.stats.messenger){put("Messenger: chats…");let j=null;for(let i=0;i<40;i++){const r=await fn("/sync_dms",{ws:WS,job:j,platform:"facebook"});if(!r||!r.job||r.done||!r.ok)break;j=r.job.id}}}
+    if(fb){put("Facebook: Page comments…");const c=step("Facebook: Page comments",await fn("/sync_comments",{ws:WS,platform:"facebook"}));out.push("Facebook: "+(c&&c.ok?nf(c.added)+" new comments":(c&&c.error)||"?"));
+      if(ig.stats.messenger){put("Messenger: chats…");let j=null,lr=null;for(let i=0;i<40;i++){const r=await fn("/sync_dms",{ws:WS,job:j,platform:"facebook"});lr=r;if(!r||!r.job||r.done||!r.ok)break;j=r.job.id}step("Messenger: chats",lr)}}
     else out.push("Facebook: connect the Page through Instagram (Facebook Login) for its comments");
-    if(tt){put("TikTok: profile and videos…");const r=await fn("/sync",{ws:WS,platform:"tiktok"});out.push("TikTok: "+(r&&r.ok?"videos synced; followers and likes come from your data export":(r&&r.error)||"?"))}
+    if(tt){put("TikTok: profile and videos…");const r=step("TikTok: profile and videos",await fn("/sync",{ws:WS,platform:"tiktok"}));out.push("TikTok: "+(r&&r.ok?"videos synced; followers and likes come from your data export":(r&&r.error)||"?"))}
     else out.push("TikTok: not connected (followers and likes come from your data export)");
     put("Cleaning the queue…");await rpc("smm_queue_refresh",{p_ws:WS});
+    /* 9.101.0: one row in the Import & Sync log (Growth dashboard) */
+    const failed=steps.filter(x=>!x.ok);
+    try{await rpc("smm_import_log_add",{p_ws:WS,p:{label:"Update & Sync All Channels",rows:num.rows,new_leads:num.new_leads,duplicates:num.duplicates,failed:failed.length,error:failed.map(x=>x.name+": "+x.detail).join(" · ").slice(0,300),seconds:Math.round((Date.now()-t0)/1e3),steps:steps}})}catch(e){}
+    try{if(typeof LC137!=="undefined")LC137.refresh()}catch(e){}
     S=await rpc("smm_state",{p_ws:WS});await loadQueue();
     put("Done "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · "+out.join(" · ")+" · "+nf((V.q&&V.q.totals&&V.q.totals.open)||0)+" open in the queue");
     QA("[data-lc122-syncall]").forEach(b=>{b.disabled=false});paint();
@@ -1203,10 +1170,11 @@ const LC122=(()=>{
   async function qImport(f){
     const pv=parseQueue(V.qfiles||[],f.elements.paste.value,f.elements.platform.value,f.elements.kind.value),m=Q("[data-lc122-qimpmsg]",f);
     if(!pv.rows.length){if(m)m.textContent="Nothing found in that file."+(pv.bad?" "+nf(pv.bad)+" lines without a valid username.":"");return}
-    let add=0,dup=0,un=0,dm=0;
+    let add=0,dup=0,un=0,dm=0,nl=0,pr=0;
+    const meta={label:((V.qfiles||[]).map(x=>x.name).join(", ")||"Pasted list").slice(0,120),platform:f.elements.platform.value||""};
     for(let i=0;i<pv.rows.length;i+=1000){if(m)m.textContent="Importing "+nf(Math.min(i+1000,pv.rows.length))+" of "+nf(pv.rows.length)+"…";
-      const r=await rpc("smm_queue_import",{p_ws:WS,p_rows:pv.rows.slice(i,i+1000)});if(!r||r.ok===false){if(m)m.textContent="Stopped: "+why(r);return}add+=+r.added||0;dup+=+r.duplicates||0;un+=+r.unreachable||0;dm+=+r.in_dm||0}
-    V.qimpmsg=nf(add)+" new, "+nf(dup)+" already known, "+nf(dm)+" already in your DMs (left out), "+nf(un)+" not reachable (taken out)"+(pv.bad?", "+nf(pv.bad)+" lines skipped":"")+".";
+      const r=await rpc("smm_queue_import",{p_ws:WS,p_rows:pv.rows.slice(i,i+1000),p_meta:meta});if(!r||r.ok===false){if(m)m.textContent="Stopped: "+why(r);return}add+=+r.added||0;dup+=+r.duplicates||0;un+=+r.unreachable||0;dm+=+r.in_dm||0;nl+=+r.new_leads||0;pr+=+r.private||0}
+    V.qimpmsg=nf(nl)+" new leads · "+nf(add)+" rows added, "+nf(dup)+" already known, "+nf(dm)+" already in your DMs (left out), "+nf(un)+" not reachable (taken out"+(pr?", "+nf(pr)+" private":"")+")"+(pv.bad?", "+nf(pv.bad)+" lines skipped":"")+".";
     V.qfiles=[];V.qparsed=null;f.elements.paste.value="";await loadQueue();paint();say("Imported.","good");
   }
   function bulkHTML(){
@@ -1302,16 +1270,19 @@ const LC122=(()=>{
       +'<label>Notes<textarea name="notes" rows="2" maxlength="2000"'+ro+">"+E(l.notes)+"</textarea></label>"
       +'<p class="small muted">Intents: '+((l.intents||[]).map(E).join(", ")||"none")+" · follow-ups sent: "+nf(l.followups)+(l.variant?" · A/B variant "+E(l.variant):"")+"</p>"
       +(canEdit()?'<button class="btn btn-primary btn-sm" type="submit">Save</button>':"")+"</form>"
+      +'<div class="lc122-funnel" data-lc137-leadhost></div>'
       +"<h3>Conversation</h3><div class=\"lc122-thread\">"+msgs+"</div>"
       +(canEdit()?'<form data-lc122-logmsg data-id="'+E(l.id)+'" class="lc122-mini"><select name="dir"><option value="in">They wrote</option><option value="out">I wrote</option></select><input name="body" placeholder="Log a message sent outside the app"><button class="btn btn-ghost btn-sm" type="submit">Log</button></form>':"")
       +"<h3>Drafts</h3>"+(pend.length?pend.map(d=>draftHTML(d,l)).join(""):'<p class="muted small">No pending drafts.</p>')
       +(canEdit()&&ai?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aidraft="'+E(l.id)+'">'+ic("wand-magic-sparkles")+" Draft the next message</button><div data-lc122-aiout></div>":"")+"</div>";
     /* an open lead card is refreshed in place (the app never stacks two sheets with the same title, LC88) */
     const live=V.sheet&&V.sheet.el&&V.sheet.el.isConnected&&!V.sheet.el.closest(".is-closing");
-    if(live){const b=Q(".sheet-body",V.sheet.el),h=Q(".sheet-head h2",V.sheet.el);if(b)b.innerHTML=html;if(h)h.textContent="@"+(l.handle||"lead");V.sheetLead=id;return}
+    const funnel=()=>{try{if(typeof LC137!=="undefined"){const fh=Q("[data-lc137-leadhost]",V.sheet&&V.sheet.el||D);if(fh)LC137.leadPanel(fh,WS,id,canEdit())}}catch(e){}};
+    if(live){const b=Q(".sheet-body",V.sheet.el),h=Q(".sheet-head h2",V.sheet.el);if(b)b.innerHTML=html;if(h)h.textContent="@"+(l.handle||"lead");V.sheetLead=id;funnel();return}
     try{if(V.sheet)V.sheet.close()}catch(e){}
     V.sheetLead=id;
     V.sheet=openSheet({title:"@"+(l.handle||"lead"),html:html,cls:"lc122-sh",noFocus:true,onClose:()=>{V.sheet=null;V.sheetLead=null}});
+    funnel();
   }
   function newLead(){
     try{if(V.sheet)V.sheet.close()}catch(e){}V.sheet=null;
@@ -1402,7 +1373,7 @@ const LC122=(()=>{
     const rms=t.closest("[data-lc122-rmstep]");if(rms){const n=+rms.getAttribute("data-lc122-rmstep");if(!confirm("Remove step "+n+" ("+stepName(n)+")? Leads at this step move back one step; a test on it stops. The steps after it move up."))return;
       const r=await rpc("smm_stage_remove",{p_ws:WS,p_n:n});say(r.ok?"Step removed"+(r.moved?": "+nf(r.moved)+" leads moved back.":"."):why(r),r.ok?"good":"bad");if(r.ok)await reloadPlaybook();return}
     if(t.closest("[data-lc122-newlead]")){newLead();return}
-    if(t.closest("[data-lc122-refresh]")){S=await rpc("smm_state",{p_ws:WS});loadTab();return}
+    if(t.closest("[data-lc122-refresh]")){S=await rpc("smm_state",{p_ws:WS});loadTab();try{if(typeof LC137!=="undefined")LC137.refresh()}catch(e){}return}
     const d=draftOf(t);
     if(d&&t.closest("[data-lc122-send]")){const b=t.closest("button");b.disabled=true;
       const r=await fn("/send",{ws:WS,draft:d.id,text:d.body});b.disabled=false;
@@ -1452,6 +1423,7 @@ const LC122=(()=>{
     const t=e.target;if(!t||!t.closest||!t.closest("[data-lc122-page]"))return;
     if(t.matches("[data-lc122-ws]")){WS=t.value;V={};S=null;paint();loadState();return}
     if(t.matches("[data-lc122-onbsrc]")){V.onbSrc=t.value==="other"?"other-source":t.value;paint();return}
+    if(t.matches("[data-lc122-onbv]")){V.onbV=t.value;paint();return}
     if(t.matches("[data-lc122-onbother]")){V.onbSrc=onbSlug(t.value);paint();return}
     if(t.matches("[data-lc122-qfile]")&&t.files){await qFiles([...t.files]);return}
     if(t.matches("[data-lc122-qall]")){QA("[data-lc122-qsel]").forEach(x=>{x.checked=t.checked});return}
@@ -1498,7 +1470,6 @@ const LC122=(()=>{
     if(f.matches("[data-lc122-mlead]")){e.preventDefault();const r=await rpc("smm_member_lead",{p_ws:WS,p_email:V.pfEmail,p_handle:String(val("handle")||"").replace(/^@/,""),p_platform:"instagram"});say(r.ok?"DM lead made.":r.error==="handle"?"Add their Instagram username.":why(r),r.ok?"good":"bad");if(r.ok){await loadInbox(false);openChat(r.lead)}return}
     if(f.matches("[data-lc122-addtr]")){e.preventDefault();const r=await rpc("smm_trigger_add",{p_ws:WS,p_trigger:val("trigger"),p_platform:val("platform"),p_handle:String(val("handle")||"").replace(/^@/,""),p_text:val("text")||"",p_topic:""});
       say(r.ok?(r.draft?"New lead with its opener as the draft.":"New lead (no opener for this trigger yet: write one in the Playbook)."):r.error==="handle"?"That username does not look right.":why(r),r.ok?"good":"bad");if(r.ok){f.reset();V.ibf=Object.assign({},V.ibf||{},{view:"new"});await loadInbox(false);openChat(r.lead)}return}
-    if(f.matches("[data-lc122-kmform]")){e.preventDefault();const o={};QA("input",f).forEach(x=>{if(x.value!=="")o[x.name]=+x.value});const r=await rpc("smm_kpi_model_save",{p_ws:WS,p_model:o});say(r.ok?"Model saved.":why(r),r.ok?"good":"bad");if(r.ok){V.km=await rpc("smm_kpi_model",{p_ws:WS,p_month:null});paint()}return}
     if(f.matches("[data-lc122-ctform]")){e.preventDefault();const r=await rpc("smm_content_save",{p_ws:WS,p_item:{title:val("title"),caption:val("caption"),video_url:String(val("video_url")||"").trim(),library_id:val("library_id")||""}});
       say(r.ok?"Concept saved.":r.error==="url"?"The video address must start with https://":r.error==="texts"?"Give it a title or a caption.":why(r),r.ok?"good":"bad");if(r.ok){V.ct=await rpc("smm_content_list",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-filter]")){e.preventDefault();const o={};if(val("q"))o.q=val("q");if(val("stage")!=="")o.stage=+val("stage");if(val("source"))o.source=val("source");if(val("intent"))o.intent=val("intent");if(val("pinned"))o.pinned=true;if(val("active"))o.active=true;V.filter=o;V.leads=null;paint();loadTab();return}
@@ -1520,8 +1491,6 @@ const LC122=(()=>{
     if(f.matches("[data-lc122-ibq]")){e.preventDefault();V.ibf=Object.assign({},V.ibf||{},{q:val("q")||"",platform:val("platform")||""});V.ib=null;paint();await loadInbox(false);paint();return}
     if(f.matches("[data-lc122-stepform]")){e.preventDefault();const n=+f.getAttribute("data-lc122-stepform"),o={name:val("name"),goal:val("goal")};if(f.elements.timer)o.timer_minutes=Math.round((+val("timer")||0)*60);if(f.elements.words)o.words=String(val("words")||"").split(",").map(x=>x.trim()).filter(Boolean);
       const r=await rpc("smm_step_save",{p_ws:WS,p_n:n,p_step:o});say(r.ok?"Step "+n+" saved.":why(r),r.ok?"good":"bad");if(r.ok)await reloadPlaybook();return}
-    if(f.matches("[data-lc122-goals]")){e.preventDefault();const g=[];QA("input",f).forEach(x=>{const [p,m]=x.name.split(".");if(+x.value>0)g.push({period:p,metric:m,target:+x.value})});
-      const r=await rpc("smm_goals_save",{p_ws:WS,p_goals:g});say(r.ok?"Goals saved.":why(r),r.ok?"good":"bad");if(r.ok){S=await rpc("smm_state",{p_ws:WS});loadTab()}return}
     if(f.matches("[data-lc122-abnew]")){e.preventDefault();const tg=val("target");const r=await rpc("smm_abtest_save",{p_ws:WS,p_test:{name:val("name"),target:tg,stage:tg==="opener"?"":val("stage"),a_text:val("a_text"),b_text:val("b_text"),split:Math.max(.1,Math.min(.9,(+val("split")||50)/100))}});
       say(r.ok?"Test started.":why(r),r.ok?"good":"bad");if(r.ok){f.reset();refreshAfter()}return}
     if(f.matches("[data-lc122-ai]")){e.preventDefault();const r=await rpc("smm_ai_save",{p_ws:WS,p_provider:val("provider"),p_model:val("model"),p_key:val("key")||""});f.elements.key.value="";
@@ -1541,30 +1510,13 @@ const LC122=(()=>{
 
   /* ---------------- the Data Briefing's DM Sales card ---------------- */
   let kpiBusy=false;
-  async function kpiChamp(ws){
-    try{const ab=await rpc("smm_abtests_report",{p_ws:ws});if(!ab||ab.ok===false)return"";
-      const st=ab.settings||{},cc=(ab.tests||[]).filter(t=>t.kind==="challenger"&&t.status!=="rejected"),live=cc.filter(t=>t.status==="running"||t.status==="paused"),prop=cc.filter(t=>t.status==="proposed"),done=cc.filter(t=>t.status==="done");
-      let h='<div class="lc122-kcc"><b>'+ic("chess-king")+" Champion vs Challenger</b>";
-      live.forEach(t=>{const j=abJudge(t,st);h+='<div><small>'+E(whatOf(t))+" · A "+(j.ra==null?"–":j.ra+"%")+" vs B "+(j.rb==null?"–":j.rb+"%")+" "+metricName(j)+(j.winner?" · <b>"+(j.winner==="B"?"challenger wins":"champion holds")+"</b>":"")+"</small>"+bar(Math.min(j.progA,j.progB),nf(Math.min(+((t.numbers||{}).A||{}).sent||0,+((t.numbers||{}).B||{}).sent||0))+" / "+j.minN+" leads per version")+"</div>"});
-      if(prop.length)h+='<small class="lc122-err">'+nf(prop.length)+" challenger"+(prop.length>1?"s wait":" waits")+" for your OK.</small>";
-      if(!live.length&&!prop.length)h+='<small class="muted">No challenger running.</small>';
-      if(done.length)h+='<small class="muted">History: '+nf(done.filter(t=>t.winner==="B").length)+" challengers won, "+nf(done.filter(t=>t.winner==="A").length)+" champions held.</small>";
-      return h+"</div>"}catch(e){return""}
-  }
+  /* the Data Briefing slot (9.88.0 DM Sales card): since 9.101.0 the compact Growth dashboard (LC137) */
   async function fillKpi(){
     const slots=QA("[data-lc122-kpi]:not([data-done])");if(!slots.length||kpiBusy)return;kpiBusy=true;
     try{
       slots.forEach(s=>s.setAttribute("data-done","1"));
-      const b=await rpc("smm_bootstrap",{}),ws=b&&b.ok!==false&&(b.workspaces||[])[0];
-      const html=!ws?'<p class="small muted">DM Sales: no Social Media Manager workspace yet.</p>':await (async()=>{
-        const r=range("30"),k=((await rpc("smm_kpis",{p_ws:ws.id,p_from:r.from,p_to:r.to}))||{}).kpi;
-        if(!k)return'<p class="small muted">DM Sales: not available (run the LC122 SQL).</p>';
-        const km=await rpc("smm_kpi_model",{p_ws:ws.id,p_month:null}),kr=kpiRows(km),pro=kr.find(x=>x.k==="pro");
-        const kmh=pro?'<div class="lc122-kmini"><b>'+ic("bullseye")+" "+nf(pro.actual)+" / "+nf(pro.target)+" new Pro this month</b> "+bar(pro.pct,pro.onPace?"on pace":"behind: "+nf(pro.pace)+" by today")
-          +'<small class="muted">'+kr.filter(x=>x.k!=="pro").map(x=>E(x.label)+" "+nf(x.actual)+"/"+nf(x.target)).join(" · ")+"</small></div>":"";
-        return kmh+'<h4>DM Sales, last 30 days</h4><div class="lc36-kpis">'+card("DM leads",nf(k.leads),"","is-main")+card("First-reply rate",k.reply_rate==null?"–":k.reply_rate+"%",nf(k.openers)+" openers")+card("Qualified",nf(k.qualified))+card("Roadmaps",nf(k.roadmaps))
-          +card("Won / booked",nf(k.won),k.purchases!=null?nf(k.purchases)+" DM purchases":"","is-good")+card("Follow-ups due",nf(k.followups_pending),nf(k.followups_sent)+" sent")+"</div>"
-          +await kpiChamp(ws.id)+'<p class="small"><a href="#smm">'+ic("comments")+" Open the Social Media Manager</a></p>"})();
+      const b=await rpc("smm_bootstrap",{}),L=(b&&b.ok!==false&&b.workspaces)||[],ws=L.find(w=>w.kind==="owner")||L[0];
+      const html=!ws?'<p class="small muted">Growth: no Social Media Manager workspace yet.</p>':'<div data-lc137="compact" data-ws="'+E(ws.id)+'" data-days="30"></div>';
       slots.forEach(s=>{s.innerHTML=html});
     }catch(e){console.error("lc122 kpi",e)}finally{kpiBusy=false}
   }
@@ -1642,5 +1594,5 @@ const LC122=(()=>{
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()},300)}).observe(D.body,{childList:true,subtree:true});
     }catch(e){console.error("lc122",e)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{parseQueue:parseQueue,qLink:qLink,levelOfXp:levelOfXp,kpiRows:kpiRows,whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{parseQueue:parseQueue,qLink:qLink,levelOfXp:levelOfXp,whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
 })(); /*@@end lc122*/
