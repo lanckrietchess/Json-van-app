@@ -57,7 +57,7 @@
      Moments (9.69.0):
     19. The menu bar has "◆ Moments" and Game-to-Script has "Find every moment (Showbar)": both open LC103's Moment Finder (lc103.js), which
         scans the whole game and fills the Showbar under the record bar. Game-to-Script's own crucial-mistake flow is unchanged. */
-  const VERSION="9.55.0";
+  const VERSION="9.104.0";
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>[].slice.call((r||document).querySelectorAll(s));
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const rd=(k,d)=>{try{const v=Store.get(k,d);return v==null?d:v}catch(e){return d}},wr=(k,v)=>{try{Store.set(k,v)}catch(e){}};
@@ -444,7 +444,7 @@
     for(const x of WMC_SETS){const w=wmcNorm(p.wmcta);w.set=x[0];p.wmcta=w;save(p);paintWmc();
       const r=await exportProject({suffix:x[0]==="ig"?"IG + FB":"TikTok",quiet:true});if(r==="cancel")break;if(r==="ok")n++}
     p.wmcta=keep;save(p);ED.paint();
-    say(n?n+" of 2 exported to your takes archive (“"+p.name+" – IG + FB (export)” and “… – TikTok (export)”). Use Share on each one.":"Nothing was exported.",n?"ok":"err",7000);
+    say(n?n+" of 2 in the export queue (“"+p.name+" – IG + FB” and “… – TikTok”). They land in Exports.":"Nothing was exported.",n?"ok":"err",7000);
   }
   function mkVideo(src,muted){const v=document.createElement("video");v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.muted=!!muted;if(src)v.src=src;v.style.cssText="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);return v}
   const once=(el,ev,ms)=>new Promise(r=>{let d=false;const f=()=>{if(d)return;d=true;el.removeEventListener(ev,f);r(true)};el.addEventListener(ev,f);if(ms)setTimeout(()=>{if(!d){d=true;el.removeEventListener(ev,f);r(false)}},ms)});
@@ -712,10 +712,10 @@
       /* 9.78.0: the same check as for the live captions: when the engine's times sit next to the voice, they are put on it */
       try{if(Array.isArray(t.env)&&t.env.length>=5){const dt=envDt(t),thr=envThr(t.env,trThr());if(capFit(t.captions,t.env,thr,dt).bad){t.capPrev=JSON.parse(JSON.stringify(t.captions));t.captions=retimeCaps(t.captions,t.env,{thr:thr,dt:dt,late:t.capBy==="sr"?.3:0})}}t.capChk=1}catch(e){}
       try{T().Takes.persistMeta(t)}catch(e){}
-      ED.capSt[t.id]={state:"ok",msg:r.lines.length+" lines"+(r.note?" ("+r.note+")":"")};return true}
-    ED.capSt[t.id]={state:"fail",msg:(r&&r.error)||"No speech engine answered."};return false;
+      ED.capSt[t.id]={state:"ok",msg:r.lines.length+" lines"+(r.note?" ("+r.note+")":"")};try{jobsPaintSoon()}catch(e){}return true}
+    ED.capSt[t.id]={state:"fail",msg:(r&&r.error)||"No speech engine answered."};try{jobsPaintSoon()}catch(e){}return false;
   }
-  function capTick(t){let last=0;return(c,d)=>{ED.capSt[t.id]={state:"busy",msg:d?Math.round(c||0)+" of "+Math.round(d)+" s":""};const n=Date.now();if(n-last>400){last=n;try{if(ED.open){paintCapStatus(cur());paintHeads(cur())}}catch(e){}}}}
+  function capTick(t){let last=0;return(c,d)=>{ED.capSt[t.id]={state:"busy",msg:d?Math.round(c||0)+" of "+Math.round(d)+" s":""};const n=Date.now();if(n-last>400){last=n;try{jobsPaintSoon();if(ED.open){paintCapStatus(cur());paintHeads(cur())}}catch(e){}}}}
   /* 9.92.0: the live captions (the browser's speech service while recording) often sit at the wrong moment and mishear words. Right after
      a take, the take's own audio is written again with word times (the exact engine, else Whisper on a computer; never the slow replay),
      and those captions replace the live ones (the live ones stay one Undo away, "Undo timing" on T1). Off: Edit Studio > Settings. */
@@ -730,6 +730,8 @@
     const snap=redo?JSON.stringify(t.captions):"";
     ED.capSt[t.id]={state:"busy",msg:redo?"rewriting from the recording":"waiting"};
     capQ=capQ.then(()=>new Promise(r=>setTimeout(r,1200))).then(async()=>{
+      /* 9.104.0: never while a take is recording: the next video gets the whole machine, the captions follow right after */
+      {let n=0;while(recBusy()&&n++<3600){if(ED.capSt[t.id]&&ED.capSt[t.id].state==="busy")ED.capSt[t.id].msg="waits until your take ends";jobsPaintSoon();await sleep(1000)}}
       const L=api()&&api().lc33;if(!L||!L.autoSubs||!takeById(t.id)){delete ED.capSt[t.id];return}
       if(!redo&&t.captions&&t.captions.length){delete ED.capSt[t.id];return}
       if(gen!==capGen||ED.capBusy){if(ED.capSt[t.id]&&ED.capSt[t.id].state==="busy")delete ED.capSt[t.id];return}   /* a Rewrite all took over */
@@ -776,7 +778,8 @@
       /* 9.55.0: a DaVinci-style page. Top: project and export. Middle: media pool | viewer | inspector. Bottom: the timeline with one row per track. */
       el.innerHTML='<header class="lc79-top"><button type="button" class="lc79-b" data-a="close" data-autofocus aria-label="Back to the Studio">← Studio</button><h2>Edit Studio</h2>'
         +'<select data-a="pick" aria-label="Project"></select><button type="button" class="lc79-b sm" data-a="new">New project</button><button type="button" class="lc79-b sm" data-a="rename">Rename</button><button type="button" class="lc79-b sm red" data-a="delproj">Delete project</button>'
-        +'<span class="lc79-grow"></span><span class="lc79-hint" data-verlab></span><button type="button" class="lc79-b pri" data-a="export" title="Export what you see: hidden tracks and blocks stay out">Export video</button></header>'
+        +'<button type="button" class="lc79-b sm" data-a="pm" title="Every project of the batch: status, open, delete many at once">☰ Projects</button>'
+        +'<span class="lc79-grow"></span><span class="lc79-hint" data-verlab></span><button type="button" class="lc79-b pri" data-a="export" title="Export what you see (hidden tracks and blocks stay out). It renders in the background: keep editing">⤓ Export video</button><button type="button" class="lc79-b sm gold" data-a="nextp" title="The next project that is not exported yet">Next ▸</button><button type="button" class="lc79-b sm" data-a="exps">⬇ Exports</button></header>'
         +'<div class="lc79-body"><div class="lc79-dv">'
         +'<aside class="lc79-pool" aria-label="Media pool"><h3>Media pool</h3><p class="lc79-hint" style="margin:0 0 6px">Every take on this device. + Add puts it at the end of V1, or drag it onto the timeline.</p><div class="lc79-grid"></div></aside>'
         +'<div class="lc79-view"><div class="lc79-stagebox"><canvas aria-label="Viewer. Drag the captions to move them, drag their corner or scroll on them to resize them. Pause and drag a selected callout to place it."></canvas><div class="lc79-empty" hidden></div></div>'
@@ -829,12 +832,12 @@
     for(const v of vs){applyVis(p,v);save(p);ED.paint();if(!segments(p).length){say("“"+v.name+"” has no visible block: skipped.","err",3500);continue}
       const r=await exportProject({suffix:v.name,quiet:true});if(r==="cancel")break;if(r==="ok")n++}
     applyVis(p,keep);save(p);ED.paint();
-    say(n+" of "+vs.length+" version"+(vs.length===1?"":"s")+" exported to your takes archive (“"+p.name+" – …(export)”). Use Share on each one.",n?"ok":"err",7000);
+    say(n+" of "+vs.length+" version"+(vs.length===1?"":"s")+" in the export queue (“"+p.name+" – …”). They land in Exports.",n?"ok":"err",7000);
   }
   function paintTop(){
     const sel=Q('[data-a="pick"]',ED.el),d=db(),p=cur();
     sel.innerHTML=d.list.map(x=>'<option value="'+esc(x.id)+'"'+(p&&x.id===p.id?" selected":"")+'>'+esc(x.name)+'</option>').join("");
-    const ex=Q('[data-a="export"]',ED.el);ex.disabled=!(p&&segments(p).length)||ED.busy;
+    const ex=Q('[data-a="export"]',ED.el);ex.disabled=!(p&&segments(p).length)||ED.busy;try{jobsPaint()}catch(e){}
     const cc=Q('[data-a="caps"]',ED.el);if(cc){const off=!!(p&&p.capsOff);cc.textContent=off?"CC Captions: hidden":"CC Captions: on";cc.setAttribute("aria-pressed",String(!off));cc.classList.toggle("gold",!off);cc.title=off?"Captions are hidden in the preview and the export. Press to show them.":"Captions are written automatically and burned into the export. Press to hide them."}
     const cs=Q('[data-a="capstyle"]',ED.el);if(cs)cs.classList.toggle("pri",!!(ED.sel&&ED.sel.kind==="cap"));
     const sm=Q('[data-a="silmin"]',ED.el),sv=Q("[data-silv]",ED.el),m=+nle().cutMin||4;if(sm&&document.activeElement!==sm)sm.value=String(m);if(sv)sv.textContent=m.toFixed(1)+" s";
@@ -1122,41 +1125,24 @@
   function stopPlay(){if(ED.ctl)ED.ctl.stopped=true;ED.playing=false}
   /* 9.41.0: every take of the project without captions gets them automatically (same engines as Write captions: exact server, then this device, then the browser) */
   const needsCaps=p=>{const seen={};return(p.clips||[]).map(c=>takeById(c.take)).filter(t=>t&&!seen[t.id]&&(seen[t.id]=1)&&!(t.captions&&t.captions.length)&&!/\(export\)|\(edited\)/.test(t.name))};
-  async function writeCaps(p,onMsg){
+  async function writeCaps(p,onMsg,o){
     const list=needsCaps(p),L=api()&&api().lc33,Tk=T()&&T().Takes;let ok=0,fail=[];
     if(!list.length||!L||!L.autoSubs){if(!onMsg&&!list.length)say("Every take in this project already has captions.","",2500);return{ok:0,fail:[],n:0}}
     for(let i=0;i<list.length;i++){const t=list[i];
       const msg=(cur,dur)=>{const tx="Writing captions: take "+(i+1)+" of "+list.length+(dur?" ("+Math.round(cur||0)+" of "+Math.round(dur)+" s)":"…");if(onMsg)onMsg(tx);else say(tx,"",1500)};msg();
-      try{const r=await L.autoSubs(t,msg);
+      try{const r=await L.autoSubs(t,msg,undefined,o);
         if(capDone(t,r,L))ok++;else fail.push(t.name+": "+ED.capSt[t.id].msg)}catch(e){ED.capSt[t.id]={state:"fail",msg:String(e&&e.message||e)};fail.push(t.name)}}
     if(!onMsg)say(ok+" take"+(ok===1?"":"s")+" got captions."+(fail.length?" Not possible for "+fail.length+": "+fail[0]:" Check them with Captions."),fail.length?"err":"ok",6000);
     return{ok:ok,fail:fail,n:list.length};
   }
+  /* 9.104.0: an export goes into the background queue (Exports): the Edit Studio stays free, so the next project can be edited while
+     this one renders. The project is copied at this moment, so later edits do not change the video that is rendering. */
   async function exportProject(o){
-    o=o||{};const p=cur(),segs=segments(p);if(!segs.length||ED.busy)return"skip";let res="fail";const outName=p.name+(o.suffix?" – "+String(o.suffix).slice(0,40):"")+" (export)";
-    stopPlay();ED.busy=true;paintTop();
-    let capNote="";
-    if(!p.capsOff&&needsCaps(p).length){const box0=Q(".lc79-stagebox",ED.el),ov0=document.createElement("div");ov0.className="lc79-busy";ov0.setAttribute("role","status");ov0.innerHTML='<b style="color:#fff">Writing captions first</b><span class="lc79-hint" data-m></span>';box0.appendChild(ov0);
-      const r=await writeCaps(p,m=>{const e=Q("[data-m]",ov0);if(e)e.textContent=m});ov0.remove();
-      capNote=r.ok?" Captions were written for "+r.ok+" take"+(r.ok===1?"":"s")+": you can still edit them (Captions) and export again.":"";
-      if(r.fail.length)capNote+=" No captions for "+r.fail.length+" take"+(r.fail.length===1?"":"s")+" ("+r.fail[0]+").";}
-    const box=Q(".lc79-stagebox",ED.el),ov=document.createElement("div");ov.className="lc79-busy";ov.setAttribute("role","status");
-    ov.innerHTML='<b style="color:#fff">Exporting “'+esc(p.name+(o.suffix?" – "+o.suffix:""))+'”</b><div class="lc79-bar"><i></i></div><span class="lc79-hint">This plays the project once in real time ('+fmt(segs.total)+'). Keep this tab in front.</span><button type="button" class="lc79-b red">Cancel</button>';
-    box.appendChild(ov);const bar=Q("i",ov),ctl={stopped:false};Q("button",ov).onclick=()=>{ctl.stopped=true};
-    const off=document.createElement("canvas");let lastBar=0;
-    try{
-      const r=await run(p,{canvas:off,record:true,from:0,ctl:ctl,onTime:(t,tot)=>{const n=performance.now();if(n-lastBar<200)return;lastBar=n;bar.style.width=Math.round(t/tot*100)+"%"}});
-      if(ctl.stopped||!r.blob){res="cancel";say("Export cancelled.","",2500)}
-      else if(r.blob.size<2e3){say("The browser produced an empty video. Try Chrome or Edge on a computer.","err",6000)}
-      else{
-        let nid="x"+uid();
-        try{const Tk=T().Takes;await Tk.add({id:nid,name:outName,blob:r.blob,mime:r.blob.type||"video/webm",durationMs:r.total*1e3,w:r.W,h:r.H,fps:30,env:[],markers:[],cuts:[],trimIn:0,trimOut:r.total,createdAt:Date.now(),size:r.blob.size,onDisk:false,captions:[]})}catch(e){}
-        ED.sel={kind:"take",id:nid};res="ok";
-        if(!o.quiet)say("Exported to your takes archive as “"+outName+"”. Use Share to send it to Instagram, TikTok or YouTube."+capNote,"ok",7000);
-      }
-    }catch(e){say(e.message||"Export failed.","err",6000)}
-    off.width=off.height=1;ov.remove();ED.busy=false;ED.paint();
-    return res;
+    o=o||{};const p=cur();if(!p||!segments(p).length)return"skip";
+    const r=queueExport(p,o);
+    if(!o.quiet){const n=EXQ.filter(j=>j.state==="wait"||j.state==="run").length;
+      say(r==="dup"?"“"+p.name+"” is already in the export queue.":"“"+p.name+(o.suffix?" – "+o.suffix:"")+"” is in the export queue"+(n>1?" ("+(n-1)+" ahead)":"")+". Keep editing: Next ▸ opens the next project.","ok",5000)}
+    ED.paint();return r==="queued"?"ok":r;
   }
   /* a take comes in as its voice pieces (its trim minus its cuts), one block each, at the end or at a drop position */
   function addTake(id,at){
@@ -1231,7 +1217,7 @@
   /* the place the Scene Builder gave a scene in this project's takes (the first one found) */
   function sceneZ0(p,scene){let z=null;(p.clips||[]).some(c=>{const t=takeById(c.take);return(t&&t.scenes||[]).some(e=>{if(e.scene===scene&&e.z){z=e.z;return true}return false})});return z}
   function projScenes(p){const seen={},out=[];(p.clips||[]).forEach(c=>{const t=takeById(c.take);(t&&t.scenes||[]).forEach(e=>{if(!seen[e.scene]){seen[e.scene]=1;out.push(e.scene)}})});return out}
-  const sceneName=k=>({classic:"Classic",cam:"Full-screen camera",split:"Split (camera + input)",pip:"Bubble (input + camera)"})[k]||String(k||"");
+  const sceneName=k=>String(k||"").indexOf("s:")===0?String(k).slice(2):({classic:"Classic",cam:"Full-screen camera",split:"Split (camera + input)",pip:"Bubble (input + camera)"})[k]||String(k||"");
   const CAP_PRE=[["top","Top",.1],["upper","Upper third",.3],["mid","Middle",.5],["lower","Lower third",.68],["bottom","Bottom",.86]];
   /* the same set of look controls for the project (c_), a cluster (g_) and a scene place (s_) */
   function capFields(px,st){
@@ -1263,6 +1249,9 @@
     const b=e.target.closest("[data-a]");if(!b||b.tagName==="SELECT"||b.type==="range")return;
     const a=b.getAttribute("data-a"),p=cur(),it=selected();
     if(a==="close")return closeLayer("lc79-ed");
+    if(a==="pm")return openPM();
+    if(a==="nextp")return nextProject();
+    if(a==="exps")return openExports();
     if(a==="new"){const n=prompt("Name of the new project","Reel "+(db().list.length+1));if(n===null)return;stopPlay();newProject(n.trim()||null);ED.sel=null;ED.T=0;return ED.paint()}
     if(a==="rename"&&p){const n=prompt("Project name",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,60);save(p);ED.paint()}return}
     if(a==="delproj"&&p){if(!confirm("Delete the project “"+p.name+"”? Your takes stay in the archive."))return;stopPlay();const d=db();d.list=d.list.filter(x=>x.id!==p.id);d.cur=d.list[0]?d.list[0].id:"";persist();if(!d.list.length)newProject("Reel 1");ED.sel=null;ED.T=0;return ED.paint()}
@@ -1694,7 +1683,7 @@
   function gamesHTML(){
     return(AI.games||[]).map((p,i)=>{const h=hdr(p);return'<div class="lc79-game"><span>'+esc((h.White||"?")+(h.WhiteElo?" ("+h.WhiteElo+")":"")+" vs "+(h.Black||"?")+(h.BlackElo?" ("+h.BlackElo+")":"")+" · "+(h.Result||"")+" · "+String(h.Date||h.UTCDate||"").replace(/\./g,"-"))+(()=>{const w=sideOf(h);return w.side?' · <b>'+esc(w.name)+' as '+(w.side==="w"?"White":"Black")+'</b>':''})()+'</span><button type="button" class="lc79-b sm" data-a="usegame" data-i="'+i+'">Use this game</button></div>'}).join("");
   }
-  function status(t,bad){const s=Q("#lc79-ai [data-st]");if(s){s.textContent=t||"";s.classList.toggle("lc79-err",!!bad)}}
+  function status(t,bad){const s=Q("#lc79-ai [data-st]");if(s){s.textContent=t||"";s.classList.toggle("lc79-err",!!bad)}if(AI.onStatus)try{AI.onStatus(t,bad)}catch(e){}}
   async function loadGames(site,user){
     AI.player={site:site,user:String(user||"").trim()};
     status("Loading games…");
@@ -1756,7 +1745,7 @@
         /* 9.92.0: only positions where instinct goes wrong. A sample is ranked by the instinct list first (cheap, no engine):
            a good move must be one instinct would not play (no recapture, no free piece, rank 2+), a mistake should be the natural move */
         const picked=instinctPick(cand,kind);
-        const pz=picked||cand[Math.floor(Math.random()*cand.length)];seen[pz.id]=1;
+        const pz=picked||cand[Math.floor(Math.random()*cand.length)];seen[pz.id]=1;AI.lastPz=pz;
         status("Loading the game ("+(pz.opening||pz.eco||"")+", "+(pz.my_rating||"")+")…");
         const games=await mdFetch(f.replace("puzzles-","games-"));
         const g=games.find(x=>String(x.id)===String(pz.game_id));
@@ -2239,6 +2228,7 @@ BCLOSE);
       +'<video src="'+esc(t.url||"")+'" controls playsinline preload="metadata" muted></video>'
       +'<label class="rv-f"><span>Send it to</span><select data-rv="pid" aria-label="Project">'+opts+'</select></label>'
       +'<div class="rv-act"><button type="button" class="rv-b rv-send" data-rv="send">✓ Send to project</button><button type="button" class="rv-b rv-del" data-rv="del">🗑 Delete this take</button></div>'
+      +'<button type="button" class="rv-b rv-next" data-rv="next" title="Send it, then find the next position for the next video">✓ Send &amp; next position ♞</button>'
       +'<div class="rv-foot"><button type="button" class="rv-later" data-rv="later">Decide later (keep it in the takes archive)</button><label class="rv-ask"><input type="checkbox" data-rv="ask" checked> Ask after every take</label></div>'
       +'<p class="rv-keys">Enter: send · Delete: delete · Esc: decide later</p></div>';
     lcs.appendChild(el);
@@ -2247,12 +2237,13 @@ BCLOSE);
     const act=async a=>{
       if(done)return;
       const ask=Q('[data-rv="ask"]',el);if(ask&&!ask.checked)setNle({review:false});
-      if(a==="send"){
+      if(a==="send"||a==="next"){
         let pid=Q('[data-rv="pid"]',el).value,p=projById(pid);
         if(!p){p=newProject("Reel "+(db().list.length+1))}
         p.clips=p.clips.concat(clipsFor(t,p));save(p);wr(RK,p.id);try{paintDock()}catch(e){}close();
         showPost(t,p,sil);try{autoCaptions(t)}catch(e){}
-        say("Sent to “"+p.name+"”. It is on the timeline of the Edit Studio.","ok",3200);
+        say("Sent to “"+p.name+"”. It is on the timeline of the Edit Studio."+(a==="next"?" Finding the next position…":""),"ok",3200);
+        if(a==="next")setTimeout(()=>findPos(),300);
       }else if(a==="del"){
         close();try{await T().Takes.remove(t.id)}catch(e){}
         delete thumbs[t.id];takeGone(t.id);say("Take deleted. Ready for the next one.","",2400);
@@ -2710,13 +2701,19 @@ BCLOSE);
     if(scene==="pip")return port?{x:.5,y:.1,w:.9}:{x:.4,y:.88,w:.7};
     return null}
   const czOf=scene=>{const o=(scS().capz||{})[scene];return o&&typeof o==="object"?o:{mode:"auto"}};
-  function zoneFor(scene,A){const o=czOf(scene),m=o.mode||"auto";if(m==="project")return null;if(m==="auto")return autoZone(scene,A);
+  /* 9.104.0: the scene a caption belongs to. A saved scene (Scene Builder > Scenes, the scene chips, the recording flow steps) is a scene of
+     its own ("s:<name>"), with its own caption place: before, every saved scene of the same kind (most are Classic) shared ONE place, so
+     moving the captions of one moved them in all of them. Auto in a saved scene = the Auto of the kind it is built on. */
+  const sceneKey=()=>{const S=scS();return S.saved?"s:"+S.saved:S.scene};
+  const baseOf=k=>String(k||"").indexOf("s:")===0?scS().scene:k;
+  function zoneFor(scene,A){const o=czOf(scene),m=o.mode||"auto";if(m==="project")return null;if(m==="auto")return autoZone(baseOf(scene),A);
     const pre=CZ_PRE.filter(x=>x[0]===m&&x[2]!=null)[0],z={x:pre?.5:clamp(+o.x||.5,0,1),y:pre?pre[2]:clamp(+o.y||.86,0,1)};
     if(+o.scale>0)z.scale=clamp(+o.scale,.4,3);if(+o.w>0)z.w=clamp(+o.w,.3,.98);return z}
+  function savedScene(n){scPut({saved:String(n||"").slice(0,60)});sceneMark();try{paintScn()}catch(e){}}
   function czPut(scene,o){const S=scS(),all=Object.assign({},S.capz||{});all[scene]=Object.assign({},czOf(scene),o);scPut({capz:all});sceneMark()}
   const recNow=()=>{try{const R=api().rec;return R&&R.state!=="idle"?R:null}catch(e){return null}};
-  function sceneLogStart(){const S=scS();return[{t:0,scene:S.scene,z:zoneFor(S.scene,aspectA(LAY()))}]}
-  function sceneMark(){const R=recNow();if(!R||!Array.isArray(R.scenes))return;const S=scS(),e={t:+(R.elapsed()/1e3).toFixed(2),scene:S.scene,z:zoneFor(S.scene,aspectA(LAY()))},l=R.scenes[R.scenes.length-1];
+  function sceneLogStart(){const k=sceneKey();return[{t:0,scene:k,z:zoneFor(k,aspectA(LAY()))}]}
+  function sceneMark(){const R=recNow();if(!R||!Array.isArray(R.scenes))return;const k=sceneKey(),e={t:+(R.elapsed()/1e3).toFixed(2),scene:k,z:zoneFor(k,aspectA(LAY()))},l=R.scenes[R.scenes.length-1];
     if(l&&l.scene===e.scene&&JSON.stringify(l.z)===JSON.stringify(e.z))return;if(l&&e.t-l.t<.05)R.scenes[R.scenes.length-1]=e;else R.scenes.push(e)}
   function czBox(){
     const sr=studioRoot(),st=sr&&Q("#stage",sr);if(!st)return;let bx=Q("#lc79-czbox",sr);const S=scS();
@@ -2724,19 +2721,19 @@ BCLOSE);
     if(!bx){bx=document.createElement("div");bx.id="lc79-czbox";bx.setAttribute("aria-label","Where the captions go in this scene. Drag to move.");
       bx.style.cssText="position:absolute;z-index:40;border:2px dashed #00E5FF;border-radius:8px;background:rgba(0,229,255,.12);color:#e6fbff;font:700 12px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;cursor:move;touch-action:none;pointer-events:auto;box-sizing:border-box";
       bx.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();const r=st.getBoundingClientRect();try{bx.setPointerCapture(e.pointerId)}catch(x){}
-        const mv=ev=>{const o=czOf(scS().scene),z=zoneFor(scS().scene,aspectA(LAY()))||{};czPut(scS().scene,{mode:"own",scale:+o.scale||z.scale||1,w:+o.w||z.w||.86,x:+clamp((ev.clientX-r.left)/r.width,0,1).toFixed(3),y:+clamp((ev.clientY-r.top)/r.height,0,1).toFixed(3)});czBox();paintCz()};
+        const mv=ev=>{const k=sceneKey(),o=czOf(k),z=zoneFor(k,aspectA(LAY()))||{};czPut(k,{mode:"own",scale:+o.scale||z.scale||1,w:+o.w||z.w||.86,x:+clamp((ev.clientX-r.left)/r.width,0,1).toFixed(3),y:+clamp((ev.clientY-r.top)/r.height,0,1).toFixed(3)});czBox();paintCz()};
         const up=()=>{bx.removeEventListener("pointermove",mv);bx.removeEventListener("pointerup",up);bx.removeEventListener("pointercancel",up)};
         bx.addEventListener("pointermove",mv);bx.addEventListener("pointerup",up);bx.addEventListener("pointercancel",up)});
       try{if(getComputedStyle(st).position==="static")st.style.position="relative"}catch(e){}st.appendChild(bx)}
-    const W=st.clientWidth,H=st.clientHeight,A=aspectA(LAY()),z=zoneFor(S.scene,A)||{x:.5,y:A<1?.78:.86,project:true};
+    const W=st.clientWidth,H=st.clientHeight,A=aspectA(LAY()),z=zoneFor(sceneKey(),A)||{x:.5,y:A<1?.78:.86,project:true};
     const size=Math.min(W,H)*(A<1?.052:.04)*clamp(+z.scale||1,.4,3),w=W*clamp(+z.w||.86,.3,.98),h=Math.max(18,size*1.28*2+size*.5);
     bx.style.left=clamp(z.x*W-w/2,0,Math.max(0,W-w))+"px";bx.style.top=clamp(z.y*H-h/2,0,Math.max(0,H-h))+"px";bx.style.width=w+"px";bx.style.height=h+"px";
     bx.textContent=z.project?"Captions: the project look (Edit Studio)":"Captions in this scene";
   }
   function paintCz(){
     const sr=studioRoot(),pn=sr&&Q("#lc79-czp",sr);if(!pn)return;const S=scS();pn.hidden=!S.czOpen;czBox();if(!S.czOpen)return;
-    const o=czOf(S.scene),m=o.mode||"auto",z=zoneFor(S.scene,aspectA(LAY()));
-    const h='<div class="lc79-xrow"><b style="color:#fff">Captions in “'+esc(sceneName(S.scene))+'”</b></div>'
+    const K=sceneKey(),o=czOf(K),m=o.mode||"auto",z=zoneFor(K,aspectA(LAY()));
+    const h='<div class="lc79-xrow"><b style="color:#fff">Captions in “'+esc(sceneName(K))+'”</b></div>'
       +'<div class="lc79-cz" role="group" aria-label="Place of the captions">'+CZ_PRE.map(x=>'<button type="button" class="btn sm lc79-dockb'+(x[0]===m?" on":"")+'" data-cz="'+x[0]+'" aria-pressed="'+(x[0]===m)+'">'+x[1]+'</button>').join("")+'</div>'
       +(m!=="project"?'<label class="lc79-sl lc79-xs"><span>Size <b>'+Math.round((+(z&&z.scale)||1)*100)+'%</b></span><input type="range" data-czr="scale" min="40" max="250" step="5" value="'+Math.round((+(z&&z.scale)||1)*100)+'" aria-label="Caption size in this scene"></label>'
         +'<label class="lc79-sl lc79-xs"><span>Width <b>'+Math.round((+(z&&z.w)||.86)*100)+'%</b></span><input type="range" data-czr="w" min="30" max="98" step="1" value="'+Math.round((+(z&&z.w)||.86)*100)+'" aria-label="Caption line width in this scene"></label>':'')
@@ -2770,14 +2767,14 @@ BCLOSE);
       +'<p class="lc79-hint lc79-xnote"></p>';
     const czp=document.createElement("div");czp.id="lc79-czp";czp.className="lc79-xf";czp.hidden=true;
     col.parentNode.insertBefore(row,col);col.parentNode.insertBefore(xf,col);col.parentNode.insertBefore(czp,col);
-    czp.addEventListener("click",e=>{const b=e.target.closest("[data-cz]");if(!b)return;const m=b.getAttribute("data-cz"),S=scS();
-      if(m==="own"){const z=zoneFor(S.scene,aspectA(LAY()))||{x:.5,y:.86};czPut(S.scene,{mode:"own",x:z.x,y:z.y})}else czPut(S.scene,{mode:m});paintCz()});
-    czp.addEventListener("input",e=>{const k=e.target.getAttribute("data-czr");if(!k)return;const S=scS(),o=czOf(S.scene),v=+e.target.value/100;
-      if((o.mode||"auto")!=="own"){const z=zoneFor(S.scene,aspectA(LAY()))||{x:.5,y:aspectA(LAY())<1?.78:.86};czPut(S.scene,{mode:"own",x:z.x,y:z.y,scale:z.scale||1,w:z.w||.86})}
-      czPut(S.scene,{[k]:v});czBox();const lab=e.target.closest("label").querySelector("b");if(lab)lab.textContent=Math.round(v*100)+"%"});
+    czp.addEventListener("click",e=>{const b=e.target.closest("[data-cz]");if(!b)return;const m=b.getAttribute("data-cz"),K=sceneKey();
+      if(m==="own"){const z=zoneFor(K,aspectA(LAY()))||{x:.5,y:.86};czPut(K,{mode:"own",x:z.x,y:z.y})}else czPut(K,{mode:m});paintCz()});
+    czp.addEventListener("input",e=>{const k=e.target.getAttribute("data-czr");if(!k)return;const K=sceneKey(),o=czOf(K),v=+e.target.value/100;
+      if((o.mode||"auto")!=="own"){const z=zoneFor(K,aspectA(LAY()))||{x:.5,y:aspectA(LAY())<1?.78:.86};czPut(K,{mode:"own",x:z.x,y:z.y,scale:z.scale||1,w:z.w||.86})}
+      czPut(K,{[k]:v});czBox();const lab=e.target.closest("label").querySelector("b");if(lab)lab.textContent=Math.round(v*100)+"%"});
     czp.addEventListener("change",()=>paintCz());
     row.addEventListener("change",e=>{const k=e.target.getAttribute("data-s");if(!k)return;const v=e.target.value;
-      if(k==="scene"){if(!applyScene({scene:v}))paintScn();else say(SCENES.filter(o=>o[0]===v)[0][1]+".","ok",1600)}
+      if(k==="scene"){scPut({saved:""});if(!applyScene({scene:v}))paintScn();else say(SCENES.filter(o=>o[0]===v)[0][1]+".","ok",1600)}
       if(k==="src"){applyScene({src:v});if(v==="screen"&&!IN.shotV)shareScreen().then(()=>{paintScn();dirty()})}});
     row.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b||b.tagName==="SELECT")return;const k=b.getAttribute("data-s");
       if(k==="xf"){scPut({xfOpen:!scS().xfOpen,czOpen:false});paintScn();inputSync();placeHandle()}
@@ -2805,6 +2802,7 @@ BCLOSE);
     let rec="idle";try{rec=api().rec.state}catch(e){}
     if(rec!=="idle")return;                                             /* never resize the stage while a take is running */
     const dr=dock.getBoundingClientRect();if(dr.height<10)return;
+    {const lc=Q("#lcs",sr);if(lc)lc.style.setProperty("--lc79-dockh",Math.max(0,Math.round(window.innerHeight-dr.top))+"px")}
     const L=LAY(),ar=L&&L.aspect==="9:16"?9/16:16/9,cs=getComputedStyle(wrap),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,pt=parseFloat(cs.paddingTop)||0;
     const top0=wrap.getBoundingClientRect().top+(window.scrollY||0)+pt;  /* where the stage starts with the page at the top */
     const pb=parseFloat(cs.paddingBottom)||0,cr=col.getBoundingClientRect(),cb=cr.bottom+(window.scrollY||0);
@@ -2813,8 +2811,13 @@ BCLOSE);
        with the bars above it (flex: 1). Now the stage gets an exact height: from its own top to just above the dock (or the panel's
        bottom, whichever comes first); the width follows the format (9:16 or 16:9) and never passes the column. The scene bar sits on one
        line. The camera zoom (Crop & zoom, 1.00x) only changes what is drawn inside the stage, never its size. */
-    const dockTop=dr.top+(window.scrollY||0),bottom=dockTop-8,pad=Math.max(0,Math.ceil(cb-dockTop+8)),padS=Math.ceil(dr.height+24);
     const lcs=Q(".lcs",sr),phone=!!(lcs&&lcs.classList.contains("compact"));
+    let dockTop=dr.top+(window.scrollY||0);
+    /* 9.104.0: the folded record bar (▾) is a small button in the corner: when the stage, centred, stays clear of it, the stage runs to the
+       bottom of the window; when it would touch it, the stage ends above it, so the board is never under the bar */
+    if(!phone&&dock.classList.contains("lc79-min")){const full=window.innerHeight+(window.scrollY||0),hf=Math.max(160,Math.floor(full-8-top0-pb)),cr0=col.getBoundingClientRect(),cw0=(col.clientWidth||cr0.width),wf=Math.min(cw0,Math.floor(hf*ar+pl+pr));
+      if(cr0.left+(cw0-wf)/2>dr.right+8)dockTop=full}
+    const bottom=dockTop-8,pad=Math.max(0,Math.ceil(cb-dockTop+8)),padS=Math.ceil(dr.height+24);
     const fit0=Math.floor(bottom-top0-pb);
     /* desktop: the Scene / Input / Crop & zoom bar sits in the stage's own tool row and the Crop & zoom panel floats over the empty
        side of the stage area, so neither pushes the stage down (opening Crop & zoom used to shrink the stage to a stamp) */
@@ -2853,6 +2856,8 @@ BCLOSE);
         +'<span class="mb-sep" aria-hidden="true"></span>'
         +'<div class="mb-g" role="group" aria-label="Studio tools">'
         +'<button type="button" class="mb-b mb-pri" data-mb="projects" title="The timeline: cut, layers, versions, callouts and export">✂ Edit Studio</button>'
+        +'<button type="button" class="mb-b" data-mb="exports" title="Every finished export: download, post or schedule">⬇ Exports</button>'
+        +'<button type="button" class="mb-b" data-mb="focus" title="Hide every bar above and under the stage (F)">⤢ Focus</button>'
         +'<button type="button" class="mb-b" data-mb="script" title="PGN in: crucial mistake, similar Lichess position and a master prompt">Game-to-Script</button>'
         +'<button type="button" class="mb-b" data-mb="moments" title="Every instructive moment of a game on the Showbar: minefields, blunders, mistakes, great, brilliant and top engine moves">◆ Moments</button>'
         +'<button type="button" class="mb-b" data-mb="devices" aria-expanded="false" title="Choose your camera and microphone">🎙 Devices</button>'
@@ -2866,6 +2871,8 @@ BCLOSE);
         if(tb){try{LC66.setTab(sr,tb.getAttribute("data-mb-tab"))}catch(x){}paintMenu(sr);return}
         const b=e.target.closest("[data-mb]");if(!b)return;const a=b.getAttribute("data-mb");
         if(a==="projects")return openProjects();
+        if(a==="exports")return openExports();
+        if(a==="focus")return setFocus(!focusOn());
         if(a==="script")return openScript();
         if(a==="moments"){try{if(typeof LC103!=="undefined")return LC103.open()}catch(x){console.error(x)}return}
         if(a==="devices")return toggleDevices(sr);
@@ -2983,6 +2990,300 @@ BCLOSE);
     if(o.done&&top.pv&&top.pv[0]){EG.res=EG.res||{};EG.res[o.fen]=top.pv[0]}
     if(txt){lm.textContent=txt;lm.className="eg-last "+cls}else if(o.done){lm.textContent="";lm.className="eg-last"}
   }
+  /* ---------- 9.104.0: the batch flow ----------
+     Shoot one video after the other without leaving the Shoot tab: ♞ Position in the record bar picks a counter-intuitive moment from
+     Kyenzo's own games (the same search as Game-to-Script's "Instructive good moment / mistake"), loads it on the Studio board and makes
+     the project in one tap; the take review has "Send & next position". Captions and exports run in ONE background queue that never works
+     while a take is recording (an export stops and starts again after the take), so the next video can be shot while the last one is
+     written and rendered. Every finished export lands in Exports: download, post to Instagram / TikTok now or at a time, or remove.
+     Focus (F) hides every bar above and under the stage; ▾ folds the record bar to the Record button. */
+  const FK="lc79-focus",DMK="lc79-dockmin",EXK="lc79-exports";
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const recBusy=()=>{try{const R=api().rec;return !!(R&&R.state!=="idle")}catch(e){return false}};
+  const focusOn=()=>!!rd(FK,false),dockMin=()=>!!rd(DMK,false);
+  const DOC_FOCUS_CSS="html.lc79-focus #topbar,html.lc79-focus #foot,html.lc79-focus #lc19-banners{display:none!important}html.lc79-focus #view{padding-top:0!important;height:100vh!important;height:100dvh!important;max-width:none!important}html.lc79-focus body{overflow:hidden}";
+  function applyFocus(){
+    const on=focusOn()&&route()==="studio";
+    if(!Q("#lc79-focus-css")){const st=document.createElement("style");st.id="lc79-focus-css";st.textContent=DOC_FOCUS_CSS;document.head.appendChild(st)}
+    document.documentElement.classList.toggle("lc79-focus",on);
+    const sr=studioRoot(),lcs=sr&&Q("#lcs",sr);if(lcs){lcs.classList.toggle("lc79-focus",on);let fx=Q("#lc79-fx",sr);
+      if(on&&!fx){fx=document.createElement("button");fx.type="button";fx.id="lc79-fx";fx.title="Show the bars again (F)";fx.textContent="⤢ Show bars";fx.onclick=()=>setFocus(false);lcs.appendChild(fx)}
+      if(!on&&fx)fx.remove()}
+    fitAt=0;setTimeout(()=>{try{window.dispatchEvent(new Event("resize"))}catch(e){}const s=studioRoot();if(s)try{dockFit(s)}catch(e){}},80);
+    paintDk();
+  }
+  function setFocus(on){wr(FK,!!on);applyFocus();say(on?"Focus: only the stage and the record bar. F or “Show bars” brings everything back.":"Every bar is back.","",2600)}
+  function setDockMin(on){wr(DMK,!!on);const sr=studioRoot(),d=sr&&Q("#lc54-dock",sr);if(d)d.classList.toggle("lc79-min",!!on);fitAt=0;if(sr)try{dockFit(sr)}catch(e){}paintDk()}
+
+  /* ----- jobs: captions and exports, one at a time, never during a take ----- */
+  const EXQ=[];let exBusy=false,jpT=0;
+  const exList=()=>(rd(EXK,[])||[]).filter(x=>x&&x.id&&x.take);
+  const exPut=l=>wr(EXK,l.slice(0,300));
+  const jobCount=()=>{let c=0,e=0;Object.keys(ED.capSt||{}).forEach(k=>{if(ED.capSt[k]&&ED.capSt[k].state==="busy")c++});EXQ.forEach(j=>{if(j.state==="wait"||j.state==="run")e++});return{caps:c,exp:e}};
+  function jobsPaintSoon(){if(jpT)return;jpT=setTimeout(()=>{jpT=0;jobsPaint()},400)}
+  function jobsPaint(){
+    paintDk();
+    try{const el=Q("#lc79-exp");if(el&&el._paint)el._paint()}catch(e){}
+    try{const el=Q("#lc79-pm");if(el&&el._paint)el._paint()}catch(e){}
+    try{if(ED.open&&ED.el){const b=Q('[data-a="exps"]',ED.el);if(b){const n=jobCount().exp;b.textContent="⬇ Exports ("+exList().length+(n?" · "+n+" rendering":"")+")"}}}catch(e){}
+  }
+  function queueExport(p,o){
+    o=o||{};if(!p)return"skip";const segs=segments(p);if(!segs.length)return"skip";
+    const name=p.name+(o.suffix?" – "+String(o.suffix).slice(0,40):"");
+    if(EXQ.some(j=>j.pid===p.id&&j.name===name&&(j.state==="wait"||j.state==="run")))return"dup";
+    EXQ.push({id:"j"+uid(),pid:p.id,name:name,snap:JSON.parse(JSON.stringify(p)),state:"wait",pct:0,msg:"Waiting",at:Date.now(),dur:segs.total});
+    jobsPaint();exPump();return"queued";
+  }
+  async function exPump(){
+    if(exBusy)return;exBusy=true;
+    try{for(;;){const j=EXQ.filter(x=>x.state==="wait")[0];if(!j)break;
+      while(recBusy()||document.hidden){if(j.state!=="wait")break;const m=recBusy()?"Waits until your take ends":"Waits until this tab is in front";if(j.msg!==m){j.msg=m;jobsPaint()}await sleep(1200)}
+      if(j.state!=="wait")continue;j.state="run";j.msg="Rendering";jobsPaint();
+      try{await exOne(j)}catch(e){j.state="fail";j.msg=String(e&&e.message||e)}jobsPaint()}}
+    finally{exBusy=false;jobsPaint()}
+  }
+  async function exOne(j){
+    const p=j.snap,live=projById(j.pid)||p,ctl={stopped:false};j.ctl=ctl;
+    /* captions first, only with the exact engine: the model on this device never runs in the background (it froze the app) */
+    if(!p.capsOff&&needsCaps(live).length){j.msg="Writing captions";jobsPaint();try{await writeCaps(live,m=>{j.msg=m;jobsPaintSoon()},{noWhisper:true,noSR:true})}catch(e){}}
+    if(j.state!=="run")return;
+    const off=document.createElement("canvas");
+    const watch=setInterval(()=>{if(recBusy()||document.hidden){j.restart=true;ctl.stopped=true}},400);
+    try{
+      const r=await run(p,{canvas:off,record:true,from:0,ctl:ctl,onTime:(t,tot)=>{j.pct=Math.round(t/tot*100);jobsPaintSoon()}});
+      if(j.restart){j.restart=false;j.state="wait";j.pct=0;j.msg="Starts again after your take";return}
+      if(j.state==="cancel"||ctl.stopped||!r.blob){j.state="cancel";j.msg="Cancelled";return}
+      if(r.blob.size<2e3)throw new Error("The browser produced an empty video. Use Chrome or Edge on a computer.");
+      const nid="x"+uid(),mime=r.blob.type||"video/webm";
+      await T().Takes.add({id:nid,name:j.name+" (export)",blob:r.blob,mime:mime,durationMs:r.total*1e3,w:r.W,h:r.H,fps:30,env:[],markers:[],cuts:[],trimIn:0,trimOut:r.total,createdAt:Date.now(),size:r.blob.size,onDisk:false,captions:[]});
+      const e={id:"e"+uid(),take:nid,pid:j.pid,name:j.name,at:Date.now(),dur:+r.total.toFixed(2),size:r.blob.size,w:r.W,h:r.H,mime:mime,posted:{}};
+      exPut([e].concat(exList()));
+      const pp=projById(j.pid);if(pp){pp.exportedAt=e.at;save(pp)}
+      j.state="done";j.msg="Ready";j.pct=100;j.eid=e.id;delete j.snap;
+      say("“"+j.name+"” is exported: it is in Exports.","ok",4000);
+    }finally{clearInterval(watch);off.width=off.height=1}
+  }
+  const extOf=m=>/mp4/.test(m||"")?"mp4":"webm";
+  const mb=b=>(Math.max(0,+b||0)/1048576).toFixed(1)+" MB";
+  const whenTxt=t=>{try{return new Date(t).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
+  function exDownload(e){const t=takeById(e.take);if(!t){say("This export is no longer on this device.","err",3500);return false}download(t.blob,slug(e.name)+"."+extOf(t.mime));const l=exList();l.forEach(x=>{if(x.id===e.id)x.dl=Date.now()});exPut(l);return true}
+  async function rpcCall(fn,args){
+    try{const t=await LC26.sync.token();if(!t)return{ok:false,error:"Sign in with the owner account first."};
+      const r=await LC26.sync.http("/rest/v1/rpc/"+fn,{method:"POST",headers:{Authorization:"Bearer "+t},body:JSON.stringify(args||{})});
+      return r&&r.data&&typeof r.data==="object"?r.data:{ok:false,error:"HTTP "+(r&&r.status)}}catch(e){return{ok:false,error:String(e&&e.message||e)}}
+  }
+  /* post: the export goes to the Content Hub once, then into the owner's Instagram / TikTok queue (My Instagram & TikTok posts it) */
+  async function exPost(e,o,onMsg){
+    const t=takeById(e.take);if(!t)throw new Error("This export is no longer on this device.");
+    const L=api()&&api().lc35;if(!L||!L.saveToCloud)throw new Error("The Content Hub is not loaded: open the Creator Studio first.");
+    let cid=e.hub;
+    if(!cid){onMsg&&onMsg("Uploading to the Content Hub…");
+      const r=await L.saveToCloud(t.blob,{title:e.name,fmt:L.fmtOf?L.fmtOf(t.w,t.h):"",variant:"Export",mime:t.mime,platforms:L.platformsFor?L.platformsFor(null):[],meta:{seconds:Math.round(+e.dur||0)}},f=>{const v=+f;if(onMsg&&v>=0)onMsg("Uploading… "+Math.round(v>1?v:v*100)+"%")});
+      if(!r||!r.ok)throw new Error("The upload was refused: "+((r&&(r.error||r.reason))||"no answer")+".");
+      cid=r.item&&r.item.id;if(!cid)throw new Error("The Content Hub did not return the video.");
+      const l=exList();l.forEach(x=>{if(x.id===e.id)x.hub=cid});exPut(l)}
+    const done=[];
+    for(const pf of o.platforms){onMsg&&onMsg("Scheduling on "+(pf==="tiktok"?"TikTok":"Instagram")+"…");
+      const r=await rpcCall("social_queue_add",{p_platform:pf,p_content:cid,p_url:"",p_caption:o.caption||"",p_at:o.at,p_batch:"studio"});
+      if(!r||!r.ok)throw new Error((pf==="tiktok"?"TikTok":"Instagram")+" queue refused it: "+((r&&r.error)==="owner_only"?"only the owner account can post":(r&&r.error)||"no answer")+".");
+      done.push(pf)}
+    const l=exList();l.forEach(x=>{if(x.id===e.id){x.posted=x.posted||{};done.forEach(pf=>{x.posted[pf]=o.at})}});exPut(l);return done;
+  }
+  function exRemove(e){
+    if(!confirm("Remove “"+e.name+"” from Exports and from this device? A copy you downloaded or posted stays where it is."))return;
+    try{T().Takes.remove(e.take)}catch(x){}delete thumbs[e.take];exPut(exList().filter(x=>x.id!==e.id));jobsPaint();
+  }
+  function openExports(){
+    openLayer("lc79-exp","Exports",el=>{
+      const box=document.createElement("div");box.className="lc79-body";
+      el.innerHTML='<header class="lc79-top"><button type="button" class="lc79-b" data-x="close" data-autofocus aria-label="Back">← Back</button><h2>Exports</h2><span class="lc79-hint" data-x="sum"></span><span class="lc79-grow"></span>'
+        +'<button type="button" class="lc79-b sm" data-x="edit">✂ Edit Studio</button><button type="button" class="lc79-b sm pri" data-x="dlall">⬇ Download all new</button></header>';
+      el.appendChild(box);const open={};
+      el._paint=()=>{
+        const jobs=EXQ.filter(j=>j.state!=="done"),L=exList(),now=new Date(Date.now()+36e5);now.setMinutes(0,0,0);
+        const def=new Date(now.getTime()-now.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+        Q('[data-x="sum"]',el).textContent=L.length+" ready"+(jobs.filter(j=>j.state==="wait"||j.state==="run").length?" · "+jobs.filter(j=>j.state==="wait"||j.state==="run").length+" rendering":"");
+        const keepOpen=QA("details[data-pf]",el).filter(d=>d.open).map(d=>d.getAttribute("data-pf"));
+        box.innerHTML='<div class="lc79-ai">'
+          +(jobs.length?'<section class="lc79-sec"><h3>Rendering</h3><p class="lc79-hint" style="margin:0">One at a time, in real time, while you keep editing. A take you record stops the render; it starts again right after.</p>'
+            +jobs.map(j=>'<div class="lc79-game"><span><b>'+esc(j.name)+'</b> · '+fmt(j.dur||0)+' · '+esc(j.msg||j.state)+(j.state==="run"?' · '+(j.pct||0)+'%':'')+'</span><span class="lc79-row">'
+              +(j.state==="run"?'<span class="lc79-bar" style="width:120px"><i style="width:'+(j.pct||0)+'%"></i></span>':'')
+              +(j.state==="wait"||j.state==="run"?'<button type="button" class="lc79-b sm red" data-x="cancel" data-j="'+esc(j.id)+'">Cancel</button>':'<button type="button" class="lc79-b sm" data-x="retry" data-j="'+esc(j.id)+'">Try again</button><button type="button" class="lc79-b sm" data-x="drop" data-j="'+esc(j.id)+'">×</button>')+'</span></div>').join("")+'</section>':'')
+          +'<section class="lc79-sec"><h3>Ready to post ('+L.length+')</h3>'
+          +(L.length?'':'<p class="lc79-hint" style="margin:0">Nothing exported yet. In the Edit Studio, “Export video” puts a project here; the next project is ready while it renders.</p>')
+          +'<div class="lc79-games">'+L.map(e=>{const t=takeById(e.take),pst=Object.keys(e.posted||{});
+            return'<div class="lc79-game lc79-exr" data-e="'+esc(e.id)+'" style="flex-wrap:wrap"><span style="flex:1 1 260px;min-width:0"><b>'+esc(e.name)+'</b><br><span class="lc79-hint">'+fmt(e.dur)+' · '+mb(e.size)+' · '+(e.w||"")+'×'+(e.h||"")+' · '+esc(whenTxt(e.at))
+              +(e.dl?' · downloaded':'')+(pst.length?' · '+pst.map(k=>(k==="tiktok"?"TikTok":"Instagram")+" "+esc(whenTxt(e.posted[k]))).join(", "):'')+(t?'':' · <span class="lc79-err">not on this device</span>')+'</span></span>'
+              +'<span class="lc79-row"><button type="button" class="lc79-b sm" data-x="play" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>▶</button><button type="button" class="lc79-b sm pri" data-x="dl" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>⬇ Download</button><button type="button" class="lc79-b sm red" data-x="rm" data-e="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">🗑</button></span>'
+              +(open[e.id]&&t?'<video src="'+esc(t.url)+'" controls playsinline style="width:100%;max-height:50vh;background:#000;border-radius:10px"></video>':'')
+              +'<details data-pf="'+esc(e.id)+'" style="width:100%"'+(keepOpen.indexOf(e.id)>=0?' open':'')+'><summary class="lc79-b sm" style="display:inline-flex">📤 Post / schedule</summary><form data-x="post" data-e="'+esc(e.id)+'" class="lc79-sec" style="margin-top:6px">'
+              +'<div class="lc79-row"><label class="lc79-row"><input type="checkbox" name="ig" checked> Instagram Reel</label><label class="lc79-row"><input type="checkbox" name="tt" checked> TikTok (draft in your inbox)</label></div>'
+              +'<label class="lc79-f"><span>When</span><input type="datetime-local" name="at" value="'+def+'" style="min-height:44px;border-radius:10px;background:#0f1217;border:1px solid rgba(255,255,255,.16);padding:0 10px"></label>'
+              +'<label class="lc79-f"><span>Caption</span><textarea name="cap" maxlength="2200" style="min-height:80px">'+esc(e.name)+'</textarea></label>'
+              +'<div class="lc79-row"><button type="submit" class="lc79-b pri">Upload and schedule</button><span class="lc79-hint" data-m></span></div><p class="lc79-hint" style="margin:0">Owner account. My Instagram & TikTok posts it at that time (TikTok as a draft until TikTok’s audit).</p></form></details></div>'}).join("")+'</div></section></div>';
+      };
+      el.addEventListener("click",ev=>{const b=ev.target.closest("[data-x]");if(!b||b.tagName==="FORM")return;const a=b.getAttribute("data-x"),e=exList().filter(x=>x.id===b.getAttribute("data-e"))[0],j=EXQ.filter(x=>x.id===b.getAttribute("data-j"))[0];
+        if(a==="close")return closeLayer("lc79-exp");
+        if(a==="edit"){closeLayer("lc79-exp");return openProjects()}
+        if(a==="dlall"){const n=exList().filter(x=>!x.dl&&takeById(x.take));let k=0;n.forEach((x,i)=>setTimeout(()=>{if(exDownload(x))k++},i*700));say(n.length?n.length+" download"+(n.length===1?"":"s")+" started.":"Every export is already downloaded.","",3000);setTimeout(()=>el._paint(),n.length*700+300);return}
+        if(a==="cancel"&&j){j.state="cancel";j.msg="Cancelled";if(j.ctl)j.ctl.stopped=true;return jobsPaint()}
+        if(a==="retry"&&j){if(!j.snap){const pp=projById(j.pid);if(!pp)return;j.snap=JSON.parse(JSON.stringify(pp))}j.state="wait";j.msg="Waiting";j.pct=0;jobsPaint();return exPump()}
+        if(a==="drop"&&j){EXQ.splice(EXQ.indexOf(j),1);return jobsPaint()}
+        if(a==="play"&&e){open[e.id]=!open[e.id];return el._paint()}
+        if(a==="dl"&&e){exDownload(e);return el._paint()}
+        if(a==="rm"&&e)return exRemove(e);
+      });
+      el.addEventListener("submit",async ev=>{const f=ev.target;if(!f.matches('[data-x="post"]'))return;ev.preventDefault();const e=exList().filter(x=>x.id===f.getAttribute("data-e"))[0];if(!e)return;
+        const pf=[];if(f.ig.checked)pf.push("instagram");if(f.tt.checked)pf.push("tiktok");if(!pf.length){say("Tick Instagram, TikTok or both.","err",2500);return}
+        const at=f.at.value?new Date(f.at.value):new Date(),m=Q("[data-m]",f),btn=Q('[type="submit"]',f);btn.disabled=true;
+        try{const done=await exPost(e,{platforms:pf,at:at.toISOString(),caption:f.cap.value},t=>{if(m)m.textContent=t});say("Scheduled on "+done.map(x=>x==="tiktok"?"TikTok":"Instagram").join(" and ")+" for "+whenTxt(at)+".","ok",5000);el._paint()}
+        catch(x){if(m)m.textContent=String(x&&x.message||x);m&&m.classList.add("lc79-err");say(String(x&&x.message||x),"err",6000)}finally{btn.disabled=false}});
+      el._paint();
+    });
+  }
+
+  /* ----- the project list of a batch: status per project, open, next, delete many at once (with their takes) ----- */
+  function projStat(p){
+    const ids={};(p.clips||[]).forEach(c=>{ids[c.take]=1});const tk=Object.keys(ids).map(takeById).filter(Boolean);
+    const segs=segments(p),capd=tk.filter(t=>t.captions&&t.captions.length).length,busy=tk.filter(t=>ED.capSt[t.id]&&ED.capSt[t.id].state==="busy").length;
+    const job=EXQ.filter(j=>j.pid===p.id&&(j.state==="wait"||j.state==="run"))[0];
+    return{takes:tk,dur:segs.length?segs.total:0,capd:capd,busy:busy,job:job,exported:p.exportedAt||0,bytes:tk.reduce((s,t)=>s+(+t.size||0),0)};
+  }
+  const batchOrder=()=>db().list.slice().sort((a,b)=>(a.created||0)-(b.created||0));
+  function nextProject(){
+    const L=batchOrder(),p=cur(),i=Math.max(0,L.indexOf(p)),todo=x=>{const s=projStat(x);return!s.exported&&!s.job};
+    let n=L.slice(i+1).filter(todo)[0]||L.slice(0,i).filter(todo)[0];
+    if(!n){say(L.length?"Every project is exported or in the export queue. Open Exports to post them.":"No project yet.","ok",4000);return}
+    stopPlay();db().cur=n.id;persist();ED.sel=null;ED.multi=[];ED.T=0;try{capAutoNote(cur())}catch(e){}ED.paint();say("Next: “"+n.name+"”.","",1800);
+  }
+  function deleteProjects(ids){
+    const d=db(),gone=d.list.filter(p=>ids.indexOf(p.id)>=0);if(!gone.length)return;
+    const keepUsed={};d.list.filter(p=>ids.indexOf(p.id)<0).forEach(p=>(p.clips||[]).forEach(c=>{keepUsed[c.take]=1}));
+    const exT={};exList().forEach(e=>{exT[e.take]=1});
+    const tk={};gone.forEach(p=>(p.clips||[]).forEach(c=>{if(!keepUsed[c.take]&&!exT[c.take])tk[c.take]=1}));
+    const tl=Object.keys(tk).map(takeById).filter(Boolean),bytes=tl.reduce((s,t)=>s+(+t.size||0),0);
+    if(!confirm("Delete "+gone.length+" project"+(gone.length===1?"":"s")+(tl.length?" and "+tl.length+" take"+(tl.length===1?"":"s")+" only they use ("+mb(bytes)+")":"")+"? Exports stay."))return false;
+    stopPlay();d.list=d.list.filter(p=>ids.indexOf(p.id)<0);if(ids.indexOf(d.cur)>=0)d.cur=d.list[0]?d.list[0].id:"";if(ids.indexOf(rd(RK,""))>=0)wr(RK,"");persist();
+    tl.forEach(t=>{try{T().Takes.remove(t.id)}catch(e){}delete thumbs[t.id]});
+    say(gone.length+" project"+(gone.length===1?"":"s")+" deleted"+(tl.length?", "+mb(bytes)+" freed":"")+".","ok",3500);return true;
+  }
+  function looseTakes(){const used={},exT={};db().list.forEach(p=>(p.clips||[]).forEach(c=>{used[c.take]=1}));exList().forEach(e=>{exT[e.take]=1});return takes().filter(t=>!used[t.id]&&!exT[t.id]&&!/\((export|edited)\)/.test(t.name||""))}
+  function openPM(){
+    const pick={};
+    openLayer("lc79-pm","Projects",el=>{
+      const box=document.createElement("div");box.className="lc79-body";
+      el.innerHTML='<header class="lc79-top"><button type="button" class="lc79-b" data-m="close" data-autofocus aria-label="Back">← Back</button><h2>Projects</h2><span class="lc79-hint" data-m="sum"></span><span class="lc79-grow"></span><button type="button" class="lc79-b sm" data-m="exps">⬇ Exports</button></header>';
+      el.appendChild(box);
+      el._paint=()=>{
+        const L=batchOrder(),c=cur(),lt=looseTakes(),ltB=lt.reduce((s,t)=>s+(+t.size||0),0),nPick=Object.keys(pick).filter(k=>pick[k]&&projById(k)).length;
+        Q('[data-m="sum"]',el).textContent=L.length+" project"+(L.length===1?"":"s")+" · "+L.filter(p=>p.exportedAt).length+" exported";
+        box.innerHTML='<div class="lc79-ai"><section class="lc79-sec"><div class="lc79-row"><button type="button" class="lc79-b sm" data-m="all">'+(nPick&&nPick===L.length?"Select none":"Select all")+'</button>'
+          +'<button type="button" class="lc79-b sm red" data-m="delsel"'+(nPick?'':' disabled')+'>🗑 Delete selected ('+nPick+')</button><button type="button" class="lc79-b sm red" data-m="delexp"'+(L.some(p=>p.exportedAt)?'':' disabled')+'>🗑 Delete every exported project</button>'
+          +'<button type="button" class="lc79-b sm" data-m="loose"'+(lt.length?'':' disabled')+'>Clean up '+lt.length+' loose take'+(lt.length===1?'':'s')+' ('+mb(ltB)+')</button></div>'
+          +'<p class="lc79-hint" style="margin:0">In the order you made them. Deleting a project also deletes the takes that only it uses; exports always stay.</p></section>'
+          +'<div class="lc79-games">'+(L.length?L.map((p,i)=>{const s=projStat(p);
+            const cap=s.takes.length?(s.busy?"captions writing ("+s.busy+")":s.capd===s.takes.length?"captions ✓":"captions "+s.capd+"/"+s.takes.length):"no takes yet";
+            const ex=s.job?(s.job.state==="run"?"exporting "+(s.job.pct||0)+"%":"in the export queue"):s.exported?"exported "+whenTxt(s.exported):"not exported";
+            return'<div class="lc79-game"'+(c&&c.id===p.id?' style="border-color:#00E5FF"':'')+'><span style="display:flex;gap:10px;align-items:center;min-width:0"><input type="checkbox" data-m="pick" data-p="'+esc(p.id)+'"'+(pick[p.id]?' checked':'')+' aria-label="Select '+esc(p.name)+'" style="width:20px;height:20px;flex:none">'
+              +'<span style="min-width:0"><b>'+(i+1)+'. '+esc(p.name)+'</b><br><span class="lc79-hint">'+s.takes.length+' take'+(s.takes.length===1?'':'s')+' · '+fmt(s.dur)+' · '+esc(cap)+' · <span style="color:'+(s.exported?'#86efac':s.job?'#fbbf24':'#94a3b8')+'">'+esc(ex)+'</span></span></span></span>'
+              +'<span class="lc79-row"><button type="button" class="lc79-b sm pri" data-m="open" data-p="'+esc(p.id)+'">Open</button></span></div>'}).join(""):'<p class="lc79-hint">No projects yet.</p>')+'</div></div>';
+      };
+      el.addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;const a=b.getAttribute("data-m"),id=b.getAttribute("data-p");
+        if(a==="pick"){pick[id]=b.checked;return el._paint()}
+        if(a==="close")return closeLayer("lc79-pm");
+        if(a==="exps"){closeLayer("lc79-pm",true);return openExports()}
+        if(a==="all"){const L=batchOrder(),all=L.every(p=>pick[p.id]);L.forEach(p=>{pick[p.id]=!all});return el._paint()}
+        if(a==="open"){db().cur=id;persist();closeLayer("lc79-pm",true);if(ED.open){stopPlay();ED.sel=null;ED.multi=[];ED.T=0;ED.paint()}else openProjects();return}
+        if(a==="delsel"){if(deleteProjects(Object.keys(pick).filter(k=>pick[k]))){Object.keys(pick).forEach(k=>delete pick[k]);if(!db().list.length)newProject("Reel 1")}if(ED.open)ED.paint();return el._paint()}
+        if(a==="delexp"){deleteProjects(db().list.filter(p=>p.exportedAt).map(p=>p.id));if(!db().list.length)newProject("Reel 1");if(ED.open)ED.paint();return el._paint()}
+        if(a==="loose"){const lt=looseTakes(),B=lt.reduce((s,t)=>s+(+t.size||0),0);if(!lt.length||!confirm("Delete "+lt.length+" take"+(lt.length===1?"":"s")+" that are in no project ("+mb(B)+")?"))return;lt.forEach(t=>{try{T().Takes.remove(t.id)}catch(e){}delete thumbs[t.id]});say(mb(B)+" freed.","ok",3000);return el._paint()}
+      });
+      el._paint();
+    });
+  }
+
+  /* ----- ♞ Position: a moment from Kyenzo's games, on the board, project in one tap ----- */
+  const POS={open:false,kind:"good",scope:"recent",busy:false,msg:"",err:false,ok:false};
+  function posEl(){const sr=studioRoot(),lcs=sr&&Q("#lcs",sr);if(!lcs)return null;let el=Q("#lc79-pos",sr);
+    if(!el){el=document.createElement("div");el.id="lc79-pos";el.setAttribute("role","dialog");el.setAttribute("aria-label","A position from my games");lcs.appendChild(el);
+      el.addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(!b)return;const a=b.getAttribute("data-ps");
+        if(a==="x"){POS.open=false;return paintPos()}
+        if(a==="kind"){POS.kind=b.getAttribute("data-v");return findPos()}
+        if(a==="scope"){POS.scope=b.getAttribute("data-v");return findPos()}
+        if(a==="again")return findPos();
+        if(a==="make")return makePos();
+        if(a==="more"){POS.open=false;paintPos();openScript();try{paintAi()}catch(x){}return}})}
+    return el}
+  function paintPos(){
+    const el=posEl();if(!el)return;el.hidden=!POS.open;if(!POS.open)return;
+    const it=POS.ok&&AI.cs?AI.cs.it:null,c=AI.cs,pz=AI.lastPz||{};
+    const tg=(k,v,l)=>'<button type="button" class="btn sm lc79-dockb'+(POS[k]===v?" lc79-on":"")+'" data-ps="'+k+'" data-v="'+v+'" aria-pressed="'+(POS[k]===v)+'"'+(POS.busy?" disabled":"")+'>'+l+'</button>';
+    let h='<header><b>♞ A position from my games</b><button type="button" class="btn sm lc79-dockb" data-ps="x" aria-label="Close">×</button></header>'
+      +'<div class="ps-row">'+tg("kind","good","Good move")+tg("kind","bad","Mistake")+'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games")+'</div>';
+    if(it&&c){const arr=[{from:AI.g.moves[it.i].from,to:AI.g.moves[it.i].to,color:c.good?"#22c55e":"#ef4444"}];if(it.best&&!c.good)arr.push({from:it.best.slice(0,2),to:it.best.slice(2,4),color:"#38bdf8"});
+      const had=projectFor(pgnKey(AI.pgn),it.i);
+      h+='<div class="ps-case"><div class="ps-bd">'+boardSVG(c.fen,c.color,arr)+'</div><div class="ps-tx"><b>'+esc(mvLabel(it))+'</b> <span class="lc79-kb" style="--c:'+esc((KIND[it.kind]||KIND[it.cls]||KIND.great)[2]||"#38bdf8")+'">'+esc(c.good?(KIND[it.kind]||KIND.great)[1]:it.cls)+'</span>'
+        +'<p>'+esc(it.reason||c.motif.text||"")+'</p><p class="lc79-hint">'+esc([pz.opening||pz.eco||"",pz.my_rating?"I was "+pz.my_rating:"",c.student?c.student+" ("+(c.color==="w"?"White":"Black")+")":""].filter(Boolean).join(" · "))+'</p></div></div>'
+        +'<div class="ps-row">'+(had?'<button type="button" class="btn sm lc79-dockb lc79-on" data-ps="make">✓ Project “'+esc(had.name.slice(0,26))+'”: record it</button>':'<button type="button" class="btn sm lc79-dockb ps-go" data-ps="make">🎬 Make a project about this</button>')
+        +'<button type="button" class="btn sm lc79-dockb" data-ps="again"'+(POS.busy?" disabled":"")+'>↻ Another</button><button type="button" class="btn sm lc79-dockb" data-ps="more">Details</button></div>';
+    }
+    h+='<p class="ps-st'+(POS.err?" bad":"")+'" aria-live="polite">'+esc(POS.msg||"")+'</p>';
+    if(el.innerHTML!==h)el.innerHTML=h;
+  }
+  async function findPos(){
+    if(POS.busy||AI.busy)return;
+    if(typeof LC103==="undefined"||!LC103.scan){POS.open=true;POS.msg="This build has no moment scan.";POS.err=true;return paintPos()}
+    if(recBusy()){say("Stop the take first: the search uses Stockfish.","err",3000);return}
+    POS.open=true;POS.busy=true;POS.ok=false;POS.err=false;POS.msg="Picking one of my games…";paintPos();
+    AI.qscope=POS.scope==="all"?"all":"recent";AI.onStatus=(t,bad)=>{POS.msg=t;POS.err=!!bad;paintPos()};
+    try{await quickMoment(POS.kind==="bad"?"bad":"good")}catch(e){POS.err=true;POS.msg=String(e&&e.message||e)}finally{AI.onStatus=null;POS.busy=false}
+    if(!POS.err&&AI.list&&AI.list.length&&AI.g){
+      let top=0;AI.list.forEach((x,k)=>{if((x.score||0)>(AI.list[top].score||0))top=k});AI.ci=top;buildCase();POS.ok=true;
+      const B=api()&&api().board;try{const r=B.loadPGN(trimmedPgn(AI.g,AI.cs.it,true));if(r&&r.ok){B.goto(AI.cs.it.i);if(B.orient!==AI.cs.color)B.flip()}}catch(e){}
+      POS.msg="On the board: the position before the move. Happy with it? Make the project and record.";
+    }
+    paintPos();
+  }
+  function makePos(){
+    if(!POS.ok||!AI.cs)return;const p=mkProject(AI.ci,true);if(!p)return;
+    wr(RK,p.id);try{paintDock()}catch(e){}POS.open=false;paintPos();
+    say("“"+p.name+"” is ready: new takes go to it. Press Record (keys 1–4 run the recording flow).","ok",4500);
+  }
+
+  /* ----- record bar extras ----- */
+  function dockExtras(sr){
+    const dock=Q("#lc54-dock",sr);if(!dock)return;
+    if(!Q(".lc79-dk",dock)){const g=document.createElement("span");g.className="lc79-dk";
+      g.innerHTML='<button type="button" class="btn sm lc79-dockb" data-dk="pos" title="A counter-intuitive position from my own games, on the board, project in one tap">♞ Position</button>'
+        +'<button type="button" class="btn sm lc79-dockb" data-dk="jobs" hidden title="Captions and exports running in the background; tap for Exports"></button>'
+        +'<button type="button" class="btn sm lc79-dockb" data-dk="exp" title="Every finished export: download, post or schedule">⬇ Exports</button>'
+        +'<button type="button" class="btn sm lc79-dockb" data-dk="focus" aria-pressed="false" title="Focus: hide every bar above and under the stage (F)">⤢</button>'
+        +'<button type="button" class="btn sm lc79-dockb" data-dk="min" aria-pressed="false" title="Fold the record bar to the Record button">▾</button>';
+      g.addEventListener("click",e=>{const b=e.target.closest("[data-dk]");if(!b)return;const a=b.getAttribute("data-dk");
+        if(a==="pos"){if(POS.open&&!POS.busy){POS.open=false;return paintPos()}return findPos()}
+        if(a==="jobs"||a==="exp")return openExports();
+        if(a==="focus")return setFocus(!focusOn());
+        if(a==="min")return setDockMin(!dockMin())});
+      dock.appendChild(g);dock.classList.toggle("lc79-min",dockMin())}
+    paintDk();
+  }
+  function paintDk(){
+    const sr=studioRoot(),dock=sr&&Q("#lc54-dock",sr);if(!dock)return;
+    dock.classList.toggle("lc79-min",dockMin());
+    const jc=jobCount(),j=Q('[data-dk="jobs"]',dock),ex=Q('[data-dk="exp"]',dock),f=Q('[data-dk="focus"]',dock),m=Q('[data-dk="min"]',dock);
+    if(j){const t=[jc.caps?jc.caps+" caption"+(jc.caps===1?"":"s"):"",jc.exp?jc.exp+" export"+(jc.exp===1?"":"s"):""].filter(Boolean).join(" · ");j.hidden=!t;if(t&&j.textContent!=="⏳ "+t)j.textContent="⏳ "+t}
+    if(ex){const n=exList().length,tx="⬇ Exports"+(n?" ("+n+")":"");if(ex.textContent!==tx)ex.textContent=tx}
+    if(f){f.setAttribute("aria-pressed",String(focusOn()));f.classList.toggle("lc79-on",focusOn())}
+    if(m){m.textContent=dockMin()?"▴":"▾";m.setAttribute("aria-pressed",String(dockMin()));m.title=dockMin()?"Show the whole record bar":"Fold the record bar to the Record button"}
+  }
+  const BATCH_CSS="#lcs.lc79-focus>header.hub,#lcs.lc79-focus>#lc79-menu,#lcs.lc79-focus>footer.dock,#lcs.lc79-focus .panel>.p-head,#lcs.lc79-focus #lc54-bar{display:none!important}"
+    +"#lc79-fx{position:fixed;top:8px;right:8px;z-index:95;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(0,229,255,.55);background:rgba(10,11,14,.86);color:#e6fbff;font:700 12.5px Sora,system-ui,sans-serif;cursor:pointer;opacity:.55;transition:opacity .2s}#lc79-fx:hover,#lc79-fx:focus-visible{opacity:1}"
+    +".lc79-dk{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}#lc54-dock.lc79-min{right:auto!important;width:auto!important;padding-right:8px!important}#lc54-dock.lc79-min>*:not(#lc54-rec):not(#lc54-pause):not(#lc54-time):not(.lc79-dk){display:none!important}#lc54-dock.lc79-min .lc79-dk>*:not([data-dk=min]):not([data-dk=jobs]){display:none!important}"
+    +"#lc79-pos{position:fixed;left:8px;bottom:calc(var(--lc79-dockh,140px) + 8px);z-index:60;width:min(420px,calc(100vw - 16px));max-height:calc(100vh - var(--lc79-dockh,74px) - 30px);overflow:auto;padding:12px;border-radius:14px;background:rgba(10,11,14,.97);border:1px solid rgba(0,229,255,.45);box-shadow:0 18px 40px rgba(0,0,0,.55);color:#e5e7eb;font:13px/1.45 Sora,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}#lc79-pos[hidden]{display:none}"
+    +"#lc79-pos header{display:flex;align-items:center;justify-content:space-between;gap:8px}#lc79-pos header b{color:#fff;font-size:14px}.ps-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ps-sep{width:1px;height:28px;background:rgba(255,255,255,.14)}"
+    +".ps-case{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:start}.ps-bd svg{width:150px;height:150px;display:block;border-radius:6px}.ps-tx p{margin:4px 0 0}.ps-tx b{color:#fff;font-size:15px}.ps-go{background:#00E5FF!important;color:#04141a!important;border-color:#00E5FF!important;font-weight:800!important}"
+    +".ps-st{margin:0;font-size:12px;color:#94a3b8}.ps-st.bad{color:#fca5a5}.ps-st:empty{display:none}@media (max-width:420px){.ps-case{grid-template-columns:1fr}.ps-bd svg{width:100%;height:auto}}";
+
   /* ---------- Studio wiring (shadow root) ---------- */
   const SR_CSS="#lc79-paused{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:40;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);padding:8px 12px;border-radius:14px;background:rgba(10,11,14,.92);border:1px solid #fbbf24;color:#e5e7eb;font:600 13px/1.35 Sora,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}"
     +"#lc79-paused b{color:#fbbf24}#lcs.is-paused #lc79-paused{display:flex}#lc54-pause{min-height:44px!important;padding:0 16px!important;font-weight:800!important;border-radius:12px!important}#lcs.is-paused #lc54-pause{background:#fbbf24!important;color:#0f172a!important;border-color:#fbbf24!important}#lcs.is-paused #lc54-time{animation:lc54blink 1s steps(2) infinite}"
@@ -3013,13 +3314,13 @@ BCLOSE);
     +".rv-card{width:min(460px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:#0A0B0E;border:1px solid rgba(0,229,255,.45);box-shadow:0 20px 50px rgba(0,0,0,.6)}"
     +".rv-card h3{margin:0;font-size:18px;color:#fff}.rv-meta{margin:0;font-size:12.5px;color:#94a3b8}.rv-meta b{color:#e5e7eb}.rv-card video{width:100%;max-height:34vh;border-radius:10px;background:#000}"
     +".rv-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}.rv-f select{min-height:44px;border-radius:10px;background:#14171d;color:#e5e7eb;border:1px solid rgba(255,255,255,.2);padding:0 8px;font:600 14px Sora,system-ui,sans-serif}"
-    +".rv-act{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rv-b{min-height:52px;border-radius:12px;font:700 15px Sora,system-ui,sans-serif;cursor:pointer;border:1px solid transparent}.rv-send{background:#00E5FF;color:#04141a}.rv-del{background:rgba(239,68,68,.12);color:#fca5a5;border-color:rgba(239,68,68,.6)}"
+    +".rv-act{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rv-b{min-height:52px;border-radius:12px;font:700 15px Sora,system-ui,sans-serif;cursor:pointer;border:1px solid transparent}.rv-send{background:#00E5FF;color:#04141a}.rv-next{background:rgba(0,229,255,.1);color:#e6fbff;border-color:rgba(0,229,255,.6)!important}.rv-del{background:rgba(239,68,68,.12);color:#fca5a5;border-color:rgba(239,68,68,.6)}"
     +".rv-b:focus-visible,.rv-later:focus-visible{outline:2px solid #fff;outline-offset:2px}.rv-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}"
     +".rv-later{min-height:40px;background:none;border:0;color:#cbd5e1;text-decoration:underline;cursor:pointer;font:600 12.5px Sora,system-ui,sans-serif;padding:0}.rv-ask{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#94a3b8}.rv-ask input{width:18px;height:18px}.rv-keys{margin:0;font-size:11px;color:#64748b}"
     +"@media (max-width:420px){.rv-act{grid-template-columns:1fr}}";
   function inject(){
     const sr=studioRoot();if(!sr)return;
-    if(!Q("#lc79-srcss",sr)){const st=document.createElement("style");st.id="lc79-srcss";st.textContent=SR_CSS;sr.appendChild(st)}
+    if(!Q("#lc79-srcss",sr)){const st=document.createElement("style");st.id="lc79-srcss";st.textContent=SR_CSS+BATCH_CSS;sr.appendChild(st)}
     const dock=Q("#lc54-dock",sr);
     if(dock&&!Q("#lc79-cta",dock)){
       const b=document.createElement("button");b.type="button";b.id="lc79-cta";b.className="btn sm lc79-dockb";b.title="Show your landing page in the picture while you record the call to action (key L)";b.onclick=()=>ctaToggle();
@@ -3057,6 +3358,8 @@ BCLOSE);
     const lcs=Q("#lcs",sr);
     if(lcs&&!Q("#lc79-live",sr)){const d=document.createElement("div");d.id="lc79-live";d.hidden=true;d.setAttribute("aria-live","off");lcs.appendChild(d)}
     try{menuBar(sr)}catch(e){console.error("lc79 menu",e)}
+    try{dockExtras(sr)}catch(e){console.error("lc79 dock",e)}
+    {const lc=Q("#lcs",sr),want=focusOn();if(lc&&lc.classList.contains("lc79-focus")!==want||document.documentElement.classList.contains("lc79-focus")!==want)applyFocus()}
     if(rd("lc79-eng",0)&&!MB.eng&&!Q("#lc79-eng",sr)){MB.eng=true;try{engineOn(sr)}catch(e){}paintMenu(sr)}
   }
   function liveTick(){
@@ -3071,16 +3374,16 @@ BCLOSE);
   function loopTick(){clearTimeout(tickId);tickId=setTimeout(()=>{tickId=0;tick();if(route()==="studio")loopTick()},400)}
   function tick(){lastTick=Date.now();if(route()!=="studio")return;try{inject()}catch(e){}try{const sr=studioRoot();if(sr)sceneTick(sr)}catch(e){}try{liveTick()}catch(e){}}
   function afterRender(r){
-    if(r!=="studio"){["lc79-ed","lc79-ai","lc79-ctaset","lc79-flowset"].forEach(id=>closeLayer(id,true));if(ctaOn){ctaOn=false}FL.step=0;FL.card=null;FL.aha=false;liveStop();sceneStop();engineOff(null);if(MB.devRaf){cancelAnimationFrame(MB.devRaf);MB.devRaf=0}MB.eng=false;return}
+    if(r!=="studio"){document.documentElement.classList.remove("lc79-focus");["lc79-ed","lc79-ai","lc79-ctaset","lc79-flowset","lc79-exp","lc79-pm"].forEach(id=>closeLayer(id,true));if(ctaOn){ctaOn=false}FL.step=0;FL.card=null;FL.aha=false;liveStop();sceneStop();engineOff(null);if(MB.devRaf){cancelAnimationFrame(MB.devRaf);MB.devRaf=0}MB.eng=false;return}
     if(!tickId||Date.now()-lastTick>1500)loopTick();
     setTimeout(tick,60);
   }
   function init(){
     window.addEventListener("keydown",e=>{
       if(route()!=="studio"||e.ctrlKey||e.metaKey||e.altKey||layerStack.length)return;
-      if(!/^[lL1-4]$/.test(e.key))return;
+      if(!/^[lLfF1-4]$/.test(e.key))return;
       const t=(e.composedPath&&e.composedPath()[0])||e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
-      e.preventDefault();if(/[1-4]/.test(e.key))setStep(+e.key);else ctaToggle();
+      e.preventDefault();if(/[1-4]/.test(e.key))setStep(+e.key);else if(/[fF]/.test(e.key))setFocus(!focusOn());else ctaToggle();
     });
     window.addEventListener("popstate",()=>{const top=layerStack[layerStack.length-1];if(top&&!(history.state&&history.state.lc79===top))closeLayer(top,true)});
     window.addEventListener("keydown",e=>{if(ED.open&&layerStack[layerStack.length-1]==="lc79-ed")onEdKey(e)},true);   /* capture: a repainted block loses focus to <body>, the keys still work */
@@ -3088,7 +3391,7 @@ BCLOSE);
     window.addEventListener("hashchange",()=>{if(route()!=="studio")["lc79-ed","lc79-ai","lc79-ctaset"].forEach(id=>closeLayer(id,true))});
     window.addEventListener("pointerdown",()=>{if(route()==="studio"&&Date.now()-lastTick>1500)loopTick()},true);   /* watchdog */
   }
-  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
+  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
     segments:segments,run:run,envThr:envThr,findQuiet:findQuiet,envDt:envDt,speechRanges:speechRanges,minus:minus,complement:complement,clipsFor:clipsFor,splitClip:splitClip,splitAt:splitAt,trimClip:trimClip,deleteClip:deleteClip,cutSilences:cutSilences,autoSilence:autoSilence,envOf:envOf,capStyle:capStyle,capLine:capLine,drawCaption:drawCaption,nle:nle,undo:undo,drawCallout:drawCallout,makeCallout:makeCallout,wmcNorm:wmcNorm,wmcActive:wmcActive,wmcPlace:wmcPlace,drawWmCta:drawWmCta,WMC_DEF:WMC_DEF,drawFrame:drawFrame,motifOf:motifOf,socratic:socratic,trimmedPgn:trimmedPgn,buildPrompt:buildPrompt,pawnCheck:pawnCheck,BCLOSE:BCLOSE,boardSVG:boardSVG,sfx:sfx,
-    BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
+    BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,jobs:()=>EXQ,exports:exList,queueExport:queueExport,openExports:openExports,openPM:openPM,nextProject:nextProject,deleteProjects:deleteProjects,findPos:findPos,pos:()=>POS,setFocus:setFocus,setDockMin:setDockMin,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
 })(); /*@@end lc79*/
