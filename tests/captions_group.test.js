@@ -15,6 +15,8 @@ t('captions never overlap',g.every((c,i)=>i===0||g[i-1].e<=c.s));
 // 9.92.0: built-in chess words (every engine), before the owner's own rules
 t('chess words: porn / rock / night in chess context',M.fixText('I take the porn on e5 and the rock goes to d1')==='I take the pawn on e5 and the rook goes to d1'&&M.fixText('then my night takes on f7')==='then my knight takes on f7');
 t('chess words: pond structure, Carol Khan, check mate, M S P C',M.fixText('my pond structure in the Carol Khan')==='my pawn structure in the Caro-Kann'&&M.fixText('check mate with the M S P C system')==='checkmate with the MSPC system');
+t('9.104.0 pawn heard as ball / bowl / Paul, only next to chess',M.fixText('I push the ball to d5 and the e ball is weak')==='I push the pawn to d5 and the e-pawn is weak'&&M.fixText('a passed ball, two balls up, my bowl structure')==='a passed pawn, two pawns up, my pawn structure'&&M.fixText('Paul takes e5')==='pawn takes e5');
+t('9.104.0 ball stays a ball in plain English',M.fixText('he is on the ball today')==='he is on the ball today'&&M.fixText('a ball game')==='a ball game'&&M.fixText('I met Paul today')==='I met Paul today'&&M.fixText('play ball')==='play ball');
 t('chess words leave plain English alone',M.fixText('That rocks')==='That rocks'&&M.fixText('rock and roll is fun')==='rock and roll is fun');
 t('a bare rock / pond only changes before a chess move',M.fixText('rock to d1 and pond takes e5')==='rook to d1 and pawn takes e5'&&M.fixText('rock music is loud')==='rock music is loud');
 t('fix words: night => knight, caro can => Caro-Kann',M.fixText('The night jumps, caro can is solid')==='The knight jumps, Caro-Kann is solid');
