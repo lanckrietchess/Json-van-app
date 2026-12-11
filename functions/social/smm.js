@@ -56,6 +56,13 @@ async function jfetch(F, url, opt, ms) {
   finally { clearTimeout(t); }
 }
 const errOf = (r) => String((r && r.data && (r.data.error && (r.data.error.message || r.data.error.error_user_msg) || r.data.message)) || ("HTTP " + (r && r.status))).slice(0, 300);
+/* 9.103.0: the number in an insights answer: values[0].value (period lifetime) or total_value.value */
+export function insightValue(d) {
+  const x = d && d.data && d.data[0];
+  if (!x) return null;
+  const v = x.values && x.values[0] ? x.values[0].value : x.total_value ? x.total_value.value : null;
+  return v == null || isNaN(Number(v)) ? null : Number(v);
+}
 export const IG_SMM_SCOPES = "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments,instagram_business_manage_insights";
 const APP = "https://lanckrietchesstrainerhub.vercel.app/app.html";
 
@@ -722,6 +729,11 @@ export async function syncDms(ctx, ws, b) {
   if (!tk) return { ok: false, error: "Instagram is not connected for this workspace. Connect it in Accounts & AI, or use Import DM export." };
   if (fbm && !isFb(tk)) return { ok: false, error: "Messenger needs the Facebook Login connection: Reconnect Instagram in Accounts & AI and tick your Facebook Page." };
   let job = b.job ? (await sql`select * from public.smm_sync where id = ${String(b.job)}::uuid and workspace_id = ${ws}::uuid`)[0] : null;
+  /* 9.103.0: a run without a job id (the cron, a new tap) picks up the newest unfinished run of this platform from its cursor, so a run
+     that ran out of time is continued instead of left on 'running' (9 runs were stuck on 10 Dec 2026) */
+  if (!job) job = (await sql`select * from public.smm_sync where workspace_id = ${ws}::uuid and platform = ${fbm ? "facebook" : "instagram"} and kind = 'api'
+      and status in ('running', 'stopped') and cursor is not null and started_at > now() - interval '3 days' order by started_at desc limit 1`)[0] || null;
+  if (job && job.status === "stopped") job = (await sql`update public.smm_sync set status = 'running', finished_at = null, last_error = null where id = ${job.id}::uuid returning *`)[0];
   if (!job) job = (await sql`insert into public.smm_sync (workspace_id, platform, kind, label) values (${ws}::uuid, ${fbm ? "facebook" : "instagram"}, 'api', ${fbm ? "Messenger DMs (API)" : "Instagram DMs (API)"}) returning *`)[0];
   if (job.status !== "running") return { ok: true, done: true, job };
   let cursor = job.cursor || null, threads = 0, msgs = 0, added = 0, dup = 0, nl = 0, err = null, done = false, me = null;
@@ -821,19 +833,29 @@ export async function syncIg(ctx, ws, auto) {
   if (me.ok) await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, stats, last_sync_at, last_error, connected_at) values (${ws}::uuid, 'instagram', ${String(me.data.user_id || me.data.id || tk.igId || "")}, ${String(me.data.username || "")}, 'connected', ${sql.json(me.data)}, now(), ${err}, now())
     on conflict (workspace_id, platform) do update set stats = (smm_accounts.stats - 'needs_reconnect') || excluded.stats, username = excluded.username, last_sync_at = now(), last_error = ${err}, status = 'connected', external_id = case when smm_accounts.external_id = '' then excluded.external_id else smm_accounts.external_id end, updated_at = now()`;
   else await sql`update public.smm_accounts set last_error = ${err}, status = ${auto ? 'connected' : 'error'}, last_sync_at = ${auto ? new Date().toISOString() : null}::timestamptz, updated_at = now() where workspace_id = ${ws}::uuid and platform = 'instagram'`;   /* 9.93.0: an automatic sync never takes the account offline (webhooks keep finding it) */
-  let n = 0, nv = 0;
+  let n = 0, nv = 0, vErr = 0, viewsErr = null;
   for (const p of (med.ok && med.data && med.data.data) || []) {
     await sql`insert into public.smm_posts (workspace_id, platform, post_id, caption, permalink, posted_at, likes, comments, synced_at) values (${ws}::uuid, 'instagram', ${String(p.id)}, ${String(p.caption || "").slice(0, 2000)}, ${String(p.permalink || "")}, ${p.timestamp || null}, ${p.like_count == null ? null : Number(p.like_count)}, ${p.comments_count == null ? null : Number(p.comments_count)}, now())
       on conflict (workspace_id, platform, post_id) do update set caption = excluded.caption, likes = excluded.likes, comments = excluded.comments, synced_at = now()`; n++;
     /* 9.93.0: views per post (Instagram's "views" insight, best effort; posts of the last 60 days, at most 25 a run) */
-    if (nv < 25 && p.timestamp && Date.parse(p.timestamp) > Date.now() - 60 * 864e5) {
-      const ins = await jfetch(F, H + "/" + encodeURIComponent(String(p.id)) + "/insights?" + new URLSearchParams({ metric: "views", access_token: tk.token }));
-      const val = ins.ok && ins.data && ins.data.data && ins.data.data[0] && (ins.data.data[0].values ? ins.data.data[0].values[0].value : ins.data.data[0].total_value && ins.data.data[0].total_value.value);
-      if (val != null && !isNaN(Number(val))) { await sql`update public.smm_posts set views = ${Number(val)} where workspace_id = ${ws}::uuid and platform = 'instagram' and post_id = ${String(p.id)}`; nv++; }
+    if (nv < 25 && vErr < 3 && p.timestamp && Date.parse(p.timestamp) > Date.now() - 60 * 864e5) {
+      /* 9.103.0: views were 0 on every post because a refused insight call was swallowed. Now: "views" first, then "plays" (older reels),
+         and the refusal is kept on the account (stats.views_error) and in the log, so the reason is visible (usually a missing
+         instagram_manage_insights permission on the Facebook Login) */
+      let val = null, why = null;
+      for (const metric of ["views", "plays"]) {
+        const ins = await jfetch(F, H + "/" + encodeURIComponent(String(p.id)) + "/insights?" + new URLSearchParams({ metric, access_token: tk.token }));
+        val = ins.ok ? insightValue(ins.data) : null;
+        if (val != null) break;
+        why = ins.ok ? "Instagram returned no number for " + metric : errOf(ins);
+      }
+      if (val != null) { await sql`update public.smm_posts set views = ${val} where workspace_id = ${ws}::uuid and platform = 'instagram' and post_id = ${String(p.id)}`; nv++; }
+      else { vErr++; viewsErr = why; }
     }
   }
-  await log(sql, ws, err ? "error" : "sync", null, err ? "Sync: " + err : "Synced profile and " + n + " posts", {});
-  return { ok: !err, error: err, posts: n, views: nv, stats: me.ok ? me.data : null };
+  await sql`update public.smm_accounts set stats = case when ${viewsErr}::text is null then stats - 'views_error' else stats || jsonb_build_object('views_error', ${viewsErr}::text) end where workspace_id = ${ws}::uuid and platform = 'instagram'`;
+  await log(sql, ws, err ? "error" : "sync", null, err ? "Sync: " + err : "Synced profile and " + n + " posts" + (viewsErr ? "; views not readable: " + viewsErr : ", " + nv + " with views"), {});
+  return { ok: !err, error: err, posts: n, views: nv, views_error: viewsErr, stats: me.ok ? me.data : null };
 }
 
 export async function syncTt(ctx, ws) {

@@ -164,5 +164,6 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 })();
 </script>
 <script src="/assets/landing-i18n.js?v=9.95.0" defer></script>
+<script>/* 9.103.0 (LC139): this page counts once per device in the app funnel (LC94 step kids_visit, the same device id as the app; never on the owner's devices) */(function(){try{if(localStorage.getItem("lc94-excluded"))return;var K="lc-hub-device",id=null;try{id=JSON.parse(localStorage.getItem(K)||"null")}catch(e){id=null}if(!/^[A-Za-z0-9_-]{8,64}$/.test(id||"")){id="d-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),function(b){return(b<36?"0":"")+b.toString(36)}).join("").slice(0,20);localStorage.setItem(K,JSON.stringify(id))}var src=(new URLSearchParams(location.search).get("src")||"").toLowerCase().replace(/[^a-z0-9_.-]/g,"").slice(0,40)||null,A="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo";fetch("https://wllljllajadiwjdsageu.supabase.co/rest/v1/rpc/lc94_step",{method:"POST",keepalive:true,credentials:"omit",headers:{"Content-Type":"application/json",apikey:A,Authorization:"Bearer "+A},body:JSON.stringify({p_aid:id,p_step:"kids_visit",p_src:src})}).catch(function(){})}catch(e){}})();</script>
 </body>
 </html>

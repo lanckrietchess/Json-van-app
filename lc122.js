@@ -48,7 +48,7 @@ const LC122=(()=>{
      the rules for every lead, then the AI on the workspace's key) with the phase / ELO / struggle chips and the struggle line on
      the chat; Bulk update > "AI drafts for an app update" (/smm/ai_drafts: one draft per person in your own style, personal link).
      Suite: python tests/run.py smm988 r996 r997; engine: node tests/smm.test.mjs, tests/lc132_bulk.test.mjs; SQL: python3 tests/lc122_sql.test.py, tests/lc122b_sql.test.py, tests/lc132_sql.test.py. */
-  const VERSION="9.102.0",ROUTE="smm";
+  const VERSION="9.103.0",ROUTE="smm";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -166,6 +166,10 @@ const LC122=(()=>{
 
   /* ---------------- HTML ---------------- */
   const card=(label,value,sub,cls)=>'<div class="lc122-kc '+(cls||"")+'"><small>'+E(label)+"</small><b>"+value+"</b>"+(sub?"<span>"+sub+"</span>":"")+"</div>";
+  /* 9.103.0: 15 tabs in 6 groups (the old tab ids stay, so links and bookmarks keep working): the group row first, then its sub-tabs */
+  const GROUPS=[["g-inbox","comments","Inbox",["inbox","drafts"]],["g-out","paper-plane","Outreach",["queue","bulk","leads"]],["g-play","route","Playbook",["playbook","ab","corpus"]],
+    ["g-grow","chart-line","Growth",["overview","analysis"]],["g-content","film","Content",["content"]],["g-set","gear","Settings",["accounts","automations","import","log"]]];
+  const groupOf=t=>(GROUPS.filter(g=>g[3].indexOf(t)>=0)[0]||GROUPS[0]);
   const TABS=[["inbox","comments","Inbox"],["queue","list-check","Outbound queue"],["bulk","paper-plane","Bulk update"],["overview","chart-line","Overview"],["playbook","route","Playbook"],["content","film","Content"],["leads","users","Leads"],["drafts","pen-to-square","Drafts"],["automations","bolt","Automations"],["ab","flask","A/B tests"],["corpus","brain","DM Corpus"],["analysis","magnifying-glass-chart","Analysis"],["accounts","plug","Accounts & AI"],["log","clock-rotate-left","Activity"],["import","file-import","Import"]];
   function head(){
     const list=(B&&B.workspaces)||[],c=(S&&S.counts)||{};
@@ -173,8 +177,14 @@ const LC122=(()=>{
       +'<div class="lc122-topact">'+(canEdit()?'<button type="button" class="btn btn-primary btn-sm" data-lc122-syncall>'+ic("rotate")+" Update & Sync All Channels</button>":"")+'<small class="muted" data-lc122-syncallmsg>'+E(V.syncall||"")+"</small></div>"
       +(list.length>1?'<label class="lc122-ws">Workspace<select data-lc122-ws>'+list.map(w=>'<option value="'+E(w.id)+'"'+(w.id===WS?" selected":"")+">"+E(w.name)+(w.kind==="owner"?" (yours)":"")+"</option>").join("")+"</select></label>":"")
       +"</header>"
-      +'<nav class="lc122-tabs" role="tablist">'+TABS.map(t=>'<button type="button" role="tab" data-lc122-tab="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+ic(t[1])+"<span>"+E(t[2])+"</span>"
-        +(t[0]==="inbox"&&V.ib&&V.ib.counts&&V.ib.counts.unread?'<em>'+nf(V.ib.counts.unread)+"</em>":t[0]==="queue"&&V.q&&V.q.totals&&V.q.totals.open?'<em>'+nf(V.q.totals.open)+"</em>":t[0]==="drafts"&&c.drafts?'<em>'+nf(c.drafts)+"</em>":t[0]==="leads"&&c.pinned?'<em class="is-pin">'+nf(c.pinned)+"</em>":"")+"</button>").join("")+"</nav>";
+      +navHTML();
+  }
+  function badge(id){const c=(S&&S.counts)||{};
+    return id==="inbox"&&V.ib&&V.ib.counts&&V.ib.counts.unread?'<em>'+nf(V.ib.counts.unread)+"</em>":id==="queue"&&V.q&&V.q.totals&&V.q.totals.open?'<em>'+nf(V.q.totals.open)+"</em>":id==="drafts"&&c.drafts?'<em>'+nf(c.drafts)+"</em>":id==="leads"&&c.pinned?'<em class="is-pin">'+nf(c.pinned)+"</em>":""}
+  function navHTML(){
+    const g=groupOf(tab);
+    return'<nav class="lc122-groups" role="tablist" aria-label="Sections">'+GROUPS.map(x=>'<button type="button" role="tab" data-lc122-group="'+x[0]+'" data-lc122-tab="'+x[3][0]+'" aria-selected="'+(x===g)+'">'+ic(x[1])+"<span>"+E(x[2])+"</span>"+x[3].map(badge).join("")+"</button>").join("")+"</nav>"
+      +'<nav class="lc122-tabs" role="tablist" aria-label="'+E(g[2])+'">'+TABS.map(t=>'<button type="button" role="tab" data-lc122-tab="'+t[0]+'" aria-selected="'+(tab===t[0])+'"'+(g[3].indexOf(t[0])<0||g[3].length<2?' hidden':"")+">"+ic(t[1])+"<span>"+E(t[2])+"</span>"+badge(t[0])+"</button>").join("")+"</nav>";
   }
   function testBanner(){
     const a=(S&&S.automations)||{},on=Object.keys(a).filter(k=>a[k].enabled&&!a[k].live&&(k==="comment_reply"||k==="dm_opener"));
@@ -229,7 +239,7 @@ const LC122=(()=>{
       +'<button class="btn btn-ghost btn-sm" type="submit">'+ic("filter")+" Filter</button>"+(canEdit()?'<button class="btn btn-primary btn-sm" type="button" data-lc122-newlead>'+ic("user-plus")+" Add lead</button>":"")+"</form>";
     if(!V.leads)return h+'<p class="muted">Loading…</p>';
     if(V.leads.ok===false)return h+'<p class="lc122-err">'+E(why(V.leads))+"</p>";
-    if(!L.length)return h+'<p class="muted">No leads here yet. They come from comments and DMs (Instagram connected), the Import tab or "Add lead".</p>';
+    if(!L.length)return h+'<div class="lc122-empty"><p class="muted">No leads here yet. They come from comments and DMs (Instagram connected), the Import tab or "Add lead".</p><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-tab="accounts">Connect Instagram</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-tab="import">Import an export</button></div></div>';
     return h+'<div class="lc122-leads">'+L.map(l=>onbWrap(l,'<button type="button" class="lc122-lead'+(l.pinned?" is-pin":"")+'" data-lc122-lead="'+E(l.id)+'"><span class="lc122-who">'+(l.pinned?ic("thumbtack")+" ":"")+"<b>@"+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+"</span>"
       +'<span class="lc122-stg s'+(+l.stage)+'">'+(l.outcome?E(l.outcome):(+l.stage?l.stage+". "+E(stepName(+l.stage)):"New"))+"</span>"
       +'<small class="lc122-meta">'+E(SRC[l.source]||l.source)+(l.source_topic?" · "+E(l.source_topic):"")+((l.intents||[]).length?" · "+l.intents.map(E).join(", "):"")+((l.tags||[]).length?" · #"+l.tags.map(E).join(" #"):"")+"</small>"
@@ -251,7 +261,7 @@ const LC122=(()=>{
     let h='<div class="lc122-bar"><select data-lc122-dstatus>'+[["pending","To send"],["sent","Sent"],["discarded","Discarded"]].map(o=>'<option value="'+o[0]+'"'+(st===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+'</select><p class="small muted">Send uses the Instagram API when Instagram allows it (they wrote you in the last 24 hours, or 7 days for a person-written reply). Otherwise: Copy & open, send it in Instagram, then "I sent it".</p></div>'+testBanner();
     if(!V.drafts)return h+'<p class="muted">Loading…</p>';
     if(V.drafts.ok===false)return h+'<p class="lc122-err">'+E(why(V.drafts))+"</p>";
-    return h+(L.length?L.map(d=>draftHTML(d)).join(""):'<p class="muted">No drafts.</p>');
+    return h+(L.length?L.map(d=>draftHTML(d)).join(""):'<div class="lc122-empty"><p class="muted">No drafts waiting. Drafts appear when a lead answers, an opener is due or a follow-up timer runs out.</p><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-tab="queue">Open the outbound queue</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-tab="inbox">Open the inbox</button></div></div>');
   }
   const lines=a=>(a||[]).join("\n"),csv=a=>(a||[]).join(", ");
   /* ================= 9.100.0 LC136: Onboarding & DM Links ================= */
@@ -572,6 +582,7 @@ const LC122=(()=>{
       +'<div class="lc122-ab"><div class="lc122-abv'+(t.winner==="A"?" is-win":"")+'"><b>A · Champion '+ic("lock")+'</b><p>'+E(t.a_text)+"</p>"+bar(j.progA,stat(A)+" · "+nf(+A.sent||0)+" / "+j.minN)+"</div>"
       +'<div class="lc122-abv is-chal'+(t.winner==="B"?" is-win":"")+'"><b>B · Challenger</b><p>'+E(t.b_text)+"</p>"+bar(j.progB,stat(Bv)+" · "+nf(+Bv.sent||0)+" / "+j.minN)+"</div></div>"
       +'<p class="small">'+verdict+"</p>"+(full!==false?'<details class="lc122-det"><summary>Hypothesis</summary>'+hypHTML(t.hypothesis,t)+"</details>":"")
+      +(running&&t.ends_at?'<p class="small muted" data-lc122-abend>'+ic("calendar")+" Planned run: until "+E(new Date(t.ends_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}))+", "+nf(j.minN)+" leads per version needed. If that date comes with too few leads, the test stops without a winner and the champion stays.</p>":"")
       +(canEdit()&&running&&full!==false?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-win="'+E(t.id)+"|"+(j.winner||"B")+'"'+(j.canDeclare?"":" disabled")+">"+(j.winner==="A"?"Keep the champion (A won)":"Promote B: the new champion")+"</button>"
         +(j.winner==="A"?"":'<button type="button" class="btn btn-ghost btn-sm" data-lc122-win="'+E(t.id)+'|A"'+(j.canDeclare?"":" disabled")+">A won: keep the champion</button>")
         +'<button type="button" class="btn btn-quiet btn-sm" data-lc122-abst="'+E(t.id)+"|"+(t.status==="running"?"paused":"running")+'">'+(t.status==="running"?"Pause":"Resume")+'</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-abstop="'+E(t.id)+'">Stop: keep the champion</button></div>':"")
@@ -1307,7 +1318,7 @@ const LC122=(()=>{
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
     if(!t.closest("[data-lc122-page]")&&!t.closest(".lc122-sh")&&!t.closest("[data-lc122-kpi]"))return;
-    const tb=t.closest("[data-lc122-tab]");if(tb){tab=tb.getAttribute("data-lc122-tab");lsSet("lc122-tab",tab);V.aitext=V.aitext&&tab==="analysis"?V.aitext:"";paint();loadTab();return}
+    const tb=t.closest("[data-lc122-tab]");if(tb){if(tb.hasAttribute("data-lc122-group")&&groupOf(tab)[0]===tb.getAttribute("data-lc122-group"))return;tab=tb.getAttribute("data-lc122-tab");lsSet("lc122-tab",tab);V.aitext=V.aitext&&tab==="analysis"?V.aitext:"";paint();loadTab();return}
     const ld=t.closest("[data-lc122-lead]");if(ld){e.preventDefault();const id=ld.getAttribute("data-lc122-lead");if(ld.hasAttribute("data-lc122-details")||t.closest(".lc122-sh")){V.sheetLead=id;openLead(id)}else{try{if(V.sheet)V.sheet.close()}catch(x){}openChat(id)}return}
     /* 9.100.0: Onboarding & DM Links */
     const ob=t.closest("[data-lc122-onblead]");if(ob){e.preventDefault();e.stopPropagation();if(canEdit())onbLead(ob.getAttribute("data-lc122-onblead"),ob.getAttribute("data-mode")||"msg",ob);return}
@@ -1552,6 +1563,7 @@ const LC122=(()=>{
     if(Q("#lc122-css"))return;const s=D.createElement("style");s.id="lc122-css";
     s.textContent=".lc122{display:grid;gap:12px;max-width:1100px;margin:0 auto;min-width:0}.lc122 h1{margin:2px 0}.lc122-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
       +".lc122-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end}.lc122-ws{display:grid;gap:4px;font-size:13px;color:#cbd5e1}"
+      +".lc122-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:6px}.lc122-groups button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:48px;padding:6px 4px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:800;font-size:13px}.lc122-groups button[aria-selected=true]{background:#38bdf8;color:#0f172a;border-color:#38bdf8}.lc122-groups em{font-style:normal;background:#0f172a;color:#38bdf8;border-radius:999px;padding:0 6px;font-size:11px}@media(max-width:520px){.lc122-groups{grid-template-columns:repeat(3,minmax(0,1fr))}.lc122-groups span{font-size:12px}}.lc122-tabs button[hidden]{display:none}"
       +".lc122-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.lc122-tabs button{flex:0 0 auto;display:flex;gap:6px;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:14px}"
       +".lc122-tabs button[aria-selected=true]{background:#38bdf8;color:#0f172a;border-color:#38bdf8}.lc122-tabs em{font-style:normal;background:#0f172a;color:#38bdf8;border-radius:999px;padding:0 7px;font-size:12px}.lc122-tabs em.is-pin{color:#fbbf24}"
       +".lc122-body{display:grid;gap:12px;min-width:0}.lc122-card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:12px 14px;display:grid;gap:8px;min-width:0}.lc122-card h2{margin:0;font-size:16px}.lc122 h3{margin:10px 0 4px;font-size:15px}"

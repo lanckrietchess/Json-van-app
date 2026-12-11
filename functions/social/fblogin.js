@@ -33,7 +33,7 @@ export function fbDialog(env, redirect, state) {
    reading and answering Instagram DMs needs instagram_basic + instagram_manage_messages + pages_manage_metadata; Messenger needs
    pages_messaging; the Page itself (its token, conversations, insights) needs pages_show_list + pages_read_engagement. */
 export const FB_NEED = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_messaging", "instagram_basic", "instagram_manage_messages"];
-export const FB_NICE = ["instagram_manage_comments", "pages_read_user_content", "business_management"];
+export const FB_NICE = ["instagram_manage_comments", "instagram_manage_insights", "pages_read_user_content", "business_management"];   /* 9.103.0: insights = reel views */
 /* granted = the granted permission names; gran = debug_token's granular_scopes [{scope, target_ids}]: a scope with target ids only
    covers those Pages / Instagram accounts, so a Page that was not ticked in the Meta window gets a token that Meta refuses */
 export function fbMissing(granted, gran, pageId, igId) {

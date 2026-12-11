@@ -20,7 +20,8 @@ const LC94=(()=>{
         landing editor (LC89) confirmed an admin session; excludeMe(token) also asks the server (lc94_exclude_me, admin only), which deletes
         the device's old rows and ignores it from then on. */
   const W=window,D=document,VERSION="9.75.0";
-  const STEPS=["landing","iab_open","first_open","name_entered","first_review_done","signed_in","install","day2_return","paywall_seen","checkout_started","paid"];
+  const STEPS=["landing","iab_open","first_open","name_entered","first_review_done","signed_in","install","day2_return","paywall_seen","checkout_started","paid",
+    "day7_return","day30_return","kids_visit","kids_start","kids_active3","calm_start","calm_active3"];   /* 9.103.0: return on day 7 / 30, Kids and Calm mode */
   const K_X="lc94-excluded",K_DONE="lc94-done",K_SRC="lc94-src",K_FIRST="lc94-first",K_DEEP="lc94-deep",K_IABX="lc94-iab-x",K_DEV="lc-hub-device";
   const NAME=/^[A-Za-z0-9_-]{2,30}$/,DEV_RE=/^d-[a-z0-9]{12,40}$/;
   const isApp=()=>/\/app(\.html)?$/.test(location.pathname);
@@ -195,22 +196,33 @@ const LC94=(()=>{
   /* ---------- the landing page's quick start (9.59.0): the name in, straight to the first mistake ----------
      <form id="lc94-qs"> under the hero title: a Chess.com name (or Lichess, one tap) goes to /app.html?u=<name>&site=...&src=<first source>.
      No install, no account, no question first; it works inside Instagram / TikTok too (LC87 soft mode). */
+  /* 9.103.0: which site a username is on (Chess.com first): the public profile APIs, 1.8 s each; unknown = Chess.com */
+  async function siteOf(u){
+    const hit=async url=>{const c=typeof AbortController!=="undefined"?new AbortController():null,t=setTimeout(()=>{try{c&&c.abort()}catch(x){}},1800);
+      try{const r=await fetch(url,{signal:c?c.signal:undefined,credentials:"omit"});return r.ok}catch(x){return false}finally{clearTimeout(t)}};
+    if(await hit("https://api.chess.com/pub/player/"+encodeURIComponent(u.toLowerCase())))return"chesscom";
+    if(await hit("https://lichess.org/api/user/"+encodeURIComponent(u)))return"lichess";
+    return"chesscom";
+  }
   function quickStart(){
     const f=D.getElementById("lc94-qs");if(!f||f.__lc94)return;f.__lc94=1;
     const inp=f.querySelector("input[name=u]"),msg=f.querySelector("[data-qs-msg]"),sw=f.querySelector("[data-qs-site]");
-    let site="chesscom";
-    const label=()=>{if(inp)inp.placeholder=site==="lichess"?"Your Lichess username":"Your Chess.com username";if(sw)sw.textContent=site==="lichess"?"I play on Chess.com":"I play on Lichess"};
-    if(sw)sw.addEventListener("click",e=>{e.preventDefault();site=site==="lichess"?"chesscom":"lichess";label();try{inp.focus()}catch(x){}});
+    let site="chesscom",picked=false;
+    /* 9.103.0: one field for both sites: the site is looked up on submit (Chess.com first, then Lichess, 1.8 s each) unless picked */
+    const label=()=>{if(inp)inp.placeholder=picked?(site==="lichess"?"Your Lichess username":"Your Chess.com username"):"Chess.com or Lichess username";if(sw)sw.textContent=site==="lichess"?"I play on Chess.com":"I play on Lichess"};
+    if(sw)sw.addEventListener("click",e=>{e.preventDefault();picked=true;site=site==="lichess"?"chesscom":"lichess";label();try{inp.focus()}catch(x){}});
     /* 9.79.0: an LC109 short link set to "landing page" brings the name (?u=&site=): it is filled in, one tap starts the review */
-    try{const d=readDeep();if(d&&inp){inp.value=d.u;site=d.site;f.setAttribute("data-lc109-filled","1");
+    try{const d=readDeep();if(d&&inp){inp.value=d.u;site=d.site;picked=true;f.setAttribute("data-lc109-filled","1");
       if(msg)msg.textContent="Your "+(site==="lichess"?"Lichess":"Chess.com")+" name is filled in: one tap and I show you your biggest mistake.";
       const b=f.querySelector("button[type=submit],button:not([type])");if(b)try{b.focus({preventScroll:true})}catch(x){}}}catch(x){}
-    f.addEventListener("submit",e=>{
-      e.preventDefault();
+    let busy=false;
+    f.addEventListener("submit",async e=>{
+      e.preventDefault();if(busy)return;
       let u=String(inp&&inp.value||"").trim().replace(/^@/,"");
       const m=/(?:chess\.com\/(?:member|\w+\/member)\/|lichess\.org\/(?:@\/)?)([A-Za-z0-9_-]{2,30})/i.exec(u);
-      if(m){if(/lichess/i.test(u))site="lichess";u=m[1]}
-      if(!NAME.test(u)){if(msg)msg.textContent="Type your "+(site==="lichess"?"Lichess":"Chess.com")+" username: letters, numbers, - and _.";try{inp.focus()}catch(x){}return}
+      if(m){site=/lichess/i.test(u)?"lichess":"chesscom";picked=true;u=m[1]}
+      if(!NAME.test(u)){if(msg)msg.textContent="Type your Chess.com or Lichess username: letters, numbers, - and _.";try{inp.focus()}catch(x){}return}
+      if(!picked){busy=true;if(msg)msg.textContent="Looking up "+u+"…";try{site=await siteOf(u)}catch(x){site="chesscom"}busy=false}
       const url=new URL("/app.html",location.href);url.searchParams.set("u",u);url.searchParams.set("site",site);
       const s=src();if(s)url.searchParams.set("src",s);
       step("name_entered");
@@ -263,7 +275,7 @@ const LC94=(()=>{
         /* LC30 asks "How familiar are you with chess?" on a brand-new install 600 ms after start: the link already answered it */
         try{if(typeof LC30!=="undefined"&&LC30.level0&&!LC30.level0.s().choice)LC30.level0.set({choice:"know",auto:true,via:"deeplink"})}catch(e){}}
       const first=+lsGet(K_FIRST,0)||0;
-      if(!first)lsSet(K_FIRST,Date.now());else if(Date.now()-first>=20*36e5)step("day2_return");
+      if(!first)lsSet(K_FIRST,Date.now());else{const age=Date.now()-first;if(age>=20*36e5)step("day2_return");if(age>=6.5*864e5)step("day7_return");if(age>=29*864e5)step("day30_return")}
       attrFromSource();
       step("first_open");
       if(standalone)step("install");
