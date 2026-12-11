@@ -14,7 +14,7 @@
    The step is kept for 2 hours (localStorage lc132-tour): a reload resumes it. No server, no AI. Suites: r996, r999. */
 const LC132=(()=>{
   "use strict";
-  const VERSION="9.102.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
+  const VERSION="9.103.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -79,6 +79,7 @@ const LC132=(()=>{
     const s=ls.get(K,{})||{};s.on=false;ls.set(K,s);if(done)stats("done");
     const t=T;T=null;if(ring){ring.remove();ring=null}if(box){box.remove();box=null}lockOff();
     if(!was||quiet)return;
+    if(!done&&t){try{if(typeof LC139!=="undefined")LC139.reason("tour","ended_at_"+(STEPS[t.i]&&STEPS[t.i].id||t.i))}catch(e){}}   /* 9.103.0: why the tour stopped early */
     try{W.dispatchEvent(new CustomEvent("lc132-done",{detail:{done:!!done}}))}catch(e){}
     if(done&&t&&(t.from==="dm"||fromDm())&&typeof LC135!=="undefined"){try{LC135.tourDone()}catch(e){}}
   }

@@ -15,6 +15,7 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; } else { fail
 
 /* ---------- pure helpers ---------- */
 ok("fill", smm.fill("Hey {first_name}, {handle} {topic} {roadmap_link}", { first_name: "Anna Bell", handle: "ab", roadmap_link: "https://r" }) === "Hey Anna, @ab chess https://r");
+ok("views (9.103.0): the value of a views / plays insight in both answer shapes, null when Meta gives none", smm.insightValue({ data: [{ name: "views", values: [{ value: 412 }] }] }) === 412 && smm.insightValue({ data: [{ name: "plays", total_value: { value: 37 } }] }) === 37 && smm.insightValue({ data: [] }) === null && smm.insightValue(null) === null);
 ok("keyword whole word", smm.matchKeyword("Send me the ROADMAP pls!", ["roadmap"]) === "roadmap" && smm.matchKeyword("roadmaps", ["roadmap"]) === null && smm.matchKeyword("RM", ["rm"]) === "rm");
 ok("any comment", smm.matchKeyword("nice", ["x"], true) === "*");
 const now = Date.parse("2026-12-04T12:00:00Z");

@@ -10,7 +10,7 @@ const OLD = 'https://lanckrietchesstrainerhub.vercel.app';   /* the live address
 const next = String(process.argv[2] || '').replace(/\/+$/, '');
 if (!/^https:\/\/[a-z0-9.-]+$/i.test(next)) { console.error('Usage: node set-domain.mjs https://yourdomain.com [folder]   (https, no path)'); process.exit(1); }
 const root = path.resolve(process.argv[3] || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
-const files = ['index.html', 'app.html', 'functions/stripe/stripe.js', 'functions/arena/arena.js'];
+const files = ['index.html', 'app.html', 'functions/stripe/stripe.js', 'arena/arena.js'];
 let total = 0;
 for (const f of files) {
   const p = path.join(root, f); if (!fs.existsSync(p)) { console.log(`  skipped ${f} (not in ${root})`); continue; }

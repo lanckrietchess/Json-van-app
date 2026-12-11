@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lanckriet Chess for clubs and coaches</title>
+<meta name="description" content="The Lanckriet Chess Training Hub for a club or a coach: every student gets the MSPC trainer, the courses and their own game reviews; you get a link that shows who joined through your club.">
+<meta property="og:title" content="Lanckriet Chess for clubs and coaches">
+<meta property="og:description" content="Every student trains with MSPC on their own games. A price per seat, set up by Kyenzo himself.">
+<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.103.0">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="/icons/icon-192.png?v=9.103.0" sizes="192x192">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:#38bdf8}
+.w{max-width:960px;margin:0 auto;padding:0 18px}
+header{padding:14px 0;border-bottom:1px solid #1e293b}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;color:#e2e8f0;text-decoration:none}.brand span{color:#38bdf8}
+.hero{padding:40px 0 20px;text-align:center}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.12;margin:10px auto 12px;max-width:720px}h1 em{font-style:normal;color:#38bdf8}
+.lead{color:#cbd5e1;max-width:640px;margin:0 auto 18px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:#cbd5e1;font-size:15px}
+.btn{display:inline-block;border:0;border-radius:12px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;background:#38bdf8;color:#0f172a}
+form{display:grid;gap:10px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px;margin:18px 0 30px}
+label{display:grid;gap:4px;font-size:14px;color:#cbd5e1}
+input,textarea{font:inherit;color:#e2e8f0;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+.msg{min-height:1.2em;margin:0;font-weight:700}.ok{color:#4ade80}.bad{color:#f87171}
+footer{border-top:1px solid #1e293b;padding:18px 0;color:#94a3b8;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="/">Lanckriet <span>Chess</span></a><a href="/app.html">Open the app</a></div></header>
+<main class="w">
+<section class="hero">
+<h1>Your students train with <em>MSPC</em> on their own games</h1>
+<p class="lead">The Training Hub of coach Kyenzo Lanckriet (2105 peak on Chess.com, built from 304 in 2 years and 10 months) for a club, a school team or a coach with students.</p>
+<a class="btn" href="#ask">Ask for a club offer</a>
+</section>
+<section class="grid" aria-label="What a club gets">
+<div class="card"><h3>Every student</h3><p>The MSPC trainer, the opening courses (Colle, Vienna, Caro-Kann, Semi-Slav), the middlegame and endgame lessons, and a review of their own games that names the habit to fix.</p></div>
+<div class="card"><h3>You as the coach</h3><p>A link of your own: you see who joined through your club. Your students’ reviews give you the topic for the next lesson.</p></div>
+<div class="card"><h3>The price</h3><p>A price per seat, depending on the number of students. Kyenzo sets it up with you himself, so ask below and you get an answer by e-mail.</p></div>
+</section>
+<form id="ask" novalidate autocomplete="on">
+<h2 style="margin:0">Ask for a club offer</h2>
+<div class="row"><label>Your name<input name="name" maxlength="80" required></label><label>Your e-mail<input name="email" type="email" maxlength="200" required></label></div>
+<div class="row"><label>Club, school or team<input name="club" maxlength="120"></label><label>Number of students<input name="seats" type="number" min="1" max="5000" inputmode="numeric"></label></div>
+<label>Anything Kyenzo should know (levels, ages, what you want to improve)<textarea name="msg" rows="4" maxlength="1000"></textarea></label>
+<p class="msg" data-msg role="status" aria-live="polite"></p>
+<div><button class="btn" type="submit">Send</button></div>
+<p style="margin:0;color:#94a3b8;font-size:13px">Your name and e-mail are only used to answer this request. <a href="/privacy.html">Privacy</a></p>
+</form>
+</main>
+<footer><div class="w">Lanckriet Chess · <a href="/">Home</a> · <a href="/kids">Kids</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></div></footer>
+<script>
+/* 9.103.0 (LC139): the request goes to lc139_club_request (anon, checked and rate-limited on the server); the owner sees it on the Growth dashboard */
+(function(){
+  var A="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo",U="https://wllljllajadiwjdsageu.supabase.co/rest/v1/rpc/lc139_club_request",f=document.getElementById("ask"),m=f.querySelector("[data-msg]");
+  function dev(){try{var id=JSON.parse(localStorage.getItem("lc-hub-device")||"null");return /^[A-Za-z0-9_-]{8,64}$/.test(id||"")?id:null}catch(e){return null}}
+  f.addEventListener("submit",function(e){
+    e.preventDefault();var v=function(n){return String(f.elements[n].value||"").trim()};
+    if(!v("name")){m.className="msg bad";m.textContent="Your name, please.";return}
+    if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v("email"))){m.className="msg bad";m.textContent="A valid e-mail address, please.";return}
+    var b=f.querySelector("button");b.disabled=true;m.className="msg";m.textContent="Sending…";
+    fetch(U,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:A,Authorization:"Bearer "+A},
+      body:JSON.stringify({p_name:v("name"),p_club:v("club"),p_email:v("email"),p_seats:+v("seats")||null,p_msg:v("msg"),p_device:dev()})})
+      .then(function(r){return r.json()}).then(function(d){
+        if(d&&d.ok){m.className="msg ok";m.textContent="Thank you. Kyenzo answers by e-mail.";f.reset()}
+        else{m.className="msg bad";m.textContent=d&&d.error==="rate"?"You already sent a request today. Kyenzo answers by e-mail.":d&&d.error==="email"?"A valid e-mail address, please.":"That did not work. Try again later, or write to lanckrietchess@gmail.com."}
+      }).catch(function(){m.className="msg bad";m.textContent="No connection. Try again, or write to lanckrietchess@gmail.com."}).then(function(){b.disabled=false});
+  });
+})();
+</script>
+</body>
+</html>

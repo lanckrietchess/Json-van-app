@@ -70,6 +70,10 @@
     {
       "source": "/seniors",
       "destination": "/seniors.html"
+    },
+    {
+      "source": "/clubs",
+      "destination": "/clubs.html"
     }
   ]
 }

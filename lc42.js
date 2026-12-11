@@ -114,34 +114,56 @@ const LC42=(()=>{
   /* 9.27.0 value first: the road never asks for an email itself. LC53 asks once, in its own modal, after the first finished review
      and the lesson (this used to be a "Save my progress" box on the first cards, before any value was shown). */
   const saveBlock=()=>"";
+  /* 9.103.0: two passes, so the biggest mistake shows within seconds: pass 1 reads every position quickly (depth 6, 70 % of the bar),
+     pass 2 checks the three biggest drops at depth 10 and keeps the biggest that holds (same shape as before). The marathon scans the
+     whole game from the start afterwards, so the earlier mistakes still come in. */
   async function firstMistake(g,onProg,alive){
     const ch=new Chess();if(!ch.load_pgn(g.pgn))return{none:true};
     const hist=ch.history({verbose:true}),b=new Chess(),fens=[b.fen()];
     hist.forEach(m=>{b.move(m.san);fens.push(b.fen())});
     if(!(await Engine.load()))throw new Error("engine");
-    const cap=Math.min(hist.length,90),w=g.color==="w",ev=[],best=[];
+    const cap=Math.min(hist.length,90),w=g.color==="w",ev=[],best=[],uciOf=m=>m.from+m.to+(m.promotion||"");
+    const look=async(i,depth)=>{const fin=LC39._t.endScore(fens[i]);if(fin!==null)return{ev:fin,best:null};
+      const r=await Engine.analyse(fens[i],{depth:depth,multipv:1});const l=r&&r.lines&&r.lines[0];return{ev:l?Engine.toCp(l):0,best:r&&r.best||null}};
     for(let i=0;i<=cap;i++){
       if(!alive())return null;
-      const fin=LC39._t.endScore(fens[i]);       /* checkmate / draw: terminal score, never asked from the engine */
-      if(fin!==null){ev[i]=fin;best[i]=null}
-      else{const r=await Engine.analyse(fens[i],{depth:10,multipv:1});const l=r&&r.lines&&r.lines[0];ev[i]=l?Engine.toCp(l):0;best[i]=r&&r.best||null}
-      onProg(i/cap,i,fens);
-      const p=i-1;                                /* the move just evaluated: ply p, from fens[p] to fens[i] */
-      if(p>=6&&((p%2===0)===w)){
-        const pm=hist[p];
-        if(/#$/.test(pm.san))continue;            /* a delivered checkmate is never a mistake */
-        if(best[p]&&best[p]===pm.from+pm.to+(pm.promotion||""))continue;
-        const before=w?ev[p]:-ev[p],after=w?ev[i]:-ev[i],loss=before-after;
-        if(loss>=150&&before>-500){
-          const bu=best[p]||"";
-          const ol=p>0?hist[p-1]:null,ru=best[i]||"";                                  /* the opponent's last move and the best reply to the move that was played */
-          let rcap=null;try{if(ru)rcap=(new Chess(fens[i]).move({from:ru.slice(0,2),to:ru.slice(2,4),promotion:ru[4]||"q"})||{}).captured||null}catch(e){}
-          return{ply:p,loss:loss,before:before,after:after,played:pm,fen:fens[p],bestUci:bu,bestSan:bu?(Engine.uciToSan(fens[p],bu)||bu):"",no:Math.floor(p/2)+1,
-            oppLast:ol?ol.san:"",replyUci:ru,replySan:ru?(Engine.uciToSan(fens[i],ru)||""):"",replyCap:rcap};
-        }
-      }
+      const x=await look(i,6);ev[i]=x.ev;best[i]=x.best;
+      onProg(i/Math.max(1,cap)*0.7,i,fens,1);
     }
-    return{none:true};
+    const cand=[];
+    for(let p=6;p<cap;p++){
+      if((p%2===0)!==w)continue;
+      const pm=hist[p];if(/#$/.test(pm.san))continue;
+      if(best[p]&&best[p]===uciOf(pm))continue;
+      const before=w?ev[p]:-ev[p],after=w?ev[p+1]:-ev[p+1];
+      if(before-after>=100&&before>-500)cand.push({p:p,loss:before-after});
+    }
+    cand.sort((a,b)=>b.loss-a.loss);
+    let out=null;const top=cand.slice(0,3);
+    for(let k=0;k<top.length;k++){
+      if(!alive())return null;
+      const p=top[k].p,i=p+1,pm=hist[p];
+      const A=await look(p,10),B=await look(i,10);
+      onProg(0.7+0.3*(k+1)/top.length,i,fens,2);
+      if(A.best&&A.best===uciOf(pm))continue;
+      const before=w?A.ev:-A.ev,after=w?B.ev:-B.ev,loss=before-after;
+      if(!(loss>=150&&before>-500)||out&&out.loss>=loss)continue;
+      const bu=A.best||"",ol=p>0?hist[p-1]:null,ru=B.best||"";
+      let rcap=null;try{if(ru)rcap=(new Chess(fens[i]).move({from:ru.slice(0,2),to:ru.slice(2,4),promotion:ru[4]||"q"})||{}).captured||null}catch(e){}
+      out={ply:p,loss:loss,before:before,after:after,played:pm,fen:fens[p],bestUci:bu,bestSan:bu?(Engine.uciToSan(fens[p],bu)||bu):"",no:Math.floor(p/2)+1,
+        oppLast:ol?ol.san:"",replyUci:ru,replySan:ru?(Engine.uciToSan(fens[i],ru)||""):"",replyCap:rcap};
+    }
+    return out||{none:true};
+  }
+  /* 9.103.0: the reason behind a review that did not finish (LC139: the Growth dashboard shows them) */
+  const failWhy=(code,detail)=>{try{if(typeof LC139!=="undefined")LC139.reason("review",code,detail)}catch(e){}};
+  /* 9.103.0: the loading line says which game, which pass and how long */
+  function gameLine(g,site){
+    const h=t=>{const m=new RegExp("\\["+t+' "([^"]*)"\\]').exec(String(g&&g.pgn||""));return m?m[1]:""};
+    const opp=g&&(g.opp||(g.color==="b"?h("White"):h("Black")))||"",date=(h("UTCDate")||h("Date")||"").replace(/\./g,"-");
+    const res=g&&g.res==="loss"?"you lost":g&&g.res==="win"?"you won":g&&g.res?"a draw":"";
+    const d=Date.parse(date),ds=d?new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
+    return(opp?"vs "+opp:"your game")+(ds?", "+ds:"")+(res?" ("+res+")":"")+(site?" on "+(site==="lichess"?"Lichess":"Chess.com"):"");
   }
   let cur=null;
   function quizEnd(){
@@ -250,30 +272,37 @@ const LC42=(()=>{
       if(sh&&sh.el)marathon(sh.el,s0.g1,null);
       return;
     }
-    let alive=true,ready=null;
+    let alive=true,ready=null,shown=false,stage="waiting";
     try{ready=LC50.pre.ready(s0.site,s0.user)}catch(e){}   /* the first mistake was found while the first-run questions were going: no loading screen */
     try{importRest()}catch(e){}                              /* 9.36.0: the other recent games are fetched right away (network only, no engine) */
     const sh=openSheet({title:"Your first win",cls:"lc42-sheet lc42-tease",noFocus:true,
       html:ready?'':'<p data-lc42-tmsg><b>Your last lost game is on its way.</b> I replay it with Stockfish right here, and the mistake that cost you shows up the moment I find it.</p><div data-lc42-prev class="lc42-prev"></div><div class="lc39-prog"><span data-lc42-prog></span></div><p class="small muted">Meanwhile your other recent games are fetched in the background.</p>'+saveBlock(),
-      onClose:()=>{alive=false;if(st().step==="first")quizEnd()}});
+      onClose:()=>{alive=false;if(!shown)failWhy("closed_early",stage);if(st().step==="first")quizEnd()}});
     const el=sh&&sh.el;if(!el)return;
     const pv=preview(el),bar=p=>{const x=Q("[data-lc42-prog]",el);if(x)x.style.width=Math.round(Math.max(0,Math.min(1,p))*100)+"%"};
-    const stop=t=>{el.innerHTML='<p>'+E(t)+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-abort data-close>Continue</button></div>'};
-    const finish=(g,r)=>{const gg={pgn:String(g.pgn).slice(0,60000),color:g.color==="b"?"b":"w"};put({g1:gg});if(r&&r.none)el.innerHTML='<p class="lc39-qwh">Clean games.</p><p>No big blunder in your latest games. Nice. Now let me show you the whole picture.</p><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button></div>'+saveBlock();else{marathon(el,gg,r);return}startBackground(gg)};
+    const stop=(t,code,det)=>{shown=true;failWhy(code||"stopped",det);el.innerHTML='<p>'+E(t)+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-abort data-close>Continue</button></div>'};
+    const t0=Date.now();let etaG=null;
+    const say=(g,frac,pass)=>{const m=Q("[data-lc42-tmsg]",el);if(!m||!g)return;
+      if(etaG!==g){etaG=g;m.setAttribute("data-t0",String(Date.now()))}
+      const st0=+m.getAttribute("data-t0")||t0,el2=(Date.now()-st0)/1000,left=frac>0.05?Math.max(1,Math.round(el2/frac*(1-frac))):null;
+      m.innerHTML="<b>Reading "+E(gameLine(g,s0.site))+".</b> "+(pass===2?"Step 2 of 2: checking the biggest mistakes deeper.":"Step 1 of 2: a quick pass over every move.")+(left?" About "+left+" s left.":"")};
+    const finish=(g,r)=>{shown=true;if(r&&r.none)failWhy("clean_games",String(s0.site||""));const gg={pgn:String(g.pgn).slice(0,60000),color:g.color==="b"?"b":"w"};put({g1:gg});if(r&&r.none)el.innerHTML='<p class="lc39-qwh">Clean games.</p><p>No big blunder in your latest games. Nice. Now let me show you the whole picture.</p><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button></div>'+saveBlock();else{marathon(el,gg,r);return}startBackground(gg)};
     if(ready){finish(ready.g,ready.r);return}
     const pt=setInterval(()=>{try{const L=LC50.pre.live&&LC50.pre.live();if(L&&L.fens&&el.isConnected){pv.set(L.fens,L.i,L.color);bar(L.i/Math.max(1,L.fens.length-1))}}catch(e){}},300);
     try{const w=await LC50.pre.wait(s0.site,s0.user);if(w&&w.g&&w.r&&alive&&el.isConnected){clearInterval(pt);finish(w.g,w.r);return}}catch(e){}    /* a scan that is already running: wait for it, do not start a second one */
     clearInterval(pt);
-    let gs=[];
-    try{gs=(await LC39._t.games(s0.site,s0.user,10))||[]}catch(e){gs=[]}
+    let gs=[],netErr=false;stage="games";
+    try{gs=(await LC39._t.games(s0.site,s0.user,10))||[]}catch(e){gs=[];netErr=true}
     if(!alive||!el.isConnected)return;
     const list=gameOrder(gs).slice(0,3);
-    if(!list.length){stop("I could not load a recent game for "+s0.user+". You can check the username later in your account. Continue.");return}
+    if(!list.length){stop(netErr?(s0.site==="lichess"?"Lichess":"Chess.com")+" did not answer right now, so I could not load your games. Try again in a minute, or check the username later in your account. Continue."
+      :"I could not find a finished rated game for "+s0.user+". Play one game, or check the username later in your account. Continue.",netErr?"site_unreachable":"no_games",String(s0.site||"")+": "+String(s0.user||"").slice(0,30));return}
+    stage="engine";
     let g=list[0],r=null;
     for(let k=0;k<list.length;k++){        /* the last lost game, or the next one when it was clean (9.75.0: up to 3) */
       const x=list[k];let rr=null;
-      try{rr=await firstMistake(x,(p,i,fens)=>{bar(p);pv.set(fens,i,x.color)},()=>alive&&el.isConnected)}
-      catch(e){if(alive&&el.isConnected)stop("Stockfish could not start on this device, so I cannot scan your game. Continue.");return}
+      try{rr=await firstMistake(x,(p,i,fens,pass)=>{bar(p);pv.set(fens,i,x.color);say(x,p,pass)},()=>alive&&el.isConnected)}
+      catch(e){if(alive&&el.isConnected)stop("Stockfish could not start on this device, so I cannot scan your game. Continue.","engine",String(e&&e.message||e).slice(0,80));return}
       if(!alive||!el.isConnected||!rr)return;
       if(!r){g=x;r=rr}
       if(!rr.none){g=x;r=rr;break}
@@ -330,7 +359,7 @@ const LC42=(()=>{
     let s=st(),m=s.m;
     if(!m||!m.list||!m.list.length){
       const G=gameOf(g);if(!G||!first){el.innerHTML='<p>I could not read this game. Continue.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-abort data-close>Continue</button></div>';return}
-      const x=enrich(first,G);m={list:[x],idx:0,from:x.ply+1,fin:false,pct:0,leaks:{},at:Date.now()};
+      const x=enrich(first,G);m={list:[x],idx:0,from:0,fin:false,pct:0,leaks:{},at:Date.now()};   /* 9.103.0: from 0: the first card is the biggest mistake, the scan adds the others */
       m.leaks[x.k]=1;put({g1:g,m:m});
     }
     try{const w=el.closest(".sheet-wrap");const t=w&&w.querySelector(".sheet-title,h2");if(t&&/first win/i.test(t.textContent))t.textContent="Your game, mistake by mistake"}catch(e){}
