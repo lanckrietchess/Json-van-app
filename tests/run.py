@@ -900,7 +900,7 @@ EXPECT['lc111'] = [
 EXPECT['books984'] = [
   r"signBook\ \[signed,\ one\ hour,\ the\ path\],\ \[other\ address\ unchanged\]:\ \['https://wllljllajadiwjdsageu\.supabase\.co/storage/v1/object/sign/lc78\-books/roadmap\-2000/abc\-123\.pdf\?token=abc',\ \[\['lc78\-books/roadmap\-2000/abc\-123\.pdf',\ 'POST',\ 3600\]\],\ 'https://example\.com/book\.pdf'\]",
   r"signBook\ refused\ \[the\ plain\ address\ stays\]:\ True",
-  r"landing\ footer\ \[legal\ links\ outside\ the\ CMS\]:\ \['/privacy\.html',\ '/terms\.html',\ '/delete\-account\.html'\]",
+  r"landing\ footer\ \[legal\ links\ outside\ the\ CMS\]:\ \['/privacy\.html',\ '/terms\.html',\ '/delete\-account\.html',\ '/clubs',\ '/kids'\]",
   r"terms\ \[title,\ sections,\ contact,\ withdrawal,\ content\ licence\]:\ \['Terms\ of\ Service',\ 12,\ True,\ True,\ True\]",
   r"privacy\ \[Instagram\ /\ TikTok\ section,\ processors,\ rights\ \+\ deletion\ link,\ authority,\ contact\ e\-mail\]:\ \[True,\ True,\ True,\ True,\ True\]",
   r"embedded\ \[lc70\ /\ lc75\ /\ lc77\ equal\ their\ files,\ build\]:\ \[True,\ True,\ True,\ '9\.104\.0'\]",
