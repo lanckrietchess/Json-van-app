@@ -289,7 +289,7 @@ const LC72=(()=>{
   }
   async function autoCheck(){
     if(!sess())return;const last=+rd("lc72-auto-at",0)||0;if(Date.now()-last<600000&&!/paid=/.test(location.hash))return;wr("lc72-auto-at",Date.now());
-    let hi=false;try{const w=await rpc("lc101_welcome",{p_name:myName()});hi=!!(w.data&&w.data.sent)}catch(e){}
+    let hi=false;try{let dmf=false;try{dmf=!!localStorage.getItem("lc126-inv")}catch(e){}if(dmf)throw 0;const w=await rpc("lc101_welcome",{p_name:myName()});hi=!!(w.data&&w.data.sent)}catch(e){}
     const r=await rpc("lc72_auto_check",{p_name:myName()});const d=r.data||{};
     if(hi||(d.ok&&d.sent&&d.sent.length))notice(true);else notice(false);
   }
