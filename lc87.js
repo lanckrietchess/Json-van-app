@@ -72,7 +72,7 @@
       :'<button type="button" class="go" id="lc87-go" data-lc87-copy>Copy the link</button>';
     var steps=ios?"<li>Tap <b>⋯</b> (top right) in "+esc(app)+".</li><li>Choose <b>Open in browser</b> (or <b>Open in Safari</b>).</li><li>In Safari: <b>Share</b> → <b>Add to Home Screen</b>.</li>"
       :"<li>Tap <b>⋮</b> (top right) in "+esc(app)+".</li><li>Choose <b>Open in Chrome</b> (or <b>Open in browser</b>).</li><li>In Chrome: tap <b>Install app</b>.</li>";
-    var here=o.here?'<a class="cp" id="lc87-here" href="'+esc(o.hereUrl)+'">Review my last game here</a>':"";
+    var here=o.here?'<a class="cp" id="lc87-here" href="'+esc(o.hereUrl)+'">Use the app here</a>':"";
     return'<div class="b" role="dialog" aria-modal="true" aria-labelledby="lc87-h"><button type="button" class="x" data-lc87-x aria-label="Close">×</button><img src="/icons/icon-192.png" alt="Lanckriet Chess" width="64" height="64">'
       +'<h1 id="lc87-h">'+(o.here?"Install from Chrome or Safari":"Open in Chrome or Safari")+'</h1>'
       +'<p><b>The built-in browser of '+esc(app)+' cannot install apps.</b> '+(o.here?"Open this page in Chrome or Safari to install it, or try it right here first.":"Open the app in Chrome or Safari: your game comes along.")+'</p>'

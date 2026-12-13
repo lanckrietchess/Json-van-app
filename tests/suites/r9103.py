@@ -97,10 +97,8 @@ with sync_playwright() as p:
     c.close()
     # ---------- the landing quick start finds the site ----------
     c, pg = fresh(br, 'landing', BASE + '/', wait=2500, old=False)
-    pg.evaluate("window.__nav = null; window.__lcNav = u => { window.__nav = u; }")
-    pg.fill('#lc94-qs input[name=u]', 'AnnaLi'); pg.evaluate("document.querySelector('#lc94-qs').requestSubmit()"); pg.wait_for_timeout(2500)
-    out('Q1 landing: one field, the site found [placeholder, the address, no-account link]', [pg.evaluate("document.querySelector('#lc94-qs input[name=u]').placeholder"), pg.evaluate("window.__nav"),
-        pg.evaluate("(document.querySelector('#lc94-qs .qs-kg') || {}).getAttribute ? document.querySelector('#lc94-qs .qs-kg').getAttribute('href') : ''")])
+    out('Q1 landing (9.105.0): no username box any more, one Download button [quick start, input, button]', [pg.evaluate("!!document.querySelector('#lc94-qs')"), pg.evaluate("!!document.querySelector('#lc140-dl input')"),
+        pg.evaluate("(document.querySelector('#lc140-dl [data-install]') || {}).textContent || ''")])
     out('Q2 landing footer: clubs and kids', pg.evaluate("[...document.querySelectorAll('.lc-legal a')].map(a => a.getAttribute('href')).filter(h => /clubs|kids/.test(h))"))
     c.close()
     # ---------- the first review leaves its reason ----------

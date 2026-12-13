@@ -23,6 +23,8 @@ def ctx(br, ua=None, fresh=False, init=''):
     c = br.new_context(**kw); c.route('**/*', route); c.route('https://api.chess.com/**', _cc); c.route('**/rest/v1/rpc/**', _rpc)
     if init: c.add_init_script(script=init)
     if not fresh: c.add_init_script(script=INIT)
+    # 9.105.0: this suite tests the 9.58-9.75 funnel and deep link; LC140's DM-first road is off here (covered by r9105)
+    c.add_init_script(script="try { localStorage.setItem('lc140-cfg', JSON.stringify({ at: Date.now() + 864e5, v: { on: false, entry: 'app', gate: 'off' } })) } catch (e) {}")
     return c
 steps = lambda: [x[1].get('p_step') for x in CALLS if x[0] == 'step']
 srcs = lambda s: [x[1].get('p_src') for x in CALLS if x[0] == 'step' and x[1].get('p_step') == s]
@@ -73,21 +75,7 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:8765/app.html?u=%3Cscript%3E#home'); pg.wait_for_timeout(3000)
     out('deep link with a bad name [ignored: the normal first-run screen, no road]', pg.evaluate("[!!document.querySelector('.lc80-onb, .lc30-ask-box'), LC42._t.st().step]"))
     c.close()
-    # B2. 9.59.0: the landing page's quick start goes straight into the deep link (a profile link works too)
-    del CALLS[:]
-    c = ctx(br, init="window.__navs = []; window.__lcNav = (u) => window.__navs.push(u);"); pg = c.new_page(); watch(pg, 'qs')
-    pg.goto('http://127.0.0.1:8765/index.html?src=tt_bio'); pg.wait_for_timeout(1200)
-    out('quick start [on the first screen, placeholder, button]', pg.evaluate("(f => [f.getBoundingClientRect().bottom <= innerHeight, f.querySelector('input').placeholder, f.querySelector('button[type=submit]').textContent])(document.getElementById('lc94-qs'))"))
-    pg.click('#lc94-qs button[type=submit]'); pg.wait_for_timeout(200)
-    out('quick start, empty [message, no navigation]', [pg.evaluate("document.querySelector('[data-qs-msg]').textContent"), pg.evaluate("window.__navs.length")])
-    # 9.75.0: straight into the review again (9.67.0's install-first is undone): one jump to the deep link, no install guide, no card
-    QSLINK = "(() => new Promise(r => setTimeout(() => { const o = document.getElementById('ins-ov'); r([window.__navs.length, window.__navs[window.__navs.length - 1] || null, !!(o && !o.hidden), !!document.querySelector('#lc102-card')]); }, 700)))()"
-    pg.fill('#lc94-qs input', 'https://www.chess.com/member/kyenzotest'); pg.click('#lc94-qs button[type=submit]'); pg.wait_for_timeout(1700)
-    out('quick start, profile link [one jump to the deep link with the first source, no install guide, no card]', pg.evaluate(QSLINK))
-    pg.click('[data-qs-site]'); pg.fill('#lc94-qs input', 'some_lichess'); pg.click('#lc94-qs button[type=submit]'); pg.wait_for_timeout(1700)
-    out('quick start, Lichess [placeholder, link]', [pg.evaluate("document.querySelector('#lc94-qs input').placeholder"), pg.evaluate(QSLINK)[1]])
-    out('quick start [name_entered sent from the landing page]', steps().count('name_entered'))
-    c.close()
+    # B2. 9.105.0: the landing page's quick start is gone (LC140): the landing page only installs (r9105)
     # B3. 9.59.0: a known source answers "How did you find this app?" (the first question is the account), and Upgrades starts with Try Pro free
     c = ctx(br, fresh=True); pg = c.new_page(); watch(pg, 'src')
     pg.goto('http://127.0.0.1:8765/app.html?src=ig_bio#home'); pg.wait_for_timeout(3000)

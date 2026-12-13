@@ -15,7 +15,8 @@
 <script>
 /* buy.html (9.85.0, LC113): the DM links /buy/pro, /buy/vip, /buy/ebook. Logs one click per device, link and day (lc113_dm_open), then
    opens the Stripe Payment Link. The addresses below are the fallback when the database does not answer within 1.5 s, so a buyer is
-   never stuck. ?email= fills the e-mail on Stripe's page (prefilled_email). No cookies, nothing else is stored. */
+   never stuck. ?email= fills the e-mail on Stripe's page (prefilled_email). No cookies, nothing else is stored.
+   9.105.0: the app's device id goes along as client_reference_id (stripe-links keeps it; lc140_claim_device). */
 (function(){
   var FALLBACK={pro:"https://buy.stripe.com/eVqcN54TD6DW2kMaTB28809",vip:"https://buy.stripe.com/14AeVd85Pfas2kMaTB2880a",ebook:"https://buy.stripe.com/9B66oH2LvfasaRid1J2880b"};
   var m=function(n){var e=document.querySelector('meta[name="'+n+'"]');return e?e.getAttribute("content"):""};
@@ -27,6 +28,8 @@
   var done=false;
   function go(url){if(done)return;done=true;
     if(/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email))url+=(url.indexOf("?")<0?"?":"&")+"prefilled_email="+encodeURIComponent(email);
+    /* 9.105.0 (LC140): the app's device id, so a purchase made here follows the account that signs in on this device */
+    var cr=String(dev||"").replace(/"/g,"");if(/^[A-Za-z0-9_-]{8,64}$/.test(cr))url+=(url.indexOf("?")<0?"?":"&")+"client_reference_id="+encodeURIComponent(cr);
     document.getElementById("go").href=url;location.replace(url)}
   setTimeout(function(){go(FALLBACK[tier])},1500);
   try{

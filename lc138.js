@@ -19,7 +19,7 @@
    Suites: python tests/run.py r9102, node tests/lc138_unit.test.js, python3 tests/lc138_sql.test.py. */
 const LC138=(()=>{
   "use strict";
-  const VERSION="9.102.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
+  const VERSION="9.105.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -286,6 +286,7 @@ const LC138=(()=>{
     return'<section class="lc138-page" data-lc138-page><header class="lc138-hd"><div><p class="lc138-k">Your personal training schedule</p><h1>'+(M.name?E(M.name)+"’s plan":"My training plan")+"</h1></div>"
       +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc138-dl>'+ic("download")+' Download my plan</button><button type="button" class="btn btn-ghost btn-sm" data-lc138-print>'+ic("print")+" Print</button></div></header>"
       +progressHTML(M)
+      +'<p class="lc138-live small" data-lc138-live>'+ic("rotate")+' Always the newest version: your <a href="#system">MSPC System page</a> follows every game you play and keeps this schedule up to date.</p>'
       +'<div class="lc138-tabs" role="tablist">'+TABS.map(t=>'<button type="button" role="tab" id="lc138-tab-'+t[0]+'" aria-selected="'+(t[0]===TAB)+'" aria-controls="lc138-panel" class="lc138-tab'+(t[0]===TAB?" is-on":"")+'" data-lc138-tab="'+t[0]+'">'+E(t[1])+"</button>").join("")+"</div>"
       +'<div class="lc138-panel" id="lc138-panel" role="tabpanel" aria-labelledby="lc138-tab-'+TAB+'" data-lc138-panel="'+TAB+'">'+panel+"</div></section>";
   }
@@ -354,6 +355,8 @@ const LC138=(()=>{
     const r=await anon("lc138_state",{p_token:v.t});if(r&&r.ok&&r.state)setState(r.state);return STATE;
   }
   const bonusLeft=()=>{const u=Date.parse(STATE&&STATE.bonus_until);return u?u-(Date.now()+SKEW):-1};
+  /* the live yearly price and what it is a week (LC135 reads LC34's live pricing; default the founding EUR 199.50) */
+  function priceLine(){try{const p=LC135._t.price();if(p&&p.year)return"Pro yearly: "+p.year+" a year, about "+p.week+" a week"}catch(e){}return"Pro yearly: €199.50 a year, about €3.84 a week"}
   function ctaHTML(m){
     const c=m&&m.cta||{},k=c.lc138;
     if(k==="tour"){
@@ -364,9 +367,12 @@ const LC138=(()=>{
     if(k==="offer"){
       const paying=STATE&&STATE.paying,other=STATE&&STATE.other,tok=STATE&&+STATE.bonus_tokens||10;
       if(paying)return'<div class="lc138-offer" data-lc138-offer><p class="small">'+ic("check")+" You are Pro. Thank you.</p></div>";
-      return'<div class="lc138-offer" data-lc138-offer><button type="button" class="lc138-pro" data-lc138-pro>'+ic("bolt")+" Upgrade to Pro</button>"
+      /* 9.105.0 (LC140): Kyenzo's three buttons: Upgrade right now, Go on to the Pro Tour, Maybe I'm interested in another offer */
+      return'<div class="lc138-offer" data-lc138-offer><button type="button" class="lc138-pro" data-lc138-pro>'+ic("bolt")+" Upgrade right now</button>"
+        +'<p class="lc138-price" data-lc138-price>'+E(priceLine())+"</p>"
         +'<p class="lc138-timer" data-lc138-timer data-tok="'+tok+'" aria-live="polite"></p>'
-        +'<button type="button" class="btn btn-quiet btn-sm lc138-other" data-lc138-other'+(other?" disabled":"")+">"+(other?"Other options: see the message below":"Maybe another offer fits me better")+"</button></div>";
+        +'<button type="button" class="btn btn-ghost btn-sm lc138-ptour" data-lc138-protour>'+ic("route")+" Go on to the Pro Tour</button>"
+        +'<button type="button" class="btn btn-quiet btn-sm lc138-other" data-lc138-other'+(other?" disabled":"")+">"+(other?"Other options: see the message below":"Maybe I'm interested in another offer")+"</button></div>";
     }
     if(k==="choice"){
       const href=/^(\/|https:\/\/|#)/.test(c.book_href||"")?c.book_href:"/buy/ebook?src=dm_offer",ch=STATE&&STATE.choice;
@@ -407,6 +413,9 @@ const LC138=(()=>{
       const href=STATE&&STATE.pro_href||"/buy/pro?src=dm_offer";
       if(typeof LC44!=="undefined"&&LC44.checkout){try{await LC44.checkout("yearly",2)}catch(x){location.href=href}return}   /* LC44 shows the LC99 terms first */
       location.href=href;return}
+    if(t.closest("[data-lc138-protour]")){e.preventDefault();e.stopPropagation();closeSheet();
+      try{if(typeof LC140!=="undefined")LC140.funnel("pro_tour_start")}catch(x){}
+      try{if(typeof LC132!=="undefined"){LC132.start("dm","","pro");return}}catch(x){}location.hash="#pro-tour";return}
     const ot=t.closest("[data-lc138-other]");if(ot){e.preventDefault();e.stopPropagation();if(ot.disabled)return;ot.disabled=true;
       const r=await step("other_offer");if(r&&r.ok){ot.textContent="Other options: see the message below";if(r.posted!=="choice"&&!(r.messages||[]).length)say("Your options are in the messages.","")}else{ot.disabled=false;say("Could not send. Try again.","bad")}return}
     const chs=t.closest("[data-lc138-choice]");if(chs){const k=chs.getAttribute("data-lc138-choice");
@@ -453,7 +462,7 @@ const LC138=(()=>{
       +".lc138-wpc{border-top:1px solid #334155;padding:8px 0}.lc138-elo{color:#fbbf24;font-weight:700;font-size:13px}.lc138-wk{margin:0;padding-left:20px;display:grid;gap:6px}.lc138-ses{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.lc138-sc{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px}.lc138-sc ul{margin:4px 0 0;padding-left:18px;font-size:13px}"
       +".lc138-card{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid #38bdf8;background:rgba(56,189,248,.12);color:#e2e8f0;text-decoration:none}.lc138-card b{display:block}.lc138-card small{display:block;color:#94a3b8;font-size:12px}.lc138-ci{font-size:22px;color:#38bdf8}.lc138-go{margin-left:auto;font-weight:800;color:#38bdf8}"
       +".lc138-offer{display:grid;gap:6px;margin-top:8px}.lc138-pro{width:100%;border:0;border-radius:12px;background:#0ea5e9;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;font:inherit;font-size:18px;font-weight:800;padding:14px 16px;cursor:pointer;box-shadow:0 6px 20px rgba(56,189,248,.35)}.lc138-pro:focus-visible{outline:3px solid #fde68a;outline-offset:2px}"
-      +".lc138-timer{margin:0;font-size:13px;color:#fde68a;text-align:center;min-height:1em}.lc138-timer.is-over{color:#94a3b8}.lc138-other{justify-self:center}.lc138-choice{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lc138-cta{margin-top:8px}"
+      +".lc138-timer{margin:0;font-size:13px;color:#fde68a;text-align:center;min-height:1em}.lc138-timer.is-over{color:#94a3b8}.lc138-other{justify-self:center}.lc138-ptour{justify-self:stretch}.lc138-price{margin:0;text-align:center;font-size:13px;color:#cbd5e1}.lc138-live{margin:6px 0 10px;color:#94a3b8}.lc138-choice{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lc138-cta{margin-top:8px}"
       +"@media print{#topbar,.lc49-float,#lc129-chip{display:none!important}}";
     D.head.appendChild(s);
   }

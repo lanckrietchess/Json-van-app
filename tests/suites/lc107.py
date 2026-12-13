@@ -1,7 +1,7 @@
 # lc107 (9.75.0): the road after the first review. The roadmap gift for the player's own rating (watch, switch, install), #roadmap and
 # the Library card, the install button (Instagram / TikTok -> Chrome / Safari, Chrome's own prompt), one sale card per review (trial or
 # book, mid-review when 3+ key moments, never for members), the day-4 book step, plain words and the last lost game in the first
-# review, LC97's post-trial pop-up with the Sprint bonus, and the landing quick start straight into the review.
+# review, LC97's post-trial pop-up with the Sprint bonus (the landing quick start was removed in 9.105.0).
 # Real Chromium, 390x844; Supabase stubbed.
 import json as _json, datetime as _dt
 APP = 'http://127.0.0.1:8765/app.html'
@@ -87,14 +87,7 @@ with sync_playwright() as p:
       const a = html.indexOf('/*@@module lc107*/'), b = html.indexOf('/*@@end lc107*/') + 15;
       return [html.slice(a, b) === src.trim(), html.includes('try{LC107.init()}'), html.includes('LC107.afterRender(route)'), html.includes('roadmap:v=>typeof LC107'), html.includes('LC107.bookStep()'), html.includes('LC107.giftHTML()'), LC107.version]; })()"""))
     c.close()
-    # the landing quick start: straight into the review
-    c = mkctx(br, 390, 844, True); pg = c.new_page(); watch(pg, 'lc107-landing')
-    pg.route(SB + '/rest/v1/rpc/**', lambda r, q: r.fulfill(status=200, content_type='application/json', body='null'))
-    pg.goto('http://127.0.0.1:8765/index.html?src=tt_bio'); pg.wait_for_timeout(1500)
-    pg.evaluate("window.__nav = ''; window.__lcNav = u => { window.__nav = u }; window.__lcInstall = () => { window.__inst = 1; return 'prompt' }; 0")
-    pg.fill('#lc94-qs input[name], #lc94-qs input', 'kyenzotest'); pg.evaluate("document.querySelector('#lc94-qs').requestSubmit ? document.querySelector('#lc94-qs').requestSubmit() : document.querySelector('#lc94-qs button[type=submit]').click()"); pg.wait_for_timeout(600)
-    out('landing quick start [straight to the review, no install first, name kept]', pg.evaluate("[window.__nav, !!window.__inst, (JSON.parse(localStorage.getItem('lc102-handoff') || '{}')).u || '']"))
-    c.close()
+    # 9.105.0: the landing quick start is gone (LC140: the landing page only installs; the name is asked in Kyenzo's DM, r9105)
     br.close()
 # the fake review report has no real moments behind its buttons: Trim's own focusMoment trips over it (not a real case)
 real = [e for e in errs if 'Failed to load resource' not in e and "reading 'items'" not in e]

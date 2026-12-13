@@ -184,6 +184,7 @@ with sync_playwright() as p:
       return html.indexOf(f) >= 0; }; return [await one('lc137'), await one('lc122'), await one('lc123'), await one('lc136'), html.indexOf('LC137.init()') > 0, html.indexOf('LC137.afterRender(route)') > 0, CONFIG.version]; })()"""))
     c.close()
     br.close()
+errs = [e for e in errs if 'navigator.vibrate' not in e]   # a toast vibrates before the first tap
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))
 for e in errs:
     if 'Failed to load resource' not in e: print(e)

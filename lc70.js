@@ -212,7 +212,7 @@
     sheet((printed?(format==="paperback"?"Paperback":"Hardcover")+": ":"")+it.title,'<p>Price: <b>'+eur(price)+"</b>"+(printed?" plus shipping if Stripe shows it. Stripe asks for your shipping address; Kyenzo ships the book himself.":". Pay with the same e-mail you use here: <b>"+esc(em)+"</b>. The item appears in your library a moment after paying.")+"</p>"
       +(printed?"":withdrawalBox)+'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc70-go'+(printed?"":" disabled")+">"+ic("lock")+' Secure checkout</button><button type="button" class="btn btn-quiet" data-close>Cancel</button></div><p class="small muted">Payment is handled by Stripe. We never see your card.</p>',
       s=>{const go=Q("[data-lc70-go]",s.el),ag=Q("[data-lc70-agree]",s.el);if(ag)ag.addEventListener("change",()=>{go.disabled=!ag.checked});
-        go.addEventListener("click",()=>{wr("lc70-return",{id:it.id,at:Date.now()});location.href=link+"?prefilled_email="+encodeURIComponent(em)})});
+        go.addEventListener("click",()=>{wr("lc70-return",{id:it.id,at:Date.now()});let d="";try{d=deviceId()}catch(x){}location.href=link+"?prefilled_email="+encodeURIComponent(em)+(/^[A-Za-z0-9_-]{8,64}$/.test(d)?"&client_reference_id="+encodeURIComponent(d):"")})});
   }
 
   /* ---------- VIP hardcover claim ---------- */
