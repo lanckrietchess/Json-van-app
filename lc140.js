@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.108.3",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.108.4",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -152,7 +152,7 @@ const LC140=(()=>{
   /* the DM flow is on and the name is still missing / the review is not there yet */
   const dmActive=()=>on()&&!!flowState()&&!reviewHas()&&!owner();
   function openDm(){
-    if(sess()){document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());location.hash="#coach-chat";return}   /* 9.108.2: signed in = the real DM, never the pop-up */
+    if(sess()){document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());location.hash="#coach-chat";chatBottom();return}   /* 9.108.2: signed in = the real DM, never the pop-up */
     try{
       if(typeof LC129==="undefined")return;
       if(Q(".lc129-sheet")){LC129._t.setTH(LC129._t.th());return}
@@ -522,7 +522,17 @@ const LC140=(()=>{
     d.innerHTML='<div style="background:#1e293b;border:1px solid #38bdf8;border-radius:14px;max-width:420px;padding:20px;text-align:center"><h3 style="font-size:1.2rem;margin:0 0 8px">Your training schedule is ready</h3><p style="margin:0 0 14px">If you always want to access this, download the app and continue.</p><button type="button" class="btn btn-primary" data-lc140-install>'+ic("download")+' Download the app</button></div>';
     document.body.appendChild(d);
   }
+  function noLock(){   /* 9.108.4: the training schedule pages are never locked by a quest level */
+    try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc140){lv.__lc140=1;lv.minLevel=r=>(r==="system"||r==="my-plan")?1:o(r)}}catch(e){}
+  }
+  function chatBottom(){   /* 9.108.4: the DM (coach chat or pop-up) always opens on the last message */
+    const go=()=>{document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list]").forEach(x=>{x.scrollTop=x.scrollHeight});
+      const m=document.querySelectorAll(".lc72-msg,.lc129-m");if(m.length)m[m.length-1].scrollIntoView({block:"end"})};
+    [300,900,1800].forEach(t=>setTimeout(go,t));
+  }
   function init(){
+    setTimeout(noLock,0);window.addEventListener("hashchange",()=>{noLock();if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom()});
+    if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom();
     window.addEventListener("hashchange",planRoute);setTimeout(planRoute,300);setInterval(installWall,1000);
     setTimeout(oneDm,0);
     let kc=0;try{new MutationObserver(()=>{if(kc)return;kc=setTimeout(()=>{kc=0;killConnect()},150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
