@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.108.2",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.108.3",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -351,7 +351,7 @@ const LC140=(()=>{
     if(SYS_BUSY||route()!=="system")return;SYS_BUSY=true;
     try{
       const v=Q("#view");if(!v)return;
-      if(inv()&&!Q("[data-lc140-back]",v)){const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back";
+      if((inv()||sess())&&!Q("[data-lc140-back]",v)){const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back";
         b.innerHTML='<p><b>Kyenzo sent you a message about your schedule.</b></p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
         b.style.cssText="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin:0 0 12px";v.prepend(b)}
       let box=Q("[data-lc140-sched]",v);
@@ -506,7 +506,24 @@ const LC140=(()=>{
     if(typeof LC129==="undefined"||LC129.__lc140one)return;const o=LC129.open;LC129.__lc140one=true;
     LC129.open=function(){if(sess()&&!owner()){location.hash="#coach-chat";return}return o.apply(this,arguments)};
   }
+  /* 9.108.3: the schedule card (#my-plan) always opens the MSPC System page; there, the app must be installed to go on (no close) */
+  function planRoute(){
+    if(!on()||owner()||String(location.hash).replace(/^#/,"")!=="my-plan")return;
+    try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(e){}
+    document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());
+    history.replaceState(null,"","#system");try{window.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
+    try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(e){}
+  }
+  function installWall(){
+    const w=Q("#lc140-wall");
+    if(!on()||owner()||route()!=="system"||installed()||!(inv()||sess())||Q(".sheet-wrap")){if(w)w.remove();return}
+    if(w)return;const d=document.createElement("div");d.id="lc140-wall";
+    d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.88);display:flex;align-items:center;justify-content:center;padding:16px";
+    d.innerHTML='<div style="background:#1e293b;border:1px solid #38bdf8;border-radius:14px;max-width:420px;padding:20px;text-align:center"><h3 style="font-size:1.2rem;margin:0 0 8px">Your training schedule is ready</h3><p style="margin:0 0 14px">If you always want to access this, download the app and continue.</p><button type="button" class="btn btn-primary" data-lc140-install>'+ic("download")+' Download the app</button></div>';
+    document.body.appendChild(d);
+  }
   function init(){
+    window.addEventListener("hashchange",planRoute);setTimeout(planRoute,300);setInterval(installWall,1000);
     setTimeout(oneDm,0);
     let kc=0;try{new MutationObserver(()=>{if(kc)return;kc=setTimeout(()=>{kc=0;killConnect()},150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 
