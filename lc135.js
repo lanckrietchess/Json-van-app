@@ -158,9 +158,10 @@ const LC135=(()=>{
       +'<div class="lc135-nav"><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="-1"'+(sel===0?" disabled":"")+'>‹ Previous</button><span data-lc135-pos>Mistake '+(sel+1)+" of "+l.length+'</span><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="1"'+(sel>=l.length-1||lockd?" disabled":"")+">Next ›</button></div>"
       +'<div class="lc135-grid">'+thumbHTML(a.x)+'<div class="lc135-secs">'+sectionsHTML(a)+"</div></div>"
       +(lockd?G.html:done?'<p class="lc135-after small" data-lc135-after>'+ic("check")+" Review done. Your training schedule is being built: see the message below.</p>"
-        :'<div class="lc135-tour"><button type="button" class="btn btn-primary" data-lc135-next>'+"I've seen my review: what's next?"+"</button></div>")
+        :(setTimeout(()=>{if(!AUTO&&!reviewed()){AUTO=true;reviewDone()}},1500),'<p class="lc135-after small" data-lc135-after>'+ic("check")+" Your training schedule is next: Kyenzo's message is right below.</p>"))
       +"</section>";
   }
+  let AUTO=false;   /* 9.107.0: no "I've seen my review" button: the review is step 1, the next message comes by itself */
   const reviewed=()=>{const s=st(),v=inv();return !!(s.reviewed&&(!v||!s.t||s.t===v.t))};
   async function reviewDone(btn){
     if(btn)btn.disabled=true;

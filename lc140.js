@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.105.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.107.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -363,8 +363,23 @@ const LC140=(()=>{
     }finally{SYS_BUSY=false}
   }
   /* the one reason to sign in: the data lives on this device */
+
+  /* 9.107.0: one step at a time. The "Game done" card of the first review in a DM flow has ONE button:
+     not signed in = save it with Google (e-mail inside Instagram / TikTok, where Google refuses), signed in = open the messages. */
+  function oneStep(){
+    if(!on()||owner()||!ls.get(K_INV,null))return"";
+    if(!sess())return'<p>The app wants to keep this review, so you always know what to improve next.</p><div class="btn-row"><button type="button" class="btn btn-primary lc39-google" data-lc39-google>'+ic("shield-halved")+' Save my review with Google</button></div>'
+      +'<p class="small muted lc140-gmail">Inside Instagram or TikTok? <a href="#account" data-close>Use your e-mail</a>.</p>';
+    return'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Go to my messages</button></div>';
+  }
   function googleAsk(){
-    if(!on()||route()!=="system"||sess()||owner()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
+    if(!on()||route()!=="system"||owner()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
+    if(sess()){   /* 9.107.0: after the sign-in, ONE install ask, once */
+      try{if(typeof LC132!=="undefined"&&LC132.running())return}catch(e){}
+      const y=st();if(installed()||y.iAsk)return;put({iAsk:Date.now()});
+      openSheet({title:"Your schedule, one tap away",cls:"lc140-gsheet",noFocus:true,html:'<p>Your training schedule lives on this page and keeps updating after every game. Install the app so it is always one tap away.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-install data-close>'+ic("download")+' Install the app</button></div>'});
+      return;
+    }
     try{if(typeof LC132!=="undefined"&&LC132.running())return}catch(e){}
     const x=st(),n=+x.gAsks||0;if(n>=3||Date.now()-(+x.gAt||0)<3*864e5)return;
     put({gAt:Date.now(),gAsks:n+1});
@@ -422,6 +437,7 @@ const LC140=(()=>{
   /* ================= events ================= */
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
+    if(t.closest("[data-lc140-todm]")){e.preventDefault();document.querySelectorAll(".sheet-wrap").forEach(x=>x.remove());put({dmBack:Date.now()});setTimeout(()=>{try{openDm()}catch(er){}},120);return}
     if(t.closest("[data-lc140-install]")){e.preventDefault();e.stopPropagation();install();return}
     if(t.closest("[data-lc140-skip]")){e.preventDefault();e.stopPropagation();skip();return}
     if(t.closest("[data-lc140-done]")){markInstalled("told");return}
@@ -487,7 +503,7 @@ const LC140=(()=>{
       setInterval(watch,1000);
     }catch(e){console.error("lc140",e)}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
+  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
       afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,ownerLoad:ownerLoad,installed:installed,on:on}};

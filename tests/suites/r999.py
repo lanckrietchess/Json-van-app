@@ -58,7 +58,7 @@ def sb(r):
             e = args.get('p_event'); sent = e == 'no_budget'
             if e == 'lang': STATE['lang'] = (args.get('p_data') or {}).get('lang')
             if e == 'tour_done': STATE['tour_done'] = True
-            return J(r, {'ok': True, 'event': e, 'sent': sent, 'state': dict(STATE, downsell=sent), 'messages': MSGS + ([BOOK] if sent else [])})
+            return J(r, {'ok': True, 'event': e, 'sent': sent, 'state': dict(STATE, downsell=sent), 'messages': MSGS + EXTRA + ([BOOK] if sent else [])})
         if fn == 'lc138_step':
             e = args.get('p_event'); m = {'review_done': TOURMSG, 'tour_done': PLANMSG}.get(e)
             if m and m not in EXTRA: EXTRA.append(m)
@@ -131,7 +131,7 @@ with sync_playwright() as p:
     out('M1 phone [overflow-x, the sheet fits]', [pg.evaluate(OVER), pg.evaluate("document.querySelector('.lc129-box').getBoundingClientRect().width <= innerWidth")])
     # ---------- the manual tour from the review card, the lock ----------
     pg.evaluate("localStorage.setItem('lc132-mute', 'true')")
-    click(pg, '.lc129-sheet [data-lc135-next]', 1500)
+    pg.wait_for_timeout(7000)
     out('R5 I have seen my review [the step, the tour message with its two buttons, the review says done]', [[c.get('p_event') for c in calls('lc138_step')][:1], pg.evaluate(HAS('.lc129-sheet [data-lc138-cta=tour] [data-lc135-tour=auto]')), pg.evaluate(HAS('.lc129-sheet [data-lc135-after]'))])
     click(pg, '[data-lc135-tour="manual"]', 2200)
     out('T1 manual tour from the DM [DM closed, running, lock, stop 1 Triple-T + MSPC, the event, the 10 games started]', [pg.evaluate("!document.querySelector('.lc129-sheet')"), pg.evaluate("LC132.running()"), pg.evaluate(HAS('#lc132-lock')),
@@ -172,7 +172,7 @@ with sync_playwright() as p:
       const ss = window.speechSynthesis; ss.speak = u => { window.__said.push([u.lang, u.text]); setTimeout(() => u.onend && u.onend(), 60); }; ss.cancel = () => {}; })()""")
     pg.evaluate("LC117.set('nl')"); pg.wait_for_timeout(1200)
     sheet(pg)
-    click(pg, '.lc129-sheet [data-lc135-next]', 1200)
+    pg.wait_for_timeout(2500)
     click(pg, '[data-lc135-tour="auto"]', 600)
     out('A1 automatic [running, locked, Pause, the event]', [pg.evaluate("LC132.running()"), pg.evaluate(HAS('#lc132-lock')), pg.evaluate(HAS('#lc132-card [data-lc132=pause]')), ('tour_start', 'auto') in events()])
     pg.wait_for_function("!LC132.running()", timeout=30000); pg.wait_for_timeout(800)

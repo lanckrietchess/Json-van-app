@@ -401,9 +401,9 @@ const LC42=(()=>{
       el.innerHTML='<div class="lc42-m lc42-mend"><p class="lc52-kick">Game done</p><h3 class="lc52-h">You went through '+(n===1?"the one big mistake":"all "+n+" big mistakes")+' of this game.</h3>'
         +'<ul class="lc42-ov">'+keys.map(k=>'<li><b>'+PLAIN[k]+'</b> · '+L[k]+(L[k]===1?" mistake":" mistakes")+'<small>'+E(WHY[k])+'</small></li>').join("")+'</ul>'
         +(keys.length?'<p>The habit that cost you the most in this game: <b>'+PLAIN[keys[0]].toLowerCase()+'</b>. The app trains it with you from now on.</p>':"")
-        +(()=>{try{return typeof LC107!=="undefined"&&LC107.giftHTML?LC107.giftHTML():""}catch(e){return""}})()
+        +((()=>{try{return typeof LC140!=="undefined"&&LC140.oneStep&&LC140.oneStep()}catch(e){return""}})()||((()=>{try{return typeof LC107!=="undefined"&&LC107.giftHTML?LC107.giftHTML():""}catch(e){return""}})()
         +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-mclaim>Claim Level 2</button>'+(signed?"":'<button type="button" class="btn btn-ghost" data-lc42-msave>Save my progress</button>')+'</div>'
-        +(signed?"":'<p class="small muted">Saving is optional. It keeps your progress and feedback on every device.</p>')+'</div>';
+        +(signed?"":'<p class="small muted">Saving is optional. It keeps your progress and feedback on every device.</p>')))+'</div>';
       return;
     }
     if(soft&&!MR.waiting){const st2=Q("[data-lc42-mstat]",el);if(st2)st2.textContent=m.fin?(m.idx+1>=n?"That was the last one in this game.":(n-m.idx-1)+" more after this one."):"Still going through the rest of your game…";const k=Q(".lc52-kick",el);if(k)k.textContent="Mistake "+(m.idx+1)+(m.fin?" of "+n:"")+" · move "+m.list[m.idx].no;return}
