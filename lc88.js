@@ -122,6 +122,7 @@ const LC88=(()=>{
     b.hidden=false;
     if(isNew){b.classList.remove("lc88-in");void b.offsetWidth;b.classList.add("lc88-in")}
   }
+  let MISS=0;
   function hideBar(){if(bar){bar.hidden=true;bar.removeAttribute("data-src")}cur={sig:"",acts:[]}}
 
   /* ---------- Today's ritual: one step at a time ---------- */
@@ -155,7 +156,11 @@ const LC88=(()=>{
       const lvl=list.filter(s=>s.id==="level")[0];document.documentElement.classList.toggle("lc88-lvl",!!(lvl&&lvl.present));
       ritual(!!src);
       /* the quest board already shows the quest level: no second copy above it */
-      if(!src||guideSheet||(src.page&&src.page===r)){hideBar();busy=false;return}
+      /* 9.107.0: the banner never jumps. A sheet on top leaves it where it is (no shift under the sheet), and a source that drops out
+         for a moment (a page still rendering) hides it only after it stayed away for 3 passes in a row */
+      if(guideSheet){busy=false;return}
+      if(!src||(src.page&&src.page===r)){if(!src&&++MISS<3&&bar&&!bar.hidden){busy=false;return}MISS=0;hideBar();busy=false;return}
+      MISS=0;
       let m=src.m;
       if(m){const here="#"+r;m=Object.assign({},m,{acts:m.acts.filter(a=>a.href!==here)})}
       show(src,src.el,m);
