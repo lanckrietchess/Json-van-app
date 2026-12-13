@@ -42803,7 +42803,7 @@ const LC139=(()=>{
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.108.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.108.1",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -43275,9 +43275,10 @@ const LC140=(()=>{
       put({armSent:a});funnel(a==="app"?"arm_app":"arm_landing");
     }catch(e){}
   }
-  function killConnect(){
-    if(!on()||owner()||!(inv()||st().claim))return;
-    document.querySelectorAll(".sheet-wrap").forEach(w=>{if(/Hub can read your games/.test(w.textContent||"")&&!w.querySelector(".lc129-sheet"))w.remove()});
+  function killConnect(){   /* 9.108.1: the old "Step 2 of 2 · Connect" step never shows while Kyenzo's DM runs (it pushed the DM down) */
+    if(!on()||owner())return;
+    if(!(inv()||st().claim||Q(".lc129-sheet")||ls.get(K136,null)))return;
+    Array.from(document.body.children).forEach(w=>{if(!w.querySelector(".lc129-sheet")&&!w.matches(".lc129-sheet")&&/Hub can read your games/.test(w.textContent||""))w.remove()});
   }
   function init(){
     let kc=0;try{new MutationObserver(()=>{if(kc)return;kc=setTimeout(()=>{kc=0;killConnect()},150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
