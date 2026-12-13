@@ -205,7 +205,7 @@ const LC129=(()=>{
     if(AD.error)return'<div class="lc129"><p class="lc129-err">'+E(AD.error)+'</p><button type="button" class="btn btn-ghost btn-sm" data-lc129-reload>Try again</button></div>';
     return'<div class="lc129" data-lc129-page><p class="lc129-k">Owner · DM funnel</p><h1>DM funnel & trigger words</h1>'
       +'<p class="small muted">From the DM to the app: the personal link, the welcome, the review of their last lost game after '+E(AD.cfg.feedback_delay_min)+" minutes, the Pro follow-up and the trigger words. "+(AD.drafts?"<b>"+AD.drafts+" draft"+(AD.drafts===1?"":"s")+" to send.</b>":"")+"</p>"
-      +threadsHTML(AD.threads||[])+flowHTML(AD.cfg||{})+(typeof LC140!=="undefined"?LC140.ownerHTML():"")+(typeof LC135!=="undefined"?LC135.ownerHTML():"")+(typeof LC138!=="undefined"?LC138.ownerHTML():"")+wordsHTML(AD.triggers||[])+"</div>";
+      +threadsHTML(AD.threads||[])+flowHTML(AD.cfg||{})+(typeof LC140!=="undefined"?LC140.ownerHTML():"")+(typeof LC141!=="undefined"?LC141.ownerHTML():"")+(typeof LC135!=="undefined"?LC135.ownerHTML():"")+(typeof LC138!=="undefined"?LC138.ownerHTML():"")+wordsHTML(AD.triggers||[])+"</div>";
   }
   function paint(){const v=Q("[data-lc129-root]");if(v){const y=W.scrollY;v.innerHTML=pageHTML();try{W.scrollTo(0,y)}catch(e){}}}
   function mount(el){el.innerHTML='<div data-lc129-root>'+pageHTML()+"</div>";if(owner())load()}
