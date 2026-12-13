@@ -75,7 +75,7 @@
       :'<button type="button" class="go" id="lc87-go" data-lc87-copy>Copy the link</button>';
     var steps=ios?"<li>Tap <b>⋯</b> (top right) in "+esc(app)+".</li><li>Choose <b>Open in browser</b> (or <b>Open in Safari</b>).</li><li>In Safari: <b>Share</b> → <b>Add to Home Screen</b>.</li>"
       :"<li>Tap <b>⋮</b> (top right) in "+esc(app)+".</li><li>Choose <b>Open in Chrome</b> (or <b>Open in browser</b>).</li><li>In Chrome: tap <b>Install app</b>.</li>";
-    var here=o.here?'<a class="cp" id="lc87-here" href="'+esc(o.hereUrl)+'">Review my last game here</a>':"";
+    var here=o.here?'<a class="cp" id="lc87-here" href="'+esc(o.hereUrl)+'">Use the app here</a>':"";
     return'<div class="b" role="dialog" aria-modal="true" aria-labelledby="lc87-h"><button type="button" class="x" data-lc87-x aria-label="Close">×</button><img src="/icons/icon-192.png" alt="Lanckriet Chess" width="64" height="64">'
       +'<h1 id="lc87-h">'+(o.here?"Install from Chrome or Safari":"Open in Chrome or Safari")+'</h1>'
       +'<p><b>The built-in browser of '+esc(app)+' cannot install apps.</b> '+(o.here?"Open this page in Chrome or Safari to install it, or try it right here first.":"Open the app in Chrome or Safari: your game comes along.")+'</p>'
@@ -115,7 +115,28 @@
   try{if(android&&/Instagram|FBAN|FBAV|FB_IAB|FB4A/i.test(UA)&&!sessionStorage.getItem("lc87-auto")){sessionStorage.setItem("lc87-auto","1");
     setTimeout(function(){nav(intentUrl())},600)}}catch(e){}
 })(); /*@@end lc87*/</script>
-<script>/* 9.100.0 LC136: an onboarding link (/?start=dm-onboarding&source=… or &lead=…) opens the DM onboarding in the app, nothing of the landing page first */(function(){try{if(/[?&]start=(dm-onboarding|dm)(&|$)/i.test(location.search))location.replace("/app.html"+location.search+location.hash)}catch(e){}})();</script>
+<script>/* 9.105.0 LC140 (first 9.100.0 LC136): a link (?src=, ?ref=, ?utm_source=, ?start=dm-onboarding, ?lead=, ?inv=, ?u=, ?partner=) opens
+   Kyenzo's DM in the app at once, with no landing page in between, unless his setting (lc140_cfg: entry 'landing' or 'split') says
+   that links show the download page first. The setting is cached on the device for an hour; without a fresh copy the page waits at
+   most 900 ms for it (default: the app). The road a device got is kept in localStorage lc140-arm for the funnel (arm_app / arm_landing).
+   ?land=1, ?edit=1, ?admin=1, ?preview and ?lc140=0 always show the landing page. */
+(function(){try{
+  var q=location.search||"";if(!q)return;
+  if(/[?&](land=1|edit=1|admin=1|preview=|lc140=0)/i.test(q))return;
+  if(!/[?&](src|ref|utm_source|start|lead|inv|u|partner)=/i.test(q))return;
+  var force=/[?&]start=(dm-onboarding|dm)(&|$)/i.test(q),D=document.documentElement,done=false;
+  function arm(e){if(force)return"app";if(e==="split"){var a="";try{a=localStorage.getItem("lc140-split")||"";if(a!=="app"&&a!=="landing"){a=Math.random()<.5?"app":"landing";localStorage.setItem("lc140-split",a)}}catch(x){a="app"}return a}return e==="landing"?"landing":"app"}
+  function go(e){if(done)return;done=true;var a=arm(e);try{localStorage.setItem("lc140-arm",a)}catch(x){}
+    if(a==="app")location.replace("/app.html"+location.search+location.hash);else D.classList.remove("lc140-wait")}
+  var c=null;try{c=JSON.parse(localStorage.getItem("lc140-cfg")||"null")}catch(x){}
+  if(force||(c&&c.v&&Date.now()-(+c.at||0)<36e5)){go(c&&c.v&&c.v.on!==false?c.v.entry:"app");return}
+  D.classList.add("lc140-wait");
+  setTimeout(function(){go("app")},900);
+  fetch("https://wllljllajadiwjdsageu.supabase.co/rest/v1/rpc/lc140_cfg_public",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo",Authorization:"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo"},body:"{}"})
+    .then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.ok){var v={on:j.on!==false,entry:j.entry||"app",gate:j.gate||"smart"};try{localStorage.setItem("lc140-cfg",JSON.stringify({at:Date.now(),v:v}))}catch(x){}go(v.on?v.entry:"app")}else go("app")})
+    .catch(function(){go("app")});
+}catch(e){try{document.documentElement.classList.remove("lc140-wait")}catch(x){}}})();</script>
+<style>html.lc140-wait body{visibility:hidden}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Lanckriet Chess: a 2100+ ELO personal chess coach in your pocket</title>
@@ -130,15 +151,15 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="A 2100+ ELO personal chess coach in your pocket">
 <meta property="og:description" content="MSPC and Triple-T: the methods behind a 2105 peak in 2 years and 10 months. Scan your last 10 games and see what to fix first.">
-<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.104.0">
+<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.105.0">
 <meta property="og:url" content="https://lanckrietchesstrainerhub.vercel.app/">
 <link rel="canonical" href="https://lanckrietchesstrainerhub.vercel.app/">
 <meta name="twitter:card" content="summary">
 <meta name="robots" content="index,follow">
-<link rel="icon" href="/icons/icon-192.png?v=9.104.0" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.104.0">
+<link rel="icon" href="/icons/icon-192.png?v=9.105.0" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.105.0">
 <!-- 9.33.0: the app's manifest, so Chrome, Edge and Samsung Internet can offer their own one-click install prompt on this page (start_url and scope: /app.html) -->
-<link rel="manifest" href="/manifest.webmanifest?v=9.104.0">
+<link rel="manifest" href="/manifest.webmanifest?v=9.105.0">
 <!-- the three public connections of this page: the Stripe function, and the Supabase project (the URL and anon key are public: the app has them too) -->
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <meta name="lc-arena" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/arena">
@@ -387,12 +408,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   <div class="wrap mb-in">
     <h1 data-cms="mission.1" id="h-hero" class="mission" data-lc-key="hero_title">My goal is to save <span style="color:var(--blue)">20,000 people</span> out of the lies and chaos by the end of 2027.</h1>
     <div class="mcount" id="mcount" role="status" aria-live="polite"><div class="mc-top"><b id="mc-n">…</b><span id="mc-t">of 20,000 players have started</span></div><div class="bar" aria-hidden="true"><i id="mc-bar" style="width:1%"></i></div></div>
-    <form class="qs" id="lc94-qs" data-cms-box="quick" novalidate autocomplete="off">
-      <p data-cms="quick.1" class="qs-h">See the move that cost you the most. Free, 30 seconds.</p>
-      <div class="qs-row"><input name="u" type="text" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Chess.com or Lichess username" aria-label="Your Chess.com or Lichess username"><button data-cms="quick.2" class="btn primary big" type="submit">Show me</button></div>
-      <p class="qs-msg" data-qs-msg role="status" aria-live="polite"></p>
-      <p class="qs-f"><span data-cms="quick.3">No account, no install. I read your last lost game right here, on your own device.</span><button type="button" class="qs-sw" data-qs-site>I play on Lichess</button> <a class="qs-sw qs-kg" href="/app.html#kgames">No account? Train on Kyenzo’s games</a></p>
-    </form>
+    <div class="qs lc140-dl" id="lc140-dl" data-cms-box="dl">
+      <p data-cms="dl.1" class="qs-h">Your free game review and your personal training schedule are waiting for you in my DM, inside the app.</p>
+      <div class="qs-row lc140-row"><a data-cms="dl.2" class="btn primary big" data-app data-install href="/app.html?install=1">Download the app</a></div>
+      <p data-cms="dl.3" class="qs-f">Free to install. No store and no account needed: about 20 seconds on Android, iPhone, Windows and Mac.</p>
+    </div>
   </div>
 </section>
 <section data-cms-sec="story" class="hero" aria-labelledby="h-story">
@@ -627,7 +647,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <!-- 9.84.0: the legal links outside the CMS too, so they are always visible on the website (Meta / TikTok app review ask for that) -->
     <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a> · <a href="/clubs">Clubs &amp; coaches</a> · <a href="/kids">Kids</a></p>
   </div>
-<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.104.0</p></footer>
+<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.105.0</p></footer>
 <button type="button" class="lc72-edit" id="lc89-edit" hidden>✎ Edit this page</button>
 <script>
 /*@@module lc89*/
@@ -1123,6 +1143,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     try{ev.prompt();ev.userChoice.then(function(c){
       var ok=!!(c&&c.outcome==="accepted");
       if(cb){cb(ok?"accepted":"dismissed");return}             /* 9.67.0: LC102's quick start shows its own "Open the app" card */
+      if(ok&&window.__lc140After){window.__lc140After("accepted");return}   /* 9.105.0 LC140: "Open the app now?" */
       if(ok)instMsg("Installing… Open Lanckriet Chess from your home screen or app list.");
       else instMsg("No problem. Tap Install on my device any time.");
     },function(){if(cb)cb("dismissed")})}catch(err){if(cb)cb("dismissed")}
@@ -1188,7 +1209,8 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
       +'<p class="ins-note">No icon? Open the <b>⋮</b> menu → <b>Cast, save and share</b> → <b>Install page as app</b>.</p>';
   }
   var insCb=null;                                               /* 9.67.0: LC102 waits for the guide to close before its card */
-  function insClose(){var o=$("ins-ov");if(o)o.hidden=true;document.documentElement.style.overflow="";var cb=insCb;insCb=null;if(cb)cb("guide")}
+  function insClose(){var o=$("ins-ov"),was=o&&!o.hidden;if(o)o.hidden=true;document.documentElement.style.overflow="";var cb=insCb;insCb=null;if(cb){cb("guide");return}
+    if(was&&IOS&&window.__lc140After)window.__lc140After("guide")}   /* 9.105.0 LC140: iPhone, after the 2 steps: open it from the home screen */
   function insOpen(cb){
     if(typeof cb==="function")insCb=cb;
     var o=$("ins-ov");
@@ -1237,7 +1259,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   syncLabels();
 
   /* the same service worker as the app (same address, so one registration): Chrome's install prompt wants one on the page */
-  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.104.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.105.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
 
   /* 3. prices and checkout */
   function post0(path,body,hdr){
@@ -1681,7 +1703,8 @@ const LC94=(()=>{
         the device's old rows and ignores it from then on. */
   const W=window,D=document,VERSION="9.75.0";
   const STEPS=["landing","iab_open","first_open","name_entered","first_review_done","signed_in","install","day2_return","paywall_seen","checkout_started","paid",
-    "day7_return","day30_return","kids_visit","kids_start","kids_active3","calm_start","calm_active3"];   /* 9.103.0: return on day 7 / 30, Kids and Calm mode */
+    "day7_return","day30_return","kids_visit","kids_start","kids_active3","calm_start","calm_active3",   /* 9.103.0: return on day 7 / 30, Kids and Calm mode */
+    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done"];   /* 9.105.0: LC140, the DM-first road */
   const K_X="lc94-excluded",K_DONE="lc94-done",K_SRC="lc94-src",K_FIRST="lc94-first",K_DEEP="lc94-deep",K_IABX="lc94-iab-x",K_DEV="lc-hub-device";
   const NAME=/^[A-Za-z0-9_-]{2,30}$/,DEV_RE=/^d-[a-z0-9]{12,40}$/;
   const isApp=()=>/\/app(\.html)?$/.test(location.pathname);
@@ -2111,6 +2134,45 @@ const LC102=(function(){
 })();
 /*@@end lc102*/
 try{LC102.init()}catch(e){}
+</script>
+<script>/* 9.105.0 LC140 (landing): the landing page only informs and installs. After the install: ONE question "Open the app now?"
+   (iPhone: open it from the home screen). "Not yet" keeps a calm bar at the top of the page: "No pressure. Go to the app right now",
+   also on later visits, until the app is opened once (the app removes lc140-bar). The setting for links (lc140_cfg) is refreshed here. */
+(function(){
+  var D=document,W=window;
+  function css(){if(D.getElementById("lc140-css"))return;var s=D.createElement("style");s.id="lc140-css";
+    s.textContent="#lc140-bar{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:40px;padding:6px 14px;background:#0c4a6e;border-bottom:1px solid rgba(56,189,248,.5);color:#e0f2fe;font-size:.95rem;text-align:center}"
+      +"#lc140-bar a{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}html.lc140-has-bar header.top{top:40px}"
+      +".lc140-dl .lc140-row{justify-content:center}.lc140-dl .btn{min-width:min(100%,320px);text-align:center}.lc140-ask .btn{width:100%;text-align:center;margin-top:8px}.lc140-ask p{margin:.4rem 0}";
+    D.head.appendChild(s)}
+  function bar(){css();if(D.getElementById("lc140-bar"))return;var b=D.createElement("div");b.id="lc140-bar";b.setAttribute("role","region");b.setAttribute("aria-label","Open the app");
+    b.innerHTML='<span>No pressure.</span><a href="/app.html" data-lc140-go>Go to the app right now →</a>';
+    D.body.insertBefore(b,D.body.firstChild);D.documentElement.classList.add("lc140-has-bar")}
+  function close(){var o=D.getElementById("lc140-ask");if(o)o.remove();D.documentElement.style.overflow=""}
+  function later(){close();try{localStorage.setItem("lc140-bar","1")}catch(e){}bar()}
+  function ask(kind){
+    css();close();
+    var ios=kind==="guide",o=D.createElement("div");o.id="lc140-ask";o.className="wl-ov";
+    o.innerHTML='<div class="wl-box lc140-ask" role="dialog" aria-modal="true" aria-labelledby="lc140-h"><header class="wl-head"><img src="/icons/icon-192.png" alt="" width="44" height="44" style="border-radius:12px"><div><h3 id="lc140-h">'
+      +(ios?"Added to your Home Screen?":"Installed!")+"</h3></div></header>"
+      +"<p>"+(ios?"Then open <b>Lanckriet Chess</b> from your Home Screen. I am waiting for you in my DM with your free game review.":"Lanckriet Chess is on your device now. Open the app? I am waiting for you in my DM with your free game review.")+"</p>"
+      +'<a class="btn primary big" href="/app.html" data-lc140-go>'+(ios?"Open it here in Safari instead":"Open the app")+"</a>"
+      +'<button type="button" class="btn" data-lc140-later>Not yet, I want to look around first</button></div>';
+    D.body.appendChild(o);D.documentElement.style.overflow="hidden";
+    var f=o.querySelector("[data-lc140-go]");if(f)try{f.focus()}catch(e){}
+  }
+  W.__lc140After=function(kind){ask(kind==="guide"?"guide":"accepted")};
+  D.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;
+    if(t.closest("[data-lc140-later]")){e.preventDefault();later();return}
+    if(t.id==="lc140-ask"){later();return}});
+  D.addEventListener("keydown",function(e){if(e.key==="Escape"&&D.getElementById("lc140-ask"))later()});
+  try{if(localStorage.getItem("lc140-bar")==="1")bar()}catch(e){}
+  /* the setting for links, kept fresh for the next visit (the head script reads it) */
+  try{var c=JSON.parse(localStorage.getItem("lc140-cfg")||"null");if(!(c&&Date.now()-(+c.at||0)<6e5)){
+    var m=function(n){var x=D.querySelector('meta[name="'+n+'"]');return x?x.getAttribute("content"):""},k=m("lc-sb-key");
+    fetch(m("lc-sb-url")+"/rest/v1/rpc/lc140_cfg_public",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:k,Authorization:"Bearer "+k},body:"{}"})
+      .then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.ok)localStorage.setItem("lc140-cfg",JSON.stringify({at:Date.now(),v:{on:j.on!==false,entry:j.entry||"app",gate:j.gate||"smart"}}))}).catch(function(){})}}catch(e){}
+})();
 </script>
 </body>
 </html>

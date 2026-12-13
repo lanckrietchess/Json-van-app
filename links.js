@@ -1,4 +1,4 @@
-/* stripe-links (build 9.85.0, first 9.20.5): fulfilment for Stripe PAYMENT LINKS (the app's links and the DM links of LC113).
+/* stripe-links (build 9.105.0, first 9.20.5; 9.105.0: the device of client_reference_id is kept, see deviceOf): fulfilment for Stripe PAYMENT LINKS (the app's links and the DM links of LC113).
    9.85.0: - every event row keeps where it came from (source: the link's metadata "dm", or "app" when the app sent client_reference_id,
              else "link"), the tier (pro / vip / ebook), the payment intent and the link id (LC113's DM Sales report);
            - renewals also read the subscription where API versions from 2025-03 put it (invoice.parent.subscription_details);
@@ -74,10 +74,16 @@ async function credit(sql,email,tokens,pack,amount,sessionId){
   return r.length>0;
 }
 async function record(sql,row){
-  const r=await sql`insert into public.lc45_payment_events (session_id,event_id,kind,product,email,amount_cents,subscription_id,customer_id,status,source,tier,payment_intent,link_id)
-    values (${row.session_id},${row.event_id},${row.kind},${row.product},${row.email},${row.amount},${row.sub},${row.customer},'received',${row.source||null},${row.tier||null},${row.pi||null},${row.link||null})
+  const r=await sql`insert into public.lc45_payment_events (session_id,event_id,kind,product,email,amount_cents,subscription_id,customer_id,status,source,tier,payment_intent,link_id,device)
+    values (${row.session_id},${row.event_id},${row.kind},${row.product},${row.email},${row.amount},${row.sub},${row.customer},'received',${row.source||null},${row.tier||null},${row.pi||null},${row.link||null},${row.device||null})
     on conflict (session_id) do nothing returning session_id`;
   return r.length>0;     /* false = we have seen it already */
+}
+/* 9.105.0 (LC140): the device the purchase was made on (the app and /buy/* send it as client_reference_id). When that person signs
+   in on the device with another e-mail than the one they paid with, lc140_claim_device moves the purchase to that account. */
+export function deviceOf(s){
+  const c=String((s&&s.client_reference_id)||"");
+  return /^[A-Za-z0-9_-]{8,64}$/.test(c)?c:null;
 }
 /* 9.85.0: where a purchase came from and what tier it is */
 export function sourceOf(s){
@@ -107,7 +113,7 @@ export async function fulfil(sql,env,o){
   const {id,email,prod,amount,sub,customer,eventId,renewal}=o;   /* o.ship: Stripe shipping details for a printed book */
   /* library items are logged with kind "pack" (the kinds the payment-events table already knows) and product "item:<id>" */
   const fresh=await record(sql,{session_id:id,event_id:eventId,kind:(prod.kind==="item"?"pack":prod.kind)+(renewal?"_renewal":""),product:prod.pack||prod.name,email:email,amount:amount,sub:sub||null,customer:customer||null,
-    source:o.source||null,tier:tierOf(prod),pi:o.pi||null,link:o.link||null});
+    source:o.source||null,tier:tierOf(prod),pi:o.pi||null,link:o.link||null,device:o.device||null});
   if(!fresh){
     const st=await sql`select status from public.lc45_payment_events where session_id=${id}`;
     if(st[0]&&st[0].status==="done")return{ok:true,duplicate:true};
@@ -151,13 +157,13 @@ export async function handle(req,ctx){
       const email=emailOf(s),prod=productFor(s,env);
       if(!prod||!email){
         await record(sql,{session_id:s.id,event_id:ev.id,kind:"unmatched",product:null,email:email||null,amount:Number(s.amount_subtotal||s.amount_total||0),sub:s.subscription||null,customer:s.customer||null,
-          source:sourceOf(s),tier:null,pi:s.payment_intent||null,link:s.payment_link||null});
+          source:sourceOf(s),tier:null,pi:s.payment_intent||null,link:s.payment_link||null,device:deviceOf(s)});
         await mark(sql,s.id,"needs_attention",!prod?"unknown product (amount "+(s.amount_subtotal||s.amount_total)+" "+s.mode+")":"no email on the session");
         return J({ok:true,needs_attention:true});
       }
       const sh=(s.collected_information&&s.collected_information.shipping_details)||s.shipping_details||null;
       const r=await fulfil(sql,env,{id:s.id,email:email,prod:prod,amount:Number(s.amount_subtotal||s.amount_total||0),sub:s.subscription,customer:s.customer,eventId:ev.id,ship:sh,
-        source:sourceOf(s),pi:typeof s.payment_intent==="string"?s.payment_intent:null,link:s.payment_link});
+        source:sourceOf(s),pi:typeof s.payment_intent==="string"?s.payment_intent:null,link:s.payment_link,device:deviceOf(s)});
       return J(Object.assign({ok:true},r));
     }
     if(type==="invoice.paid"){

@@ -16,7 +16,7 @@
    Suite: python tests/run.py r9100, python3 tests/lc136_sql.test.py. */
 const LC136=(()=>{
   "use strict";
-  const VERSION="9.101.0",K="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",DAYS=7,NAME=/^[A-Za-z0-9_-]{2,30}$/,TOK=/^[A-Za-z0-9_-]{8,24}$/;
+  const VERSION="9.105.0",K="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",DAYS=7,NAME=/^[A-Za-z0-9_-]{2,30}$/,TOK=/^[A-Za-z0-9_-]{8,24}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -134,6 +134,8 @@ const LC136=(()=>{
     put({reviewAt:Date.now()});return ok;
   }
   function askName(){
+    /* 9.105.0: with LC140 the name is asked inside Kyenzo's DM (two boxes under his welcome), not in a sheet */
+    try{if(typeof LC140!=="undefined"&&LC140.dmName&&LC140.dmName())return}catch(e){}
     if(asked||Q("[data-lc136-name]")||typeof openSheet!=="function")return;asked=true;
     try{D.querySelectorAll(".sheet-wrap [data-close]").forEach(b=>b.click())}catch(e){}
     const s=st()||{};
@@ -181,6 +183,6 @@ const LC136=(()=>{
     }catch(e){console.error("lc136",e)}
   }
   return{init:init,afterRender:afterRender,version:VERSION,run:run,state:st,
-    _t:{readUrl:readUrl,parseName:parseName,put:put,askName:askName,startReview:startReview,reset:()=>{ls.set(K,null);asked=false;started=0}}};
+    _t:{readUrl:readUrl,parseName:parseName,put:put,askName:askName,startReview:startReview,reset:()=>{ls.set(K,null);asked=false;started=0},restart:()=>{started=0;asked=false},ORIG:()=>ORIG}};
 })();
 /*@@end lc136*/

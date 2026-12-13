@@ -1,5 +1,6 @@
 /*@@module lc132*/
-/* LC132 (9.96.0, rebuilt in 9.99.0): the Pro tour (#pro-tour, the PRO menu's option 3, the review card in the DM).
+/* LC132 (9.96.0, rebuilt in 9.99.0): the app tour (the review card in the DM) and, since 9.105.0, the Pro Tour (#pro-tour, the PRO
+   menu's option 3, "Go on to the Pro Tour" under the Pro offer in the DM). Two lists of stops (TOURS.app, TOURS.pro), one engine.
    Two modes, picked at the start: Manual (the player taps Next) or Automatic (the app opens every stop, Kyenzo's text is read aloud
    in English and the next stop comes when the voice and a minimum reading time are done; Pause / Resume). The voice is always
    English (speechSynthesis, en-GB); the card text is translated by LC117 like the rest of the page; 🔊 / 🔇 mutes it (kept on the
@@ -14,7 +15,7 @@
    The step is kept for 2 hours (localStorage lc132-tour): a reload resumes it. No server, no AI. Suites: r996, r999. */
 const LC132=(()=>{
   "use strict";
-  const VERSION="9.103.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
+  const VERSION="9.105.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -22,8 +23,8 @@ const LC132=(()=>{
   const face=()=>{try{return LC67.face(["calm"],44)}catch(e){return'<span aria-hidden="true">♞</span>'}};
   const here=()=>location.hash.split("?")[0];
   /* the stops: the page, what to light up (first visible match), Kyenzo's words (read aloud in English) */
-  const STEPS=[
-    {id:"mode",route:"",stop:0,title:"The Pro tour: about 2 minutes",text:"I show you what Pro gives you, stop by stop, inside the real app. Pick how you want it: you tap Next yourself, or I talk you through it."},
+  const APP=[
+    {id:"mode",route:"",stop:0,title:"The app tour: about 2 minutes",text:"While your games are being analysed, I show you around the app, stop by stop, inside the real app. Pick how you want it: you tap Next yourself, or I talk you through it."},
     {id:"think",route:"learn-mspc",stop:1,sel:["[data-lc96-intro]",".lc96",".page-head","#view h1"],title:"1 · How you think: Triple-T and MSPC",text:"Everything here follows two frameworks. Triple-T: Think, Theory and Trim. And MSPC, for every move: their Move, the Specifics of the board, your Priorities, so checks, captures and attacks, and the Calculation. This is how I went from 355 to 2105."},
     {id:"theory",route:"openings",stop:2,sel:["[data-lc124-card]","[data-lc104-card]",".lc104",".course-grid","#view h1"],title:"2 · Theory",text:"Theory is what we teach you: openings, middlegames, endgames and puzzles. Here are my opening courses, every opening chapter by chapter, from Beginner to Master. Pro opens every chapter and every level."},
     {id:"ranked",route:"openings",stop:2,sel:['[data-n5="ranked"]'],point:true,title:"Ranked",text:"And this is Ranked: rated puzzles, openings and MSPC positions that measure your real level. I only point at it now. You can open it after the tour."},
@@ -32,14 +33,29 @@ const LC132=(()=>{
     {id:"framework",route:"system",stop:4,sel:[".fw-pt","[data-lc126-lesson]",".fw","#view h1"],title:"Your own MSPC framework",text:"This is your own MSPC framework. The app follows every game you play and keeps updating it with what you struggle with: your Working Points, what each leak costs you, and the one lesson to train next."},
     {id:"social",route:"community",stop:5,sel:['[data-n5="social"]',".lc46-list","#view h1"],point:true,title:"5 · Socials",text:"And Social: the community, your friends, challenges against them, and your referral link. When a friend joins, you both get tokens."},
     {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Your personal training schedule is waiting in your messages: tap the card to open it."}];
-  const STOPS=6;
+  /* 9.105.0: the Pro Tour, every Pro feature in the real app, and why it helps (only what Pro really opens; prices from the live offer) */
+  const PRO=[
+    {id:"mode",route:"",stop:0,title:"The Pro Tour: about 2 minutes",text:"I show you everything Pro adds, inside the real app, and why it gets you to 2000 faster. Pick how you want it: you tap Next yourself, or I talk you through it."},
+    {id:"p-open",route:"openings",stop:1,sel:["[data-lc124-card]","[data-lc104-card]",".lc104",".course-grid","#view h1"],title:"1 · Every opening course, every level",text:"Free opens the first levels and the chapters players meet most. Pro opens every chapter of my repertoires, from Beginner to Master, with my own model games in every chapter. You stop losing the first fifteen moves to lines you have never seen."},
+    {id:"p-think",route:"think",stop:2,sel:["[data-lc95-tab]","[data-lc95-k]","#view h1"],title:"2 · The MSPC trainer on my own games",text:"These positions come from more than five thousand of my own games. Free gives you three a day, Pro gives you all of them, by your rating, your opening and the kind of thinking. You train the exact way of thinking that took me from 304 to 2105."},
+    {id:"p-trim",route:"trim",stop:3,sel:["[data-lc39-lib]",".lc39-lib","#an-report","#view h1"],title:"3 · Every game becomes a lesson",text:"Pro gives you 10 tokens a day. One token opens the deep coaching of a game: the interrogation and the explanation of every big mistake. So every game you play teaches you something, instead of only costing you rating."},
+    {id:"p-system",route:"system",stop:4,sel:["[data-lc140-sched]",".fw-pt","[data-lc126-sys]","#view h1"],title:"4 · A schedule that follows you",text:"Your training schedule lives here. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next."},
+    {id:"p-lab",route:"eg-lab",stop:5,sel:[".lc108-tabs",".lc108-row","#view h1"],title:"5 · The Endgame and Middlegame Labs",text:"The positions you must know by heart, a checklist per endgame and per sacrifice, plans per pawn structure, and you play them out against Stockfish. Free shows the basics, Pro opens every position."},
+    {id:"p-ranked",route:"ranked-mspc",stop:6,sel:["[data-lc120-open]","[data-lc120-s]",".lc120-step","#view h1"],title:"6 · Ranked MSPC, without limits",text:"Rated rounds of eight positions from my games, scored step by step: Move, Specifics, Priorities, Calculation. Free gives you one round a day, Pro as many as you want, so you see your thinking get better in numbers."},
+    {id:"p-end",route:"",stop:7,last:true,title:"That is Pro",text:"That is Pro: everything you just saw, for less than four euros a week, billed yearly. A private coach costs eighty euros for one hour."}];
+  const TOURS={app:APP,pro:PRO};
+  const STEPS=APP;                                                       /* kept for old callers (_t.STEPS) */
+  const kindOf=k=>k==="pro"?"pro":"app";
+  const steps=()=>TOURS[kindOf(T&&T.kind)];
+  const stops=()=>steps().reduce((m,x)=>Math.max(m,x.stop||0),0);
+  const label=()=>T&&T.kind==="pro"?"Pro Tour":"App tour";
   let T=null,box=null,ring=null,lock=null,timer=null,wd=null,auto=null,fix=0;
   const cur=()=>{const s=ls.get(K,{});return s&&s.on&&Date.now()-(+s.at||0)<2*36e5?s:null};
   const muted=()=>!!ls.get(KM,false);
   const speed=()=>{const f=+W.__lc132Speed;return f>0&&f<=1?f:1};          /* tests make the waits shorter */
   const fromDm=()=>{try{return typeof LC135!=="undefined"&&!!(ls.get("lc126-inv",null)||{}).t}catch(e){return false}};
   function stats(k){const s=ls.get(K,{})||{};s.stats=s.stats||{};s.stats[k]=(+s.stats[k]||0)+1;ls.set(K,s)}
-  function save(){if(!T)return;const s=ls.get(K,{})||{};ls.set(K,Object.assign(s,{on:true,i:T.i,mode:T.mode||"",from:T.from||"",at:Date.now()}))}
+  function save(){if(!T)return;const s=ls.get(K,{})||{};ls.set(K,Object.assign(s,{on:true,i:T.i,mode:T.mode||"",from:T.from||"",kind:kindOf(T.kind),at:Date.now()}))}
 
   /* ---------- the voice: English only ---------- */
   let VOICE=null,UTT=null;
@@ -65,12 +81,12 @@ const LC132=(()=>{
   function nudge(){if(!box)return;box.classList.remove("is-nudge");void box.offsetWidth;box.classList.add("is-nudge")}
 
   /* ---------- running the tour ---------- */
-  function start(from,mode){
+  function start(from,mode,kind){
     stats("start");end(false,true);
-    T={i:0,from:from||"",mode:mode==="auto"||mode==="manual"?mode:"",paused:false};
+    T={i:0,from:from||"",mode:mode==="auto"||mode==="manual"?mode:"",kind:kindOf(kind),paused:false};
     if(T.mode){T.i=1;stats(T.mode)}
     save();lockOn();show();
-    try{W.dispatchEvent(new CustomEvent("lc132-start",{detail:{mode:T.mode,from:T.from}}))}catch(e){}
+    try{W.dispatchEvent(new CustomEvent("lc132-start",{detail:{mode:T.mode,from:T.from,kind:T.kind}}))}catch(e){}
   }
   function setMode(m){if(!T)return;T.mode=m==="auto"?"auto":"manual";stats(T.mode);go(1);
     try{if(typeof LC135!=="undefined")LC135._t.event("tour_start",{mode:T.mode})}catch(e){}}
@@ -79,25 +95,25 @@ const LC132=(()=>{
     const s=ls.get(K,{})||{};s.on=false;ls.set(K,s);if(done)stats("done");
     const t=T;T=null;if(ring){ring.remove();ring=null}if(box){box.remove();box=null}lockOff();
     if(!was||quiet)return;
-    if(!done&&t){try{if(typeof LC139!=="undefined")LC139.reason("tour","ended_at_"+(STEPS[t.i]&&STEPS[t.i].id||t.i))}catch(e){}}   /* 9.103.0: why the tour stopped early */
-    try{W.dispatchEvent(new CustomEvent("lc132-done",{detail:{done:!!done}}))}catch(e){}
-    if(done&&t&&(t.from==="dm"||fromDm())&&typeof LC135!=="undefined"){try{LC135.tourDone()}catch(e){}}
+    if(!done&&t){try{if(typeof LC139!=="undefined")LC139.reason("tour","ended_at_"+((TOURS[kindOf(t.kind)][t.i]||{}).id||t.i))}catch(e){}}   /* 9.103.0: why the tour stopped early */
+    try{W.dispatchEvent(new CustomEvent("lc132-done",{detail:{done:!!done,kind:t?kindOf(t.kind):"app",from:t?t.from:""}}))}catch(e){}
+    if(done&&t&&kindOf(t.kind)==="app"&&(t.from==="dm"||fromDm())&&typeof LC135!=="undefined"){try{LC135.tourDone()}catch(e){}}
   }
   function go(i){
     if(!T)return;hush();clearTimeout(auto);clearTimeout(wd);
-    T.i=Math.max(T.mode?1:0,Math.min(STEPS.length-1,i));fix=0;save();show();
+    T.i=Math.max(T.mode?1:0,Math.min(steps().length-1,i));fix=0;save();show();
   }
   function show(){
-    if(!T)return;const st=STEPS[T.i];clearTimeout(timer);if(ring){ring.remove();ring=null}
+    if(!T)return;const st=steps()[T.i];clearTimeout(timer);if(ring){ring.remove();ring=null}
     lockOn();
     const want=st.route?"#"+st.route:null;
     if(want&&here()!==want){T.nav=want;try{location.hash=want}catch(e){}}
     card(st);
-    let n=0;const find=()=>{if(!T||STEPS[T.i]!==st)return;const el=target(st);if(el){light(el,st);return}if(++n<30)timer=setTimeout(find,120)};
+    let n=0;const find=()=>{if(!T||steps()[T.i]!==st)return;const el=target(st);if(el){light(el,st);return}if(++n<30)timer=setTimeout(find,120)};
     if(st.sel)timer=setTimeout(find,want?250:0);
     play(st);
     /* watchdog: a stop never takes longer than 40 s in automatic mode */
-    clearTimeout(wd);if(T.mode==="auto"&&!st.last)wd=setTimeout(()=>{if(T&&STEPS[T.i]===st&&!T.paused)go(T.i+1)},40000*speed());
+    clearTimeout(wd);if(T.mode==="auto"&&!st.last)wd=setTimeout(()=>{if(T&&steps()[T.i]===st&&!T.paused)go(T.i+1)},40000*speed());
   }
   /* the voice and, in automatic mode, the move to the next stop */
   function play(st){
@@ -109,8 +125,8 @@ const LC132=(()=>{
     if(!spoke&&T&&T.mode==="auto"){/* no voice: the reading time alone */}
     T.playing=spoke;
   }
-  function pause(){if(!T||T.mode!=="auto")return;T.paused=true;hush();clearTimeout(auto);clearTimeout(wd);card(STEPS[T.i])}
-  function resume(){if(!T)return;T.paused=false;card(STEPS[T.i]);play(STEPS[T.i])}
+  function pause(){if(!T||T.mode!=="auto")return;T.paused=true;hush();clearTimeout(auto);clearTimeout(wd);card(steps()[T.i])}
+  function resume(){if(!T)return;T.paused=false;card(steps()[T.i]);play(steps()[T.i])}
   function finish(){end(true)}
   function target(st){for(const s of st.sel||[]){let el=null;try{el=Q(s)}catch(e){}if(el&&el.getClientRects().length&&el.getBoundingClientRect().height>0)return el}return null}
   function light(el,st){
@@ -122,14 +138,17 @@ const LC132=(()=>{
   }
   function card(st){
     if(!T)return;
-    if(!box){box=D.createElement("div");box.id="lc132-card";box.setAttribute("role","dialog");box.setAttribute("aria-label","Pro tour");box.setAttribute("aria-live","polite");D.body.appendChild(box)}
+    if(!box){box=D.createElement("div");box.id="lc132-card";box.setAttribute("role","dialog");box.setAttribute("aria-label",label());box.setAttribute("aria-live","polite");D.body.appendChild(box)}
     const i=T.i,m=muted(),autoOn=T.mode==="auto",lang=(()=>{try{return LC117.current()}catch(e){return"en"}})();
-    const head='<div class="lc132-top"><span class="lc132-face">'+face()+'</span><div><p class="lc132-k">'+(st.stop?"Pro tour · stop "+st.stop+" of "+STOPS:"Pro tour")+(T.mode?" · "+(autoOn?"automatic":"manual"):"")+'</p><h3>'+E(st.title)+"</h3></div>"
+    const head='<div class="lc132-top"><span class="lc132-face">'+face()+'</span><div><p class="lc132-k">'+(st.stop?label()+" · stop "+st.stop+" of "+stops():label())+(T.mode?" · "+(autoOn?"automatic":"manual"):"")+'</p><h3>'+E(st.title)+"</h3></div>"
       +'<button type="button" class="lc132-ic" data-lc132="mute" aria-pressed="'+(m?"true":"false")+'" aria-label="'+(m?"Turn the voice on":"Mute the voice")+'" title="'+(m?"Voice off":"Voice on (English)")+'">'+(m?"🔇":"🔊")+"</button>"
       +'<button type="button" class="lc132-x" data-lc132="end" aria-label="End the tour">×</button></div>';
-    const dots='<div class="lc132-dots" aria-hidden="true">'+[1,2,3,4,5,6].map(k=>'<i class="'+(k<st.stop?"is-done":k===st.stop?"is-on":"")+'"></i>').join("")+"</div>";
+    const dots='<div class="lc132-dots" aria-hidden="true">'+Array.from({length:stops()},(x,j)=>j+1).map(k=>'<i class="'+(k<st.stop?"is-done":k===st.stop?"is-on":"")+'"></i>').join("")+"</div>";
     let btns="";
     if(st.id==="mode")btns='<div class="lc132-modes"><button type="button" class="btn btn-primary btn-sm" data-lc132="auto">'+ic("play")+' Automatic · I talk you through it</button><button type="button" class="btn btn-ghost btn-sm" data-lc132="manual">'+ic("hand-pointer")+" Manual · I tap Next</button></div>";
+    else if(st.last&&T.kind==="pro")btns='<div class="lc132-modes"><button type="button" class="btn btn-primary" data-lc132="up">'+ic("bolt")+" Upgrade right now</button>"
+      +(fromDm()||T.from==="dm"?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="dm">'+ic("comments")+" Back to my messages</button>":'<button type="button" class="btn btn-ghost btn-sm" data-lc132="trial">'+ic("star")+" Try Pro free</button>")
+      +(i>1?'<button type="button" class="btn btn-quiet btn-sm" data-lc132="back">Back</button>':"")+"</div>";
     else if(st.last)btns='<div class="btn-row">'+(i>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="back">Back</button>':"")
       +(fromDm()||T.from==="dm"?'<button type="button" class="btn btn-primary btn-sm" data-lc132="dm">'+ic("comments")+" Back to my messages</button>"
         :'<button type="button" class="btn btn-gold btn-sm" data-lc132="trial">'+ic("star")+' Try Pro free</button><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc132="chat">Ask me in the chat</a>')+"</div>";
@@ -148,15 +167,17 @@ const LC132=(()=>{
       e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();nudge();return;
     }
     const b=t&&t.closest&&t.closest("[data-lc132]");if(!b)return;const a=b.getAttribute("data-lc132");
-    if(a==="start"){e.preventDefault();start("page",b.getAttribute("data-mode")||"");return}
+    if(a==="start"){e.preventDefault();start("page",b.getAttribute("data-mode")||"",b.getAttribute("data-kind")||"pro");return}
     if(!T)return;e.preventDefault();
     if(a==="next")go(T.i+1);else if(a==="back")go(T.i-1);else if(a==="end")end(false);
     else if(a==="auto"||a==="manual")setMode(a);
     else if(a==="pause")pause();else if(a==="resume")resume();
-    else if(a==="mute"){ls.set(KM,!muted());if(muted())hush();card(STEPS[T.i]);if(!muted()&&!T.paused)play(STEPS[T.i]);else if(T.mode==="auto"&&!T.paused){/* the reading time takes over */clearTimeout(auto);const mine=T.i,st=STEPS[mine];auto=setTimeout(()=>{if(T&&T.i===mine&&!T.paused){if(st.last)finish();else go(mine+1)}},readMs(st.text)*0.6)}}
+    else if(a==="mute"){ls.set(KM,!muted());if(muted())hush();card(steps()[T.i]);if(!muted()&&!T.paused)play(steps()[T.i]);else if(T.mode==="auto"&&!T.paused){/* the reading time takes over */clearTimeout(auto);const mine=T.i,st=steps()[mine];auto=setTimeout(()=>{if(T&&T.i===mine&&!T.paused){if(st.last)finish();else go(mine+1)}},readMs(st.text)*0.6)}}
     else if(a==="dm")finish();
     else if(a==="chat"){end(true);location.hash="#coach-chat"}
     else if(a==="trial"){end(true);try{LC90.open({from:"pro-tour"})}catch(x){location.hash="#upgrades"}}
+    else if(a==="up"){end(true);try{W.dispatchEvent(new CustomEvent("lc132-upgrade",{detail:{from:"pro-tour"}}))}catch(x){}
+      if(!W.__lc140Up){try{if(typeof LC44!=="undefined"&&LC44.checkout)LC44.checkout("yearly",2);else location.hash="#upgrades"}catch(x){location.hash="#upgrades"}}}
   }
   const OK_KEYS=["Tab","Escape","Enter"," ","Spacebar"];
   function onKey(e){
@@ -167,23 +188,23 @@ const LC132=(()=>{
   }
   /* a route change that is not the tour's (the back button, a link): back to the stop's page */
   function onHash(){
-    if(!T)return;const st=STEPS[T.i],want=st&&st.route?"#"+st.route:null;
+    if(!T)return;const st=steps()[T.i],want=st&&st.route?"#"+st.route:null;
     if(T.nav&&here()===T.nav){T.nav=null;return}
     if(want&&here()!==want&&fix<3){fix++;T.nav=want;setTimeout(()=>{if(T&&here()!==want)location.hash=want},0)}
   }
   function guardFocus(e){if(T&&lock&&box&&e.target&&!box.contains(e.target)&&e.target!==D.body){try{const f=box.querySelector("button,a");if(f)f.focus({preventScroll:true})}catch(x){}}}
 
   function mount(el){
-    el.innerHTML='<div class="panel pad lc132-page"><span class="lc132-face">'+face()+'</span><h1>The Pro tour</h1><p>About 2 minutes inside the real app: how you think (Triple-T and MSPC), the theory, Trim, the Vault, your own framework and the community. Automatic with my voice, or at your own pace.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc132="start" data-mode="auto">'+ic("play")+' Automatic tour</button><button type="button" class="btn btn-ghost" data-lc132="start" data-mode="manual">Manual tour</button><a class="btn btn-quiet" href="#upgrades">See Pro</a></div></div>';
-    if(!T)setTimeout(()=>{if(!T&&here()==="#"+ROUTE)start("link")},350);
+    el.innerHTML='<div class="panel pad lc132-page"><span class="lc132-face">'+face()+'</span><h1>The Pro Tour</h1><p>About 2 minutes inside the real app: every course and level, the MSPC trainer on my games, deep coaching on every game, the schedule that follows you, the Labs and Ranked MSPC. Automatic with my voice, or at your own pace.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc132="start" data-mode="auto">'+ic("play")+' Automatic tour</button><button type="button" class="btn btn-ghost" data-lc132="start" data-mode="manual">Manual tour</button><a class="btn btn-quiet" href="#upgrades">See Pro</a></div></div>';
+    if(!T)setTimeout(()=>{if(!T&&here()==="#"+ROUTE)start("link","","pro")},350);
     return null;
   }
   function afterRender(){
     /* a tour left open (reload) resumes where it was, locked again */
-    if(!T){const s=cur();if(s){T={i:+s.i||0,from:s.from||"resume",mode:s.mode||"",paused:s.mode==="auto"};if(!T.mode)T.i=0;lockOn();card(STEPS[T.i])}}
+    if(!T){const s=cur();if(s){T={i:+s.i||0,from:s.from||"resume",mode:s.mode||"",kind:kindOf(s.kind),paused:s.mode==="auto"};if(!T.mode)T.i=0;lockOn();card(steps()[T.i])}}
     if(!T)return;
-    const st=STEPS[T.i];if(!st)return;
-    if(st.route&&here()==="#"+st.route&&st.sel){clearTimeout(timer);let n=0;const find=()=>{if(!T||STEPS[T.i]!==st)return;const el=target(st);if(el){light(el,st);return}if(++n<25)timer=setTimeout(find,120)};timer=setTimeout(find,150)}
+    const st=steps()[T.i];if(!st)return;
+    if(st.route&&here()==="#"+st.route&&st.sel){clearTimeout(timer);let n=0;const find=()=>{if(!T||steps()[T.i]!==st)return;const el=target(st);if(el){light(el,st);return}if(++n<25)timer=setTimeout(find,120)};timer=setTimeout(find,150)}
   }
   function css(){
     if(Q("#lc132-css"))return;const s=D.createElement("style");s.id="lc132-css";
@@ -206,11 +227,11 @@ const LC132=(()=>{
       css();D.addEventListener("click",onClick,true);D.addEventListener("keydown",onKey,true);W.addEventListener("hashchange",onHash);D.addEventListener("focusin",guardFocus);
       ["pointerdown","mousedown","touchstart"].forEach(ev=>D.addEventListener(ev,e=>{if(T&&lock&&!(box&&box.contains(e.target))){e.stopPropagation()}},true));
       try{if(W.speechSynthesis&&W.speechSynthesis.addEventListener)W.speechSynthesis.addEventListener("voiceschanged",()=>{VOICE=null})}catch(e){}
-      if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="The Pro tour";ROUTE_TITLES[ROUTE]="Pro tour"}catch(e){}}
-      try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc132){lv.__lc132=1;lv.minLevel=r=>r===ROUTE?1:o(r)}}catch(e){}
+      if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="The Pro Tour";ROUTE_TITLES[ROUTE]="Pro Tour"}catch(e){}}
+      try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc132){lv.__lc132=1;lv.minLevel=r=>r===ROUTE||(T&&steps().some(x=>x.route===r))?1:o(r)}}catch(e){}   /* 9.105.0: a tour stop is never locked by a level */
     }catch(e){console.error("lc132",e)}
   }
   return{init:init,afterRender:afterRender,mount:mount,start:start,end:end,running:()=>!!T,version:VERSION,
-    _t:{STEPS:STEPS,cur:cur,go:go,state:()=>T,setMode:setMode,pause:pause,resume:resume,readMs:readMs,muted:muted,locked:()=>!!lock}};
+    _t:{STEPS:STEPS,TOURS:TOURS,cur:cur,go:go,state:()=>T,setMode:setMode,pause:pause,resume:resume,readMs:readMs,muted:muted,locked:()=>!!lock}};
 })();
 /*@@end lc132*/

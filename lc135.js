@@ -19,7 +19,7 @@
    Suite: python tests/run.py r999, python3 tests/lc135_sql.test.py. */
 const LC135=(()=>{
   "use strict";
-  const VERSION="9.102.0",K="lc135",K_INV="lc126-inv",KEEP_LANGS=["en","nl"];
+  const VERSION="9.105.0",K="lc135",K_INV="lc126-inv",KEEP_LANGS=["en","nl"];
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -144,15 +144,20 @@ const LC135=(()=>{
   }
   function reviewHTML(){
     const l=mistakes();if(!l.length)return"";
-    const s=st();let sel=Math.max(0,Math.min(l.length-1,+s.sel||0));
+    /* 9.105.0 (LC140): before the app is installed only the biggest mistake is open; the rest and the next step wait for the install */
+    let G=null;try{if(typeof LC140!=="undefined"&&LC140.gate)G=LC140.gate(l.length)}catch(e){G=null}
+    const lockd=!!(G&&G.locked);
+    const s=st();let sel=lockd?0:Math.max(0,Math.min(l.length-1,+s.sel||0));
     const a=analyse(l[sel]),done=reviewed();
-    const chips=l.map((x,i)=>'<button type="button" class="lc135-chip'+(i===sel?" is-on":"")+'" data-lc135-pick="'+i+'" aria-pressed="'+(i===sel)+'"><b>'+E(moveNo(x)+sanOf(x))+"</b>"+((+x.loss||0)>0?"<small>−"+(+x.loss).toFixed(1)+"</small>":"")+"</button>").join("");
+    const chips=l.map((x,i)=>lockd&&i>0
+      ?'<button type="button" class="lc135-chip is-locked" data-lc140-locked aria-disabled="true"><b>'+ic("lock")+" "+E(moveNo(x)+sanOf(x))+"</b></button>"
+      :'<button type="button" class="lc135-chip'+(i===sel?" is-on":"")+'" data-lc135-pick="'+i+'" aria-pressed="'+(i===sel)+'"><b>'+E(moveNo(x)+sanOf(x))+"</b>"+((+x.loss||0)>0?"<small>−"+(+x.loss).toFixed(1)+"</small>":"")+"</button>").join("");
     return'<section class="lc135-rev" data-lc135-rev><p class="lc135-k">Your last lost game · complete review</p><h3>'+(l.length===1?"The mistake that cost you the game":"Every mistake of the game, the biggest first")+"</h3>"
       +'<p class="small lc135-tt">'+E(TRIPLE_T)+"</p>"
       +'<div class="lc135-bar" role="group" aria-label="The mistakes of the game">'+chips+"</div>"
-      +'<div class="lc135-nav"><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="-1"'+(sel===0?" disabled":"")+'>‹ Previous</button><span data-lc135-pos>Mistake '+(sel+1)+" of "+l.length+'</span><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="1"'+(sel>=l.length-1?" disabled":"")+">Next ›</button></div>"
+      +'<div class="lc135-nav"><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="-1"'+(sel===0?" disabled":"")+'>‹ Previous</button><span data-lc135-pos>Mistake '+(sel+1)+" of "+l.length+'</span><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="1"'+(sel>=l.length-1||lockd?" disabled":"")+">Next ›</button></div>"
       +'<div class="lc135-grid">'+thumbHTML(a.x)+'<div class="lc135-secs">'+sectionsHTML(a)+"</div></div>"
-      +(done?'<p class="lc135-after small" data-lc135-after>'+ic("check")+" Review done. Your training schedule is being built: see the message below.</p>"
+      +(lockd?G.html:done?'<p class="lc135-after small" data-lc135-after>'+ic("check")+" Review done. Your training schedule is being built: see the message below.</p>"
         :'<div class="lc135-tour"><button type="button" class="btn btn-primary" data-lc135-next>'+"I've seen my review: what's next?"+"</button></div>")
       +"</section>";
   }

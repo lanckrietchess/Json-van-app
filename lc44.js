@@ -21,7 +21,9 @@ const LC44=(()=>{
   const sess=()=>{try{return LC26.sync.session()}catch(e){return null}};
   const mail=()=>{const s=sess();return s&&s.email&&EMAIL.test(String(s.email))?String(s.email).toLowerCase():""};
   const ok=u=>/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/.test(String(u||""));
-  const withMail=(u,em)=>u+(em&&EMAIL.test(em)?"?prefilled_email="+encodeURIComponent(em):"");
+  /* 9.105.0 (LC140): the device id goes along as client_reference_id, so a purchase made on this device follows the account that signs in on it */
+  const devRef=()=>{try{const d=deviceId();return/^[A-Za-z0-9_-]{8,64}$/.test(d||"")?d:""}catch(e){return""}};
+  const withMail=(u,em)=>{const p=[];if(em&&EMAIL.test(em))p.push("prefilled_email="+encodeURIComponent(em));const d=devRef();if(d)p.push("client_reference_id="+encodeURIComponent(d));return u+(p.length?"?"+p.join("&"):"")};
   const go=u=>{try{LC36.support.go(u)}catch(e){location.href=u}};
   const toast2=(m,k)=>{try{toast(m,k||"")}catch(e){}};
 
