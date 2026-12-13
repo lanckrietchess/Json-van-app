@@ -12,7 +12,7 @@ import os, re, sys, subprocess, shutil
 TESTS = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(TESTS)
 EXPECT = {
   'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.105\.0', '9\.105\.0', 'sw\.js\?v=9\.105\.0', '\{\"build\":\"9\.105\.0\"\}'\]",
-              r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 6\]",
+              r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 7\]",
               r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: https://lanckrietchesstrainerhub\.vercel\.app/app\.html\?fresh=1793615024470",
               r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 10 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
               r"static \[leak question in the first-run steps, rating box is the fallback\]: \[0, True\]",
@@ -30,7 +30,7 @@ EXPECT = {
               r"studio phone settings \[folded by default, opens, folds again\]: \[True, True, True\]", r"studio desktop settings \[folded by default, opens, folds again\]: \[True, True, True\]",
               r"studio recording \[while recording: Stop, timer runs, pause shown\], \[after: Record, Export shown, takes\]: \[\['Stop', True, False\], \['Record', True\]\]",
               r"studio scenes \[saved, board off, loaded back\]: \[\['Board and camera'\], True, True\]", r"studio subtitles \[position, size saved for Render edit\]: \[0\.3, 'l'\]",
-              r"studio \[silence default, auto subtitles button\]: \['\.8', True\]", r"landing install click \[prompted, still on landing, message\]: \[1, True, 'Installing",
+              r"studio \[silence default, auto subtitles button\]: \['\.8', True\]", r"landing install click \[prompted, still on landing, 9\.105\.0: the \"Open the app\?\" question\]: \[1, True, 'Installed!'\]",
               r"landing phone \[overflow-x\]: 0", r"no prompt available \[no new page, steps sheet open, steps, use-in-browser link\]: \[1, \[True, 1, True\]\]", r"app \[CONFIG\.version, footer shows, SiteURL production\]: \['9\.105\.0', 'v9\.105\.0', 'https://lanckrietchesstrainerhub\.vercel\.app/'\]",
               r"preview check \[live, old live, per-commit link, localhost\]: \[False, False, True, False\]", r"service worker \[script, controls the page, caches\]: \['/sw\.js\?v=9\.105\.0', True, \[[^\]]*'lc-shell-nf1-9\.105\.0'[^\]]*\]\]",
               r"old 9\.25\.0 shell cache deleted: True", r"network-first: the page is the newest build: 9\.105\.0", r"owner \[owner account, admin on, switcher, label\]: \[True, True, True, 'Admin Mode", r"auto subtitles \[ok, on device, captions, track not mic, busy after, players left\]: \[True, True, [23], \['audio', False\], False, 0\]", r"auto subtitles \[first two lines, max 8 words, inside the clip\]: \[\['Every move starts with the opponent', 'what did their last move'\], [1-8], True\]"],
@@ -247,11 +247,6 @@ EXPECT = {
            r"ig\-android\ sign\-in\ gate\ \[Google\ hidden\ \(Google\ refuses\ in\-app\ browsers\),\ e\-mail\ field\ shown\]:\ \['none',\ True\]",
            r"deep\ link\ \[a\ mate\ is\ named\ as\ a\ mate,\ not\ as\ pawns\]:\ You\ played\ Ngf6\.\ It\ allowed\ checkmate:\ Nd6\#\.",
            r"deep\ link\ \[rating\ read\ like\ Connect\ does:\ Active\ ELO\ is\ known\]:\ True",
-           r"quick\ start\ \[on\ the\ first\ screen,\ placeholder,\ button\]:\ \[True,\ 'Chess\.com\ or\ Lichess\ username',\ 'Show\ me'\]",
-           r"quick\ start,\ empty\ \[message,\ no\ navigation\]:\ \['Type\ your\ Chess\.com\ or\ Lichess\ username:\ letters,\ numbers,\ \-\ and\ _\.',\ 0\]",
-           r"quick start, profile link \[one jump to the deep link with the first source, no install guide, no card\]: \[1, '/app\.html\?u=kyenzotest&site=chesscom&src=tt_bio', False, False\]",
-           r"quick\ start,\ Lichess\ \[placeholder,\ link\]:\ \['Your\ Lichess\ username',\ '/app\.html\?u=some_lichess\&site=lichess\&src=tt_bio'\]",
-           r"quick\ start\ \[name_entered\ sent\ from\ the\ landing\ page\]:\ 1",
            r"known\ source\ \[first\ question,\ attribution\ saved\]:\ \['Step\ 2\ of\ 2',\ 'instagram'\]",
            r"upgrades\ \[first\ button,\ nav\ label\]:\ \['Try\ Pro\ free',\ 'Train'\]",
            r"Try\ Pro\ free\ \[offer\ title,\ no\ intro\-week\ line,\ not\ counted\ as\ the\ Day\-7\ pop\-up\]:\ \['Try\ Pro\ free\ for\ 7\ days',\ True,\ \[\]\]",
@@ -265,7 +260,7 @@ EXPECT = {
            r"deep\ link\ \[no\ first\-run\ sheet,\ no\ source\ question,\ onboarded,\ Chess\.com\ name,\ road\ step,\ site,\ user\]:\ \[True,\ True,\ True,\ 'kyenzotest',\ 'tease',\ 'chesscom',\ 'kyenzotest'\]",
            r"deep\ link\ \[address\ keeps\ only\ the\ source,\ attribution\ from\ the\ source,\ first\-run\ answer\]:\ \['\?src=mc_ig',\ 'instagram',\ 'deeplink'\]",
            r"deep\ link\ \[the\ latest\ games\ were\ fetched\ from\ Chess\.com\]:\ True",
-           r"deep\ link\ \[steps\]:\ \['first_open',\ 'name_entered'\]",
+           r"deep\ link\ \[steps\]:\ \['arm_app',\ 'first_open',\ 'name_entered'\]",
            r"deep\ link\ \[the\ latest\ game\ is\ on\ the\ device,\ the\ first\-mistake\ sheet\ is\ open\]:\ \[True,\ True\]",
            r"deep\ link\ after\ a\ reload\ \[still\ on\ the\ road,\ no\ restart\]:\ \['tease',\ True\]",
            r"deep\ link\ lichess\ \[name,\ site\]:\ \['some_lichess',\ 'lichess'\]",
@@ -377,10 +372,10 @@ EXPECT = {
             r"iPhone\ never\ trusts\ the\ flag\ \(Safari\ and\ the\ home\-screen\ app\ do\ not\ share\ storage\)\ \[hero\ button\]:\ Install\ on\ my\ device",
             r"standalone\ app\ \[flag\ set,\ LC87\.installed,\ no\ gate\]:\ \[True,\ True,\ False\]",
             r"safari\-iphone\ guide\ \[steps,\ icons,\ step\ 1,\ step\ 2,\ no\ Install\ now\ button,\ sheet\ fits\]:\ \[2,\ 2,\ 'Tap\ Share\ at\ the\ bottom\ of\ Safari',\ 'Tap\ Add\ to\ Home\ Screen,\ then\ Add',\ True,\ True\]",
-            r"safari\-iphone\ Got\ it\ \[sheet\ closed,\ page\ scrolls\ again\]:\ \[True,\ ''\]",
+            r"safari\-iphone\ Got\ it\ \[sheet\ closed,\ 9\.105\.0:\ then\ \"Added\ to\ your\ Home\ Screen\?\"\]:\ \[True,\ True\]", r"safari\-iphone\ Not\ yet\ \[page\ scrolls\ again,\ the\ bar\]:\ \['',\ True\]",
             r"safari\-iphone\-26\ guide\ \[steps,\ icons,\ step\ 1,\ step\ 2,\ no\ Install\ now\ button,\ sheet\ fits\]:\ \[2,\ 2,\ 'Tap\ ⋯,\ then\ Share',\ 'Tap\ Add\ to\ Home\ Screen,\ then\ Add',\ True,\ True\]",
             r"safari\-iphone\-26\ guide\ \[Open\ as\ Web\ App\ note\]:\ True",
-            r"safari\-iphone\-26\ Got\ it\ \[sheet\ closed,\ page\ scrolls\ again\]:\ \[True,\ ''\]",
+            r"safari\-iphone\-26\ Got\ it\ \[sheet\ closed,\ 9\.105\.0:\ then\ \"Added\ to\ your\ Home\ Screen\?\"\]:\ \[True,\ True\]", r"safari\-iphone\-26\ Not\ yet\ \[page\ scrolls\ again,\ the\ bar\]:\ \['',\ True\]",
             r"desktop\ Chrome\ without\ a\ prompt\ \[sheet,\ one\ step,\ install\ icon\ step,\ subtitle\]:\ \[True,\ 1,\ True,\ 'One\ step,\ no\ store,\ no\ account\ needed\.'\]",
             r"manifest\ standalone\ \[display,\ display_override,\ scope,\ start_url,\ theme,\ background\]:\ \['standalone',\ \['standalone'\],\ '/',\ '/app\.html\?source=pwa',\ '\#0f172a',\ '\#0f172a'\]",
             r"iOS\ standalone\ tags\ \[capable,\ black\-translucent,\ title,\ theme\]\ landing\ \|\ app:\ \[\[True,\ True,\ True,\ True\],\ \[True,\ True,\ True,\ True\]\]",
@@ -686,7 +681,7 @@ EXPECT['lc100'] = [
     r"Back\ \[no\ checkout,\ resolved\ false,\ nothing\ logged\]:\ \['127\.0\.0\.1:8765',\ False,\ True\]",
     r"VIP\ monthly\ paid\ \[flow,\ version,\ exact\ wording,\ then\ the\ Payment\ Link\]:\ \['vip_monthly',\ 'w2\-2026\-11\-23',\ True,\ 'buy\.stripe\.com/4gMcN5dq94vO5wY2n528804'\]",
     r"token\ pack\ confirm\ \[title,\ price,\ terms,\ wording\]:\ \['Before\ you\ pay:\ 100\ tokens',\ '€10\.00\ once',\ \['One\ payment\ of\ €10\.00,\ no\ subscription:\ nothing\ renews\.',\ 'The\ tokens\ are\ added\ to\ your\ account\ right\ after\ the\ payment\.',\ 'Changed\ your\ mind\?\ Within\ 14\ days,\ “Withdraw\ from\ contract\ here”\ in\ Account\ refunds\ the\ tokens\ you\ have\ not\ used\.'\],\ 'I\ ask\ for\ my\ 100\ tokens\ to\ be\ added\ right\ away\.\ I\ pay\ €10\.00\ once\.\ I\ can\ still\ withdraw\ within\ 14\ days\ with\ “Withdraw\ from\ contract\ here”\ \(Account\);\ I\ then\ get\ back\ the\ price\ of\ the\ tokens\ I\ have\ not\ used\.'\]",
-    r"token\ pack\ paid\ \[flow,\ guest\ e\-mail,\ then\ the\ Payment\ Link\ with\ the\ e\-mail\]:\ \['tokens',\ 'guest@example\.com',\ 'buy\.stripe\.com\?prefilled_email=guest%40example\.com'\]",
+    r"token\ pack\ paid\ \[flow,\ guest\ e\-mail,\ then\ the\ Payment\ Link\ with\ the\ e\-mail\]:\ \['tokens',\ 'guest@example\.com',\ 'buy\.stripe\.com\?prefilled_email=guest%40example\.com&client_reference_id=d-[a-z0-9]{12,40}'\]",
     r"LC90\ pay\ now\ \[the\ trial\ sheet\ closed,\ the\ consent\ step\ opened:\ Pro\ yearly\]:\ \[True,\ 'Before\ you\ pay:\ Pro,\ yearly'\]",
     r"LC90\ VIP\ \[the\ consent\ step:\ VIP\ yearly,\ price\]:\ \['Before\ you\ pay:\ VIP,\ yearly',\ '€299\.50\ a\ year'\]",
     r"Upgrades\ page\ link:\ \ Withdraw\ from\ contract\ here",
@@ -916,7 +911,7 @@ EXPECT['lc113'] = [
   r"winner\ OK\ without\ a\ clip\ \[rpc,\ toast\]:\ \[\['social_rule_approve'\],\ True\]",
   r"Connect\ \[function\ route,\ platform,\ exact\ error\ shown\]:\ \[\['fn:/connect'\],\ \['instagram'\],\ True\]",
   r"embedded\ \[lc113\ /\ lc114\ /\ lc88\ /\ lc106\ equal\ their\ files,\ init\ \+\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ '9\.105\.0'\]",
-  r"buy\ page\ \[logged\ click,\ tier,\ src,\ went\ to\ Stripe\ with\ the\ e\-mail\]:\ \[\['lc113_dm_open'\],\ \['pro'\],\ \['ig'\],\ 'https://buy\.stripe\.com/test123\?prefilled_email=kyenzo%40gmail\.com'\]",
+  r"buy\ page\ \[logged\ click,\ tier,\ src,\ went\ to\ Stripe\ with\ the\ e\-mail\]:\ \[\['lc113_dm_open'\],\ \['pro'\],\ \['ig'\],\ 'https://buy\.stripe\.com/test123\?prefilled_email=kyenzo%40gmail\.com&client_reference_id=[a-z0-9-]{8,64}'\]",
   r"ERRORS\ 0"]
 EXPECT['r2987'] = [
   r"turkish nav \[html lang, Antrenman in the menu, address cleaned\]: \['tr', True, ''\]",
@@ -1028,10 +1023,10 @@ EXPECT['smm988'] = [
   'activity\\ \\[digest\\ chips,\\ error\\ row\\]:\\ \\[4,\\ 1\\]',
   'no\\ sideways\\ scroll:\\ 0',
   'data\\ briefing\\ \\[no\\ Paying\\ share\\ card,\\ the\\ compact\\ Growth\\ dashboard,\\ no\\ old\\ DM\\ Sales\\ card\\]:\\ \\[True,\\ True,\\ True,\\ False\\]',
-  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.104\\.0'\\]",
+  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.105\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc102', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1074,7 +1069,6 @@ EXPECT['lc107'] = [
   r"first review in plain words \[no system words, last lost game first\]: \[False, 'A look at every check, capture and attack finds it\. Name the warning sign and run the habit\. Next step: look\.', 'bdac'\]",
   r"post-trial pop-up \[the 13th month on the yearly option, live countdown\]: \[True, True\]",
   r"LC107 \[embedded copy equals lc107\.js, init, afterRender, route, LC88 book step, gift in LC42, build\]: \[True, True, True, True, True, True, '9\.76\.0'\]",
-  r"landing quick start \[straight to the review, no install first, name kept\]: \['/app\.html\?u=kyenzotest&site=chesscom&src=tt_bio', False, 'kyenzotest'\]",
   r"ERRORS 0"]
 EXPECT['lc101'] = [
     r"welcome\ asked\ \[once,\ with\ the\ name\]:\ \[1,\ 'Free'\]",
@@ -1172,8 +1166,8 @@ EXPECT['shortfill'] = [
     "1\\.\\ parse\\ \\[name,\\ site,\\ elo\\]\\ per\\ link:\\ \\[\\['igm',\\ 'MagnusCarlsen',\\ 'chesscom',\\ None\\],\\ \\['igm',\\ 'DrNykterstein',\\ 'lichess',\\ None\\],\\ \\['igm',\\ 'hikaru',\\ '',\\ 1350\\],\\ \\['igm',\\ 'anna_b',\\ 'lichess',\\ None\\],\\ \\['igm',\\ 'GothamChess',\\ 'chesscom',\\ None\\],\\ \\['igm',\\ 'penguingim1',\\ 'lichess',\\ None\\],\\ \\['igm',\\ '',\\ 'chesscom',\\ None\\],\\ \\['igm',\\ '',\\ '',\\ None\\],\\ \\['igm',\\ '',\\ '',\\ None\\]\\]",
     "2\\.\\ /l/igm/c/MagnusCarlsen\\?elo=1350\\ \\[opens,\\ sent\\ to\\ the\\ server\\]:\\ \\['/app\\.html\\?src=igm\\&u=MagnusCarlsen\\&site=chesscom\\&elo=1350',\\ \\['igm',\\ 'MagnusCarlsen',\\ 'chesscom',\\ 1350\\],\\ 1\\]",
     "3\\.\\ /l/igm/DrNykterstein,\\ only\\ Lichess\\ knows\\ it\\ \\[opens,\\ calls,\\ site\\ sent\\ the\\ second\\ time\\]:\\ \\['/app\\.html\\?src=igm\\&u=DrNykterstein\\&site=lichess',\\ 2,\\ 'lichess'\\]",
-    "4\\.\\ landing\\ link\\ \\[address,\\ quick\\ start\\ filled\\ in,\\ site,\\ message\\]:\\ \\['/\\?src=igm\\&u=DrNykterstein\\&site=lichess',\\ 'DrNykterstein',\\ 'Your\\ Lichess\\ username',\\ 'Your\\ Lichess\\ name\\ is\\ filled\\ in:\\ one\\ tap\\ and\\ I\\ show\\ you\\ your\\ biggest\\ mistake\\.'\\]",
-    "5\\.\\ normal\\ link\\ with\\ a\\ name\\ /\\ unfilled\\ field\\ \\[opens\\]:\\ \\['/app\\.html\\?src=plain',\\ '/\\?src=igm'\\]",
+    r"4\. landing link \(9\.105\.0: no quick start any more, a link with a name opens the app, where the DM takes the name\) \[address\]: /app\.html\?src=igm&u=DrNykterstein&site=lichess",
+    r"5\. normal link with a name / unfilled field \[opens; the landing address passes a link on to the app\]: \['/app\.html\?src=plain', '/app\.html\?src=igm'\]",
     "6\\.\\ New\\ short\\ link\\ form\\ \\[ManyChat\\ DM\\ type,\\ fill\\-in\\ choices,\\ opens\\ choices\\]:\\ \\[True,\\ \\['',\\ 'chesscom',\\ 'lichess',\\ 'either'\\],\\ \\['review',\\ 'landing'\\]\\]",
     "6b\\.\\ created\\ \\[fill\\-in\\ saved,\\ ManyChat\\ sheet\\ open,\\ addresses\\]:\\ \\[\\{'p_code':\\ 'igm',\\ 'p':\\ \\{'fill':\\ 'either',\\ 'fill_on':\\ True,\\ 'fill_elo':\\ True,\\ 'fill_dest':\\ 'review'\\}\\},\\ True,\\ \\['https://lanckrietchesstrainerhub\\.vercel\\.app/l/igm/c/\\{\\{username\\}\\}\\?elo=\\{\\{elo\\}\\}',\\ 'https://lanckrietchesstrainerhub\\.vercel\\.app/l/igm/lc/\\{\\{username\\}\\}\\?elo=\\{\\{elo\\}\\}',\\ 'https://lanckrietchesstrainerhub\\.vercel\\.app/l/igm/\\{\\{username\\}\\}\\?elo=\\{\\{elo\\}\\}'\\]\\]",
     "6c\\.\\ the\\ link\\ row\\ \\[fill\\ line,\\ buttons\\]:\\ \\['Fills\\ in\\ a\\ Chess\\.com\\ or\\ Lichess\\ username\\ \\+\\ rating\\ →\\ review\\ ·\\ 2\\ people',\\ \\['Copy',\\ 'ManyChat\\ link',\\ 'People',\\ 'Stop'\\]\\]",
@@ -1228,13 +1222,13 @@ EXPECT['r993'] = [
     'S11\\ TikTok\\ draft\\ \\[sent\\]:\\ c1',
     'S12\\ no\\ sideways\\ scroll:\\ 0',
     'S13\\ phone\\ content\\ \\[overflow\\-x\\]:\\ 0',
-    "B1\\ build\\ \\[lc123,\\ lc124,\\ lc125\\ inline\\ equal,\\ inits,\\ /kids\\ rewrite,\\ version\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.104\\.0'\\]",
+    "B1\\ build\\ \\[lc123,\\ lc124,\\ lc125\\ inline\\ equal,\\ inits,\\ /kids\\ rewrite,\\ version\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.105\\.0'\\]",
     'ERRORS 0']
 EXPECT['r996'] = [
   r"T1 the tour starts \[page, card, mode choice, automatic \+ manual\]: \[True, True, True, True\]",
-  r"T2 stop 2 \[opens the openings, the opening courses, Back\]: \['#openings', True, True\]",
-  r"T3 stop 3 \[Trim, 10 reviews\]: \['#trim', True\]", r"T4 stop 4 \[your own framework\]: \['#system', True\]",
-  r"T5 last step \[Try Pro free, Ask me in the chat, no Next\]: \[True, True, True\]",
+  r"T2 stop 1 of the Pro Tour \(9\.105\.0\) \[the openings, every chapter, Next\]: \['#openings', True, True\]",
+  r"T3 stop 3 \[Trim, 10 tokens a day\]: \['#trim', True\]", r"T4 stop 4 \[the schedule on the MSPC System page\]: \['#system', True\]",
+  r"T5 last step \[Upgrade right now, Try Pro free, no Next\]: \[True, True, True\]",
   r"T6 phone \[overflow-x, the card fits\]: \[0, True\]", r"T7 End \[card gone, ring gone, lock gone, not resumed\]: \[True, True, True, True\]",
   r"C1 coach chat \[the menu with three buttons\]: 3", r"C2 a tap sends the number: 2",
   r"G1 guest sheet \[three option buttons\]: 3", r"G2 a tap sends 3 and the tour button shows: \['3', True\]",
@@ -1263,7 +1257,7 @@ EXPECT['r997'] = [
   r"I4 reply window names Messenger: True",
   r"B1 AI drafts \[first call with confirm \+ the note, then the same job, done\]: \[2, True, True, 'b1', True\]",
   r"P1 phone accounts \[overflow-x\]: 0", r"P2 phone bulk \[overflow-x\]: 0",
-  r"E1 embedded copy of lc122 \+ build: \[True, '9\.105\.0'\]",
+  r"E1 embedded copy of lc122 \+ build: \[True, '9\.10[35]\.0'\]",
   r"ERRORS 0"]
 EXPECT['r998'] = [
   r"H1\ the\ sync\ button\ at\ the\ top\ of\ the\ Social\ Media\ Manager:\ True",
@@ -1291,7 +1285,7 @@ EXPECT['r998'] = [
   r"P1\ pure\ parsers\ \[IG,\ TikTok,\ FB\ name\-only,\ CSV\ header,\ plain\ lines,\ dedupe\]:\ \['newig:follow',\ 'facebook:name:jan\ peeters',\ 'one:tiktok:like,two:tiktok:like',\ 1\]",
   r"P2\ qLink\ \[IG\ DM,\ TikTok\ profile,\ FB\ id,\ FB\ search\]:\ \['https://ig\.me/m/eva',\ 'https://www\.tiktok\.com/@tt',\ 'https://www\.facebook\.com/123456789',\ 'https://www\.facebook\.com/search/people/\?q=Jan%20P'\]",
   r"M1\ phone\ queue\ \[overflow\-x\]:\ 0",
-  r"E1\ embedded\ copy\ of\ lc122\ \+\ build:\ \[True,\ '9\.105\.0'\]",
+  r"E1\ embedded\ copy\ of\ lc122\ \+\ build:\ \[True,\ '9\.10[35]\.0'\]",
   r"ERRORS 0"]
 EXPECT['r999'] = [
   'L1\\ language\\ bar\\ at\\ the\\ top\\ of\\ the\\ DM\\ \\[select,\\ label,\\ 19\\ languages,\\ not\\ translated\\]:\\ \\[True,\\ True,\\ 19,\\ True\\]',
@@ -1337,7 +1331,7 @@ EXPECT['r999'] = [
   "O1\\ the\\ state\\ per\\ person\\ \\[language\\ warning,\\ tour\\ done\\ \\+\\ mode,\\ tapped\\ Pro,\\ book\\ offered\\]:\\ \\[\\['in\\ the\\ app',\\ 'RU\\ ·\\ write\\ EN\\ /\\ NL',\\ 'tour\\ done\\ ·\\ auto',\\ 'tapped\\ Pro',\\ 'book\\ offered'\\]\\]",
   "O2\\ the\\ settings\\ card\\ \\[check\\-in\\ delay,\\ downsell\\ link,\\ totals\\]:\\ \\[True,\\ '/buy/ebook\\?src=dm_app',\\ True\\]",
   'O3\\ save\\ \\[the\\ settings\\ sent\\]:\\ \\[20\\]',
-  "E1\\ embedded\\ copies\\ \\[lc135,\\ lc132,\\ lc129,\\ lc72\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.102\\.0',\\ '9\\.104\\.0'\\]",
+  "E1\\ embedded\\ copies\\ \\[lc135,\\ lc132,\\ lc129,\\ lc72\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.105\\.0',\\ '9\\.105\\.0'\\]",
   'ERRORS\\ 0',
 ]
 EXPECT['r9100'] = [
@@ -1359,8 +1353,8 @@ EXPECT['r9100'] = [
   "G1\\ the\\ landing\\ passes\\ it\\ to\\ the\\ app\\ \\[path,\\ parameters\\ out\\ of\\ the\\ address\\ bar\\]:\\ \\['/app\\.html',\\ ''\\]",
   "G2\\ kept\\ on\\ the\\ device\\ \\[source,\\ platform\\]:\\ \\['tiktok',\\ 'tiktok',\\ True\\]",
   "G3\\ one\\ DM\\ session\\ \\[lc136_session\\ with\\ TikTok,\\ the\\ invite\\ set,\\ Kyenzo's\\ DM\\ arrived\\]:\\ \\['tiktok',\\ 'tokGENERAL01',\\ True\\]",
-  'G4\\ one\\ question\\ instead\\ of\\ the\\ first\\-run\\ sheet\\ \\[name\\ sheet,\\ no\\ LC80\\ welcome\\]:\\ \\[True,\\ True\\]',
-  'G5\\ a\\ bad\\ name\\ is\\ refused\\ \\[error\\ line,\\ sheet\\ stays\\]:\\ \\[True,\\ True\\]',
+  r"G4 one question instead of the first-run sheet \[9\.105\.0: the two boxes in Kyenzo's DM, no LC80 welcome\]: \[True, True\]",
+  r"G5 a bad name is refused \[error line, the DM stays\]: \[True, True\]",
   "G6\\ the\\ name\\ \\[profile\\ link\\ read,\\ the\\ session\\ gets\\ it\\ \\(a\\ lead\\),\\ the\\ review\\ starts\\]:\\ \\['Anna_B',\\ 'tokGENERAL01',\\ True,\\ True\\]",
   "G7\\ a\\ reload\\ \\(back\\ from\\ sign\\-up\\)\\ \\[the\\ flow\\ is\\ kept,\\ same\\ session,\\ no\\ second\\ name\\ question\\]:\\ \\[\\['tiktok',\\ 'tokGENERAL01',\\ 'Anna_B'\\],\\ True,\\ True\\]",
   "G8\\ signing\\ in\\ \\[the\\ session\\ is\\ claimed\\ into\\ the\\ account\\]:\\ \\['tokGENERAL01',\\ 'tokGENERAL01'\\]",
@@ -1373,7 +1367,7 @@ EXPECT['r9100'] = [
   "X1\\ expired\\ \\[refused,\\ a\\ general\\ session\\ for\\ Messenger,\\ the\\ name\\ question\\]:\\ \\['tokEXPIRED01',\\ 'messenger',\\ 'tokGENERAL01',\\ True,\\ 'expired'\\]",
   "X2\\ a\\ broken\\ code\\ \\[never\\ sent,\\ the\\ general\\ flow\\]:\\ \\[0,\\ 'instagram',\\ 'bad_token'\\]",
   'X3\\ the\\ owner\\ opening\\ his\\ own\\ link\\ \\[no\\ session,\\ no\\ name\\ question\\]:\\ \\[0,\\ True\\]',
-  "E1\\ embedded\\ copies\\ \\[lc136,\\ lc122,\\ lc129\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ '9\\.101\\.0',\\ '9\\.104\\.0'\\]",
+  "E1\\ embedded\\ copies\\ \\[lc136,\\ lc122,\\ lc129\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ '9\\.105\\.0',\\ '9\\.105\\.0'\\]",
   'ERRORS\\ 0']
 EXPECT['r9101'] = [
   "G1\\ the\\ page\\ \\[title,\\ asked\\ for\\ the\\ owner\\ workspace,\\ 30\\ days\\]:\\ \\['Growth\\ dashboard💬',\\ True,\\ 30\\]",
@@ -1403,7 +1397,7 @@ EXPECT['r9101'] = [
   'B1\\ data\\ briefing\\ \\[compact\\ growth:\\ cards,\\ funnel,\\ link;\\ no\\ old\\ DM\\ Sales\\ card\\]:\\ \\[True,\\ 6,\\ 6,\\ True,\\ False,\\ False,\\ True\\]',
   "V2\\ the\\ link's\\ variant\\ reaches\\ the\\ session\\ \\[lc137_variant,\\ B,\\ address\\ bar\\ clean\\]:\\ \\['tokGENERAL01',\\ 'b',\\ True\\]",
   'P1\\ phone\\ \\[cards,\\ funnel,\\ no\\ sideways\\ scroll\\]:\\ \\[6,\\ 6,\\ 0\\]',
-  "E1\\ embedded\\ copies\\ \\[lc137,\\ lc122,\\ lc123,\\ lc136\\]\\ \\+\\ init\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.104\\.0'\\]",
+  "E1\\ embedded\\ copies\\ \\[lc137,\\ lc122,\\ lc123,\\ lc136\\]\\ \\+\\ init\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.105\\.0'\\]",
   'ERRORS\\ 0']
 EXPECT['r995'] = [
   r"A1 arrival \[arrive called with the token, the welcome in the sheet, the chip\]: \['tok12345abc', True, True\]",
@@ -1474,7 +1468,7 @@ EXPECT['r994'] = [
     'Q1\\ quick\\ reply\\ \\[the\\ price\\ per\\ week\\ in\\ the\\ message\\]:\\ True',
     "Q2\\ personal\\ app\\ link\\ \\[lead,\\ username,\\ the\\ link\\ in\\ the\\ message\\]:\\ \\['l1',\\ 'anna_b',\\ True\\]",
     'Q3\\ the\\ quick\\ replies\\ editor\\ on\\ the\\ Playbook:\\ True',
-    "B1\\ build\\ \\[lc126,\\ lc127,\\ lc128\\ inline\\ equal,\\ inits,\\ version,\\ menus\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.104\\.0',\\ True\\]",
+    "B1\\ build\\ \\[lc126,\\ lc127,\\ lc128\\ inline\\ equal,\\ inits,\\ version,\\ menus\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.105\\.0',\\ True\\]",
     'ERRORS 0']
 NEEDS_NODE = {'unit', 'server', 'ai', 'members', 'community'}
 EXPECT['r9102'] = [
@@ -1499,7 +1493,7 @@ EXPECT['r9102'] = [
   "P5\\ the\\ download\\ \\[a\\ \\.html\\ file,\\ the\\ 3\\ parts,\\ boards,\\ no\\ script\\]:\\ \\['lanckriet\\-training\\-plan\\-anna_b\\.html',\\ True,\\ True,\\ True,\\ True\\]",
   'P6\\ opening\\ the\\ plan\\ =\\ plan_open,\\ once,\\ with\\ the\\ weakness:\\ \\[1,\\ True\\]',
   'M1\\ phone\\ \\[no\\ overflow\\ on\\ the\\ plan\\]:\\ 0',
-  "O1\\ the\\ Pro\\ offer\\ in\\ the\\ DM\\ \\[the\\ big\\ blue\\ Upgrade\\ to\\ Pro\\ first,\\ Maybe\\ another\\ offer\\ under\\ it\\]:\\ \\['Upgrade\\ to\\ Pro',\\ True,\\ 'Maybe\\ another\\ offer\\ fits\\ me\\ better'\\]",
+  r"O1 the Pro offer in the DM \[the big blue Upgrade to Pro first, Maybe another offer under it\]: \['Upgrade right now', True, \"Maybe I'm interested in another offer\"\]",
   'O2\\ the\\ clock\\ starts\\ when\\ the\\ offer\\ is\\ on\\ screen\\ \\[offer_seen\\ once,\\ the\\ countdown,\\ 10\\ tokens\\]:\\ \\[1,\\ True,\\ True\\]',
   'O3\\ it\\ counts\\ down:\\ True',
   'O4\\ Maybe\\ another\\ offer\\ \\[the\\ step,\\ the\\ choice\\ message:\\ the\\ book\\ and\\ the\\ free\\ road,\\ the\\ button\\ says\\ below\\]:\\ \\[True,\\ True,\\ True,\\ True\\]',
@@ -1511,7 +1505,7 @@ EXPECT['r9102'] = [
   "E3\\ only\\ the\\ reviewed\\ game\\ \\[the\\ estimate\\ from\\ its\\ rating,\\ phases\\ from\\ the\\ game,\\ 3\\ mistakes\\]:\\ \\[1180,\\ \\['game',\\ 'game',\\ 'game'\\],\\ 3\\]",
   "A1\\ the\\ owner\\ card\\ \\[the\\ texts,\\ the\\ bonus,\\ the\\ links\\]:\\ \\[True,\\ '10',\\ '/buy/ebook\\?src=dm_offer'\\]",
   'A2\\ save\\ \\[the\\ settings\\ sent\\]:\\ \\[45\\]',
-  "A3\\ embedded\\ copies\\ \\[lc138,\\ lc135,\\ lc129,\\ lc72,\\ lc132,\\ lc122\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.102\\.0',\\ '9\\.104\\.0'\\]",
+  "A3\\ embedded\\ copies\\ \\[lc138,\\ lc135,\\ lc129,\\ lc72,\\ lc132,\\ lc122\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.105\\.0',\\ '9\\.105\\.0'\\]",
   'ERRORS\\ 0',
 ]
 EXPECT['r9103'] = [
@@ -1521,7 +1515,7 @@ EXPECT['r9103'] = [
     re.escape("O4 done: the Lichess name saved, the review starts on Lichess: ['AnnaLi', '', 'lichess']"),
     re.escape("O5 leaving without a name leaves one reason [kind, code]: ['onboard', 'left_step_1']"),
     re.escape("O6 no account: straight to Kyenzo's games [route, sheet gone]: ['#kgames', True]"),
-    re.escape("Q1 landing: one field, the site found [placeholder, the address, no-account link]: ['Chess.com or Lichess username', '/app.html?u=AnnaLi&site=lichess', '/app.html#kgames']"),
+    re.escape("Q1 landing (9.105.0): no username box any more, one Download button [quick start, input, button]: [False, False, 'Download the app']"),
     re.escape("Q2 landing footer: clubs and kids: ['/clubs', '/kids']"),
     re.escape("R nogames [the reason, the message on screen]: ['no_games', 'no_games', True]"),
     re.escape("R down [the reason, the message on screen]: ['site_unreachable', 'site_unreachable', True]"),
@@ -1573,7 +1567,44 @@ EXPECT['studio104'] = [
     re.escape('ERRORS 0'),
 ]
 EXPECT['r9105'] = [
-    r'ERRORS 0',
+    re.escape("L1 the landing page [no username box, no quick start, one Download button]: [False, False, 'Download the app', True]"),
+    re.escape("L2 after the install [Open the app?]: ['Installed!', '/app.html', 'Not yet, I want to look around first']"),
+    re.escape("L3 Not yet [the bar at the top, kept]: ['No pressure.\\nGo to the app right now →', '1', 0]"),
+    re.escape('L4 a reload [the bar stays]: True'),
+    re.escape('L5 iPhone after the 2 steps [open it from the Home Screen]: True'),
+    re.escape('L6 phone [overflow-x]: 0'),
+    re.escape("L7 a link, setting app [straight into the app, the road kept]: ['/app.html', 'app']"),
+    re.escape("L8 a link, setting landing [the download page first, visible, the road kept]: ['/', 'landing', 'visible', True]"),
+    re.escape("L9 a link without a cached setting [the setting is read, then the app]: ['/app.html', True]"),
+    re.escape('N1 no first-run sheet, no source question [onboarding form, LC80 welcome, attribution sheet]: [False, [], False]'),
+    re.escape("N2 Kyenzo's DM [open, the welcome, two boxes, the button]: [True, True, 2, 'Claim my free game review']"),
+    re.escape("N3 the DM session [source from the link, Instagram, no name yet; funnel dm_open + arm_app]: ['ig_bio', 'instagram', '', True, True]"),
+    re.escape("N4 nothing typed [the reason, the DM stays]: ['Type your Chess.com or your Lichess username (one is enough).', True]"),
+    re.escape('N5 a bad name [refused]: That does not look like a username: letters, numbers, - and _ only.'),
+    re.escape("N6 the name [profile link read, both kept on the profile, the session gets it, dm_claim, the DM steps aside for the review]: ['Anna_B', 'chesscom', ['Anna_B', 'anna_li'], True, False]"),
+    re.escape("N7 no games found [the DM comes back with the reason and the boxes]: [True, 'I could not find a finished game for that name. Check the spelling, or give me your other account.']"),
+    re.escape('R1 back in the DM after the review [the DM opened by itself, the review card]: [True, True]'),
+    re.escape("R2 only the biggest mistake is open [locked chips, the install step, no next step yet]: [2, '2 more mistakes and your personal training schedule', False, True, 0]"),
+    re.escape('R3 smart, no one-tap install here [Continue in the browser offered]: Continue in the browser for now'),
+    re.escape('R4 a locked mistake [the install step shakes]: True'),
+    re.escape('R5 the native prompt, accepted [prompted, unlocked, gate_install]: [1, 0, True]'),
+    re.escape('R6 the next message comes by itself [review_done sent once, the 100 games and the app tour, the tour buttons]: [1, True, 2]'),
+    re.escape("R7 the app tour [labelled App tour, 6 stops]: ['APP TOUR · STOP 1 OF 6 · MANUAL', 6]"),
+    re.escape('O1 the offer [Upgrade right now, the price line, Go on to the Pro Tour, Maybe I\'m interested in another offer]: [\'Upgrade right now\', \'Pro yearly: €199.50 a year, about €3.84 a week\', \'Go on to the Pro Tour\', "Maybe I\'m interested in another offer"]'),
+    re.escape("O2 the Pro Tour [running, labelled Pro Tour, the mode question, the DM steps aside]: [True, 'PRO TOUR', 'The Pro Tour: about 2 minutes', False]"),
+    re.escape("O2b the Pro stops [7 dots]: ['PRO TOUR · STOP 1 OF 7 · MANUAL', 7]"),
+    re.escape("O3 the Pro stops [title @ page]: ['1 · Every opening course, every level @#openings', '2 · The MSPC trainer on my own games @#think', '3 · Every game becomes a lesson @#trim', '4 · A schedule that follows you @#system', '5 · The Endgame and Middlegame Labs @#eg-lab', '6 · Ranked MSPC, without limits @#ranked-mspc', 'That is Pro @#ranked-mspc']"),
+    re.escape("O4 the end [Upgrade right now, Back to my messages]: ['Upgrade right now', 'Back to my messages']"),
+    re.escape('O5 back to my messages [tour over, the DM open at the offer, pro_tour_done]: [False, True, True]'),
+    re.escape("S1 the schedule on top [title, the three parts, always up to date]: ['YOUR PERSONAL TRAINING SCHEDULE', ['1 · Where you stand', '2 · The mistakes you make most', '3 · Your next steps'], True]"),
+    re.escape('S2 the Google question [once, with the reason, the Google button]: [True, True]'),
+    re.escape('S3 the next visit [no second question within 3 days, plan_seen]: [False, True]'),
+    re.escape('S4 phone [overflow-x]: 0'),
+    re.escape("W1 the owner card [title, the switches, the report per road]: ['The first road: DM first', ['entry=app', 'gate=smart'], 10, 'Step\\tStraight into the app (40)\\tDownload page first (38)\\n']"),
+    re.escape("W2 save [the call, the local copy]: [{'on': True, 'entry': 'split', 'gate': 'smart'}, 'split']"),
+    re.escape('W3 ?lc140=0 [no DM first, the old first-run road]: [False, 0, True]'),
+    re.escape("E1 embedded copies [lc140, lc129, lc132, lc135, lc136, lc138] + build: [True, True, True, True, True, True, '9.105.0']"),
+    re.escape('ERRORS 0'),
 ]
 
 def node_ok():

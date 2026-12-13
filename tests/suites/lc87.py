@@ -122,7 +122,9 @@ with sync_playwright() as p:
         if k == 'safari-iphone-26':
             out(k + ' guide [Open as Web App note]', pg.evaluate("/Open as Web App/.test(document.getElementById('ins-body').textContent)"))
         pg.click('#ins-body [data-ins-x]'); pg.wait_for_timeout(200)
-        out(k + ' Got it [sheet closed, page scrolls again]', pg.evaluate("[document.getElementById('ins-ov').hidden, document.documentElement.style.overflow]"))
+        out(k + ' Got it [sheet closed, 9.105.0: then "Added to your Home Screen?"]', pg.evaluate("[document.getElementById('ins-ov').hidden, !!document.getElementById('lc140-ask')]"))
+        pg.evaluate("(() => { const b = document.querySelector('#lc140-ask [data-lc140-later]'); if (b) b.click(); })()"); pg.wait_for_timeout(200)
+        out(k + ' Not yet [page scrolls again, the bar]', pg.evaluate("[document.documentElement.style.overflow, !!document.getElementById('lc140-bar')]"))
         c.close()
     # e. a computer with Chrome that has not offered its prompt (yet): one step, the install icon in the address bar
     c = br.new_context(viewport={'width': 1280, 'height': 800}, user_agent=UAS['chrome-windows']); c.route('**/*', route); c.add_init_script(script=INIT); pg = c.new_page(); watch(pg, 'desktop')

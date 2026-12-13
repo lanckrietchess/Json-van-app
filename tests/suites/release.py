@@ -10,7 +10,7 @@ _reset = open(REPO + '/reset.html', encoding='utf-8').read()
 # static checks: one version, the live address, no v17
 out('versions [CONFIG.version, assetVersion, sw, version.json]', [_re.search(r'const CONFIG=\{version:"([^"]+)"', _src).group(1), _re.search(r'assetVersion:"([^"]+)"', _src).group(1), _re.search(r'serviceWorker:"(sw\.js\?v=[^"]+)"', _src).group(1), open(REPO + '/version.json').read().strip()])
 out('old address left in app/landing/stripe defaults', [_src.count('https://lanckrietchess-app.vercel.app'), _land.count('lanckrietchess-app.vercel.app'), open(REPO + '/functions/stripe/stripe.js').read().count("DEFAULT_ORIGIN = 'https://lanckrietchesstrainerhub.vercel.app'")])
-out('landing [launch links, manifest link, install buttons]', [_land.count('Launch the app'), bool(_re.search(r'<link rel="manifest" href="/manifest\.webmanifest\?v=9\.104\.0">', _land)), _land.count('data-install href="/app.html?install=1"')])
+out('landing [launch links, manifest link, install buttons]', [_land.count('Launch the app'), bool(_re.search(r'<link rel="manifest" href="/manifest\.webmanifest\?v=9\.105\.0">', _land)), _land.count('data-install href="/app.html?install=1"')])
 out('manifest [id, start_url, scope]', [_re.search(r'"id": "([^"]+)"', _man).group(1), _re.search(r'"start_url": "([^"]+)"', _man).group(1), _re.search(r'"scope": "([^"]+)"', _man).group(1)])
 out('reset target', _re.search(r'var TARGET = "([^"]+)"', _reset).group(1))
 import json as _json, subprocess as _sp
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.goto(LAND); pg.wait_for_timeout(600)
     pg.evaluate("""() => { window.__prompted = 0; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted++; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); }""")
     pg.click('.hero [data-install]'); pg.wait_for_timeout(300)
-    out('landing install click [prompted, still on landing, message]', [pg.evaluate('window.__prompted'), pg.url.endswith('/index.html'), pg.evaluate("(document.getElementById('lc-inst') || {}).textContent || ''")])
+    out('landing install click [prompted, still on landing, 9.105.0: the "Open the app?" question]', [pg.evaluate('window.__prompted'), pg.url.endswith('/index.html'), pg.evaluate("(document.querySelector('#lc140-ask h3') || {}).textContent || ''")])
     out('landing phone [overflow-x]', pg.evaluate('Math.max(0, document.documentElement.scrollWidth - window.innerWidth)'))
     c.close()
     # 9.47.0: without a prompt (iPhone, or Chrome before it offers one) the button shows the browser's own install steps on the landing page

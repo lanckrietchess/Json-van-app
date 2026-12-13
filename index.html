@@ -129,11 +129,11 @@
   function go(e){if(done)return;done=true;var a=arm(e);try{localStorage.setItem("lc140-arm",a)}catch(x){}
     if(a==="app")location.replace("/app.html"+location.search+location.hash);else D.classList.remove("lc140-wait")}
   var c=null;try{c=JSON.parse(localStorage.getItem("lc140-cfg")||"null")}catch(x){}
-  if(force||(c&&c.v&&Date.now()-(+c.at||0)<36e5)){go(c&&c.v&&c.v.on!==false?c.v.entry:"app");return}
+  if(force||(c&&c.v&&Date.now()-(+c.at||0)<36e5)){go(c&&c.v?(c.v.on!==false?c.v.entry:"landing"):"app");return}   /* DM first switched off: links show the landing page, as before */
   D.classList.add("lc140-wait");
   setTimeout(function(){go("app")},900);
   fetch("https://wllljllajadiwjdsageu.supabase.co/rest/v1/rpc/lc140_cfg_public",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo",Authorization:"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo"},body:"{}"})
-    .then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.ok){var v={on:j.on!==false,entry:j.entry||"app",gate:j.gate||"smart"};try{localStorage.setItem("lc140-cfg",JSON.stringify({at:Date.now(),v:v}))}catch(x){}go(v.on?v.entry:"app")}else go("app")})
+    .then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.ok){var v={on:j.on!==false,entry:j.entry||"app",gate:j.gate||"smart"};try{localStorage.setItem("lc140-cfg",JSON.stringify({at:Date.now(),v:v}))}catch(x){}go(v.on?v.entry:"landing")}else go("app")})
     .catch(function(){go("app")});
 }catch(e){try{document.documentElement.classList.remove("lc140-wait")}catch(x){}}})();</script>
 <style>html.lc140-wait body{visibility:hidden}</style>

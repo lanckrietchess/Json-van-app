@@ -48,13 +48,13 @@ with sync_playwright() as p:
     c.close(); c, pg, calls, box = lpage(br, dict(REVIEW, fill='lichess', fill_dest='landing', fill_elo=False))
     land = follow(pg, box, '/l/igm/DrNykterstein?elo=1800')
     pg.wait_for_timeout(1500)
-    out('4. landing link [address, quick start filled in, site, message]', [land, pg.evaluate("(document.querySelector('#lc94-qs input[name=u]') || {}).value"), pg.evaluate("(document.querySelector('#lc94-qs input[name=u]') || {}).placeholder"), pg.evaluate("(document.querySelector('#lc94-qs [data-qs-msg]') || {}).textContent")])
+    out('4. landing link (9.105.0: no quick start any more, a link with a name opens the app, where the DM takes the name) [address]', land)
     # 5. no fill-in on the link / an unfilled ManyChat field
     c.close(); c, pg, calls, box = lpage(br, {'ok': True, 'dest': '/app.html#upgrades', 'code': 'plain', 'fill': '', 'fill_elo': False, 'fill_dest': 'review'})
     a = follow(pg, box, '/l/plain/c/hikaru')
     c.close(); c, pg, calls, box = lpage(br, REVIEW)
     b = follow(pg, box, '/l/igm/c/%7B%7Busername%7D%7D')
-    out('5. normal link with a name / unfilled field [opens]', [a, b])
+    out('5. normal link with a name / unfilled field [opens; the landing address passes a link on to the app]', [a, b])
     c.close()
     # 6. the owner's Analytics page
     box = {'links': [{'code': 'igb', 'platform': 'instagram', 'label': 'Instagram bio', 'active': True, 'clicks': 4, 'visits': 3, 'installs': 1, 'signups': 0, 'paying': 0},

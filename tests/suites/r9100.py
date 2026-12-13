@@ -140,12 +140,12 @@ with sync_playwright() as p:
     out('G1 the landing passes it to the app [path, parameters out of the address bar]', [pg.evaluate("location.pathname"), pg.evaluate("location.search")])
     out('G2 kept on the device [source, platform]', pg.evaluate("(s => [s.source, s.platform, !!s.token])(" + STASH + ")"))
     out('G3 one DM session [lc136_session with TikTok, the invite set, Kyenzo\'s DM arrived]', [(calls('lc136_session')[0] or {}).get('p_source'), pg.evaluate(INV + ".t"), len(calls('lc129_arrive')) >= 1])
-    out('G4 one question instead of the first-run sheet [name sheet, no LC80 welcome]', [pg.evaluate(HAS('[data-lc136-name]')), pg.evaluate("!Array.from(document.querySelectorAll('.sheet-wrap h2, .sheet-wrap .sheet-title')).some(h => /Welcome/.test(h.innerText))")])
-    pg.evaluate("(() => { const f = document.querySelector('[data-lc136-name]'); f.elements.u.value = 'bad name!'; f.requestSubmit(); })()"); pg.wait_for_timeout(300)
-    out('G5 a bad name is refused [error line, sheet stays]', [pg.evaluate(TXT('[data-lc136-err]')) != '', pg.evaluate(HAS('[data-lc136-name]'))])
-    pg.evaluate("(() => { const f = document.querySelector('[data-lc136-name]'); f.elements.u.value = 'https://www.chess.com/member/Anna_B'; f.requestSubmit(); })()"); pg.wait_for_timeout(2500)
+    out('G4 one question instead of the first-run sheet [9.105.0: the two boxes in Kyenzo\'s DM, no LC80 welcome]', [pg.evaluate(HAS('.lc129-sheet [data-lc140-claim]')), pg.evaluate("!Array.from(document.querySelectorAll('.sheet-wrap h2, .sheet-wrap .sheet-title')).some(h => /Welcome/.test(h.innerText))")])
+    pg.evaluate("(() => { const f = document.querySelector('[data-lc140-claim]'); f.elements.cc.value = 'bad name!'; f.requestSubmit(); })()"); pg.wait_for_timeout(300)
+    out('G5 a bad name is refused [error line, the DM stays]', [pg.evaluate(TXT('[data-lc140-err]')) != '', pg.evaluate(HAS('[data-lc140-claim]'))])
+    pg.evaluate("(() => { const f = document.querySelector('[data-lc140-claim]'); f.elements.cc.value = 'https://www.chess.com/member/Anna_B'; f.requestSubmit(); })()"); pg.wait_for_timeout(2500)
     s = last('lc136_session') or {}
-    out('G6 the name [profile link read, the session gets it (a lead), the review starts]', [s.get('p_username'), s.get('p_token'), pg.evaluate("!document.querySelector('[data-lc136-name]')"),
+    out('G6 the name [profile link read, the session gets it (a lead), the review starts]', [s.get('p_username'), s.get('p_token'), pg.evaluate("!document.querySelector('[data-lc140-claim]')"),
         pg.evaluate("(typeof LC42 !== 'undefined' && LC42.owns()) || ((App.profile || {}).chess_com_username === 'Anna_B')")])
     n0 = len(calls('lc136_session'))
     pg.goto(APP); pg.wait_for_timeout(3500)
@@ -170,7 +170,7 @@ with sync_playwright() as p:
     # ---------- an expired personal link: the general flow ----------
     CALLS.clear()
     c, pg = fresh(br, 'expired', BASE + '/?start=dm-onboarding&lead=tokEXPIRED01&platform=messenger', '', 390, 844, 4500)
-    out('X1 expired [refused, a general session for Messenger, the name question]', [(calls('lc136_open')[0] or {}).get('p_token'), (calls('lc136_session')[0] or {}).get('p_source'), pg.evaluate(INV + ".t"), pg.evaluate(HAS('[data-lc136-name]')), pg.evaluate("(" + STASH + ").fallback")])
+    out('X1 expired [refused, a general session for Messenger, the name question]', [(calls('lc136_open')[0] or {}).get('p_token'), (calls('lc136_session')[0] or {}).get('p_source'), pg.evaluate(INV + ".t"), pg.evaluate(HAS('[data-lc140-claim]')), pg.evaluate("(" + STASH + ").fallback")])
     c.close()
     # ---------- a broken code ----------
     CALLS.clear()

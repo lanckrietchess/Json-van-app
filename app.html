@@ -42915,7 +42915,16 @@ const LC140=(()=>{
     try{App.onboarded=true;App.save()}catch(e){}
     attribution(src);
     funnel("dm_open");
-    setTimeout(()=>{try{if(typeof LC136!=="undefined")LC136.run("boot")}catch(e){console.error("lc140 dm",e)}},0);
+    setTimeout(()=>{
+      let p=null;try{if(typeof LC136!=="undefined")p=LC136.run("boot")}catch(e){console.error("lc140 dm",e)}
+      Promise.resolve(p).then(r=>{
+        if(r||reviewHas())return;
+        /* no DM session (offline, a server problem): the review still starts when the name is known, else the old first-run sheet */
+        const f=flowState();
+        if(f&&f.u){try{LC136._t.startReview(f)}catch(e){}return}
+        setTimeout(()=>{if(inv()||reviewHas()||Q(".lc129-sheet")||Q(".sheet-wrap"))return;try{if(ORIG_FR)ORIG_FR.call(W.LC80);else if(ORIG_ONB)ORIG_ONB(true)}catch(e){}},3000);
+      }).catch(()=>{});
+    },0);
     return true;
   }
   /* the DM flow is on and the name is still missing / the review is not there yet */
@@ -42929,11 +42938,12 @@ const LC140=(()=>{
     }catch(e){}
   }
   function repaintDm(){try{if(Q(".lc129-sheet"))LC129._t.setTH(LC129._t.th())}catch(e){}}
+  let ORIG_FR=null,ORIG_ONB=null;
   function wrapBoot(){
     try{if(typeof LC94!=="undefined"&&!LC94.__lc140){const prev=LC94.deepStart;LC94.__lc140=1;
       LC94.deepStart=function(){if(newPerson())return startDm();return prev.apply(LC94,arguments)}}}catch(e){}
-    try{if(W.LC80&&!W.LC80.__lc140){const f=W.LC80.firstRun;W.LC80.__lc140=1;W.LC80.firstRun=function(){if(dmActive()){openDm();return true}return f.apply(this,arguments)}}}catch(e){}
-    try{if(typeof W.openOnboarding==="function"&&!W.openOnboarding.__lc140){const f=W.openOnboarding,g=function(first){if(first&&dmActive()){openDm();return}return f.apply(this,arguments)};g.__lc140=1;W.openOnboarding=g}}catch(e){}
+    try{if(W.LC80&&!W.LC80.__lc140){const f=W.LC80.firstRun;ORIG_FR=f;W.LC80.__lc140=1;W.LC80.firstRun=function(){if(dmActive()){openDm();return true}return f.apply(this,arguments)}}}catch(e){}
+    try{if(typeof W.openOnboarding==="function"&&!W.openOnboarding.__lc140){const f=W.openOnboarding;ORIG_ONB=f;const g=function(first){if(first&&dmActive()){openDm();return}return f.apply(this,arguments)};g.__lc140=1;W.openOnboarding=g}}catch(e){}
     /* V71's "How did you find Lanckriet Chess?" is not asked: the link already says it */
     try{const p=LC26.pop,h=p.hold;if(!p.__lc140){p.__lc140=1;p.hold=function(k){if(k==="attribution"&&on())return true;return h.apply(p,arguments)}}}catch(e){}
   }
@@ -43132,7 +43142,8 @@ const LC140=(()=>{
   }
   /* the one reason to sign in: the data lives on this device */
   function googleAsk(){
-    if(route()!=="system"||sess()||owner()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
+    if(!on()||route()!=="system"||sess()||owner()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
+    try{if(typeof LC132!=="undefined"&&LC132.running())return}catch(e){}
     const x=st(),n=+x.gAsks||0;if(n>=3||Date.now()-(+x.gAt||0)<3*864e5)return;
     put({gAt:Date.now(),gAsks:n+1});
     openSheet({title:"Keep your progress safe",cls:"lc140-gsheet",noFocus:true,html:'<p>All your data is stored <b>on this device</b> for now: your review, your mistakes and your training schedule. That keeps it private, but a cleared browser or a new phone would lose it.</p>'
