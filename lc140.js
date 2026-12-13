@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.107.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.108.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -350,6 +350,9 @@ const LC140=(()=>{
     if(SYS_BUSY||route()!=="system")return;SYS_BUSY=true;
     try{
       const v=Q("#view");if(!v)return;
+      if(inv()&&!Q("[data-lc140-back]",v)){const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back";
+        b.innerHTML='<p><b>Kyenzo sent you a message about your schedule.</b></p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
+        b.style.cssText="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin:0 0 12px";v.prepend(b)}
       let box=Q("[data-lc140-sched]",v);
       if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc140-sched","");box.style.marginBottom="12px";
         const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild);
@@ -437,6 +440,14 @@ const LC140=(()=>{
   /* ================= events ================= */
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
+    if(on()&&inv()&&t.closest("[data-lc138-open]")){   /* 9.108.0: the schedule card: Level 2 claimed by itself, #system opens at once, the offer is asked for */
+      e.preventDefault();e.stopPropagation();
+      try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(er){}
+      document.querySelectorAll(".sheet-wrap,.lc129-sheet").forEach(x=>{if(x.classList.contains("lc129-sheet")){try{LC129._t.close&&LC129._t.close()}catch(er){}}x.remove()});
+      put({dmBack:0,planOpen:Date.now()});location.hash="#system";
+      try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(er){}
+      return;
+    }
     if(t.closest("[data-lc140-todm]")){e.preventDefault();document.querySelectorAll(".sheet-wrap").forEach(x=>x.remove());put({dmBack:Date.now()});setTimeout(()=>{try{openDm()}catch(er){}},120);return}
     if(t.closest("[data-lc140-install]")){e.preventDefault();e.stopPropagation();install();return}
     if(t.closest("[data-lc140-skip]")){e.preventDefault();e.stopPropagation();skip();return}
@@ -485,7 +496,13 @@ const LC140=(()=>{
       put({armSent:a});funnel(a==="app"?"arm_app":"arm_landing");
     }catch(e){}
   }
+  function killConnect(){
+    if(!on()||owner()||!(inv()||st().claim))return;
+    document.querySelectorAll(".sheet-wrap").forEach(w=>{if(/Hub can read your games/.test(w.textContent||"")&&!w.querySelector(".lc129-sheet"))w.remove()});
+  }
   function init(){
+    let kc=0;try{new MutationObserver(()=>{if(kc)return;kc=setTimeout(()=>{kc=0;killConnect()},150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+
     try{
       css();offHere();
       loadCfg().catch(()=>{});
