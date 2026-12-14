@@ -336,7 +336,7 @@ const LC138=(()=>{
     const v=inv()||{},og=reviewGame(),user=(M&&M.user)||v.u||og.user,site=(M&&M.site)||v.site||og.site;
     if(!user||!/^(chesscom|lichess)$/.test(site||"")||typeof LC126==="undefined"||!LC126.makeFramework)return false;
     const s=st();if((+s.mf||0)>Date.now()-6*36e5)return false;put({mf:Date.now()});
-    try{LC126.makeFramework(user,site,100)}catch(e){}return true;
+    try{LC126.makeFramework(user,site,10).then(()=>LC126.makeFramework(user,site,100)).catch(()=>{})}catch(e){}return true;
   }
 
   /* ================= the messages: server steps and the chat cards ================= */

@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.108.5",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.108.6",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -533,13 +533,17 @@ const LC140=(()=>{
   /* 9.108.5: the schedule card stays locked while the last 100 games are analysed (LC119's pill), with puzzles meanwhile; a sheet when it is ready */
   let WAS_BUSY=false;
   function planLock(){
-    const pill=Q("#lc119-pill"),busy=!!(pill&&pill.offsetParent&&!/done|ready|finished/i.test(pill.textContent||""));
+    let S={};try{S=LC119._t.st()||{}}catch(e){}   /* 9.108.6: read LC119's own counts (the pill hides on some pages); the first 10 games open the schedule */
+    const tot=+S.total||0,dn=+S.done||0,first=Math.min(10,tot),busy=tot>0&&dn<first,more=tot>0&&dn<tot;
+    const pill={textContent:"Analysing your first games: "+dn+" / "+first};
     document.querySelectorAll("[data-lc138-open]").forEach(c=>{
       const box=c.parentNode,n=box&&box.querySelector("[data-lc140-wait]");
       if(busy){c.setAttribute("data-lc140-lock","1");c.style.opacity=".45";c.style.pointerEvents="none";
         const t=ic("lock")+" "+E((pill.textContent||"Analysing your games").trim())+'. <a href="#themes" data-lc140-puz>Make puzzles meanwhile →</a>';
         if(n){if(n.innerHTML!==t)n.innerHTML=t}else{const d=document.createElement("p");d.setAttribute("data-lc140-wait","");d.className="small";d.style.margin="6px 0 0";d.innerHTML=t;c.after(d)}}
-      else{c.removeAttribute("data-lc140-lock");c.style.opacity="";c.style.pointerEvents="";if(n)n.remove()}
+      else{c.removeAttribute("data-lc140-lock");c.style.opacity="";c.style.pointerEvents="";
+        if(more){const t=ic("rotate")+" Your schedule is ready from your first games. The other "+(tot-dn)+" are still loading: it updates as they come in.";if(n){if(n.innerHTML!==t)n.innerHTML=t}else{const d=document.createElement("p");d.setAttribute("data-lc140-wait","");d.className="small";d.style.margin="6px 0 0";d.innerHTML=t;c.after(d)}}
+        else if(n)n.remove()}
     });
     if(WAS_BUSY&&!busy&&on()&&!owner()&&typeof openSheet==="function"&&(inv()||sess())){
       openSheet({title:"Your training schedule is ready",noFocus:true,html:'<p>Your personalized training schedule is ready. Do you want to open it?</p><div class="btn-row"><a class="btn btn-primary" href="#my-plan" data-close>Open my schedule</a></div>'});
