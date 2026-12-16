@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.108.6",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.109.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -152,12 +152,12 @@ const LC140=(()=>{
   /* the DM flow is on and the name is still missing / the review is not there yet */
   const dmActive=()=>on()&&!!flowState()&&!reviewHas()&&!owner();
   function openDm(){
-    if(sess()){document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());location.hash="#coach-chat";chatBottom();return}   /* 9.108.2: signed in = the real DM, never the pop-up */
+    if(on()&&sess()&&!owner()){document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());location.hash="#coach-chat";chatBottom();return}   /* 9.108.2: signed in = the real DM, never the pop-up */
     try{
       if(typeof LC129==="undefined")return;
-      if(Q(".lc129-sheet")){LC129._t.setTH(LC129._t.th());return}
-      const v=inv();if(v&&!v.arrived){LC129._t.arrive().then(()=>{if(!Q(".lc129-sheet"))LC129.open()}).catch(()=>{});return}
-      LC129.open();
+      if(Q(".lc129-sheet")){LC129._t.setTH(LC129._t.th());chatBottom();return}
+      const v=inv();if(v&&!v.arrived){LC129._t.arrive().then(()=>{if(!Q(".lc129-sheet"))LC129.open();chatBottom()}).catch(()=>{});return}
+      LC129.open();chatBottom();
     }catch(e){}
   }
   function repaintDm(){try{if(Q(".lc129-sheet"))LC129._t.setTH(LC129._t.th())}catch(e){}}
@@ -352,8 +352,8 @@ const LC140=(()=>{
     try{
       const v=Q("#view");if(!v)return;
       if((inv()||sess())&&!Q("[data-lc140-back]",v)){const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back";
-        b.innerHTML='<p><b>Kyenzo sent you a message about your schedule.</b></p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
-        b.style.cssText="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin:0 0 12px";v.prepend(b)}
+        b.innerHTML='<p><b>Kyenzo sent you a message about your schedule.</b> When you have read it, come back here any time.</p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
+        v.prepend(b)}
       let box=Q("[data-lc140-sched]",v);
       if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc140-sched","");box.style.marginBottom="12px";
         const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild);
@@ -378,12 +378,8 @@ const LC140=(()=>{
   }
   function googleAsk(){
     if(!on()||route()!=="system"||owner()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
-    if(sess()){   /* 9.107.0: after the sign-in, ONE install ask, once */
-      try{if(typeof LC132!=="undefined"&&LC132.running())return}catch(e){}
-      const y=st();if(installed()||y.iAsk)return;put({iAsk:Date.now()});
-      openSheet({title:"Your schedule, one tap away",cls:"lc140-gsheet",noFocus:true,html:'<p>Your training schedule lives on this page and keeps updating after every game. Install the app so it is always one tap away.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-install data-close>'+ic("download")+' Install the app</button></div>'});
-      return;
-    }
+    /* 9.109.0: one step at a time on #system: the install wall first (installWall), the Google ask only after it, for a guest */
+    if(sess()||(!installed()&&inv()))return;
     try{if(typeof LC132!=="undefined"&&LC132.running())return}catch(e){}
     const x=st(),n=+x.gAsks||0;if(n>=3||Date.now()-(+x.gAt||0)<3*864e5)return;
     put({gAt:Date.now(),gAsks:n+1});
@@ -441,14 +437,16 @@ const LC140=(()=>{
   /* ================= events ================= */
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
-    if(on()&&inv()&&t.closest("[data-lc138-open]")){   /* 9.108.0: the schedule card: Level 2 claimed by itself, #system opens at once, the offer is asked for */
+    if(on()&&!owner()&&(inv()||sess())&&t.closest("[data-lc138-open]")){   /* the schedule card: locked while the first games are analysed; then #system opens at once */
       e.preventDefault();e.stopPropagation();
+      if(planLocked()){puzzleSheet();return}
       try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(er){}
-      document.querySelectorAll(".sheet-wrap,.lc129-sheet").forEach(x=>{if(x.classList.contains("lc129-sheet")){try{LC129._t.close&&LC129._t.close()}catch(er){}}x.remove()});
+      document.querySelectorAll(".sheet-wrap,.lc129-sheet").forEach(x=>x.remove());
       put({dmBack:0,planOpen:Date.now()});location.hash="#system";
       try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(er){}
       return;
     }
+    if(t.closest("[data-lc140-puz]")){e.preventDefault();e.stopPropagation();puzzleSheet();return}
     if(t.closest("[data-lc140-todm]")){e.preventDefault();document.querySelectorAll(".sheet-wrap").forEach(x=>x.remove());put({dmBack:Date.now()});setTimeout(()=>{try{openDm()}catch(er){}},120);return}
     if(t.closest("[data-lc140-install]")){e.preventDefault();e.stopPropagation();install();return}
     if(t.closest("[data-lc140-skip]")){e.preventDefault();e.stopPropagation();skip();return}
@@ -479,7 +477,13 @@ const LC140=(()=>{
       +".lc140-sc{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px}.lc140-sc span{background:#0f172a;border:1px solid #334155;border-radius:999px;padding:2px 8px;color:#cbd5e1}.lc140-sc .is-sev3{border-color:#f87171;color:#fecaca}.lc140-sc .is-sev2{border-color:#fbbf24;color:#fde68a}"
       +".lc140-cat{font-size:11px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,.12);border-radius:6px;padding:1px 6px}.lc140-weak{margin:4px 0 8px}"
       +".lc140-cfg{display:grid;gap:8px;margin:8px 0}.lc140-cfg label{display:grid;gap:4px;font-size:13px}.lc140-cfg select{background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 8px;font:inherit;max-width:100%}"
-      +".lc140-rep{width:100%;border-collapse:collapse;font-size:13px}.lc140-rep th,.lc140-rep td{text-align:left;padding:5px 6px;border-bottom:1px solid #1e293b}.lc140-rep small{color:#94a3b8}";
+      +".lc140-rep{width:100%;border-collapse:collapse;font-size:13px}.lc140-rep th,.lc140-rep td{text-align:left;padding:5px 6px;border-bottom:1px solid #1e293b}.lc140-rep small{color:#94a3b8}"
+      +"#lc140-wall{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.9);display:flex;align-items:center;justify-content:center;padding:16px}"
+      +".lc140-wallbox{background:#1e293b;border:1px solid #38bdf8;border-radius:14px;max-width:420px;padding:20px;text-align:center}.lc140-wallbox h3{font-size:1.2rem;margin:0 0 8px}.lc140-wallbox p{margin:0 0 14px}"
+      +".lc140-locked{opacity:.45;cursor:not-allowed}.lc140-waitl{margin:6px 0 0;font-size:13px;color:#cbd5e1}"
+      +".lc140-puzb{background:none;border:0;padding:0;color:#38bdf8;font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px}"
+      +".lc140-puzsheet{display:grid;gap:8px}.lc140-pb{max-width:320px;width:100%;margin:0 auto}"
+      +".lc140-back{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin:0 0 12px}.lc140-back p{margin:0}";
     D.head.appendChild(s);
   }
   function afterRender(){
@@ -497,62 +501,150 @@ const LC140=(()=>{
       put({armSent:a});funnel(a==="app"?"arm_app":"arm_landing");
     }catch(e){}
   }
-  function killConnect(){   /* 9.108.1: the old "Step 2 of 2 · Connect" step never shows while Kyenzo's DM runs (it pushed the DM down) */
-    if(!on()||owner())return;
-    if(!(inv()||st().claim||Q(".lc129-sheet")||ls.get(K136,null)))return;
+  /* ================= 9.109.0: the DM road, checked end to end ================= */
+  /* the old two-step questionnaire (LC30's level-0 "Step 2 of 2 · Connect") never shows on the DM road: the DM asks for the account */
+  const dmFirst=()=>on()&&!owner()&&(!!flowState()||!!inv()||newPerson());
+  function noLevel0(){
+    try{
+      const L=typeof LC30!=="undefined"&&LC30.level0;if(!L||L.__lc140)return;L.__lc140=1;
+      const ask=L.ask;L.ask=function(){if(dmFirst()){try{L.set({choice:"know",auto:true,dm:true})}catch(e){}return}return ask.apply(this,arguments)};
+    }catch(e){}
+  }
+  function killConnect(){   /* a safety net: a question sheet that was already on screen goes away as soon as the DM road starts */
+    if(!dmFirst())return;
+    document.querySelectorAll(".lc30-ask").forEach(w=>w.remove());
     Array.from(document.body.children).forEach(w=>{if(!w.querySelector(".lc129-sheet")&&!w.matches(".lc129-sheet")&&/Hub can read your games/.test(w.textContent||""))w.remove()});
   }
-  function oneDm(){   /* 9.108.2: once signed in, LC129's pop-up DM always hands over to the coach chat */
+  function oneDm(){   /* signed in, LC129's pop-up DM always hands over to the coach chat (the real DM) */
     if(typeof LC129==="undefined"||LC129.__lc140one)return;const o=LC129.open;LC129.__lc140one=true;
-    LC129.open=function(){if(sess()&&!owner()){location.hash="#coach-chat";return}return o.apply(this,arguments)};
+    LC129.open=function(){if(on()&&sess()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
   }
-  /* 9.108.3: the schedule card (#my-plan) always opens the MSPC System page; there, the app must be installed to go on (no close) */
+  /* the schedule card (#my-plan) always opens the MSPC System page; Level 2 is claimed by itself and the Pro offer is asked for */
   function planRoute(){
     if(!on()||owner()||String(location.hash).replace(/^#/,"")!=="my-plan")return;
+    if(planLocked()){   /* still analysing: back where the card was, with the puzzles */
+      history.replaceState(null,"",sess()?"#coach-chat":"#home");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
+      if(!sess())setTimeout(openDm,300);setTimeout(()=>{if(!Q(".lc140-puzsheet"))puzzleSheet()},700);return}
     try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(e){}
     document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());
-    history.replaceState(null,"","#system");try{window.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
+    history.replaceState(null,"","#system");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
     try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(e){}
   }
+  /* #system on the DM road: install the app to keep the schedule (no close button) */
   function installWall(){
     const w=Q("#lc140-wall");
-    if(!on()||owner()||route()!=="system"||installed()||!(inv()||sess())||Q(".sheet-wrap")){if(w)w.remove();return}
-    if(w)return;const d=document.createElement("div");d.id="lc140-wall";
-    d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.88);display:flex;align-items:center;justify-content:center;padding:16px";
-    d.innerHTML='<div style="background:#1e293b;border:1px solid #38bdf8;border-radius:14px;max-width:420px;padding:20px;text-align:center"><h3 style="font-size:1.2rem;margin:0 0 8px">Your training schedule is ready</h3><p style="margin:0 0 14px">If you always want to access this, download the app and continue.</p><button type="button" class="btn btn-primary" data-lc140-install>'+ic("download")+' Download the app</button></div>';
+    if(!on()||owner()||route()!=="system"||installed()||!(inv()||flowState()||st().fb)||Q(".sheet-wrap")||planLocked()){if(w)w.remove();return}   /* only on the DM road, never for an existing member */
+    if(w)return;const d=document.createElement("div");d.id="lc140-wall";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");
+    d.innerHTML='<div class="lc140-wallbox"><h3>Your training schedule is ready</h3><p>If you always want to access this, download the app and continue.</p><button type="button" class="btn btn-primary" data-lc140-install>'+ic("download")+' Download the app</button></div>';
     document.body.appendChild(d);
   }
-  function noLock(){   /* 9.108.4: the training schedule pages are never locked by a quest level */
+  function noLock(){   /* the training schedule pages are never locked by a quest level */
     try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc140){lv.__lc140=1;lv.minLevel=r=>(r==="system"||r==="my-plan")?1:o(r)}}catch(e){}
   }
-  function chatBottom(){   /* 9.108.4: the DM (coach chat or pop-up) always opens on the last message */
-    const go=()=>{document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list]").forEach(x=>{x.scrollTop=x.scrollHeight});
-      const m=document.querySelectorAll(".lc72-msg,.lc129-m");if(m.length)m[m.length-1].scrollIntoView({block:"end"})};
-    [300,900,1800].forEach(t=>setTimeout(go,t));
+  function chatBottom(){   /* the DM (coach chat or pop-up) always opens on the last message */
+    const go=()=>{document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]").forEach(x=>{x.scrollTop=x.scrollHeight});
+      const m=document.querySelectorAll(".lc72-msg,.lc72-m,.lc129-m");if(m.length)try{m[m.length-1].scrollIntoView({block:"end"})}catch(e){}};
+    [300,900,1800,3000].forEach(t=>setTimeout(go,t));
   }
-  /* 9.108.5: the schedule card stays locked while the last 100 games are analysed (LC119's pill), with puzzles meanwhile; a sheet when it is ready */
-  let WAS_BUSY=false;
-  function planLock(){
-    let S={};try{S=LC119._t.st()||{}}catch(e){}   /* 9.108.6: read LC119's own counts (the pill hides on some pages); the first 10 games open the schedule */
-    const tot=+S.total||0,dn=+S.done||0,first=Math.min(10,tot),busy=tot>0&&dn<first,more=tot>0&&dn<tot;
-    const pill={textContent:"Analysing your first games: "+dn+" / "+first};
-    document.querySelectorAll("[data-lc138-open]").forEach(c=>{
-      const box=c.parentNode,n=box&&box.querySelector("[data-lc140-wait]");
-      if(busy){c.setAttribute("data-lc140-lock","1");c.style.opacity=".45";c.style.pointerEvents="none";
-        const t=ic("lock")+" "+E((pill.textContent||"Analysing your games").trim())+'. <a href="#themes" data-lc140-puz>Make puzzles meanwhile →</a>';
-        if(n){if(n.innerHTML!==t)n.innerHTML=t}else{const d=document.createElement("p");d.setAttribute("data-lc140-wait","");d.className="small";d.style.margin="6px 0 0";d.innerHTML=t;c.after(d)}}
-      else{c.removeAttribute("data-lc140-lock");c.style.opacity="";c.style.pointerEvents="";
-        if(more){const t=ic("rotate")+" Your schedule is ready from your first games. The other "+(tot-dn)+" are still loading: it updates as they come in.";if(n){if(n.innerHTML!==t)n.innerHTML=t}else{const d=document.createElement("p");d.setAttribute("data-lc140-wait","");d.className="small";d.style.margin="6px 0 0";d.innerHTML=t;c.after(d)}}
-        else if(n)n.remove()}
-    });
-    if(WAS_BUSY&&!busy&&on()&&!owner()&&typeof openSheet==="function"&&(inv()||sess())){
-      openSheet({title:"Your training schedule is ready",noFocus:true,html:'<p>Your personalized training schedule is ready. Do you want to open it?</p><div class="btn-row"><a class="btn btn-primary" href="#my-plan" data-close>Open my schedule</a></div>'});
+
+  /* ---------- the training schedule: the first 10 games first, the other 90 after ----------
+     LC135 (after the review) and LC138 call framework(): the last 10 games are imported and analysed first (LC119, with
+     window.__lc119Rush so the analysis does not wait for the tour or the puzzles), then the last 100 are imported and analysed one by one.
+     The schedule card stays locked until those first 10 are analysed (at most 12 minutes; a player without games is never locked). */
+  const FIRST=10,MAXWAIT=12*60e3;
+  function framework(user,site){
+    if(!user||!/^(chesscom|lichess)$/.test(site||"")||typeof LC126==="undefined"||!LC126.makeFramework)return false;
+    const f0=st().fb;if(f0&&f0.user===user&&f0.at>Date.now()-6*36e5)return false;
+    put({fb:{at:Date.now(),user:user,site:site,st:"import",n:0,a:0,told:0}});
+    W.__lc119Rush=true;
+    Promise.resolve(LC126.makeFramework(user,site,FIRST)).then(r=>{
+      const n=r&&r.ok?Math.min(FIRST,+r.games||0):0,f=st().fb||{};
+      put({fb:Object.assign({},f,{st:n?"analyse":"none",n:n})});
+      if(!n)W.__lc119Rush=false;
+      return LC126.makeFramework(user,site,100);
+    }).catch(()=>{const f=st().fb||{};if(f.st==="import")put({fb:Object.assign({},f,{st:"none"})});W.__lc119Rush=false});
+    return true;
+  }
+  let FB_A=0,FB_T=0;
+  async function countFirst(){
+    if(Date.now()-FB_T<1500)return FB_A;FB_T=Date.now();
+    try{const g=(await LC119._t.all())||[];g.sort((a,b)=>(+b.t||0)-(+a.t||0));
+      const f=st().fb||{},top=g.slice(0,Math.max(1,f.n||FIRST));FB_A=top.filter(x=>x&&x.ana&&(x.ana.v||x.ana.skip)).length}catch(e){}
+    return FB_A;
+  }
+  function fbState(){
+    const f=st().fb;if(!f)return{lock:false};
+    if(f.st==="ready"||f.st==="none")return{lock:false,f:f};
+    if(Date.now()-(+f.at||0)>MAXWAIT)return{lock:false,f:f,late:true};
+    if(f.st==="import")return{lock:true,f:f,text:"Loading your last games…"};
+    const n=Math.max(1,+f.n||FIRST),a=Math.min(n,FB_A);
+    if(a>=n)return{lock:false,f:f,ready:true};
+    return{lock:true,f:f,text:"Analysing your first games: "+a+" / "+n};
+  }
+  const planLocked=()=>on()&&!owner()&&fbState().lock;
+  function lockCard(c,txt){
+    c.setAttribute("data-lc140-lock","1");c.setAttribute("aria-disabled","true");c.classList.add("lc140-locked");
+    const box=c.parentNode;let n=box&&box.querySelector("[data-lc140-wait]");
+    const t=ic("lock")+" "+E(txt)+' · <button type="button" class="lc140-puzb" data-lc140-puz>Make puzzles meanwhile</button>';
+    if(n){if(n.innerHTML!==t)n.innerHTML=t}else{n=D.createElement("p");n.setAttribute("data-lc140-wait","");n.className="lc140-waitl";n.innerHTML=t;c.after(n)}
+  }
+  function freeCard(c,more){
+    c.removeAttribute("data-lc140-lock");c.removeAttribute("aria-disabled");c.classList.remove("lc140-locked");
+    const box=c.parentNode,n=box&&box.querySelector("[data-lc140-wait]");
+    if(more>0){const t=ic("rotate")+" Ready from your first games. The other "+more+" are still loading: your schedule updates as they come in.";
+      if(n){if(n.innerHTML!==t)n.innerHTML=t}else{const d=D.createElement("p");d.setAttribute("data-lc140-wait","");d.className="lc140-waitl";d.innerHTML=t;c.after(d)}}
+    else if(n)n.remove();
+  }
+  async function planLock(){
+    if(!on()||owner())return;
+    const f=st().fb;if(!f)return;
+    if(f.st==="analyse")await countFirst();
+    const S=fbState(),cards=document.querySelectorAll("[data-lc138-open]");
+    let more=0;try{const L=LC119._t.st()||{};more=Math.max(0,(+L.total||0)-(+L.done||0))}catch(e){}
+    cards.forEach(c=>{if(S.lock)lockCard(c,S.text);else freeCard(c,f.st==="none"?0:more)});
+    if(S.lock&&cards.length&&!f.card)put({fb:Object.assign({},f,{card:Date.now()})});
+    if(!S.lock&&(S.ready||S.late)&&f.st==="analyse"){
+      const g=Object.assign({},st().fb,{st:"ready",readyAt:Date.now()});put({fb:g});W.__lc119Rush=false;
+      if(g.card&&!g.told&&typeof openSheet==="function"&&!Q(".sheet-wrap")&&!(typeof LC132!=="undefined"&&LC132.running())){
+        put({fb:Object.assign({},g,{told:Date.now()})});
+        document.querySelectorAll(".lc140-puzsheet").forEach(x=>{const w=x.closest(".sheet-wrap");if(w)w.remove()});
+        openSheet({title:"Your training schedule is ready",cls:"lc140-gsheet",noFocus:true,html:'<p>Your personalized training schedule is ready. Do you want to open it?</p><div class="btn-row"><a class="btn btn-primary" href="#my-plan" data-close>'+ic("calendar-check")+' Open my schedule</a></div>'});
+      }
     }
-    WAS_BUSY=busy;
+  }
+  /* puzzles while the games are analysed: Kids-mode puzzles (mate in one, a free piece), checked with chess.js, no engine needed */
+  async function puzzleSheet(){
+    if(typeof openSheet!=="function"||typeof LC126==="undefined")return;
+    let L=[];try{L=(await LC126._t.puzzles())||[]}catch(e){L=[]}
+    if(!L.length){location.hash="#themes";return}
+    let solved=0;
+    const show=()=>{
+      const box=Q(".lc140-puzsheet");if(!box)return;
+      const p=L[Math.floor(Math.random()*Math.min(L.length,120))],me=p.fen.split(" ")[1],S=fbState();
+      box.innerHTML='<p class="small" data-lc140-pst>'+E(S.lock?S.text:"Your schedule is ready.")+(solved?" · Solved: "+solved:"")+'</p><p><b>'+(p.kind==="mate"?"Find checkmate in one":"Win a piece for free")+"</b> ("+(me==="w"?"White":"Black")+' to move)</p><div class="lc140-pb" data-lc140-pb></div><p class="small" data-lc140-pfb></p><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc140-pnext>Next puzzle</button></div>';
+      const fb=Q("[data-lc140-pfb]",box);
+      LC126.board(Q("[data-lc140-pb]",box),p.fen,{flip:me==="b",onMove:m=>{if((p.moves||[]).some(x=>x.slice(0,4)===m.from+m.to)){solved++;fb.textContent=p.kind==="mate"?"Checkmate! That is the C of MSPC: calculate the forcing move.":"Yes, that piece was free.";setTimeout(show,1400)}else fb.textContent="Not this one. Look at every check and capture first (the P of MSPC)."}});
+    };
+    openSheet({title:"Puzzles while I analyse your games",cls:"lc140-gsheet",noFocus:true,html:'<div class="lc140-puzsheet"></div>'});
+    show();
+    const t=setInterval(()=>{const b=Q(".lc140-puzsheet");if(!b){clearInterval(t);return}const x=Q("[data-lc140-pst]",b),S=fbState();if(x&&!S.lock){x.innerHTML=ic("check")+' Your schedule is ready. <a href="#my-plan" data-close>Open it</a>'}},1500);
+  }
+
+  /* ---------- testers: Kyenzo's test accounts (and ?test=1, and "Simulate first login") never count in the data ---------- */
+  async function tester(){
+    try{
+      if(sess()){
+        const r=await rpc("lc143_tester_me",{p_aid:dev()}),d=r&&r.data;
+        if(d&&d.tester){ls.set("lc94-excluded",Date.now());ls.set("lc143-tester",1);ls.set("lc143-dev",dev())}
+      }
+      if(ls.get("lc143-tester",0)&&ls.get("lc143-dev","")!==dev()&&dev()){
+        const r=await anon("lc143_tester_device",{p_aid:dev()});if(r&&r.ok)ls.set("lc143-dev",dev());
+      }
+    }catch(e){}
   }
   function init(){
-    setInterval(planLock,1000);
-    setTimeout(noLock,0);window.addEventListener("hashchange",()=>{noLock();if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom()});
+    setInterval(()=>{planLock().catch(()=>{})},1000);
+    setTimeout(noLock,0);setTimeout(noLevel0,0);setTimeout(noLevel0,500);window.addEventListener("hashchange",()=>{noLock();if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom()});
     if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom();
     window.addEventListener("hashchange",planRoute);setTimeout(planRoute,300);setInterval(installWall,1000);
     setTimeout(oneDm,0);
@@ -563,21 +655,22 @@ const LC140=(()=>{
       loadCfg().catch(()=>{});
       wrapBoot();wrapReason();arm();
       W.__lc140Up=true;
-      D.addEventListener("click",onClick,true);D.addEventListener("submit",onSubmit,true);D.addEventListener("input",onInput,true);
+      W.addEventListener("click",onClick,true);   /* 9.109.0: on window, so it runs before LC138's own card handler */D.addEventListener("submit",onSubmit,true);D.addEventListener("input",onInput,true);
       W.addEventListener("appinstalled",()=>{if(inv()&&st().gateSeen&&!st().installedAt)markInstalled("prompt")});
       W.addEventListener("lc132-done",e=>{const d=e&&e.detail||{};
         if(d.done&&d.kind==="app")funnel("app_tour_done");
         if(d.kind==="pro"){if(d.done)funnel("pro_tour_done");if(inv()&&(d.from==="dm"||d.from==="resume"))setTimeout(()=>{openDm();setTimeout(()=>{const o=Q(".lc129-sheet [data-lc138-offer]");if(o)try{o.scrollIntoView({block:"center"})}catch(x){}},700)},300)}});
       W.addEventListener("lc132-upgrade",()=>{try{if(typeof LC138!=="undefined"&&inv())LC138.step("pro_click").catch(()=>{})}catch(e){}
         try{if(typeof LC44!=="undefined"&&LC44.checkout)LC44.checkout("yearly",2);else location.hash="#upgrades"}catch(e){location.hash="#upgrades"}});
-      W.addEventListener("lc39-signed-in",()=>setTimeout(()=>claimPurchase().catch(()=>{}),1500));
+      W.addEventListener("lc39-signed-in",()=>{setTimeout(()=>claimPurchase().catch(()=>{}),1500);setTimeout(()=>tester(),800)});
+      setTimeout(()=>tester(),2500);
       setTimeout(()=>claimPurchase().catch(()=>{}),6000);
       setInterval(watch,1000);
     }catch(e){console.error("lc140",e)}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
+  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
-      afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,ownerLoad:ownerLoad,installed:installed,on:on}};
+      afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester}};
 })();
 /*@@end lc140*/

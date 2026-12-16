@@ -261,7 +261,18 @@ const LC94=(()=>{
     }catch(e){}
   }
 
+  /* 9.109.0: ?test=1 on any link = Kyenzo testing: this device is never counted (and the server drops its rows, lc143_tester_device) */
+  function testLink(){
+    try{
+      if(!/[?&]test=1(&|$)/.test(location.search))return;
+      lsSet(K_X,Date.now());lsSet("lc143-tester",1);
+      const ep=endpoint(),d=dev();if(!ep||!d||lsGet("lc143-dev","")===d||typeof fetch!=="function")return;
+      fetch(ep.u+"/rest/v1/rpc/lc143_tester_device",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:ep.k,Authorization:"Bearer "+ep.k},
+        body:JSON.stringify({p_aid:d})}).then(r=>{if(r&&r.ok)lsSet("lc143-dev",d)}).catch(()=>{});
+    }catch(e){}
+  }
   function init(){
+    testLink();
     try{
       captureSource();
       if(isApp())checkOwner();

@@ -23,7 +23,7 @@
   const isOwner=()=>{try{return LC49.owner()}catch(e){return false}};
 
   /* ============================== A. first-login simulator ============================== */
-  const SIM="lc67-sim",BAK="lc67-sim-backup",IDB="lc67",KEEP=["lc67-poolok","lc67-poolbad"];
+  const SIM="lc67-sim",BAK="lc67-sim-backup",IDB="lc67",KEEP=["lc67-poolok","lc67-poolbad","lc94-excluded"];   /* 9.109.0: a simulation never counts in the data */
   const simOn=()=>{try{return localStorage.getItem(SIM)==="1"}catch(e){return false}};
   function idb(mode,val){
     return new Promise(res=>{
@@ -53,7 +53,7 @@
     const keep={};KEEP.forEach(k=>{if(ls[k]!=null)keep[k]=ls[k]});
     try{
       localStorage.clear();
-      localStorage.setItem(BAK,blob);localStorage.setItem(SIM,"1");
+      localStorage.setItem(BAK,blob);localStorage.setItem(SIM,"1");localStorage.setItem("lc94-excluded",JSON.stringify(Date.now()));localStorage.setItem("lc143-tester","1");
       Object.keys(keep).forEach(k=>localStorage.setItem(k,keep[k]));
     }catch(e){
       /* no room for the backup next to nothing else: only go on when the IndexedDB copy exists, else put everything back */
@@ -105,13 +105,13 @@
   function simCard(){
     const br=Q("#lc36-brief");if(!br||Q("#lc67-simcard")||simOn())return;
     const c=document.createElement("section");c.id="lc67-simcard";c.className="panel pad lc67-simcard";
-    c.innerHTML='<h3>Simulate first login / onboarding</h3><p class="small muted">Restarts this device as a brand-new visitor: not signed in, level 1, start tokens, the first-run questions. Your session, admin mode, level and tier are kept in a backup on this device and come back when you stop the simulation. Use a test e-mail address if you sign in while simulating.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc67="sim-ask">Start the simulation</button></div>';
+    c.innerHTML='<h3>Simulate first login / onboarding</h3><p class="small muted">Restarts this device as a brand-new visitor: not signed in, level 1, start tokens, and Kyenzo&#39;s DM road exactly as a new player sees it. Your session, admin mode, level and tier are kept in a backup on this device and come back when you stop the simulation. Nothing you do while simulating counts in the data; sign in with one of your test accounts if you need an account.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc67="sim-ask">Start the simulation</button></div>';
     br.parentNode.insertBefore(c,br);
   }
   function simAsk(){
     try{
       openSheet({title:"Simulate first login",cls:"lc36-sheet lc67-sheet",noFocus:true,
-        html:'<p>This device restarts as a <b>brand-new visitor</b>: not signed in, level 1, start tokens, the first-run questions and the value-first road.</p><ul class="lc67-ul"><li>Your real state (session, admin mode, level, tier, settings) is stored in a backup on this device.</li><li>Nothing is sent to or deleted from the server.</li><li>A bar at the bottom of the screen says <b>Stop simulation</b>: that restores everything and reloads.</li><li>If you test the sign-in step, use a test e-mail address, not the owner address.</li></ul><div class="btn-row"><button type="button" class="btn btn-primary" data-lc67="sim-go">Start the simulation</button></div>'});
+        html:'<p>This device restarts as a <b>brand-new visitor</b>: not signed in, level 1, start tokens, and Kyenzo&#39;s DM road exactly as a new player sees it (nothing you do counts in the data).</p><ul class="lc67-ul"><li>Your real state (session, admin mode, level, tier, settings) is stored in a backup on this device.</li><li>Nothing is sent to or deleted from the server.</li><li>A bar at the bottom of the screen says <b>Stop simulation</b>: that restores everything and reloads.</li><li>If you test the sign-in step, use a test e-mail address, not the owner address.</li></ul><div class="btn-row"><button type="button" class="btn btn-primary" data-lc67="sim-go">Start the simulation</button></div>'});
     }catch(e){simStart()}
   }
 

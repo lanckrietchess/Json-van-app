@@ -123,8 +123,10 @@ const LC42=(()=>{
     hist.forEach(m=>{b.move(m.san);fens.push(b.fen())});
     if(!(await Engine.load()))throw new Error("engine");
     const cap=Math.min(hist.length,90),w=g.color==="w",ev=[],best=[],uciOf=m=>m.from+m.to+(m.promotion||"");
+    /* 9.109.0: another job on the engine (the game import, a page) used to end the review with "superseded": now it waits and tries again */
     const look=async(i,depth)=>{const fin=LC39._t.endScore(fens[i]);if(fin!==null)return{ev:fin,best:null};
-      const r=await Engine.analyse(fens[i],{depth:depth,multipv:1});const l=r&&r.lines&&r.lines[0];return{ev:l?Engine.toCp(l):0,best:r&&r.best||null}};
+      let r=null;for(let k=0;;k++){try{r=await Engine.analyse(fens[i],{depth:depth,multipv:1});break}catch(e){if(/cancelled|superseded|busy/.test(String(e&&e.message))&&k<30&&alive()){await new Promise(z=>setTimeout(z,400));continue}throw e}}
+      const l=r&&r.lines&&r.lines[0];return{ev:l?Engine.toCp(l):0,best:r&&r.best||null}};
     for(let i=0;i<=cap;i++){
       if(!alive())return null;
       const x=await look(i,6);ev[i]=x.ev;best[i]=x.best;
@@ -301,8 +303,9 @@ const LC42=(()=>{
     let g=list[0],r=null;
     for(let k=0;k<list.length;k++){        /* the last lost game, or the next one when it was clean (9.75.0: up to 3) */
       const x=list[k];let rr=null;
-      try{rr=await firstMistake(x,(p,i,fens,pass)=>{bar(p);pv.set(fens,i,x.color);say(x,p,pass)},()=>alive&&el.isConnected)}
-      catch(e){if(alive&&el.isConnected)stop("Stockfish could not start on this device, so I cannot scan your game. Continue.","engine",String(e&&e.message||e).slice(0,80));return}
+      try{window.__lc42Busy=true;rr=await firstMistake(x,(p,i,fens,pass)=>{bar(p);pv.set(fens,i,x.color);say(x,p,pass)},()=>alive&&el.isConnected)}
+      catch(e){window.__lc42Busy=false;if(alive&&el.isConnected)stop("Stockfish could not start on this device, so I cannot scan your game. Continue.","engine",String(e&&e.message||e).slice(0,80));return}
+      window.__lc42Busy=false;
       if(!alive||!el.isConnected||!rr)return;
       if(!r){g=x;r=rr}
       if(!rr.none){g=x;r=rr;break}
