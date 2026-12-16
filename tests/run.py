@@ -1671,6 +1671,7 @@ EXPECT['r9110'] = [
     re.escape("P8 back in the DM page: ['#dm', True]"),
     re.escape('V1 FNV-1a as the build script [empty, "a"]: [\'811c9dc5\', \'e40c292c\']'),
     re.escape("V2 a clip plays only for exactly its text [match, edited text, unknown step]: ['assets/audio/tour/app-think.mp3', '', '']"),
+    re.escape('V3 the real clips [a clip for the step, it loads (seconds > 5), every step of both tours has its clip]: [True, True, True]'),
 ]
 EXPECT['r9106'] = [
     re.escape("C1 the DM [consent bar on top, switch on by default, label]: [True, True, 'Kyenzo can use my games in his content']"),

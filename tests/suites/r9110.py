@@ -122,6 +122,15 @@ with sync_playwright() as p:
     out('V1 FNV-1a as the build script [empty, "a"]', [pg.evaluate("LC132._t.fnv('')"), pg.evaluate("LC132._t.fnv('a')")])
     pg.evaluate("LC132._t.setClips({ 'app-think': { h: LC132._t.fnv('Hello there'), file: 'app-think.mp3' } })")
     out('V2 a clip plays only for exactly its text [match, edited text, unknown step]', [pg.evaluate("LC132._t.clipOf('app-think', 'Hello there')"), pg.evaluate("LC132._t.clipOf('app-think', 'Hello there!')"), pg.evaluate("LC132._t.clipOf('app-x', 'Hello there')")])
+    pg.evaluate("LC132._t.setClips(null)"); pg.wait_for_timeout(200)
+    v3 = pg.evaluate("""(async () => {
+      const j = await (await fetch('assets/audio/tour/index.json', { cache: 'no-cache' })).json(); LC132._t.setClips(j.clips);
+      const st = LC132._t.TOURS.app.find(x => x.id === 'think'), url = LC132._t.clipOf('app-think', st.text);
+      const d = await new Promise(r => { const a = new Audio(url); a.onloadedmetadata = () => r(a.duration); a.onerror = () => r(-1); setTimeout(() => r(-2), 8000); });
+      const all = LC132._t.TOURS.app.concat(LC132._t.TOURS.pro).filter(x => x.id !== 'mode').every(x => !!LC132._t.clipOf((LC132._t.TOURS.pro.includes(x) ? 'pro-' : 'app-') + x.id, x.text));
+      return [!!url, d > 5, all];
+    })()""")
+    out('V3 the real clips [a clip for the step, it loads (seconds > 5), every step of both tours has its clip]', v3)
     c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]
