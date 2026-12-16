@@ -209,6 +209,7 @@ const LC135=(()=>{
   function prefetch(){
     const w=who();if(!w.user||!/^(chesscom|lichess)$/.test(w.site)||typeof LC126==="undefined"||!LC126.makeFramework)return;
     if((+st().pre||0)>Date.now()-6*36e5)return;put({pre:Date.now()});
+    try{if(typeof LC140!=="undefined"&&LC140.framework){LC140.framework(w.user,w.site);return}}catch(e){}   /* 9.109.0: LC140 runs the first 10, then the 100 */
     try{LC126.makeFramework(w.user,w.site,10).then(()=>LC126.makeFramework(w.user,w.site,100)).catch(()=>{})}catch(e){}
   }
 

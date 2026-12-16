@@ -168,7 +168,7 @@ with sync_playwright() as p:
     c.close()
     # ---------- S. #system: the live training schedule ----------
     CALLS.clear()
-    c, pg = fresh(br, 'system', APP + '#system', PRE, 390, 844, 6000)
+    c, pg = fresh(br, 'system', APP + '#system', PRE + ";localStorage.setItem('lc140', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('lc140') || '{}'), { installedAt: Date.now() })));", 390, 844, 6000)   # 9.109.0: installed, so the install wall steps aside and the Google question comes
     out('S1 the schedule on top [title, the three parts, always up to date]', [pg.evaluate(TXT('[data-lc140-sched] .lc140-k')), pg.evaluate("Array.from(document.querySelectorAll('[data-lc140-sched] .lc140-h3')).map(h => h.innerText)"),
         pg.evaluate(TXT('[data-lc140-sched] .lc140-live')).startswith('Always up to date')])
     out('S2 the Google question [once, with the reason, the Google button]', [pg.evaluate(TXT('.sheet-wrap .lc140-gsheet p, .lc140-gsheet p')).startswith('All your data is stored on this device') if pg.evaluate(HAS('.lc140-gsheet')) else pg.evaluate("Array.from(document.querySelectorAll('.sheet-wrap')).map(s => s.innerText.slice(0, 60))"),

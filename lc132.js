@@ -133,8 +133,12 @@ const LC132=(()=>{
     if(ring){ring.remove();ring=null}
     try{el.scrollIntoView({block:st&&st.point?"nearest":"center",inline:"nearest",behavior:"smooth"})}catch(e){}
     ring=D.createElement("div");ring.className="lc132-ring"+(st&&st.point?" is-point":"");ring.setAttribute("aria-hidden","true");D.body.appendChild(ring);
-    const place=()=>{if(!ring||!el.isConnected)return;const r=el.getBoundingClientRect();ring.style.cssText="top:"+(r.top-6)+"px;left:"+(r.left-6)+"px;width:"+(r.width+12)+"px;height:"+(Math.min(r.height,W.innerHeight*0.6)+12)+"px"};
-    place();setTimeout(place,400);setTimeout(place,900);
+    /* 9.109.0: the ring follows its element every frame (smooth scroll, a list that renders later, a resize): it used to be placed at
+       0.4 s and 0.9 s only and then sat next to the part it talks about; a tall element gets the ring on its visible part */
+    const me=ring;
+    const place=()=>{if(ring!==me||!el.isConnected)return;const r=el.getBoundingClientRect(),vh=W.innerHeight,top=Math.max(r.top,6),bot=Math.min(r.bottom,vh-6),h=Math.max(20,bot-top);
+      const css="top:"+Math.round(top-6)+"px;left:"+Math.round(r.left-6)+"px;width:"+Math.round(r.width+12)+"px;height:"+Math.round(h+12)+"px;transition:none";if(me.style.cssText!==css)me.style.cssText=css};
+    const loop=()=>{if(ring!==me)return;place();requestAnimationFrame(loop)};loop();
   }
   function card(st){
     if(!T)return;

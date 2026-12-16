@@ -169,6 +169,8 @@ const LC119=(()=>{
   let running=false,stopNow=false,cur="",lastApply=0;
   function busy(){
     try{if(D.hidden)return true}catch(e){}
+    try{if(window.__lc42Busy)return true}catch(e){}   /* 9.109.0: the first review (LC42) has the engine to itself: no "superseded" */
+    try{if(window.__lc119Rush)return false}catch(e){}  /* 9.109.0: the first 10 games of the schedule (LC140) run during the tour and the puzzles */
     try{if(window.__lc58&&window.__lc58.running)return true}catch(e){}
     try{if(typeof LC58!=="undefined"&&LC58.busy&&LC58.busy())return true}catch(e){}
     return false;

@@ -10,7 +10,7 @@ _reset = open(REPO + '/reset.html', encoding='utf-8').read()
 # static checks: one version, the live address, no v17
 out('versions [CONFIG.version, assetVersion, sw, version.json]', [_re.search(r'const CONFIG=\{version:"([^"]+)"', _src).group(1), _re.search(r'assetVersion:"([^"]+)"', _src).group(1), _re.search(r'serviceWorker:"(sw\.js\?v=[^"]+)"', _src).group(1), open(REPO + '/version.json').read().strip()])
 out('old address left in app/landing/stripe defaults', [_src.count('https://lanckrietchess-app.vercel.app'), _land.count('lanckrietchess-app.vercel.app'), open(REPO + '/functions/stripe/stripe.js').read().count("DEFAULT_ORIGIN = 'https://lanckrietchesstrainerhub.vercel.app'")])
-out('landing [launch links, manifest link, install buttons]', [_land.count('Launch the app'), bool(_re.search(r'<link rel="manifest" href="/manifest\.webmanifest\?v=9\.108\.0">', _land)), _land.count('data-install href="/app.html?install=1"')])
+out('landing [launch links, manifest link, install buttons]', [_land.count('Launch the app'), bool(_re.search(r'<link rel="manifest" href="/manifest\.webmanifest\?v=9\.109\.0">', _land)), _land.count('data-install href="/app.html?install=1"')])
 out('manifest [id, start_url, scope]', [_re.search(r'"id": "([^"]+)"', _man).group(1), _re.search(r'"start_url": "([^"]+)"', _man).group(1), _re.search(r'"scope": "([^"]+)"', _man).group(1)])
 out('reset target', _re.search(r'var TARGET = "([^"]+)"', _reset).group(1))
 import json as _json, subprocess as _sp
@@ -102,7 +102,10 @@ def _cc(route):
     route.fulfill(status=200, body=_json2.dumps(b), content_type='application/json', headers={'access-control-allow-origin': '*'})
 def _fresh(br):   # a brand-new device: no saved state at all
     c = br.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, device_scale_factor=1)
-    c.route('**/*', route); c.route('https://api.chess.com/**', _cc); return c
+    c.route('**/*', route); c.route('https://api.chess.com/**', _cc)
+    # 9.109.0: these checks cover the older first-run road (LC30 / LC80 / LC53); Kyenzo's DM road (LC140) has its own suites (r9105, r9109)
+    c.add_init_script(script="try { localStorage.setItem('lc140-cfg', JSON.stringify({ at: Date.now() + 864e5, v: { on: false, entry: 'app', gate: 'off' } })) } catch (e) {}")
+    return c
 def _sheets(pg): return pg.evaluate("[...document.querySelectorAll('.sheet-wrap')].map(s => s.innerText.split('\\n').filter(Boolean)[0] || '')")
 def _close(pg, keep=''):
     pg.evaluate("(k) => { [...document.querySelectorAll('.sheet-wrap')].forEach(w => { if (k && w.querySelector(k)) return; const b = w.querySelector('[data-close]:not([data-lc53-later])'); if (b) b.click(); else w.remove(); }); }", keep); pg.wait_for_timeout(400)

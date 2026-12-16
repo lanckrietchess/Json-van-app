@@ -31,6 +31,7 @@ const LC58=(()=>{
   function busy(){
     try{
       if(document.hidden)return true;
+      if(window.__lc42Busy)return true;   /* 9.109.0: the first review has the engine to itself */
       const r=route();
       if(ENGINE.has(r))return true;
       if(r==="trim"){const b=Q("#an-review-bar");if(b&&b.offsetParent!==null)return true;const m=Q("#an-meta");if(m&&m.textContent.trim())return true;if(Date.now()-lastTouch<8000)return true}
