@@ -397,7 +397,7 @@ EXPECT = {
             r"first\ game\ reviewed\ \[source,\ other\ guides\ visible,\ sheets\]:\ \['level',\ \[\],\ 0\]",
             r"first\ game\ reviewed\ \[banner\ text,\ buttons\]:\ \['Quest\ level\ 2\ of\ 5:\ Puzzle\ Hub\ and\ first\ openings\.\ 0\ /\ 100\ XP\.\ Earn\ it\ any\ way\ you\ like\.',\ \['Learn\ a\ course\ line',\ 'All\ options'\]\]",
             r"All\ options\ \[goes\ to\ the\ quest\ board\]:\ \#quests",
-            r"a\ level\-up\ sheet\ opens\ \[source,\ other\ guides\ visible,\ sheets\]:\ \['',\ \[\],\ 1\]",
+            r"a\ level\-up\ sheet\ opens\ \[source,\ other\ guides\ visible,\ sheets\]:\ \['(level)?',\ \[\],\ 1\]",   # 9.107.0: a sheet on top keeps the step (no jump)
             r"a\ level\-up\ sheet\ opens\ \[banner\ text,\ buttons\]:\ \['',\ \[\]\]",
             r"quests\ done,\ on\ the\ quest\ board\ \[source,\ other\ guides\ visible,\ sheets\]:\ \['quest',\ \['\#lc69\-road'\],\ 0\]",
             r"quests\ done,\ on\ the\ quest\ board\ \[banner\ text,\ buttons\]:\ \['Quest\ 1\ of\ 10\ MSPC\ Wizard\ Step\ 1:\ open\ it\.',\ \['Open\ MSPC\ Wizard'\]\]",
