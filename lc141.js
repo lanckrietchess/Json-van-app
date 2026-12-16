@@ -52,6 +52,7 @@ const LC141=(()=>{
     return'<div class="lc141-bar" data-lc141 data-lc117-skip>'
       +sw("master",c.master,"Kyenzo can use my games in his content","So more players learn from real mistakes.")
       +'<button type="button" class="lc141-more" data-lc141-more aria-expanded="'+(OPEN?"true":"false")+'">'+(OPEN?"Hide settings":"Settings")+"</button>"
+      +(/^#coach-chat/.test(location.hash)?'<a class="lc141-more" href="#feedback" data-lc141-fb>Feedback</a>':"")   /* 9.110.0: the Feedback button Kyenzo's message points at (the #dm page has it in its header) */
       +(OPEN?'<div class="lc141-parts'+(c.master?"":" is-off")+'">'+PARTS.map(p=>sw(p[0],c.master&&c[p[0]],p[1])).join("")
         +'<p class="lc141-note">Your username and name stay hidden unless you switch them on. You can change this any time.</p>'
         +'<a href="#feedback" class="lc141-fb">Give Kyenzo feedback →</a></div>':"")

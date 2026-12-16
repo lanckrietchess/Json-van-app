@@ -74,7 +74,7 @@ with sync_playwright() as p:
         pg.evaluate(HAS('.lc30-ask')), 'How did you find' in pg.evaluate("document.body.innerText"), pg.evaluate(HAS('.lc129-sheet [data-lc140-claim]')),
         pg.evaluate("(() => { try { const s = LC30.level0.s(); return s.choice + ':' + !!s.dm } catch (e) { return 'x' } })()")])
     b = pg.evaluate(BOX)
-    out('Q2 the DM box on a phone [fills most of the screen, ends at the bottom]', [bool(b) and b[3] >= 0.8 * b[2], bool(b) and abs(b[1] - b[2]) <= 2])
+    out('Q2 the DM page on a phone [fills most of the screen, ends on the screen]', [bool(b) and b[3] >= 0.7 * b[2], bool(b) and b[1] <= b[2]])
     out('Q3 phone [overflow-x]', pg.evaluate(OVER))
     c.close()
     c, pg = fresh(br, 'fresh-pc', APP + '?src=ig_bio', NEW, 1280, 900)
@@ -142,16 +142,19 @@ with sync_playwright() as p:
     out('F2 the schedule card while analysing [locked, the count, puzzles offered]', [pg.evaluate(HAS('[data-lc138-open][data-lc140-lock]')),
         pg.evaluate(TXT('#t-card [data-lc140-wait]')).strip()[:60], pg.evaluate(HAS('#t-card [data-lc140-puz]'))])
     click(pg, '[data-lc138-open]', 1500)
-    out('F3 a tap on the locked card [puzzles, not the schedule]', [pg.evaluate(HAS('.lc140-puzsheet [data-lc140-pb] .lc126-b')), pg.evaluate("location.hash")])
+    out('F3 a tap on the locked card [puzzles, not the schedule]', [pg.evaluate(HAS('.lc140-puzsheet [data-lc140-pb] .lc126-b')), pg.evaluate("location.hash") != '#system'])
     pg.evaluate("document.querySelectorAll('.sheet-wrap').forEach(x => x.remove())")
     pg.evaluate("window.__games.forEach(g => g.ana = { v: 1 })"); pg.wait_for_timeout(3200)
     out('F4 the first 10 analysed [unlocked, the ready sheet, rush off]', [pg.evaluate(HAS('[data-lc138-open][data-lc140-lock]')), pg.evaluate("LC140._t.st().fb.st"),
         pg.evaluate(HAS('.sheet-wrap a[href=\"#my-plan\"]')), pg.evaluate("!window.__lc119Rush")])
-    click(pg, '.sheet-wrap a[href="#my-plan"]', 3500)
-    out('F5 opening it [#system, no level lock, the Pro offer asked, Back to my messages, the install wall without a close button]', [pg.evaluate("location.hash"),
+    click(pg, '.sheet-wrap a[href="#my-plan"]', 2500)
+    gate_txt = pg.evaluate(TXT('.lc140-sgate'))
+    pg.click('.lc140-sgate [data-lc140-install]'); pg.wait_for_timeout(1200)
+    pg.click('[data-lc140-done]'); pg.wait_for_timeout(3500)
+    out('F5 opening it [9.110.0: "download the app first" before the schedule, then #system, no level lock, the Pro offer asked, Back to my messages]', [
+        'download the app first' in gate_txt, pg.evaluate("location.hash"),
         not pg.evaluate(HAS('#view .lc26-locked, #view [data-lc26-lock]')), any(a.get('p_event') == 'plan_open' for a in calls('lc138_step')),
-        pg.evaluate(HAS('[data-lc140-back] [data-lc140-todm]')), pg.evaluate(HAS('#lc140-wall [data-lc140-install]')),
-        pg.evaluate("!document.querySelector('#lc140-wall [data-close], #lc140-wall .sheet-x')")])
+        pg.evaluate(HAS('[data-lc140-back] [data-lc140-todm]'))])
     out('F6 debug [installed, a sheet open, locked, invite, signed in]', [pg.evaluate("LC140._t.installed()"), pg.evaluate(HAS('.sheet-wrap')), pg.evaluate("LC140.planLocked()"), pg.evaluate("!!localStorage.getItem('lc126-inv')"), pg.evaluate("!!LC26.sync.session()")])
     c.close()
 

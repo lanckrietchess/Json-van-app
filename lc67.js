@@ -94,6 +94,10 @@
       S.dirty=function(){if(!owner())return dirty.apply(S,arguments)};
       S.flush=function(){if(!owner())return flush.apply(S,arguments)};
     }catch(e){}
+    /* 9.110.0: inside a simulation the device is a NEW VISITOR, also when Google signs the owner in again:
+       no owner tools, no admin mode, so the DM road (LC129 / LC135 / LC138 / LC140) runs exactly as for a player */
+    try{window.__lcSim=true;if(LC49&&!LC49.__lc67){LC49.__lc67=1;LC49.owner=()=>false}}catch(e){}
+    try{Object.defineProperty(Admin,"active",{configurable:true,get:()=>false})}catch(e){}
   }
   function simRow(){
     const m=Q("#lc49-menu");if(!m||Q("[data-lc67-sim]",m))return;

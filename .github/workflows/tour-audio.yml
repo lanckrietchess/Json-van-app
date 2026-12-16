@@ -1,0 +1,52 @@
+# Coach Lanckriet's voice for the app tour and the Pro Tour (LC132).
+# Makes ONLY the clips that are missing or whose step text changed in lc132.js (same voice and model as the ? help clips)
+# and commits them back to the same branch. A changed text never plays an old clip (index.json keeps the text's FNV-1a).
+# Needs ONE repository secret: ELEVENLABS_API_KEY. Without it the job only prints what it would make.
+name: Tour audio (Coach Lanckriet)
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [lc132.js, scripts/build-tour-audio.mjs]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tour-audio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    env:
+      ELEVENLABS_VOICE_ID: jfIS2w2yJi0grJZPyEsk
+      ELEVENLABS_MODEL: eleven_multilingual_v2
+      HAS_KEY: ${{ secrets.ELEVENLABS_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the step reader
+        run: node scripts/build-tour-audio.mjs --self-test
+      - name: What would be made
+        run: node scripts/build-tour-audio.mjs --dry
+      - name: Make the clips
+        if: env.HAS_KEY == 'true'
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: node scripts/build-tour-audio.mjs --budget 8000
+      - name: Commit the clips
+        if: env.HAS_KEY == 'true'
+        run: |
+          git config user.name "tour-audio-bot"
+          git config user.email "tour-audio-bot@users.noreply.github.com"
+          git add assets/audio/tour
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -m "Coach Lanckriet tour audio: make missing clips"
+          git push
+      - name: No key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "Add the repository secret ELEVENLABS_API_KEY, then run this workflow again (Actions > Tour audio > Run workflow)."

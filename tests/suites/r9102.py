@@ -177,13 +177,13 @@ with sync_playwright() as p:
     out('O4 Maybe another offer [the step, the choice message: the book and the free road, the button says below]', ['other_offer' in steps(), pg.evaluate(HAS('.lc129-sheet [data-lc138-choice=book]')), pg.evaluate(HAS('.lc129-sheet [data-lc138-choice=trial]')),
         pg.evaluate("document.querySelector('.lc129-sheet [data-lc138-other]').disabled")])
     click(pg, '.lc129-sheet [data-lc138-choice=trial]', 900)
-    out('O5 the free trial / free version [the step, the trial pop-up from dm-choice, the DM steps aside]', ['choice_trial' in steps(), pg.evaluate("window.__lc90.some(o => o && o.from === 'dm-choice')"), pg.evaluate("!document.querySelector('.lc129-sheet')")])
+    out('O5 the free trial / free version [the step, the trial pop-up from dm-choice, the DM steps aside]', ['choice_trial' in steps(), pg.evaluate("window.__lc90.some(o => o && o.from === 'dm-choice')"), pg.evaluate("!document.querySelector('.lc129-sheet:not(.lc129-page)')")])
     sheet(pg); pg.wait_for_timeout(800)
     click(pg, '.lc129-sheet [data-lc138-choice=book]', 1800)
     out('O6 the book [the step, the link followed]', ['choice_book' in steps(), pg.evaluate("location.hash")])
     sheet(pg); pg.wait_for_timeout(800)
     click(pg, '.lc129-sheet [data-lc138-pro]', 1000)
-    out('O7 Upgrade to Pro [pro_click, the yearly Pro checkout, the DM steps aside]', ['pro_click' in steps(), pg.evaluate("window.__co"), pg.evaluate("!document.querySelector('.lc129-sheet')")])
+    out('O7 Upgrade to Pro [pro_click, the yearly Pro checkout, the DM steps aside]', ['pro_click' in steps(), pg.evaluate("window.__co"), pg.evaluate("!document.querySelector('.lc129-sheet:not(.lc129-page)')")])
     c.close(); EXTRA.clear(); S.update({'offer_seen_at': None, 'other': False, 'choice': None})
     # ---------- empty and partial plans ----------
     c, pg = fresh(br, 'empty', APP + '#home', "localStorage.removeItem('lc42-onb'); localStorage.removeItem('lc126-inv')", games=False)

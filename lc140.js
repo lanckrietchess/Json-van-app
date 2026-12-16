@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.109.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.110.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -33,6 +33,9 @@ const LC140=(()=>{
   const ss={get:k=>{try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch(e){return null}},set:(k,v)=>{try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
   const owner=()=>{try{return !!(LC49.owner()||Admin.active)}catch(e){return false}};
   const sess=()=>{try{return LC26.sync.session()}catch(e){return null}};
+  /* 9.110.0: a "member" for the DM road = signed in and not inside "Simulate first login" (a simulation keeps the guest DM, also when
+     Google signs the owner in again) */
+  const mem=()=>!!sess()&&!window.__lcSim;
   const route=()=>{let h="";try{h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase()}catch(e){h=""}return h.split(/[\/?&]/)[0]};
   const dev=()=>{try{return deviceId()}catch(e){return""}};
   const standalone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
@@ -152,7 +155,7 @@ const LC140=(()=>{
   /* the DM flow is on and the name is still missing / the review is not there yet */
   const dmActive=()=>on()&&!!flowState()&&!reviewHas()&&!owner();
   function openDm(){
-    if(on()&&sess()&&!owner()){document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());location.hash="#coach-chat";chatBottom();return}   /* 9.108.2: signed in = the real DM, never the pop-up */
+    if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}   /* 9.108.2: signed in = the real DM, never the pop-up */
     try{
       if(typeof LC129==="undefined")return;
       if(Q(".lc129-sheet")){LC129._t.setTH(LC129._t.th());chatBottom();return}
@@ -219,7 +222,7 @@ const LC140=(()=>{
     TYPED.cc="";TYPED.li="";
     try{if(typeof LC136!=="undefined"){LC136._t.put({u:r.u,site:r.site});LC136._t.restart()}}catch(e){}
     funnel("dm_claim");
-    try{const sh=Q(".lc129-sheet");if(sh)sh.remove()}catch(e){}           /* the review opens on its own screen */
+    try{const sh=Q(".lc129-sheet");if(sh&&!sh.classList.contains("lc129-page"))sh.remove()}catch(e){}           /* the review opens over the DM page */
     try{if(typeof LC136!=="undefined")LC136.run("named")}catch(e){}
     return true;
   }
@@ -271,6 +274,7 @@ const LC140=(()=>{
     put({installedAt:Date.now(),how:how||""});funnel("gate_install");
     try{if(W.LC87&&W.LC87.setInstalled)W.LC87.setInstalled(true)}catch(e){}
     say(how==="told"?"Unlocked. Open Lanckriet Chess from your home screen any time.":"Installed. Open Lanckriet Chess from your home screen, or keep going right here: everything is unlocked.","good");
+    if(planWanted()){setTimeout(goSchedule,500);return}
     if(Q(".lc129-sheet"))repaintDm();else setTimeout(openDm,300);
     setTimeout(afterUnlock,900);
   }
@@ -288,7 +292,8 @@ const LC140=(()=>{
   function steps(){
     if(typeof openSheet!=="function"){say(ios()?"Tap Share, then Add to Home Screen.":"Open your browser menu and tap Install app.");return}
     const io=ios();
-    try{const sh=Q(".lc129-sheet");if(sh)sh.remove()}catch(e){}            /* the steps sheet sits under the DM otherwise */
+    try{const sh=Q(".lc129-sheet");if(sh&&!sh.classList.contains("lc129-page"))sh.remove()}catch(e){}            /* the steps sheet sits under a pop-up DM otherwise */
+    document.querySelectorAll(".lc140-sgate").forEach(x=>{const w=x.closest(".sheet-wrap");if(w)w.remove()});   /* one step at a time: the steps replace the "download the app first" sheet */
     openSheet({title:"Install the app",cls:"lc140-sheet",noFocus:true,html:'<ol class="lc140-steps">'+(io
       ?"<li>Tap <b>Share</b> (the square with the arrow; in Safari 26 it is behind <b>⋯</b>).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>"
       :"<li>Open your browser menu (<b>⋮</b> at the top right, or the install icon in the address bar).</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</li>")+"</ol>"
@@ -304,7 +309,7 @@ const LC140=(()=>{
     try{
       if(typeof LC135==="undefined"||!inv()||!LC135._t.mistakes().length||LC135._t.reviewed())return;
       if(gate(LC135._t.mistakes().length))return;
-      if(!Q(".lc129-sheet")&&!st().dmBack)return;
+      if(!Q(".lc129-sheet")&&route()!=="coach-chat"&&!st().dmBack)return;
       SENDING=true;
       LC135._t.put({reviewed:Date.now(),t:inv().t});
       try{LC135._t.prefetch()}catch(e){}
@@ -317,7 +322,9 @@ const LC140=(()=>{
     if(!on()||owner())return;
     const s=flowState();if(!s)return;
     if(reviewHas()){
-      if(!st().dmBack&&!Q(".sheet-wrap")&&!(typeof LC132!=="undefined"&&LC132.running())){put({dmBack:Date.now()});openDm();setTimeout(afterUnlock,1200)}
+      if(!st().dmBack&&!Q(".sheet-wrap")&&!(typeof LC132!=="undefined"&&LC132.running())){put({dmBack:Date.now()});
+        if(/^(|home|dm|trim|coach-chat)$/.test(route()))openDm();   /* 9.110.0: the DM is a page now: never pull someone away from the schedule or another page they opened */
+        setTimeout(afterUnlock,1200)}
       else if(st().dmBack)afterUnlock();
     }else if(st().reopen&&!Q(".sheet-wrap")){put({reopen:0});openDm()}
   }
@@ -351,9 +358,10 @@ const LC140=(()=>{
     if(SYS_BUSY||route()!=="system")return;SYS_BUSY=true;
     try{
       const v=Q("#view");if(!v)return;
-      if((inv()||sess())&&!Q("[data-lc140-back]",v)){const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back";
-        b.innerHTML='<p><b>Kyenzo sent you a message about your schedule.</b> When you have read it, come back here any time.</p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
-        v.prepend(b)}
+      if(inv()&&!Q("[data-lc140-back]",v)&&Date.now()-(+st().planOpen||0)<24*36e5){   /* 9.110.0: they look around first; after 15 s a bar at the bottom brings them back to the DM */
+        const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back lc140-backfix";
+        b.innerHTML='<p><b>Kyenzo sent you a message.</b> Your schedule stays here: the MSPC System page, always up to date.</p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
+        b.setAttribute("data-at",String(Date.now()));v.appendChild(b)}
       let box=Q("[data-lc140-sched]",v);
       if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc140-sched","");box.style.marginBottom="12px";
         const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild);
@@ -372,6 +380,7 @@ const LC140=(()=>{
      not signed in = save it with Google (e-mail inside Instagram / TikTok, where Google refuses), signed in = open the messages. */
   function oneStep(){
     if(!on()||owner()||!ls.get(K_INV,null))return"";
+    if(!mem()&&window.__lcSim)return'<p class="small muted">Simulation: the Google step is skipped here, because Google would sign you in as the owner. Test the real sign-in in a private window with one of your test accounts.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Go to my messages</button></div>';
     if(!sess())return'<p>The app wants to keep this review, so you always know what to improve next.</p><div class="btn-row"><button type="button" class="btn btn-primary lc39-google" data-lc39-google>'+ic("shield-halved")+' Save my review with Google</button></div>'
       +'<p class="small muted lc140-gmail">Inside Instagram or TikTok? <a href="#account" data-close>Use your e-mail</a>.</p>';
     return'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Go to my messages</button></div>';
@@ -379,7 +388,7 @@ const LC140=(()=>{
   function googleAsk(){
     if(!on()||route()!=="system"||owner()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
     /* 9.109.0: one step at a time on #system: the install wall first (installWall), the Google ask only after it, for a guest */
-    if(sess()||(!installed()&&inv()))return;
+    if(mem()||window.__lcSim||(!installed()&&inv()))return;
     try{if(typeof LC132!=="undefined"&&LC132.running())return}catch(e){}
     const x=st(),n=+x.gAsks||0;if(n>=3||Date.now()-(+x.gAt||0)<3*864e5)return;
     put({gAt:Date.now(),gAsks:n+1});
@@ -391,7 +400,7 @@ const LC140=(()=>{
 
   /* ================= 6. a purchase made on this device follows the account ================= */
   async function claimPurchase(){
-    if(!sess()||owner())return;
+    if(!mem()||owner())return;
     const d=dev();if(!d)return;
     const key="lc140-pc:"+d;if(Date.now()-(+ls.get(key,0)||0)<6*36e5)return;ls.set(key,Date.now());
     let r=null;try{r=await LC30.authed("lc140_claim_device",{p_device:d})}catch(e){r=null}
@@ -440,11 +449,8 @@ const LC140=(()=>{
     if(on()&&!owner()&&(inv()||sess())&&t.closest("[data-lc138-open]")){   /* the schedule card: locked while the first games are analysed; then #system opens at once */
       e.preventDefault();e.stopPropagation();
       if(planLocked()){puzzleSheet();return}
-      try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(er){}
-      document.querySelectorAll(".sheet-wrap,.lc129-sheet").forEach(x=>x.remove());
-      put({dmBack:0,planOpen:Date.now()});location.hash="#system";
-      try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(er){}
-      return;
+      if(needApp()){schedGate();return}   /* 9.110.0: "To easily access your training schedule, download the app first" */
+      goSchedule();return;
     }
     if(t.closest("[data-lc140-puz]")){e.preventDefault();e.stopPropagation();puzzleSheet();return}
     if(t.closest("[data-lc140-todm]")){e.preventDefault();document.querySelectorAll(".sheet-wrap").forEach(x=>x.remove());put({dmBack:Date.now()});setTimeout(()=>{try{openDm()}catch(er){}},120);return}
@@ -452,10 +458,11 @@ const LC140=(()=>{
     if(t.closest("[data-lc140-skip]")){e.preventDefault();e.stopPropagation();skip();return}
     if(t.closest("[data-lc140-done]")){markInstalled("told");return}
     if(t.closest("[data-lc140-back]")){setTimeout(openDm,200);return}
+    if(t.closest("[data-lc140-sgo]")){e.preventDefault();document.querySelectorAll(".sheet-wrap").forEach(x=>x.remove());goSchedule();return}
     if(t.closest("[data-lc140-locked]")){e.preventDefault();e.stopPropagation();const g=Q("[data-lc140-gate]");if(g){g.classList.remove("is-shake");void g.offsetWidth;g.classList.add("is-shake");try{g.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(x){}}return}
     if(t.closest("[data-lc140-again]")){e.preventDefault();e.stopPropagation();put({err:""});
       try{const c=LC42._t.st();if(c.step==="tease")LC42._t.put({step:""})}catch(x){}
-      try{const sh=Q(".lc129-sheet");if(sh)sh.remove()}catch(x){}
+      try{const sh=Q(".lc129-sheet");if(sh&&!sh.classList.contains("lc129-page"))sh.remove()}catch(x){}
       try{LC136._t.restart();LC136.run("named")}catch(x){}return}
     if(t.closest("[data-lc140-sync]")){e.preventDefault();say("Checking your new games…","");try{await LC119.autoSync(true)}catch(x){}setTimeout(()=>{const b=Q("[data-lc140-sched]");if(b)b.remove();paintSystem()},2500);return}
   }
@@ -483,7 +490,7 @@ const LC140=(()=>{
       +".lc140-locked{opacity:.45;cursor:not-allowed}.lc140-waitl{margin:6px 0 0;font-size:13px;color:#cbd5e1}"
       +".lc140-puzb{background:none;border:0;padding:0;color:#38bdf8;font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px}"
       +".lc140-puzsheet{display:grid;gap:8px}.lc140-pb{max-width:320px;width:100%;margin:0 auto}"
-      +".lc140-back{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin:0 0 12px}.lc140-back p{margin:0}";
+      +".lc140-back{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin:0 0 12px}.lc140-back p{margin:0}.lc140-backfix{position:fixed;left:10px;right:10px;bottom:14px;z-index:88;margin:0;max-width:760px;margin-inline:auto;box-shadow:0 10px 30px rgba(2,6,23,.6);transform:translateY(160%);transition:transform .35s ease}.lc140-backfix.is-on{transform:none}";
     D.head.appendChild(s);
   }
   function afterRender(){
@@ -517,25 +524,63 @@ const LC140=(()=>{
   }
   function oneDm(){   /* signed in, LC129's pop-up DM always hands over to the coach chat (the real DM) */
     if(typeof LC129==="undefined"||LC129.__lc140one)return;const o=LC129.open;LC129.__lc140one=true;
-    LC129.open=function(){if(on()&&sess()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
+    LC129.open=function(){if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
   }
   /* the schedule card (#my-plan) always opens the MSPC System page; Level 2 is claimed by itself and the Pro offer is asked for */
   function planRoute(){
     if(!on()||owner()||String(location.hash).replace(/^#/,"")!=="my-plan")return;
     if(planLocked()){   /* still analysing: back where the card was, with the puzzles */
-      history.replaceState(null,"",sess()?"#coach-chat":"#home");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
-      if(!sess())setTimeout(openDm,300);setTimeout(()=>{if(!Q(".lc140-puzsheet"))puzzleSheet()},700);return}
+      history.replaceState(null,"",mem()?"#coach-chat":"#dm");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}setTimeout(()=>{if(!Q(".lc140-puzsheet"))puzzleSheet()},700);return}
+    if(needApp()){history.replaceState(null,"",mem()?"#coach-chat":"#dm");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}setTimeout(schedGate,500);return}
     try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(e){}
-    document.querySelectorAll(".lc129-sheet").forEach(x=>x.remove());
+    document.querySelectorAll(".lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
+    put({planOpen:Date.now()});
     history.replaceState(null,"","#system");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
     try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(e){}
   }
+  /* 9.110.0: "Continue to my training schedule" (the card after the app tour): the app is installed first, then #system opens.
+     iPhone keeps the Home Screen app's storage apart, so a guest there saves the progress with Google first (one step at a time). */
+  const planWanted=()=>Date.now()-(+st().goPlan||0)<30*60e3;
+  const needApp=()=>on()&&!owner()&&!installed()&&!!(inv()||flowState()||st().fb)&&cfg().sched_app!==false;
+  function goSchedule(){
+    put({goPlan:0,dmBack:0,planOpen:Date.now(),backAt:0});
+    try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(er){}
+    document.querySelectorAll(".sheet-wrap,.lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
+    location.hash="#system";
+    try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(er){}
+  }
+  function schedGate(){
+    if(typeof openSheet!=="function"){goSchedule();return}
+    put({goPlan:Date.now()});if(!st().gateSeen){put({gateSeen:Date.now()});funnel("gate_seen")}
+    document.querySelectorAll(".lc140-sgate").forEach(x=>{const w=x.closest(".sheet-wrap");if(w)w.remove()});
+    const io=ios(),inA=iab(),sign=io&&!inA&&!mem()&&!window.__lcSim;
+    const how=inA?"Open this page in "+(io?"Safari":"Chrome")+" and install it there: your messages come along."
+      :sign?"On iPhone the Home Screen app keeps its own storage. Save your progress first, then add the app to your Home Screen."
+      :W.__lcBip?"One tap, no store, no account. It takes a few seconds."
+      :io?"Two taps in Safari: Share, then Add to Home Screen.":"One step in your browser menu: Install app.";
+    openSheet({title:"Download the app first",cls:"lc140-gsheet lc140-sgate",noFocus:true,html:'<p><b>To easily access your training schedule, download the app first.</b></p><p class="small muted">'+E(how)+"</p>"
+      +'<div class="btn-row">'+(sign?'<button type="button" class="btn btn-primary lc39-google" data-lc39-google>'+ic("shield-halved")+" Save my progress with Google</button>"
+        :'<button type="button" class="btn btn-primary" data-lc140-install>'+ic(inA?"arrow-up-right-from-square":"download")+" "+(inA?"Open in "+(io?"Safari":"Chrome"):"Download the app")+"</button>")+"</div>"
+      +(sign?'<p class="small muted lc140-gmail">No Google? <a href="#account" data-close>Use your e-mail</a>.</p>':"")});
+  }
+  function afterSign(){
+    if(!on()||owner()||!inv())return;
+    document.querySelectorAll(".sheet-wrap").forEach(w=>{if(w.querySelector("[data-lc39-google]"))w.remove()});
+    if(planWanted()&&!installed()){setTimeout(schedGate,400);return}
+    if(reviewHas()&&typeof LC135!=="undefined"&&!LC135._t.reviewed()){put({dmBack:Date.now()});openDm();setTimeout(afterUnlock,1500)}
+  }
   /* #system on the DM road: install the app to keep the schedule (no close button) */
+  function backBar(){   /* one thing at a time: the bar slides up after 15 s, only while no sheet is open */
+    const b=Q(".lc140-backfix");if(!b)return;
+    const on2=Date.now()-(+b.getAttribute("data-at")||0)>15000*(+W.__lc140Speed||1)&&!Q(".sheet-wrap")&&!Q("#lc140-wall");
+    b.classList.toggle("is-on",on2);
+  }
   function installWall(){
-    const w=Q("#lc140-wall");
-    if(!on()||owner()||route()!=="system"||installed()||!(inv()||flowState()||st().fb)||Q(".sheet-wrap")||planLocked()){if(w)w.remove();return}   /* only on the DM road, never for an existing member */
+    backBar();const w=Q("#lc140-wall");
+    let tour=false;try{tour=typeof LC132!=="undefined"&&LC132.running()}catch(e){}
+    if(!on()||owner()||route()!=="system"||installed()||!(inv()||flowState()||st().fb)||Q(".sheet-wrap")||planLocked()||tour||cfg().sched_app===false){if(w)w.remove();return}   /* only on the DM road, never for an existing member */
     if(w)return;const d=document.createElement("div");d.id="lc140-wall";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");
-    d.innerHTML='<div class="lc140-wallbox"><h3>Your training schedule is ready</h3><p>If you always want to access this, download the app and continue.</p><button type="button" class="btn btn-primary" data-lc140-install>'+ic("download")+' Download the app</button></div>';
+    d.innerHTML='<div class="lc140-wallbox"><h3>Your training schedule is ready</h3><p>To easily access your training schedule, download the app first.</p><button type="button" class="btn btn-primary" data-lc140-install>'+ic("download")+' Download the app</button></div>';
     document.body.appendChild(d);
   }
   function noLock(){   /* the training schedule pages are never locked by a quest level */
@@ -662,7 +707,7 @@ const LC140=(()=>{
         if(d.kind==="pro"){if(d.done)funnel("pro_tour_done");if(inv()&&(d.from==="dm"||d.from==="resume"))setTimeout(()=>{openDm();setTimeout(()=>{const o=Q(".lc129-sheet [data-lc138-offer]");if(o)try{o.scrollIntoView({block:"center"})}catch(x){}},700)},300)}});
       W.addEventListener("lc132-upgrade",()=>{try{if(typeof LC138!=="undefined"&&inv())LC138.step("pro_click").catch(()=>{})}catch(e){}
         try{if(typeof LC44!=="undefined"&&LC44.checkout)LC44.checkout("yearly",2);else location.hash="#upgrades"}catch(e){location.hash="#upgrades"}});
-      W.addEventListener("lc39-signed-in",()=>{setTimeout(()=>claimPurchase().catch(()=>{}),1500);setTimeout(()=>tester(),800)});
+      W.addEventListener("lc39-signed-in",()=>{setTimeout(()=>claimPurchase().catch(()=>{}),1500);setTimeout(()=>tester(),800);setTimeout(afterSign,900)});
       setTimeout(()=>tester(),2500);
       setTimeout(()=>claimPurchase().catch(()=>{}),6000);
       setInterval(watch,1000);
@@ -671,6 +716,6 @@ const LC140=(()=>{
   return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
-      afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester}};
+      afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester}};
 })();
 /*@@end lc140*/
