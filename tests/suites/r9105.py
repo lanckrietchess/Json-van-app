@@ -120,7 +120,7 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const f = document.querySelector('[data-lc140-claim]'); f.elements.cc.value = 'https://www.chess.com/member/Anna_B'; f.elements.li.value = 'anna_li'; f.requestSubmit(); })()"); pg.wait_for_timeout(2500)
     s = last('lc136_session') or {}
     out('N6 the name [profile link read, both kept on the profile, the session gets it, dm_claim, the DM steps aside for the review]', [s.get('p_username'), s.get('p_site'),
-        pg.evaluate("[(App.profile || {}).chess_com_username, (App.profile || {}).lichess_username]"), 'dm_claim' in steps(), pg.evaluate(HAS('.lc129-sheet'))])
+        pg.evaluate("[(App.profile || {}).chess_com_username, (App.profile || {}).lichess_username]"), 'dm_claim' in steps(), pg.evaluate(HAS('.lc129-sheet:not(.lc129-page)'))])
     pg.wait_for_timeout(4000)
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-lc42-abort], .sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(2500)
     out('N7 no games found [the DM comes back with the reason and the boxes]', [pg.evaluate(HAS('.lc129-sheet [data-lc140-claim]')), pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
@@ -153,7 +153,7 @@ with sync_playwright() as p:
     out('O1 the offer [Upgrade right now, the price line, Go on to the Pro Tour, Maybe I\'m interested in another offer]', [pg.evaluate(TXT('.lc129-sheet [data-lc138-pro]')), pg.evaluate(TXT('.lc129-sheet [data-lc138-price]')),
         pg.evaluate(TXT('.lc129-sheet [data-lc138-protour]')), pg.evaluate(TXT('.lc129-sheet [data-lc138-other]'))])
     pg.evaluate("window.__lc132Speed = 0.05"); click(pg, '.lc129-sheet [data-lc138-protour]', 900)
-    out('O2 the Pro Tour [running, labelled Pro Tour, the mode question, the DM steps aside]', [pg.evaluate("LC132.running()"), pg.evaluate(TXT('#lc132-card .lc132-k')), pg.evaluate(TXT('#lc132-card h3')), pg.evaluate(HAS('.lc129-sheet'))])
+    out('O2 the Pro Tour [running, labelled Pro Tour, the mode question, the DM steps aside]', [pg.evaluate("LC132.running()"), pg.evaluate(TXT('#lc132-card .lc132-k')), pg.evaluate(TXT('#lc132-card h3')), pg.evaluate(HAS('.lc129-sheet:not(.lc129-page)'))])
     click(pg, '#lc132-card [data-lc132="manual"]', 1200)
     out('O2b the Pro stops [7 dots]', [pg.evaluate(TXT('#lc132-card .lc132-k')), pg.evaluate("document.querySelectorAll('#lc132-card .lc132-dots i').length")])
     titles = []

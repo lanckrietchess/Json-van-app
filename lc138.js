@@ -364,7 +364,7 @@ const LC138=(()=>{
       let done=false;try{done=!!(STATE&&STATE.tour_done)||(typeof LC135!=="undefined"&&LC135.unlocked())}catch(e){}
       return'<div class="lc138-cta" data-lc138-cta="tour">'+(done?'<p class="small">'+ic("check")+" Tour done.</p>":'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc135-tour="auto">'+ic("play")+' Automatic · with my voice</button><button type="button" class="btn btn-ghost btn-sm" data-lc135-tour="manual">'+ic("hand-pointer")+" Manual · I tap Next</button></div>")+"</div>";
     }
-    if(k==="plan")return'<a class="lc138-card" href="#my-plan" data-lc138-open><span class="lc138-ci">'+ic("calendar-check")+'</span><span><b>Your personal training schedule</b><small>As-Is · Mistakes & Working Points · What to do next · download</small></span><span class="lc138-go">Open</span></a>';
+    if(k==="plan")return'<a class="lc138-card" href="#my-plan" data-lc138-open><span class="lc138-ci">'+ic("calendar-check")+'</span><span><b>Continue to my training schedule</b><small>Where you stand · your mistakes and Working Points · what to do next</small></span><span class="lc138-go">Continue</span></a>';
     if(k==="offer"){
       const paying=STATE&&STATE.paying,other=STATE&&STATE.other,tok=STATE&&+STATE.bonus_tokens||10;
       if(paying)return'<div class="lc138-offer" data-lc138-offer><p class="small">'+ic("check")+" You are Pro. Thank you.</p></div>";
@@ -398,7 +398,7 @@ const LC138=(()=>{
       else if(STATE&&STATE.offer_seen_at){p.textContent="The bonus hour is over. The founding price stays.";p.classList.add("is-over")}
       else p.textContent=""});
   }
-  const closeSheet=()=>{const s=Q(".lc129-sheet");if(s)s.remove()};
+  const closeSheet=()=>{const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()};   /* 9.110.0: the #dm page stays */
   const trialOk=()=>{try{return typeof LC97==="undefined"||!LC97.trialEligible||LC97.trialEligible()!==false}catch(e){return true}};
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;

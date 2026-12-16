@@ -15,7 +15,7 @@
    The step is kept for 2 hours (localStorage lc132-tour): a reload resumes it. No server, no AI. Suites: r996, r999. */
 const LC132=(()=>{
   "use strict";
-  const VERSION="9.105.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
+  const VERSION="9.110.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -25,14 +25,14 @@ const LC132=(()=>{
   /* the stops: the page, what to light up (first visible match), Kyenzo's words (read aloud in English) */
   const APP=[
     {id:"mode",route:"",stop:0,title:"The app tour: about 2 minutes",text:"While your games are being analysed, I show you around the app, stop by stop, inside the real app. Pick how you want it: you tap Next yourself, or I talk you through it."},
-    {id:"think",route:"learn-mspc",stop:1,sel:["[data-lc96-intro]",".lc96",".page-head","#view h1"],title:"1 · How you think: Triple-T and MSPC",text:"Everything here follows two frameworks. Triple-T: Think, Theory and Trim. And MSPC, for every move: their Move, the Specifics of the board, your Priorities, so checks, captures and attacks, and the Calculation. This is how I went from 355 to 2105."},
+    {id:"think",route:"learn-mspc",stop:1,sel:["[data-lc96-intro]",".lc96",".page-head","#view h1"],title:"1 · How you think: Triple-T and MSPC",text:"Everything here follows two frameworks. Triple-T: Think, Theory and Trim. And MSPC, for every move: their Move, the Specifics of the board, your Priorities, so checks, captures and attacks, and the Calculation. This is how I went from 304 to 2105."},
     {id:"theory",route:"openings",stop:2,sel:["[data-lc124-card]","[data-lc104-card]",".lc104",".course-grid","#view h1"],title:"2 · Theory",text:"Theory is what we teach you: openings, middlegames, endgames and puzzles. Here are my opening courses, every opening chapter by chapter, from Beginner to Master. Pro opens every chapter and every level."},
     {id:"ranked",route:"openings",stop:2,sel:['[data-n5="ranked"]'],point:true,title:"Ranked",text:"And this is Ranked: rated puzzles, openings and MSPC positions that measure your real level. I only point at it now. You can open it after the tour."},
     {id:"trim",route:"trim",stop:3,sel:["[data-lc39-lib]",".lc39-lib","#an-report","#view h1"],title:"3 · Trim: 10 reviews a day",text:"Trim reviews your own games. Free gives you 1 deep review a day, Pro gives you 10. Every review goes after one bad habit with a proven framework: active thoughts instead of passive ones, the right input to focus on, and the exact moment your thought process went wrong."},
     {id:"vault",route:"books",stop:4,sel:["[data-lc128-vault]","[data-lc107-lib]",".lc69-bh","#view h1"],title:"4 · Learn: the Vault",text:"Learn is the Vault: my books and courses, and the Review Vault with my own game reviews by theme."},
     {id:"framework",route:"system",stop:4,sel:[".fw-pt","[data-lc126-lesson]",".fw","#view h1"],title:"Your own MSPC framework",text:"This is your own MSPC framework. The app follows every game you play and keeps updating it with what you struggle with: your Working Points, what each leak costs you, and the one lesson to train next."},
     {id:"social",route:"community",stop:5,sel:['[data-n5="social"]',".lc46-list","#view h1"],point:true,title:"5 · Socials",text:"And Social: the community, your friends, challenges against them, and your referral link. When a friend joins, you both get tokens."},
-    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Your personal training schedule is waiting in your messages: tap the card to open it."}];
+    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Let's go back to your messages: I have one more thing to tell you, and your training schedule is right there."}];
   /* 9.105.0: the Pro Tour, every Pro feature in the real app, and why it helps (only what Pro really opens; prices from the live offer) */
   const PRO=[
     {id:"mode",route:"",stop:0,title:"The Pro Tour: about 2 minutes",text:"I show you everything Pro adds, inside the real app, and why it gets you to 2000 faster. Pick how you want it: you tap Next yourself, or I talk you through it."},
@@ -62,12 +62,32 @@ const LC132=(()=>{
   function voice(){
     if(VOICE)return VOICE;try{const v=W.speechSynthesis.getVoices()||[];VOICE=v.filter(x=>/^en[-_]GB/i.test(x.lang))[0]||v.filter(x=>/^en/i.test(x.lang))[0]||null}catch(e){}return VOICE;
   }
-  function hush(){try{if(W.speechSynthesis)W.speechSynthesis.cancel()}catch(e){}UTT=null}
-  /* speaks the step's English text; calls done() at the end (or at once when muted / no voice) */
-  function speak(text,done){
+  /* 9.110.0: Coach Lanckriet's own voice. scripts/build-tour-audio.mjs makes one mp3 per step with ElevenLabs (the voice of the
+     ? help clips) into assets/audio/tour/; index.json keeps the FNV-1a of the text each clip was made from, so an edited step
+     never plays an old recording: it falls back to the device voice until the workflow "Tour audio" made the new clip. */
+  let CLIPS=null,AUD=null;
+  const fnv=t=>{let h=2166136261;t=String(t||"");for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+  function loadClips(){
+    if(CLIPS)return;CLIPS={};
+    try{fetch("assets/audio/tour/index.json?v="+VERSION,{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.clips&&typeof j.clips==="object")CLIPS=j.clips}).catch(()=>{})}catch(e){}
+  }
+  const clipOf=(key,text)=>{const c=key&&CLIPS&&CLIPS[key];return c&&c.h===fnv(text)&&/^[a-z0-9-]+\.mp3$/.test(c.file||"")?"assets/audio/tour/"+c.file:""};
+  function hush(){try{if(W.speechSynthesis)W.speechSynthesis.cancel()}catch(e){}try{if(AUD){AUD.onended=AUD.onerror=null;AUD.pause()}}catch(e){}AUD=null;UTT=null}
+  /* speaks the step's English text (his recording when there is one for exactly this text); calls done() at the end (or at once when muted / no voice) */
+  function speak(text,done,key){
     hush();let fired=false;const fin=()=>{if(fired)return;fired=true;done&&done()};
-    if(muted()||!W.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){fin();return false}
+    if(muted()){fin();return false}
+    const url=clipOf(key,text);
+    if(url&&typeof Audio!=="undefined"){
+      try{const a=new Audio(url);AUD=a;const back=()=>{if(AUD!==a||fired)return;AUD=null;if(!device())fin()};
+        a.onended=()=>{if(AUD===a){AUD=null;fin()}};a.onerror=back;
+        const p=a.play();if(p&&p.catch)p.catch(back);T&&(T.spoken=text);T&&(T.clip=url);return true}catch(e){}
+    }
+    return device();
+    function device(){
+    if(!W.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){fin();return false}
     try{const u=new SpeechSynthesisUtterance(text);u.lang="en-GB";const v=voice();if(v)u.voice=v;u.rate=1;u.onend=fin;u.onerror=fin;UTT=u;W.speechSynthesis.speak(u);T&&(T.spoken=text);return true}catch(e){fin();return false}
+    }
   }
   /* the time a reader needs (about 15 letters a second), between 4 and 20 seconds */
   const readMs=t=>Math.max(4000,Math.min(20000,String(t||"").length*65))*speed();
@@ -121,7 +141,7 @@ const LC132=(()=>{
     const t0=Date.now(),min=readMs(st.text),mine=T.i;let said=false;
     const next=()=>{if(!T||T.i!==mine||T.paused)return;said=true;if(T.mode!=="auto")return;
       const rest=Math.max(0,min-(Date.now()-t0));clearTimeout(auto);auto=setTimeout(()=>{if(!T||T.i!==mine||T.paused)return;if(st.last)finish();else go(T.i+1)},Math.max(rest,600*speed()))};
-    const spoke=speak(st.text,next);
+    const spoke=speak(st.text,next,kindOf(T.kind)+"-"+st.id);
     if(!spoke&&T&&T.mode==="auto"){/* no voice: the reading time alone */}
     T.playing=spoke;
   }
@@ -228,7 +248,7 @@ const LC132=(()=>{
   }
   function init(){
     try{
-      css();D.addEventListener("click",onClick,true);D.addEventListener("keydown",onKey,true);W.addEventListener("hashchange",onHash);D.addEventListener("focusin",guardFocus);
+      css();loadClips();D.addEventListener("click",onClick,true);D.addEventListener("keydown",onKey,true);W.addEventListener("hashchange",onHash);D.addEventListener("focusin",guardFocus);
       ["pointerdown","mousedown","touchstart"].forEach(ev=>D.addEventListener(ev,e=>{if(T&&lock&&!(box&&box.contains(e.target))){e.stopPropagation()}},true));
       try{if(W.speechSynthesis&&W.speechSynthesis.addEventListener)W.speechSynthesis.addEventListener("voiceschanged",()=>{VOICE=null})}catch(e){}
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="The Pro Tour";ROUTE_TITLES[ROUTE]="Pro Tour"}catch(e){}}
@@ -236,6 +256,6 @@ const LC132=(()=>{
     }catch(e){console.error("lc132",e)}
   }
   return{init:init,afterRender:afterRender,mount:mount,start:start,end:end,running:()=>!!T,version:VERSION,
-    _t:{STEPS:STEPS,TOURS:TOURS,cur:cur,go:go,state:()=>T,setMode:setMode,pause:pause,resume:resume,readMs:readMs,muted:muted,locked:()=>!!lock}};
+    _t:{STEPS:STEPS,TOURS:TOURS,fnv:fnv,clipOf:clipOf,setClips:c=>{CLIPS=c},cur:cur,go:go,state:()=>T,setMode:setMode,pause:pause,resume:resume,readMs:readMs,muted:muted,locked:()=>!!lock}};
 })();
 /*@@end lc132*/

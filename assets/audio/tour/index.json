@@ -1,0 +1,66 @@
+{
+ "clips": {
+  "app-think": {
+   "h": "4a9dc2f",
+   "file": "app-think.mp3"
+  },
+  "app-theory": {
+   "h": "ea8389c6",
+   "file": "app-theory.mp3"
+  },
+  "app-ranked": {
+   "h": "dd205ae1",
+   "file": "app-ranked.mp3"
+  },
+  "app-trim": {
+   "h": "8c1e9250",
+   "file": "app-trim.mp3"
+  },
+  "app-vault": {
+   "h": "cf395b5a",
+   "file": "app-vault.mp3"
+  },
+  "app-framework": {
+   "h": "32032cd",
+   "file": "app-framework.mp3"
+  },
+  "app-social": {
+   "h": "6da25deb",
+   "file": "app-social.mp3"
+  },
+  "app-back": {
+   "h": "b449e144",
+   "file": "app-back.mp3"
+  },
+  "pro-p-open": {
+   "h": "c0ed5950",
+   "file": "pro-p-open.mp3"
+  },
+  "pro-p-think": {
+   "h": "c53ab87c",
+   "file": "pro-p-think.mp3"
+  },
+  "pro-p-trim": {
+   "h": "ea0f042f",
+   "file": "pro-p-trim.mp3"
+  },
+  "pro-p-system": {
+   "h": "31d2b073",
+   "file": "pro-p-system.mp3"
+  },
+  "pro-p-lab": {
+   "h": "c63f13f5",
+   "file": "pro-p-lab.mp3"
+  },
+  "pro-p-ranked": {
+   "h": "de364f18",
+   "file": "pro-p-ranked.mp3"
+  },
+  "pro-p-end": {
+   "h": "53ba4d3d",
+   "file": "pro-p-end.mp3"
+  }
+ },
+ "voice": "jfIS2w2yJi0grJZPyEsk",
+ "model": "eleven_multilingual_v2"
+}

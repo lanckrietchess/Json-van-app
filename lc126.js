@@ -237,7 +237,7 @@ const LC126=(()=>{
   }
   let claiming=false;
   async function claim(){
-    const v=ls.get(K_INV,null);if(!v||!v.t||v.done||claiming||!sess()||owner())return;
+    const v=ls.get(K_INV,null);if(!v||!v.t||v.done||claiming||!sess()||owner()||window.__lcSim)return;   /* 9.110.0: a simulation keeps the guest DM, never claims it into an account */
     const card=firstCard();if(!card&&Date.now()-(+v.at||0)<20*60e3)return;   /* wait for the first review's mistake (at most 20 minutes) */
     claiming=true;
     try{

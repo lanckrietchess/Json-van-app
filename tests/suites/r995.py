@@ -84,15 +84,15 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'arrive', APP + '?u=anna_b&site=chesscom&src=inv&inv=tok12345abc#home', close=False)
     try: pg.wait_for_function("!!document.querySelector('.lc129-sheet')", timeout=9000)
     except Exception: pass
-    out('A1 arrival [arrive called with the token, the welcome in the sheet, the chip]', [(last('lc129_arrive') or {}).get('p_token'), pg.evaluate("!!document.querySelector('.lc129-sheet') && /Great, you made it/.test(document.querySelector('.lc129-sheet').innerText)"), pg.evaluate("!!document.querySelector('#lc129-chip')")])
+    out('A1 arrival [arrive called with the token, the welcome in the DM, 9.110.0: no chip on the DM page itself]', [(last('lc129_arrive') or {}).get('p_token'), pg.evaluate("!!document.querySelector('.lc129-sheet') && /Great, you made it/.test(document.querySelector('.lc129-sheet').innerText)"), pg.evaluate("!document.querySelector('#lc129-chip')")])
     pg.evaluate(ONB); pg.wait_for_timeout(6500)
     a = last('lc129_card') or {}
     out('A2 the card + the Trimbot draft [token, from, better square, draft names the move and the better move, the game lost]', [a.get('p_token'), (a.get('p_card') or {}).get('from'), (a.get('p_card') or {}).get('bto'), 'move 4.Qxf7+' in (a.get('p_review') or ''), 'The better move was d3' in (a.get('p_review') or ''), (a.get('p_game') or {}).get('lost')])
     pg.evaluate("document.querySelector('[data-lc129-say] input').value = 'pro'"); pg.evaluate("document.querySelector('[data-lc129-say]').requestSubmit()"); pg.wait_for_timeout(1200)
     out('A3 a guest sends pro [sent, the answer with its button shown]', [(last('lc129_say') or {}).get('p_text'), pg.evaluate("/Pro opens every course level/.test(document.querySelector('.lc129-sheet').innerText) && !!document.querySelector('.lc129-sheet a[href=\"#upgrades\"]')")])
     out('A4 phone [overflow-x, the sheet fits]', [pg.evaluate(OVER), pg.evaluate("document.querySelector('.lc129-box').getBoundingClientRect().width <= innerWidth")])
-    pg.evaluate("document.querySelector('[data-lc129-close]').click()"); pg.wait_for_timeout(300)
-    out('A5 closed [no sheet, the chip stays]', [pg.evaluate("!document.querySelector('.lc129-sheet')"), pg.evaluate("!!document.querySelector('#lc129-chip')")])
+    pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(900)   # 9.110.0: the DM is a page; leaving it is going elsewhere
+    out('A5 left the DM [no DM on screen, the chip stays]', [pg.evaluate("!document.querySelector('.lc129-sheet')"), pg.evaluate("!!document.querySelector('#lc129-chip')")])
     c.close()
     # ---------- #dm-funnel (owner) ----------
     c, pg = fresh(br, 'funnel', APP + '#dm-funnel', OWNER, 1280, 900)
