@@ -78,8 +78,18 @@ const LC119=(()=>{
       }
     });
     worst.sort((a,b)=>b.loss-a.loss);
+    /* 9.112.0 (LC147): the good moments too: Stockfish's own move that instinct would not play (LC103's instinct list, rank 3+, no
+       recapture), outside the opening; they go (with the content permission) to Kyenzo's Creator Studio as "good moment" material */
+    const top=[];
+    try{if(typeof LC103!=="undefined"&&LC103._t&&LC103._t.instinct&&g&&g.fens&&g.moves)(items||[]).forEach(it=>{
+      if(!it||it.cls!=="best"||(color&&it.color!==color)||it.phase==="opening"||top.length>=6)return;
+      const m=g.moves[it.i];if(!m)return;const u=m.from+m.to+(m.promotion||"");
+      const R=LC103._t.instinct(g.fens[it.i],g.moves[it.i-1]||null)||[],ri=R.findIndex(x=>x.uci===u);if(ri<2||R.length<4)return;
+      const tg=R[ri].tags||[];if(tg.indexOf("recapture")>=0)return;
+      top.push({i:it.i,san:it.san,rank:ri+1,ph:it.phase||"",fen:g.fens[it.i]})})}catch(e){}
+    top.sort((a,b)=>b.rank-a.rank);
     let op="";try{op=detectOpening(g.moves.map(m=>m.san),g.headers).name||""}catch(e){op=hdr(g&&g.pgn,"Opening")}
-    return{v:1,n:(items||[]).length,lk:lk,wl:wl,bl:bl,mi:mi,in:ina,best:best,good:good,acc:acc.length?Math.round(acc.reduce((s,x)=>s+x,0)/acc.length):null,ph:ph,op:String(op||"").slice(0,60),worst:worst.slice(0,3),at:Date.now()};
+    return{v:1,n:(items||[]).length,lk:lk,wl:wl,bl:bl,mi:mi,in:ina,best:best,good:good,acc:acc.length?Math.round(acc.reduce((s,x)=>s+x,0)/acc.length):null,ph:ph,op:String(op||"").slice(0,60),worst:worst.slice(0,3),top:top.slice(0,2),at:Date.now()};
   }
   /* every analysed game -> the profile */
   function profile(games){

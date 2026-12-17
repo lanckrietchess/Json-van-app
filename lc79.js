@@ -1761,6 +1761,29 @@
       throw new Error("No counter-intuitive moment was confirmed in 8 tries. Try again, or pick “All my games”.");
     }catch(e){AI.side=keep;AI.only=null;AI.busy=false;status(String(e&&e.message||e),true);paintAi()}
   }
+  /* 9.112.0 (LC147): a student's moment instead of one of mine. The analysed games of the players reach the owner with their
+     content permission; lc147_pick gives a good or a bad moment, buyers first. The same scan as quickMoment (only that move). */
+  async function studentMoment(kind){
+    if(typeof LC147==="undefined"){status("This build has no student games.",true);return}
+    if(AI.busy)return;const keep=AI.side;
+    try{
+      for(let tries=0;tries<4;tries++){
+        status("Picking a student’s game (buyers first)…");
+        const r=await LC147.pick(kind==="good"?"good":"bad");
+        if(!r||!r.ok)throw new Error("The student games could not load"+(r&&r.error?": "+r.error:". Are you signed in as the owner?"));
+        if(r.empty)throw new Error("No "+(kind==="good"?"good moments":"mistakes")+" from students yet. They come in as players analyse their games.");
+        const label=[r.name?r.name:"A student",r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");
+        AI.lastPz={id:"st"+r.id,stid:r.id,kind:r.kind,opening:r.opening||"",my_rating:null,studentLabel:label,phase:r.phase,fen:r.fen};
+        AI.pgn=r.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
+        AI.side=r.color==="b"?"b":"w";AI.only=[+r.ply];AI.list=[];AI.quick=true;
+        try{await analyse()}finally{AI.quick=false}
+        AI.side=keep;
+        if(AI.list&&AI.list.length){paintAi();status((kind==="good"?"A good move":"A mistake")+" from a student ("+label+(r.opening?", "+r.opening:"")+"). Pick “Make a video project” to film it.");return}
+        try{await LC147.mark(r.id,"hide")}catch(e){}
+      }
+      throw new Error("The deeper check did not confirm 4 student moments in a row. Try again.");
+    }catch(e){AI.side=keep;AI.only=null;AI.busy=false;status(String(e&&e.message||e),true);paintAi()}
+  }
   async function analyse(){
     const pgn=String(AI.pgn||"").trim();if(!pgn){status("Paste a PGN or pick a game first.",true);return}
     if(typeof LC80==="undefined"||!LC80.scan||typeof Engine==="undefined"){status("The analysis engine is not available in this build.",true);return}
@@ -3203,13 +3226,14 @@ BCLOSE);
   }
 
   /* ----- ♞ Position: a moment from Kyenzo's games, on the board, project in one tap ----- */
-  const POS={open:false,kind:"good",scope:"recent",busy:false,msg:"",err:false,ok:false};
+  const POS={open:false,kind:"good",scope:"recent",src:"mine",busy:false,msg:"",err:false,ok:false};
   function posEl(){const sr=studioRoot(),lcs=sr&&Q("#lcs",sr);if(!lcs)return null;let el=Q("#lc79-pos",sr);
     if(!el){el=document.createElement("div");el.id="lc79-pos";el.setAttribute("role","dialog");el.setAttribute("aria-label","A position from my games");lcs.appendChild(el);
       el.addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(!b)return;const a=b.getAttribute("data-ps");
         if(a==="x"){POS.open=false;return paintPos()}
         if(a==="kind"){POS.kind=b.getAttribute("data-v");return findPos()}
         if(a==="scope"){POS.scope=b.getAttribute("data-v");return findPos()}
+        if(a==="src"){POS.src=b.getAttribute("data-v");return findPos()}
         if(a==="again")return findPos();
         if(a==="make")return makePos();
         if(a==="more"){POS.open=false;paintPos();openScript();try{paintAi()}catch(x){}return}})}
@@ -3218,12 +3242,13 @@ BCLOSE);
     const el=posEl();if(!el)return;el.hidden=!POS.open;if(!POS.open)return;
     const it=POS.ok&&AI.cs?AI.cs.it:null,c=AI.cs,pz=AI.lastPz||{};
     const tg=(k,v,l)=>'<button type="button" class="btn sm lc79-dockb'+(POS[k]===v?" lc79-on":"")+'" data-ps="'+k+'" data-v="'+v+'" aria-pressed="'+(POS[k]===v)+'"'+(POS.busy?" disabled":"")+'>'+l+'</button>';
-    let h='<header><b>♞ A position from my games</b><button type="button" class="btn sm lc79-dockb" data-ps="x" aria-label="Close">×</button></header>'
-      +'<div class="ps-row">'+tg("kind","good","Good move")+tg("kind","bad","Mistake")+'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games")+'</div>';
+    let h='<header><b>♞ '+(POS.src==="students"?"A position from a student’s game":"A position from my games")+'</b><button type="button" class="btn sm lc79-dockb" data-ps="x" aria-label="Close">×</button></header>'
+      +'<div class="ps-row">'+tg("src","mine","My games")+tg("src","students","Student games")+'</div>'
+      +'<div class="ps-row">'+tg("kind","good","Good move")+tg("kind","bad","Mistake")+(POS.src==="students"?"":'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games"))+'</div>';
     if(it&&c){const arr=[{from:AI.g.moves[it.i].from,to:AI.g.moves[it.i].to,color:c.good?"#22c55e":"#ef4444"}];if(it.best&&!c.good)arr.push({from:it.best.slice(0,2),to:it.best.slice(2,4),color:"#38bdf8"});
       const had=projectFor(pgnKey(AI.pgn),it.i);
       h+='<div class="ps-case"><div class="ps-bd">'+boardSVG(c.fen,c.color,arr)+'</div><div class="ps-tx"><b>'+esc(mvLabel(it))+'</b> <span class="lc79-kb" style="--c:'+esc((KIND[it.kind]||KIND[it.cls]||KIND.great)[2]||"#38bdf8")+'">'+esc(c.good?(KIND[it.kind]||KIND.great)[1]:it.cls)+'</span>'
-        +'<p>'+esc(it.reason||c.motif.text||"")+'</p><p class="lc79-hint">'+esc([pz.opening||pz.eco||"",pz.my_rating?"I was "+pz.my_rating:"",c.student?c.student+" ("+(c.color==="w"?"White":"Black")+")":""].filter(Boolean).join(" · "))+'</p></div></div>'
+        +'<p>'+esc(it.reason||c.motif.text||"")+'</p><p class="lc79-hint">'+esc([pz.studentLabel?"Student: "+pz.studentLabel:"",pz.opening||pz.eco||"",pz.my_rating?"I was "+pz.my_rating:"",c.student?c.student+" ("+(c.color==="w"?"White":"Black")+")":""].filter(Boolean).join(" · "))+'</p></div></div>'
         +'<div class="ps-row">'+(had?'<button type="button" class="btn sm lc79-dockb lc79-on" data-ps="make">✓ Project “'+esc(had.name.slice(0,26))+'”: record it</button>':'<button type="button" class="btn sm lc79-dockb ps-go" data-ps="make">🎬 Make a project about this</button>')
         +'<button type="button" class="btn sm lc79-dockb" data-ps="again"'+(POS.busy?" disabled":"")+'>↻ Another</button><button type="button" class="btn sm lc79-dockb" data-ps="more">Details</button></div>';
     }
@@ -3234,9 +3259,9 @@ BCLOSE);
     if(POS.busy||AI.busy)return;
     if(typeof LC103==="undefined"||!LC103.scan){POS.open=true;POS.msg="This build has no moment scan.";POS.err=true;return paintPos()}
     if(recBusy()){say("Stop the take first: the search uses Stockfish.","err",3000);return}
-    POS.open=true;POS.busy=true;POS.ok=false;POS.err=false;POS.msg="Picking one of my games…";paintPos();
+    POS.open=true;POS.busy=true;POS.ok=false;POS.err=false;POS.msg=POS.src==="students"?"Picking a student’s game…":"Picking one of my games…";paintPos();
     AI.qscope=POS.scope==="all"?"all":"recent";AI.onStatus=(t,bad)=>{POS.msg=t;POS.err=!!bad;paintPos()};
-    try{await quickMoment(POS.kind==="bad"?"bad":"good")}catch(e){POS.err=true;POS.msg=String(e&&e.message||e)}finally{AI.onStatus=null;POS.busy=false}
+    try{await (POS.src==="students"?studentMoment:quickMoment)(POS.kind==="bad"?"bad":"good")}catch(e){POS.err=true;POS.msg=String(e&&e.message||e)}finally{AI.onStatus=null;POS.busy=false}
     if(!POS.err&&AI.list&&AI.list.length&&AI.g){
       let top=0;AI.list.forEach((x,k)=>{if((x.score||0)>(AI.list[top].score||0))top=k});AI.ci=top;buildCase();POS.ok=true;
       const B=api()&&api().board;try{const r=B.loadPGN(trimmedPgn(AI.g,AI.cs.it,true));if(r&&r.ok){B.goto(AI.cs.it.i);if(B.orient!==AI.cs.color)B.flip()}}catch(e){}
@@ -3246,6 +3271,7 @@ BCLOSE);
   }
   function makePos(){
     if(!POS.ok||!AI.cs)return;const p=mkProject(AI.ci,true);if(!p)return;
+    try{if(AI.lastPz&&AI.lastPz.stid&&typeof LC147!=="undefined")LC147.mark(AI.lastPz.stid,"used")}catch(e){}
     wr(RK,p.id);try{paintDock()}catch(e){}POS.open=false;paintPos();
     say("“"+p.name+"” is ready: new takes go to it. Press Record (keys 1–4 run the recording flow).","ok",4500);
   }

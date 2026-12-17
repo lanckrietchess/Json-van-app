@@ -119,6 +119,7 @@ const LC129=(()=>{
   function bubble(m){
     return'<div class="lc129-m'+(m.owner?"":" is-me")+(m.kind==="import"?" is-import":"")+'"><p'+(!m.owner||m.kind==="owner"||m.kind==="import"?" data-lc117-keep":"")+">"+E(m.body).replace(/\n/g,"<br>")+"</p>"
       +(m.cta&&m.cta.card?'<figure data-lc126-card="'+E(JSON.stringify(m.cta.card))+'"></figure>':"")
+      +(m.cta&&m.cta.video&&typeof LC147!=="undefined"?LC147.videoHTML(m.cta):"")   /* 9.112.0: Kyenzo's framework video */
       +(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+E(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+" data-lc129-cta>"+E(m.cta.label||"Open")+"</a>":"")
       +(m.cta&&m.cta.lc138&&typeof LC138!=="undefined"?LC138.ctaHTML(m):"")   /* 9.102.0: the tour buttons, the schedule card, the Pro offer, the book / free choice */
       +(m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc129-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc129-opt="'+E(String(o.say||"").slice(0,20))+'">'+E(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"")

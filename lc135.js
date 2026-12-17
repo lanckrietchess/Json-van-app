@@ -52,7 +52,7 @@ const LC135=(()=>{
   }
 
   /* ================= 1. the language bar ================= */
-  const NOTE="If you want to talk to Kyenzo himself, you will have to do it in English or Dutch. He's not able to understand this.";
+  const NOTE="The automatic messages come in your language. If you want to talk to Kyenzo himself, write in English or Dutch: he answers only in those two languages.";
   const curLang=()=>{try{return LC117.current()||"en"}catch(e){return"en"}};
   function langHTML(){
     if(typeof LC117==="undefined")return"";
@@ -138,9 +138,18 @@ const LC135=(()=>{
     const mspc=["M","S","P","C"].map(k=>{const l=(a.facts[k]||[]).map(factText).filter(Boolean).slice(0,2);
       const st2=k==="S"?structureOf(x.fen):null,here=k===key;
       return'<li'+(here?' class="is-here"':"")+"><b>"+k+'</b><span><em>'+E(EXPLAIN[k])+"</em> "+(here?'<strong class="lc135-here">This is where it went wrong.</strong> ':"")+(st2?E(st2.text)+" ":"")+E(l.join(" "))+(k==="C"?" "+E("The move here: "+best+"."):"")+"</span></li>"}).join("");
-    return'<div class="lc135-sec"><h4>What happened</h4>'+what+"</div>"
+    /* 9.112.0: the review makes its Working Point (the letter of the game's biggest mistake, once per game), names the pain and
+       the fix, with ONE "Fix this with Pro" button (LC145's support sheet: Think / Theory / Trim, the coach anchor, the tour, checkout);
+       and a ✨ "Explain it like a coach" on free AI (LC146: Chrome's own AI, or a free key in two taps) */
+    let fix="",ai="";
+    try{if(typeof LC145!=="undefined"){const all=mistakes(),top=all[0],tk=top&&(concreteOf(analyse(top))||{}).k||top&&top.k||key;
+      const made=top?LC145.ensureWP(tk,"rev:"+String(top.fen).split(" ").slice(0,4).join(" ")):null;
+      fix=(made?'<p class="small lc135-wpnew">'+ic("check")+" Added to your training schedule as a Working Point: <b>"+E(({M:"Move",S:"Specifics",P:"Priorities",C:"Calculation",T:"Clock"})[tk]||tk)+"</b>.</p>":"")
+        +LC145.leakHTML({k:key,ph:x.ph||"",rec:false})}}catch(e){fix=""}
+    try{if(typeof LC146!=="undefined"&&x.fen)ai=LC146.aiButton(a.d||{fen:x.fen,played:uciOf(x.played)||x.played,bestUci:x.bestUci,replyUci:x.replyUci},{fen:x.fen,color:side(),san:sanOf(x),num:+x.no||0})}catch(e){ai=""}
+    return'<div class="lc135-sec"><h4>What happened</h4>'+what+ai+"</div>"
       +'<div class="lc135-sec"><h4>What you should have thought</h4><ol class="lc135-mspc">'+mspc+"</ol></div>"
-      +'<div class="lc135-sec lc135-wp"><h4>Working Point'+(f.wp?": "+E(f.wp):"")+'</h4><p class="small muted">'+E(WP_DEF)+'</p><p><b>Alarm Signal</b> <span>(when)</span> '+E((d.alarm&&d.alarm.say)||f.alarm)+'</p><p><b>Active Thought</b> <span>(what you think)</span> '+E(f.thought)+"</p></div>";
+      +'<div class="lc135-sec lc135-wp"><h4>Working Point'+(f.wp?": "+E(f.wp):"")+'</h4><p class="small muted">'+E(WP_DEF)+'</p><p><b>Alarm Signal</b> <span>(when)</span> '+E((d.alarm&&d.alarm.say)||f.alarm)+'</p><p><b>Active Thought</b> <span>(what you think)</span> '+E(f.thought)+"</p>"+fix+"</div>";
   }
   function thumbHTML(x){
     let svg="";const p=x.played||{};

@@ -22,7 +22,7 @@
    Suites: node tests/lc145_unit.test.js, python tests/run.py r9111. */
 const LC145=(()=>{
   "use strict";
-  const VERSION="9.111.0",K="lc145";
+  const VERSION="9.112.0",K="lc145";
   const D=typeof document!=="undefined"?document:null,W=typeof window!=="undefined"?window:{};
   const Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -30,14 +30,18 @@ const LC145=(()=>{
   const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
   /* ================= 1. where each leak is fixed ================= */
+  /* 9.112.0 (Kyenzo, 17 Dec): the Book is his story and his systems (MSPC, Triple-T) and how to use them in training; Pro is every
+     course in the app (the Book included); VIP is Pro with tokens upfront and the future courses. So almost every leak leads to Pro:
+     only a leak in the thinking system itself (the same blunders keep coming back, no fixed way to think) is "Covered in Book",
+     and even that says "included in Pro". Every category has the pain in the player's words and the promise of how Pro fixes it. */
   const SOL={pro:{tag:"Fully covered in Pro",cls:"is-pro"},book:{tag:"Covered in Book",cls:"is-book"},both:{tag:"Covered in Book / Pro",cls:"is-both"}};
   const CATS={
-    opening:{sol:"pro",href:"#openings",name:"Opening",what:"Every chapter and level of my opening courses, with the line your games leave the course"},
-    middlegame:{sol:"pro",href:"#middlegame",name:"Middlegame plans",what:"Middlegame plans per pawn structure and the Middlegame Lab"},
-    endgame:{sol:"pro",href:"#eg-lab",name:"Endgame",what:"The Endgame Lab and every tier of the endgame Blueprint"},
-    review:{sol:"book",href:"#books",name:"Review framework",what:"The 2000+ Blueprint: MSPC on every move and a fixed review of every loss, so the same blunder stops coming back"},
-    tactics:{sol:"both",href:"#kgames",name:"Tactics & calculation",what:"MSPC in the book, the MSPC trainer on my games and Ranked MSPC in Pro"},
-    clock:{sol:"both",href:"#premove",name:"Clock",what:"Clock discipline in the book, the premove trainer and deep reviews of your time trouble in Pro"}};
+    opening:{sol:"pro",ttt:"theory",href:"#openings",name:"Opening",pain:"You lose games in the first 15 moves",promise:"Get my whole repertoire, every line and level, easy to train today",what:"Every chapter and level of my opening courses, with the line where your games leave the course"},
+    middlegame:{sol:"pro",ttt:"theory",href:"#middlegame",name:"Middlegame plans",pain:"No plan after the opening, the position turns into chaos",promise:"My plans per pawn structure and the Middlegame Lab: you always know what to play",what:"Middlegame plans per pawn structure and the Middlegame Lab"},
+    endgame:{sol:"pro",ttt:"theory",href:"#eg-lab",name:"Endgame",pain:"Good positions slip away in the endgame",promise:"The Endgame Lab: the positions to know by heart, played out against Stockfish",what:"The Endgame Lab and every tier of the endgame Blueprint"},
+    tactics:{sol:"pro",ttt:"think",href:"#kgames",name:"Tactics & calculation",pain:"You miss checks, captures and tactics, theirs and yours",promise:"The MSPC trainer on 5,000+ positions from my games and Ranked MSPC: see the forcing moves before you play",what:"The MSPC trainer on my games and Ranked MSPC"},
+    clock:{sol:"pro",ttt:"trim",href:"#premove",name:"Clock",pain:"You lose good games on time",promise:"10 deep reviews a day of the games you lose on the clock, plus the premove trainer",what:"Deep reviews of your time trouble and the premove trainer"},
+    review:{sol:"book",ttt:"think",href:"#books",name:"Thinking system",pain:"The same blunders keep coming back",promise:"My MSPC thinking system, step by step in The 2000+ Blueprint (included in Pro)",what:"The 2000+ Blueprint: MSPC on every move and a fixed review of every loss"}};
   const LETTERS={M:"Move",S:"Specifics",P:"Priorities",C:"Calculation",T:"Clock"};
   /* o = {k: M|S|P|C|T, ph: opening|middlegame|endgame, rec: true when the same mistake keeps coming back, phase: a whole phase} */
   function leakOf(o){
@@ -46,10 +50,10 @@ const LC145=(()=>{
     if(ph==="endgame")return"endgame";
     if(k==="T")return"clock";
     if(k==="S")return ph==="opening"?"opening":"middlegame";   /* a plan / position mistake in the first moves = leaving theory */
-    if(o.rec&&(k==="M"||k==="P"||k==="C"))return"review";
+    if(o.rec&&(k==="M"||k==="P"))return"review";
     return"tactics";
   }
-  function solFor(o){const cat=leakOf(o),c=CATS[cat],s=SOL[c.sol];return{cat:cat,sol:c.sol,tag:s.tag,cls:s.cls,href:c.href,name:c.name,what:c.what}}
+  function solFor(o){const cat=leakOf(o),c=CATS[cat],s=SOL[c.sol];return{cat:cat,sol:c.sol,tag:s.tag,cls:s.cls,href:c.href,name:c.name,what:c.what,pain:c.pain,promise:c.promise,ttt:c.ttt}}
   function paying(){
     try{if(typeof Admin!=="undefined"&&Admin.active&&Admin.preview&&Admin.preview())return Admin.preview()!=="free"}catch(e){}
     try{return String(App.access&&App.access.tier||"free")!=="free"}catch(e){return false}
@@ -58,16 +62,57 @@ const LC145=(()=>{
     const s=o&&o.tag?o:solFor(o);const p=pay==null?paying():!!pay;
     return'<a class="lc145-tag '+(p?"is-mine":s.cls)+'" href="'+E(s.href)+'" data-lc145-tag="'+E(s.cat)+'" title="'+E(s.what)+'">'+(p?ic("check")+" In your Pro":E(s.tag))+"</a>";
   }
-  /* VIP only where 1-on-1 really matters: a leak that has followed them through old and recent games and costs a lot */
-  function vipFits(w){return!!(w&&+w.elo>=150&&(+w.pers>=3||+w.share>=45))}
+  /* one Working Point: the pain in their words, what it costs, the tag and the promise, and ONE button to the support sheet */
+  function leakHTML(o,pay){
+    const s=solFor(o),p=pay==null?paying():!!pay,elo=+o.elo||0;
+    return'<div class="lc145-leak" data-lc145-leak="'+E(s.cat)+'"><p class="lc145-pain">'+ic("triangle-exclamation")+" "+E(s.pain)+(elo?' <span class="lc145-cost">≈ '+elo+" Elo</span>":"")+"</p>"
+      +'<p class="lc145-fix">'+tagHTML(s,p)+" "+E(s.promise)+".</p>"
+      +(p?'<p><a class="btn btn-ghost btn-sm" href="'+E(s.href)+'">'+ic("play")+" Train it now</a></p>"
+        :'<p><button type="button" class="btn btn-primary btn-sm" data-lc145-support="'+E(s.cat)+'"'+(elo?' data-elo="'+elo+'"':"")+">"+ic("bolt")+" Fix this with Pro</button></p>")+"</div>";
+  }
+  /* Think · Theory · Trim: what Pro does, the leak's own part first */
+  const TTT={think:["Think","Think correctly with less chaos: the MSPC trainer on 5,000+ positions from my own games, and Ranked MSPC to measure it."],
+    theory:["Theory","Get everything from my repertoires and courses: every opening chapter and level, my middlegame plans and the Endgame Lab, so you convert what you get."],
+    trim:["Trim","Every game becomes a lesson: 10 deep reviews a day, and your schedule follows every game you play."]};
+  function tttHTML(first){const order=[first].concat(["think","theory","trim"].filter(x=>x!==first)).filter((x,i,a)=>TTT[x]&&a.indexOf(x)===i);
+    return'<ul class="lc145-ttt">'+order.map((k,i)=>'<li'+(i===0&&first?' class="is-mine"':"")+"><b>"+TTT[k][0]+"</b> "+E(TTT[k][1])+"</li>").join("")+"</ul>"}
+  function priceOf(){try{const p=LC135._t.price();if(p&&p.year)return{year:p.year,week:p.week}}catch(e){}return{year:"€199.50",week:"€3.84"}}
+  /* a private coach: about €80 an hour; three lessons and a few game reviews = about €240, and the reviews are free here */
+  function anchorHTML(){const p=priceOf();
+    return'<p class="lc145-anchor">'+ic("scale-balanced")+" A private coach costs about €80 an hour: three lessons and a few game reviews are about €240. Your game reviews are already free here. For less than that, Pro gives you a full year of everything above: "+E(p.year)+" a year, about "+E(p.week)+" a week.</p>"}
+  function vipFits(w){return false}   /* 9.112.0: VIP is Pro + tokens upfront + the future courses, not 1-on-1: it is never pushed for a leak */
   function proCardHTML(o){
     o=o||{};if(paying()&&!o.preview)return"";
     return'<aside class="lc145-pro" data-lc145-pro><p class="lc145-k">'+ic("route")+" Where these leaks get fixed</p>"
-      +"<p><b>Your best support to fix these leaks fast is Pro.</b> Every tag that says Pro opens with it: all opening chapters and levels, the middlegame plans, the Endgame Lab and 10 deep game reviews a day. The book is included.</p>"
-      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc138-pro data-lc145-cta="'+E(o.from||"plan")+'">'+ic("bolt")+" See Pro</button></div>"
-      +(o.vip?'<p class="small muted lc145-vip">This leak has followed you for a long time. If you want my own eyes on your games, <a href="#vip">VIP adds my 1-on-1 reviews</a>.</p>':"")
+      +"<p><b>Your best support to fix these leaks fast is Pro.</b> Every tag that says Pro opens with it, and the Book is included.</p>"
+      +tttHTML(o.ttt||"")+anchorHTML()
+      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc138-pro data-lc145-cta="'+E(o.from||"plan")+'">'+ic("bolt")+' Upgrade to Pro</button><button type="button" class="btn btn-quiet btn-sm" data-lc145-tour>'+ic("route")+" See it first: the 2-minute Pro Tour</button></div>"
       +"</aside>";
   }
+  /* the "your best support" sheet behind every "Fix this with Pro" button: the leak, what it costs, Think · Theory · Trim with the
+     leak's part first, the coach anchor, then Upgrade (LC138's checkout) or the Pro Tour first */
+  function supportHTML(cat,elo){
+    const c=CATS[cat]||CATS.tactics;
+    return'<div class="lc145-sup" data-lc145-sup="'+E(cat)+'"><p class="lc145-pain">'+ic("triangle-exclamation")+" "+E(c.pain)+(+elo?' <span class="lc145-cost">≈ '+(+elo)+" Elo a game slips away here</span>":"")+"</p>"
+      +"<p><b>Your best support to fix this fast is Pro.</b> "+E(c.promise)+".</p>"+tttHTML(c.ttt)+anchorHTML()
+      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc138-pro data-lc145-cta="support-'+E(cat)+'">'+ic("bolt")+' Upgrade to Pro</button></div>'
+      +'<p><button type="button" class="btn btn-quiet btn-sm" data-lc145-tour>'+ic("route")+" See it first: the 2-minute Pro Tour</button></p></div>";
+  }
+  function openSupport(cat,elo){
+    try{if(typeof LC139!=="undefined")LC139.reason("offer","support_"+cat)}catch(e){}
+    try{if(typeof openSheet==="function"){openSheet({title:"Your best support: Pro",cls:"lc145-sheet",noFocus:true,html:supportHTML(cat,elo)});return}}catch(e){}
+    location.hash="#upgrades";
+  }
+  /* 9.112.0: a reviewed game makes its Working Point: the letter of the biggest mistake goes into the framework once per game */
+  function ensureWP(k,key){
+    if(!LETTERS[k])return null;const st=ls.get(K,{})||{};st.wp=st.wp||{};if(key&&st.wp[key])return st.wp[key];
+    let made=null;try{if(typeof Framework!=="undefined"&&Framework.coachAdd&&(!Framework.canAdd||Framework.canAdd())){const p=Framework.coachAdd(k==="T"?"time":k,null,{sev:2,freq:2,pers:1});made=p?{k:k,text:p.text||""}:null}}catch(e){made=null}
+    if(made&&key){st.wp[key]=made;const ks=Object.keys(st.wp);if(ks.length>60)delete st.wp[ks[0]];ls.set(K,st)}
+    return made;
+  }
+  /* one schedule, three views: the same bar on #system, #my-plan and #schedule */
+  const SNAV=[["system","Overview"],["my-plan","Full plan"],["schedule","This week"]];
+  function snavHTML(cur){return'<nav class="lc145-snav" data-lc145-snav aria-label="Your training schedule"><span class="lc145-k">'+ic("calendar-check")+" Your training schedule</span><div>"+SNAV.map(x=>'<a href="#'+x[0]+'" class="'+(x[0]===cur?"is-on":"")+'"'+(x[0]===cur?' aria-current="page"':"")+">"+x[1]+"</a>").join("")+"</div></nav>"}
 
   /* ================= 2. the MSPC frame ================= */
   function mspcHTML(o){
@@ -251,6 +296,10 @@ const LC145=(()=>{
   function onSubmit(e){const f=e.target;if(f&&f.matches&&f.matches("[data-lc145-form]")){e.preventDefault();build(f)}}
   function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
+    const sp=t.closest("[data-lc145-support]");if(sp){e.preventDefault();openSupport(sp.getAttribute("data-lc145-support"),+sp.getAttribute("data-elo")||0);return}
+    if(t.closest("[data-lc145-tour]")){e.preventDefault();try{D.querySelectorAll(".sheet-wrap [data-close]").forEach(b=>b.click())}catch(x){}
+      try{if(typeof LC140!=="undefined")LC140.funnel("pro_tour_start")}catch(x){}
+      setTimeout(()=>{try{if(typeof LC132!=="undefined"){LC132.start("support","","pro");return}}catch(x){}location.hash="#pro-tour"},250);return}
     if(t.closest("[data-lc145-example]")){e.preventDefault();const M=exampleModel(),box=t.closest("[data-lc145-empty]");if(!M||!box)return;
       let h="";try{h=LC138._t.asisHTML(M)+LC138._t.mistHTML(M)+LC138._t.nextHTML(M)}catch(x){h=""}
       const ex=D.createElement("div");ex.className="lc145-example";ex.setAttribute("data-lc145-exbox","");
@@ -276,6 +325,10 @@ const LC145=(()=>{
       +".lc145-fx{display:grid;gap:6px;margin:0 0 8px}.lc145-row{display:flex;gap:8px;margin:0;align-items:flex-start}.lc145-row>span:last-child{min-width:0;overflow-wrap:anywhere}.lc145-n{flex:none;width:22px;height:22px;border-radius:50%;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}"
       +".lc145-ev{color:#94a3b8}.lc145-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}.lc145-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.5)}"
       +".lc135-mspc li.is-here{border-left:3px solid #f87171;padding-left:6px}.lc135-here{color:#fca5a5;font-weight:800}"
+      +".lc145-leak{border:1px solid #334155;border-left:3px solid #f87171;border-radius:10px;padding:8px 10px;margin:6px 0;background:#0f172a}.lc145-leak p{margin:0 0 4px}.lc145-pain{color:#fecaca;font-weight:700}.lc145-cost{color:#fbbf24;font-weight:700;font-size:13px}.lc145-fix .lc145-tag{margin-left:0}"
+      +".lc145-ttt{margin:6px 0;padding-left:18px;display:grid;gap:4px}.lc145-ttt li.is-mine{color:#e0f2fe}.lc145-ttt b{color:#38bdf8}.lc145-anchor{font-size:13px;color:#cbd5e1;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:8px 10px}"
+      +".lc145-snav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 10px;padding:6px 10px;border:1px solid #334155;border-radius:12px;background:#1e293b}.lc145-snav .lc145-k{margin:0}.lc145-snav div{display:flex;gap:4px;flex-wrap:wrap}"
+      +".lc145-snav a{padding:6px 12px;border-radius:999px;color:#94a3b8;text-decoration:none;font-weight:700;font-size:13px;border:1px solid transparent}.lc145-snav a.is-on{color:#0f172a;background:#38bdf8}@media (pointer:coarse){.lc145-snav a{min-height:44px;display:inline-flex;align-items:center}}"
       +".lc145-open{margin:0 0 8px;padding:8px 10px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.07);border-radius:6px;font-size:14px}"
       /* phones (Instagram / TikTok in-app browsers): nothing wider than the screen, thumb-size targets */
       +".lc138-page,.lc140-sch,.lc135-rev,.lc129-page{max-width:100%;min-width:0}.lc138-page h1,.lc140-sch h2,.lc135-rev h3{overflow-wrap:anywhere}.lc138-tabs{scrollbar-width:none}.lc138-tabs::-webkit-scrollbar{display:none}"
@@ -284,8 +337,20 @@ const LC145=(()=>{
     D.head.appendChild(s);
   }
   function init(){try{css();D.addEventListener("submit",onSubmit,true);D.addEventListener("click",onClick)}catch(e){console.error("lc145",e)}}
-  function afterRender(){}
-  return{init:init,afterRender:afterRender,version:VERSION,solFor:solFor,tagHTML:tagHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
+  const route=()=>{let h="";try{h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase()}catch(e){h=""}return h.split(/[\/?&]/)[0]};
+  /* the schedule bar on the three schedule views; drawn again when a view re-renders */
+  function snav(){
+    if(!D)return;const r=route(),v=Q("#view");if(!v||!SNAV.some(x=>x[0]===r))return;
+    const old=Q("[data-lc145-snav]",v);if(old&&old.getAttribute("data-r")===r&&old.parentNode===v)return;if(old)old.remove();
+    const w=D.createElement("div");w.innerHTML=snavHTML(r);const n=w.firstChild;n.setAttribute("data-r",r);
+    const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(n,g.nextSibling);else v.insertBefore(n,v.firstChild);
+  }
+  /* a page that paints itself later (LC138 builds async, LC140 refreshes) would wipe the bar: watch #view while on a schedule view */
+  let MO=null;
+  function watchView(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined")return;if(MO&&MO.__v===v)return;if(MO)MO.disconnect();
+    MO=new MutationObserver(()=>{if(SNAV.some(x=>x[0]===route())&&!Q("[data-lc145-snav]",v))snav()});MO.__v=v;MO.observe(v,{childList:true})}
+  function afterRender(){try{snav();watchView();setTimeout(snav,600)}catch(e){}}
+  return{init:init,afterRender:afterRender,version:VERSION,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
     _t:{leakOf:leakOf,SOL:SOL,CATS:CATS,takers:takers,hits:hits,parseName:parseName,pawnsOf:pawnsOf,exampleModel:exampleModel,EX_FEN:EX_FEN}};
 })();
 /*@@end lc145*/

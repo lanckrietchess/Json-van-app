@@ -19,7 +19,7 @@
    Suites: python tests/run.py r9102, node tests/lc138_unit.test.js, python3 tests/lc138_sql.test.py. */
 const LC138=(()=>{
   "use strict";
-  const VERSION="9.111.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
+  const VERSION="9.112.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -233,17 +233,21 @@ const LC138=(()=>{
     let ch=null;try{if(typeof LC126!=="undefined"){const R=await Promise.race([LC126.recommendation(),new Promise(r=>setTimeout(()=>r(null),2500))]);ch=R&&R.ch||null}}catch(e){ch=null}
     const lead=(wps[0]&&wps[0].k)||(C[0]&&C[0].k)||(list[0]&&list[0].k)||"M",seg=segOf(est&&est.est||kn);
     const v=inv()||{},target=Math.min(100,Math.max(10,games.length));
-    return{at:Date.now(),name:v.n||v.name||og.user||"",user:v.u||og.user||"",site:v.site||og.site||"",known:kn,est:est,P:P&&P.games>=3?P:null,games:games.length,analysed:done.length,target:target,
+    const M0={at:Date.now(),name:v.n||v.name||og.user||"",user:v.u||og.user||"",site:v.site||og.site||"",known:kn,est:est,P:P&&P.games>=3?P:null,games:games.length,analysed:done.length,target:target,
       phases:ph,sw:sw,costs:C,mistakes:list,wps:wps,lead:lead,ch:ch,seg:seg,weeks:weeks(lead,ch,seg),sessions:sessions(lead,ch),weak:weakLine(C,list.length?list:rv.map(x=>({k:x.k})))};
+    try{W.dispatchEvent(new CustomEvent("lc138-built",{detail:M0}))}catch(e){}   /* 9.112.0: LC147 keeps a small snapshot for Kyenzo's framework video */
+    return M0;
   }
 
   /* 9.111.0 (LC145): where each leak is fixed: one short tag per mistake, Working Point and leaking phase */
   const L145=()=>typeof LC145!=="undefined"?LC145:null;
   function tag(o,forDoc){try{const L=L145();if(!L)return"";if(forDoc){const t=L.solFor(o);return' <small class="lc145-doctag">('+E(t.tag)+")</small>"}return" "+L.tagHTML(o)}catch(e){return""}}
+  function leak(o){try{const L=L145();return L&&L.leakHTML?L.leakHTML(o):tag(o)}catch(e){return""}}
   function recOf(list,x){return(x.k==="M"||x.k==="P")&&(list||[]).filter(y=>y.k===x.k).length>=2}
   function proHTML(M,from){try{const L=L145();if(!L||!M||M.example)return"";const w=(M.wps||[])[0];
     let pers=0;try{const pt=M.P&&typeof LC119!=="undefined"?(LC119._t.points(M.P)||[]).filter(p=>p.k===(w&&w.k))[0]:null;pers=pt?pt.pers:0}catch(e){}
-    return L.proCardHTML({from:from||"plan",vip:L.vipFits(w?{elo:w.elo,share:w.share,pers:pers}:null)})}catch(e){return""}}
+    let ttt="";try{ttt=w?L.solFor({k:w.k,rec:w.k==="M"}).ttt:""}catch(e){}
+    return L.proCardHTML({from:from||"plan",ttt:ttt})}catch(e){return""}}
   function mspcStrip(M){try{const L=L145();return L&&M?L.mspcHTML({lead:M.lead,games:M.analysed,at:M.at}):""}catch(e){return""}}
   const hasData=M=>!!(M&&(M.analysed>0||(M.mistakes&&M.mistakes.length)));
 
@@ -276,7 +280,7 @@ const LC138=(()=>{
       return'<article class="lc138-m"><div class="lc138-mb">'+boardSvg(x.fen,{flip:x.side==="b",from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,size:forDoc?200:180})+"</div><div><p><b>"+E(moveLabel(x))+"</b>"+(x.loss?' <small class="lc138-loss">−'+(x.loss>=20?(x.loss/100).toFixed(1):x.loss)+"</small>":"")+' <small class="muted">'+E(x.ph)+(x.src==="review"?" · your reviewed game":x.op?" · "+E(x.op):"")+"</small>"+tag({k:x.k,ph:x.ph,rec:recOf(M.mistakes,x)},forDoc)+"</p>"
         +(x.best?"<p>Better: <b>"+E(x.best)+"</b>.</p>":"")+"<p>"+E(LETTER[x.k])+": "+E(PLAIN[x.k])+".</p>"+wpHTML(f)+"</div></article>"}).join("")+"</div>";
     h+='</section><section class="lc138-sec"><h3>Your Working Points</h3>';
-    h+=M.wps.length?M.wps.map((w,i)=>'<div class="lc138-wpc"><p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?' <span class="lc138-elo">≈ '+w.elo+" Elo</span>":"")+tag({k:w.k,rec:w.k==="M"},forDoc)+"</p>"+wpHTML(w)+"</div>").join(""):'<p class="muted">Your Working Points appear after the first analysed games.</p>';
+    h+=M.wps.length?M.wps.map((w,i)=>'<div class="lc138-wpc"><p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?' <span class="lc138-elo">≈ '+w.elo+" Elo</span>":"")+(forDoc?tag({k:w.k,rec:w.k==="M"},forDoc):"")+"</p>"+(forDoc?"":leak({k:w.k,rec:w.k==="M",elo:w.elo}))+wpHTML(w)+"</div>").join(""):'<p class="muted">Your Working Points appear after the first analysed games.</p>';
     return h+"</section>";
   }
   function nextHTML(M,forDoc){

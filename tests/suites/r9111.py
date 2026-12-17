@@ -112,7 +112,7 @@ with sync_playwright() as p:
     out('T2 the MSPC frame [built on MSPC, 4 letters, the lead marked, games counted]', [pg.evaluate("(document.querySelector('[data-lc145-mspc] .lc145-k') || {}).textContent || ''").strip(), pg.evaluate("document.querySelectorAll('[data-lc145-mspc] li').length"),
         pg.evaluate("document.querySelectorAll('[data-lc145-mspc] li.is-lead').length"), '12 most recent analysed games' in pg.evaluate(TXT('[data-lc145-mspc]'))])
     pro = pg.evaluate(TXT('[data-lc145-pro]'))
-    out('T3 the Pro card [the line, one button, no VIP by default]', ['Your best support to fix these leaks fast is Pro' in pro, pg.evaluate("document.querySelectorAll('[data-lc145-pro] button').length"), 'VIP' in pro])
+    out('T3 the Pro card [the line, one Upgrade button + the tour (9.112.0), no VIP by default]', ['Your best support to fix these leaks fast is Pro' in pro, [pg.evaluate("document.querySelectorAll('[data-lc145-pro] [data-lc138-pro]').length"), pg.evaluate("document.querySelectorAll('[data-lc145-pro] [data-lc145-tour]').length")], 'VIP' in pro])
     click(pg, '[data-lc138-tab="mist"]', 600)
     t2 = pg.evaluate(TAGS)
     out('T4 Mistakes & Working Points [a tag on every mistake and Working Point, only the three texts]', [pg.evaluate("document.querySelectorAll('.lc138-m').length") + pg.evaluate("document.querySelectorAll('.lc138-wpc').length") == len(t2), set(t2) <= OK_TAGS])
@@ -169,7 +169,7 @@ with sync_playwright() as p:
     out('V1 no recordings: one device voice for the whole tour [steps spoken, one lang / voice / rate / pitch, no recording played]', [len(said), len(set((x[0], x[2], x[3], x[4]) for x in said)), pg.evaluate("window.__audio")])
     out('V2 numbers as a chess player says them [2105 never read as digits, twenty-one-oh-five said]', [any('2105' in x[1] for x in said), any('twenty-one-oh-five' in x[1] for x in said)])
     all_steps = pg.evaluate("LC132._t.TOURS.app.concat(LC132._t.TOURS.pro).map(s => [s.title + ' ' + s.text, LC132._t.spoken(s)])")
-    out('V3 "schedule" at most once per step [card title + text, spoken]', [max(x[0].lower().count('schedule') for x in all_steps), max(x[1].lower().count('schedule') for x in all_steps)])
+    out('V3 "schedule" at most once per step [card title + text, spoken: said as skedule since 9.112.0]', [max(x[0].lower().count('schedule') for x in all_steps), max(x[1].lower().count('schedule') for x in all_steps)])
     pg.evaluate("window.__said = []; window.__audio = 0; const c = {}; LC132._t.TOURS.app.concat(LC132._t.TOURS.pro).forEach(s => { if (s.id !== 'mode') c[(LC132._t.TOURS.pro.includes(s) ? 'pro-' : 'app-') + s.id] = { h: LC132._t.fnv(LC132._t.spoken(s)), file: 'app-think.mp3' }; }); LC132._t.setClips(c)")
     pg.evaluate("LC132.start('page', 'auto', 'pro')"); pg.wait_for_function("!LC132.running()", timeout=40000); pg.wait_for_timeout(300)
     out('V4 every step recorded: his recordings only [recordings played, device voice used]', [pg.evaluate("window.__audio") >= 6, len(pg.evaluate("window.__said"))])

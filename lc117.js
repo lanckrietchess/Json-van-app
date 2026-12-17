@@ -180,7 +180,15 @@ const LC117=(()=>{
   async function mtRun(){
     mtBusy=true;
     try{
-      const api=await mtReady();if(!api){mtQ.length=0;return}
+      const api=await mtReady();
+      if(!api){   /* 9.112.0 (LC146): no on-device translator (phones): the lines of AUTOMATIC DM messages go to the server translation */
+        if(typeof LC146==="undefined"||!LC146.mt){mtQ.length=0;return}
+        const q=mtQ.splice(0).filter(x=>x[0].isConnected&&LC146.autoNode(x[0]));if(!q.length)return;
+        const map=await LC146.mt(lang,q.map(x=>x[1]));let saved=0;
+        q.forEach(([n,core])=>{const out=map[core];if(!out)return;if(!mtCache[core]){mtCache[core]=out;saved++}
+          if(n.isConnected&&String(n.nodeValue).replace(/\s+/g," ").trim()===core){const v=n.nodeValue,o=v.replace(v.trim(),out);n.__lcTr=o;writing=true;n.nodeValue=o;writing=false}});
+        if(saved)wr(MTKEY,mtCache);
+        return}
       let saved=0;
       while(mtQ.length&&lang!=="en"){
         const [n,core]=mtQ.shift();

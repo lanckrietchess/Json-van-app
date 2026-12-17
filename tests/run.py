@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[01][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1299,7 +1299,7 @@ EXPECT['r999'] = [
   'B3\\ show\\ my\\ move\\ \\[status\\]:\\ Your\\ move\\ in\\ the\\ game:\\ Qxe5\\+\\.',
   'B4\\ ×\\ closes\\ it\\ \\[overlay\\ gone,\\ the\\ DM\\ still\\ open\\]:\\ \\[True,\\ True\\]',
   'B5\\ Esc\\ closes\\ it\\ too:\\ True',
-  'L3\\ Russian\\ \\[the\\ note\\ at\\ once,\\ exact\\ words,\\ kept\\ in\\ English,\\ the\\ event\\]:\\ \\[True,\\ "If\\ you\\ want\\ to\\ talk\\ to\\ Kyenzo\\ himself,\\ you\\ will\\ have\\ to\\ do\\ it\\ in\\ English\\ or\\ Dutch\\.\\ He\'s\\ not\\ able\\ to\\ understand\\ this\\.",\\ True,\\ True\\]',
+  re.escape("L3 Russian [the note at once, exact words, kept in English, the event]: [True, 'The automatic messages come in your language. If you want to talk to Kyenzo himself, write in English or Dutch: he answers only in those two languages.', True, True]"),
   "L4\\ Dutch\\ \\[no\\ note\\]:\\ \\[True,\\ 'nl'\\]",
   'M1\\ phone\\ \\[overflow\\-x,\\ the\\ sheet\\ fits\\]:\\ \\[0,\\ True\\]',
   "R5\\ I\\ have\\ seen\\ my\\ review\\ \\[the\\ step,\\ the\\ tour\\ message\\ with\\ its\\ two\\ buttons,\\ the\\ review\\ says\\ done\\]:\\ \\[\\['review_done'\\],\\ True,\\ True\\]",
@@ -1605,12 +1605,15 @@ EXPECT['r9105'] = [
     re.escape('W3 ?lc140=0 [no DM first, the old first-run road]: [False, 0, True]'),
     r"E1 embedded copies \[lc140, lc129, lc132, lc135, lc136, lc138\] \+ build: \[True, True, True, True, True, True, '9\.1[01][0-9]\.0'\]",
     re.escape('ERRORS 0'),
+    re.escape("P1 while the username is missing [the chat box asks the username, its button, on screen; tip and content bar hidden; no sideways scroll; no badge pop-up]: ['Chess.com or Lichess username', 'Claim', True, 'none', 0, False]"),
+    re.escape("P2 a normal message while waiting [no review started, it goes to Kyenzo, the hint]: [None, True, 'To start your free review, type your Chess.com or Lichess username.']"),
+    re.escape("P3 a username typed in the chat box [it starts the review: the name, dm_claim, not sent as a message]: ['Anna_B', True, False]"),
 ]
 
 EXPECT['r9111'] = [
     re.escape('T1 As-Is [a tag on the leaking phase, only the three tag texts, links to a page]: [True, True, True]'),
     re.escape("T2 the MSPC frame [built on MSPC, 4 letters, the lead marked, games counted]: ['Built on the MSPC System', 4, 1, True]"),
-    re.escape('T3 the Pro card [the line, one button, no VIP by default]: [True, 1, False]'),
+    re.escape('T3 the Pro card [the line, one Upgrade button + the tour (9.112.0), no VIP by default]: [True, [1, 1], False]'),
     re.escape('T4 Mistakes & Working Points [a tag on every mistake and Working Point, only the three texts]: [True, True]'),
     re.escape('T5 phone 360 px [overflow per tab, tab height, Pro button height]: [[0, 0, 0], True, True]'),
     re.escape("T6 See Pro [the Pro checkout, yearly]: [['yearly', 2]]"),
@@ -1627,12 +1630,37 @@ EXPECT['r9111'] = [
     re.escape('R3 phone [overflow, chip height]: [0, True]'),
     re.escape('V1 no recordings: one device voice for the whole tour [steps spoken, one lang / voice / rate / pitch, no recording played]: [8, 1, 0]'),
     re.escape('V2 numbers as a chess player says them [2105 never read as digits, twenty-one-oh-five said]: [False, True]'),
-    re.escape('V3 "schedule" at most once per step [card title + text, spoken]: [1, 1]'),
+    re.escape('V3 "schedule" at most once per step [card title + text, spoken: said as skedule since 9.112.0]: [1, 0]'),
     re.escape('V4 every step recorded: his recordings only [recordings played, device voice used]: [True, 0]'),
     re.escape('V5 one recording missing: the device voice for ALL steps, never a mix [recordings played, steps spoken]: [0, 7]'),
     r"B1 build \[lc145 inline equal, init \+ afterRender wired, lc132 / lc135 / lc138 / lc140 / lc42 equal, version\]: \[True, True, True, '9\.1[01][0-9]\.0'\]",
     re.escape('ERRORS 0'),
 ]
+
+EXPECT['r9112'] = [re.escape(x) for x in [
+    'P1 a Working Point names the pain and the fix [leaks, pain line, Pro promise, one Fix button each]: [True, True, True, True]',
+    'P2 the tags lead to Pro (Book only for the thinking system): True',
+    'P3 the support sheet [title, Think / Theory / Trim, the coach anchor, Upgrade + tour]: [True, True, True, True, True]',
+    'P4 phone [overflow with the sheet open]: 0',
+    "P5 Upgrade [the yearly Pro checkout]: [['yearly', 2]]",
+    "P6 one schedule, three views [the bar on #my-plan, its tabs]: [True, ['Overview', 'Full plan', 'This week'], 'Full plan']",
+    "P7 the bar on #schedule too: [True, 'This week', 0]",
+    'P8 the snapshot for the framework video reached the server: True',
+    'R1 the review makes its Working Point [framework call, the line, Fix this with Pro]: [True, True, True]',
+    'R2 the ✨ button on the review: ✨ Explain it like a coach (free AI)',
+    'R3 no key yet: the 2-tap sheet [Google AI Studio link, Paste my key, other providers]: [True, True, True]',
+    "R4 Paste my key [provider read from the key, tested, saved on this device]: ['gemini', 'gemini', True]",
+    'R5 phone [overflow]: 0',
+    'T1 no on-device translator: the automatic message is translated by the server [cache asked, function asked, text]: [True, True, True]',
+    'T2 the language note [automatic messages in your language, Kyenzo answers in English or Dutch]: True',
+    "S1 analysed games go to Kyenzo with the permission [sent, one game, the moment, the opponent name stays on the device]: [1, 1, 'bad', True]",
+    'S2 games switched off: nothing is sent: 0',
+    'F2 next slide: 1',
+    'F3 every DM thread gets Record framework video: #fw-record?t=tokABC12345',
+    'F4 a video message shows as a video: True',
+    'V1 spoken text [no schedule, skedule, the card text keeps schedule]: [False, True, True]',
+    "B1 build [lc146, lc147 inline equal, inits wired, version]: [True, True, True, '9.112.0']",
+    'ERRORS 0']] + [r"F1 #fw-record \[their name, the canvas 720 x 1280, slides, Record\]: \['Anna B[^']*', \[720, 1280\], 3, True\]"]
 
 def node_ok():
     try: v = subprocess.run(['node', '--version'], capture_output=True, text=True).stdout.strip().lstrip('v').split('.'); return (int(v[0]), int(v[1])) >= (22, 5)

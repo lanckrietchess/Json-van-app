@@ -192,6 +192,22 @@ with sync_playwright() as p:
     out('W3 ?lc140=0 [no DM first, the old first-run road]', [pg.evaluate(HAS('.lc129-sheet')), len(calls('lc136_session')), pg.evaluate("document.querySelectorAll('.sheet-wrap, .lc30-ask').length") > 0])
     out('E1 embedded copies [lc140, lc129, lc132, lc135, lc136, lc138] + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0 }; return [await one('lc140'), await one('lc129'), await one('lc132'), await one('lc135'), await one('lc136'), await one('lc138'), CONFIG.version] })()"))
     c.close()
+    # ---------- P. 9.112.0: a phone in Instagram's browser: the username is the only input, the chat box too ----------
+    CALLS.clear(); STATE['messages'] = list(WELCOME)
+    c, pg = fresh(br, 'phone-wait', APP + '?src=dm1', NEW, 390, 640, 5000)
+    out('P1 while the username is missing [the chat box asks the username, its button, on screen; tip and content bar hidden; no sideways scroll; no badge pop-up]', [pg.evaluate("document.querySelector('.lc129-sheet form[data-lc129-say] input').placeholder"),
+        pg.evaluate(TXT('.lc129-sheet form[data-lc129-say] button')),
+        pg.evaluate("(() => { const r = document.querySelector('.lc129-sheet form[data-lc129-say] button').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()"),
+        pg.evaluate("(() => { const b = document.querySelector('.lc129-sheet .lc141-bar'); return b ? getComputedStyle(b).display : 'none'; })()"),
+        pg.evaluate("document.documentElement.scrollWidth - innerWidth"), pg.evaluate("Array.from(document.querySelectorAll('body *')).some(e => /Status unlocked/.test(e.textContent || '') && e.offsetParent && e.children.length < 6)")])
+    pg.screenshot(path='/tmp/r9105-p1.png')
+    pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = 'hello Kyenzo, what does it cost'; f.requestSubmit(); })()"); pg.wait_for_timeout(800)
+    out('P2 a normal message while waiting [no review started, it goes to Kyenzo, the hint]', [pg.evaluate("LC140._t.st().claim || null"), any('hello Kyenzo' in _json.dumps(a) for a in calls('lc129_say')),
+        pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
+    pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = '@Anna_B'; f.requestSubmit(); })()"); pg.wait_for_timeout(5000)
+    s = last('lc136_session') or {}
+    out('P3 a username typed in the chat box [it starts the review: the name, dm_claim, not sent as a message]', [s.get('p_username'), 'dm_claim' in steps(), any('Anna_B' in _json.dumps(a) for a in calls('lc129_say'))])
+    c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]   # a toast vibrates before the first tap
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))

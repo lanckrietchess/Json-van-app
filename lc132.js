@@ -15,7 +15,7 @@
    The step is kept for 2 hours (localStorage lc132-tour): a reload resumes it. No server, no AI. Suites: r996, r999. */
 const LC132=(()=>{
   "use strict";
-  const VERSION="9.111.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
+  const VERSION="9.112.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -32,14 +32,14 @@ const LC132=(()=>{
     {id:"vault",route:"books",stop:4,sel:["[data-lc128-vault]","[data-lc107-lib]",".lc69-bh","#view h1"],title:"4 · Learn: the Vault",text:"Learn is the Vault: my books and courses, and the Review Vault with my own game reviews by theme."},
     {id:"framework",route:"system",stop:4,sel:[".fw-pt","[data-lc126-lesson]",".fw","#view h1"],title:"Your own MSPC framework",text:"This is your own MSPC framework. The app follows every game you play and keeps updating it with what you struggle with: your Working Points, what each leak costs you, and the one lesson to train next."},
     {id:"social",route:"community",stop:5,sel:['[data-n5="social"]',".lc46-list","#view h1"],point:true,title:"5 · Socials",text:"And Social: the community, your friends, challenges against them, and your referral link. When a friend joins, you both get tokens."},
-    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Let's go back to your messages: I have one more thing to tell you, and your training schedule is waiting there."}];
+    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Let's go back to your messages: I have one more thing to tell you, and your training schedule is waiting there.",say:"That was the tour. Let's go back to your messages: I have one more thing to tell you, and your training skedule is waiting there."}];
   /* 9.105.0: the Pro Tour, every Pro feature in the real app, and why it helps (only what Pro really opens; prices from the live offer) */
   const PRO=[
     {id:"mode",route:"",stop:0,title:"The Pro Tour: about 2 minutes",text:"I show you everything Pro adds, inside the real app, and why it gets you to 2000 faster. Pick how you want it: you tap Next yourself, or I talk you through it."},
     {id:"p-open",route:"openings",stop:1,sel:["[data-lc124-card]","[data-lc104-card]",".lc104",".course-grid","#view h1"],title:"1 · Every opening course, every level",text:"Free opens the first levels and the chapters players meet most. Pro opens every chapter of my repertoires, from Beginner to Master, with my own model games in every chapter. You stop losing the first fifteen moves to lines you have never seen."},
     {id:"p-think",route:"think",stop:2,sel:["[data-lc95-tab]","[data-lc95-k]","#view h1"],title:"2 · The MSPC trainer on my own games",text:"These positions come from more than five thousand of my own games. Free gives you three a day, Pro gives you all of them, by your rating, your opening and the kind of thinking. You train the exact way of thinking that took me from 304 to 2105.",say:"These positions come from more than five thousand of my own games. Free gives you three a day, Pro gives you all of them, by your rating, your opening and the kind of thinking. You train the exact way of thinking that took me from three-oh-four to twenty-one-oh-five."},
     {id:"p-trim",route:"trim",stop:3,sel:["[data-lc39-lib]",".lc39-lib","#an-report","#view h1"],title:"3 · Every game becomes a lesson",text:"Pro gives you 10 tokens a day. One token opens the deep coaching of a game: the interrogation and the explanation of every big mistake. So every game you play teaches you something, instead of only costing you rating."},
-    {id:"p-system",route:"system",stop:4,sel:["[data-lc140-sched]",".fw-pt","[data-lc126-sys]","#view h1"],title:"4 · It follows every game you play",text:"This is your personal training schedule. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next."},
+    {id:"p-system",route:"system",stop:4,sel:["[data-lc140-sched]",".fw-pt","[data-lc126-sys]","#view h1"],title:"4 · It follows every game you play",text:"This is your personal training schedule. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next.",say:"This is your personal training skedule. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next."},
     {id:"p-lab",route:"eg-lab",stop:5,sel:[".lc108-tabs",".lc108-row","#view h1"],title:"5 · The Endgame and Middlegame Labs",text:"The positions you must know by heart, a checklist per endgame and per sacrifice, plans per pawn structure, and you play them out against Stockfish. Free shows the basics, Pro opens every position."},
     {id:"p-ranked",route:"ranked-mspc",stop:6,sel:["[data-lc120-open]","[data-lc120-s]",".lc120-step","#view h1"],title:"6 · Ranked MSPC, without limits",text:"Rated rounds of eight positions from my games, scored step by step: Move, Specifics, Priorities, Calculation. Free gives you one round a day, Pro as many as you want, so you see your thinking get better in numbers."},
     {id:"p-end",route:"",stop:7,last:true,title:"That is Pro",text:"That is Pro: everything you just saw, for less than four euros a week, billed yearly. A private coach costs eighty euros for one hour."}];
@@ -57,6 +57,8 @@ const LC132=(()=>{
   function stats(k){const s=ls.get(K,{})||{};s.stats=s.stats||{};s.stats[k]=(+s.stats[k]||0)+1;ls.set(K,s)}
   function save(){if(!T)return;const s=ls.get(K,{})||{};ls.set(K,Object.assign(s,{on:true,i:T.i,mode:T.mode||"",from:T.from||"",kind:kindOf(T.kind),at:Date.now()}))}
 
+  /* 9.112.0: "schedule" is the right English spelling, but a British voice says "SHED-yool"; the spoken text (say) writes "skedule",
+     so every voice says it the way Kyenzo does ("SKED-jool"). The card on screen keeps the normal spelling. */
   /* ---------- the voice: English only, ONE voice for the whole tour (9.111.0) ----------
      Before 9.111.0 the voice could change in the middle of a tour: (1) the first step was spoken before the device had listed its
      voices (the browser default) and the next ones with the en-GB voice found later, "voiceschanged" even reset the choice mid-tour;
