@@ -151,7 +151,7 @@ with sync_playwright() as p:
     pg.evaluate("""window.dispatchEvent(new CustomEvent('lc119-game', { detail: { x: { id: 'cc:new1', t: Date.now() - 600000, color: 'w', opp: 'bob', res: 'loss', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. Ng5 Nh6 *',
       ana: { v: 1, worst: [{ i: 6, san: 'Ng5', best: 'd3', k: 'S', cls: 'blunder' }] } } } }))"""); pg.wait_for_timeout(300)
     go(pg, '#home', 1500)
-    out('N1 note after a new game [stored, the bell, the LC88 step text]', [pg.evaluate("JSON.parse(localStorage.getItem('lc126-notes')).length"), pg.evaluate("JSON.parse(localStorage.getItem('lc-hub-quiet-v1')).items.some(x => /Move 4\\.Ng5: a blunder/.test(x.text))"), pg.evaluate("(LC126.guide() || {}).html || ''")])
+    out('N1 note after a new game [stored, the bell, the LC88 step text]', [pg.evaluate("JSON.parse(localStorage.getItem('lc126-notes')).length"), pg.evaluate("JSON.parse(localStorage.getItem('lc-hub-quiet-v1')).items.some(x => /move 4\\.Ng5 \\(a blunder/.test(x.text))"), pg.evaluate("(LC126.guide() || {}).html || ''")])
     c.close()
     # ---------- LC127 #premove ----------
     c, pg = fresh(br, 'pm', APP + '#premove')

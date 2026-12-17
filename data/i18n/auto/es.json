@@ -1,0 +1,121 @@
+{
+"lang": "es",
+"lines": [
+[
+"So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.",
+"¡Qué bien que hayas llegado! Para tu análisis de partida gratis necesito tu cuenta de Chess.com o Lichess, así puedo ver tus partidas."
+],
+[
+"Great, you made it. I'll have a look at your game with my AI and send you over the feedback.",
+"Genial, ya estás aquí. Voy a mirar tu partida con mi IA y te envío el feedback."
+],
+[
+"I went from 304 Elo to 2105 myself in less than 3 years, and one of my students gained 630 Elo in 6 weeks. Everything I learned along the way is now inside this one app.",
+"Yo mismo pasé de 304 a 2105 Elo en menos de 3 años, y uno de mis alumnos ganó 630 Elo en 6 semanas. Todo lo que aprendí por el camino está ahora dentro de esta única app."
+],
+[
+"I'm confident it works and that it will help a lot of players, but I would really appreciate your feedback: what you like, what should be better, and any ideas you have. Use the Feedback button at the top of this chat, or just tell me here in the DMs.",
+"Estoy convencido de que funciona y de que ayudará a muchos jugadores, pero agradecería mucho tu opinión: lo que te gusta, lo que podría mejorar y cualquier idea que tengas. Usa el botón Feedback arriba en este chat, o simplemente dímelo aquí por DM."
+],
+[
+"Now, your personal training schedule. I'll analyse your last 100 games: first 10, then the other 90. Even 10 takes a few minutes, so take the app tour first.",
+"Ahora, tu plan de entrenamiento personal. Analizo tus últimas 100 partidas: primero 10, luego las otras 90. Incluso 10 tardan unos minutos, así que haz primero el tour de la app."
+],
+[
+"On other sites you pay every month for game reviews and puzzles. Here they are free.",
+"En otros sitios pagas cada mes por análisis de partidas y puzzles. Aquí son gratis."
+],
+[
+"And to have your last 100 games analysed and a personal training schedule made for you, a private coach would charge you hundreds of euros, if not thousands. Here you get that for free too.",
+"Y para analizar tus últimas 100 partidas y hacerte un plan de entrenamiento personal, un entrenador privado te cobraría cientos de euros, si no miles. Aquí también lo tienes gratis."
+],
+[
+"Your schedule is being built from your games right now. Tap below as soon as it is ready.",
+"Tu plan se está creando ahora mismo a partir de tus partidas. Toca abajo en cuanto esté listo."
+],
+[
+"Having analysed everything about you, I highly suggest Pro. You get everything you just saw and every feature in the app, for a fraction of the price of a personal coach: less than €4 a week, billed yearly.",
+"Después de analizarlo todo sobre ti, te recomiendo mucho Pro. Recibes todo lo que acabas de ver y todas las funciones de la app, por una fracción del precio de un entrenador personal: menos de 4 € a la semana, con facturación anual."
+],
+[
+"No problem. Two other ways to start:",
+"Sin problema. Otras dos formas de empezar:"
+],
+[
+"- My book (EUR 9.99): the whole story, every system (Triple-T, MSPC, Working Points) and how to use them in your own training, so you can trust the method first.",
+"- Mi libro (9,99 EUR): toda la historia, cada sistema (Triple-T, MSPC, Working Points) y cómo usarlos en tu propio entrenamiento, para que primero confíes en el método."
+],
+[
+"- The free trial of Pro, or keep the free version: train with the app first and decide later.",
+"- La prueba gratis de Pro, o quédate con la versión gratis: entrena primero con la app y decide después."
+],
+[
+"Are you not convinced yet? Do you have any questions, or what do you need to allow me to help you?",
+"¿Aún no te convence? ¿Tienes preguntas, o qué necesitas para que pueda ayudarte?"
+],
+[
+"No problem at all, {name}. If Pro is not for you right now, start with my book \"The 2000+ Blueprint\" for EUR 9.99: my whole story from 304 to 2105 in less than 3 years, every system explained (Triple-T, MSPC, Working Points) and how to use them in your own training.",
+"Ningún problema, {name}. Si Pro no es para ti ahora, empieza con mi libro \"The 2000+ Blueprint\" por 9,99 EUR: toda mi historia de 304 a 2105 en menos de 3 años, cada sistema explicado (Triple-T, MSPC, Working Points) y cómo usarlos en tu propio entrenamiento."
+],
+[
+"Hi {name}, I saw you opened the Pro checkout. If something stopped you (a question, the card, the price), just tell me here. Here is the link again, and if you already joined: thank you, you can ignore this.",
+"Hola {name}, vi que abriste el pago de Pro. Si algo te frenó (una duda, la tarjeta, el precio), dímelo aquí. Aquí tienes el enlace otra vez, y si ya te uniste: gracias, puedes ignorar esto."
+],
+[
+"Hi {name}, the book checkout is still open. Here is the link again. Already bought it? Then thank you, the book is in your library.",
+"Hola {name}, el pago del libro sigue abierto. Aquí tienes el enlace otra vez. ¿Ya lo compraste? Entonces gracias, el libro está en tu biblioteca."
+],
+[
+"Thank you for joining Pro, {name}. Your {tokens} bonus tokens are on your account.",
+"Gracias por unirte a Pro, {name}. Tus {tokens} tokens de regalo ya están en tu cuenta."
+],
+[
+"Training day. Today: {title}, about {min} minutes.",
+"Día de entrenamiento. Hoy: {title}, unos {min} minutos."
+],
+[
+"Your Working Point: {wp}.",
+"Tu Working Point: {wp}."
+],
+[
+"I reviewed one of your games on stream: your mistakes, what to think instead, and how to fix them. Watch it here.",
+"Analicé una de tus partidas en directo: tus errores, qué pensar en su lugar y cómo corregirlos. Míralo aquí."
+],
+[
+"May I show your name with it in my content? Switch on \"Use my chess username\" in the bar at the top of this chat. If you leave it off, you stay anonymous.",
+"¿Puedo mostrar tu nombre con ella en mi contenido? Activa \"Use my chess username\" en la barra de arriba de este chat. Si lo dejas desactivado, sigues siendo anónimo."
+],
+[
+"Open today's session",
+"Abrir la sesión de hoy"
+],
+[
+"Watch my review",
+"Ver mi análisis"
+],
+[
+"Continue to my training schedule",
+"Continuar a mi plan de entrenamiento"
+],
+[
+"Upgrade right now",
+"Mejorar a Pro ahora"
+],
+[
+"Go on to the Pro Tour",
+"Seguir al tour de Pro"
+],
+[
+"Maybe I'm interested in another offer",
+"Quizás me interese otra oferta"
+],
+[
+"Get the book · EUR 9.99",
+"Comprar el libro · 9,99 EUR"
+],
+[
+"Free trial or the free version",
+"Prueba gratis o la versión gratis"
+]
+]
+}

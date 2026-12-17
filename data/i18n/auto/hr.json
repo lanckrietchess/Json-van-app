@@ -1,0 +1,121 @@
+{
+"lang": "hr",
+"lines": [
+[
+"So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.",
+"Baš mi je drago da si tu! Za tvoju besplatnu analizu partije trebam tvoj Chess.com ili Lichess račun, da mogu pogledati tvoje partije."
+],
+[
+"Great, you made it. I'll have a look at your game with my AI and send you over the feedback.",
+"Super, tu si. Pogledat ću tvoju partiju sa svojim AI-jem i poslati ti povratnu informaciju."
+],
+[
+"I went from 304 Elo to 2105 myself in less than 3 years, and one of my students gained 630 Elo in 6 weeks. Everything I learned along the way is now inside this one app.",
+"Ja sam sam došao od 304 do 2105 Ela za manje od 3 godine, a jedan moj učenik dobio je 630 Ela za 6 tjedana. Sve što sam naučio usput sada je u ovoj jednoj aplikaciji."
+],
+[
+"I'm confident it works and that it will help a lot of players, but I would really appreciate your feedback: what you like, what should be better, and any ideas you have. Use the Feedback button at the top of this chat, or just tell me here in the DMs.",
+"Uvjeren sam da radi i da će pomoći mnogim igračima, ali stvarno bih cijenio tvoje mišljenje: što ti se sviđa, što bi moglo biti bolje i sve ideje koje imaš. Koristi gumb Feedback na vrhu ovog chata ili mi samo napiši ovdje u DM-u."
+],
+[
+"Now, your personal training schedule. I'll analyse your last 100 games: first 10, then the other 90. Even 10 takes a few minutes, so take the app tour first.",
+"Sad tvoj osobni plan treninga. Analizirat ću tvojih zadnjih 100 partija: prvo 10, zatim ostalih 90. Čak i 10 traje nekoliko minuta, pa prvo prođi obilazak aplikacije."
+],
+[
+"On other sites you pay every month for game reviews and puzzles. Here they are free.",
+"Na drugim stranicama svaki mjesec plaćaš analize partija i zagonetke. Ovdje su besplatne."
+],
+[
+"And to have your last 100 games analysed and a personal training schedule made for you, a private coach would charge you hundreds of euros, if not thousands. Here you get that for free too.",
+"A za analizu tvojih zadnjih 100 partija i osobni plan treninga privatni trener bi ti naplatio stotine eura, ako ne i tisuće. Ovdje i to dobivaš besplatno."
+],
+[
+"Your schedule is being built from your games right now. Tap below as soon as it is ready.",
+"Tvoj plan se upravo slaže iz tvojih partija. Dodirni ispod čim bude spreman."
+],
+[
+"Having analysed everything about you, I highly suggest Pro. You get everything you just saw and every feature in the app, for a fraction of the price of a personal coach: less than €4 a week, billed yearly.",
+"Nakon što sam sve o tebi analizirao, toplo ti preporučujem Pro. Dobivaš sve što si upravo vidio i svaku funkciju aplikacije, za djelić cijene osobnog trenera: manje od 4 € tjedno, uz godišnju naplatu."
+],
+[
+"No problem. Two other ways to start:",
+"Nema problema. Još dva načina za početak:"
+],
+[
+"- My book (EUR 9.99): the whole story, every system (Triple-T, MSPC, Working Points) and how to use them in your own training, so you can trust the method first.",
+"- Moja knjiga (9,99 EUR): cijela priča, svaki sustav (Triple-T, MSPC, Working Points) i kako ih koristiti u vlastitom treningu, da prvo možeš vjerovati metodi."
+],
+[
+"- The free trial of Pro, or keep the free version: train with the app first and decide later.",
+"- Besplatno probno razdoblje Pro-a ili zadrži besplatnu verziju: prvo treniraj s aplikacijom, a odluči kasnije."
+],
+[
+"Are you not convinced yet? Do you have any questions, or what do you need to allow me to help you?",
+"Još nisi uvjeren? Imaš li pitanja ili što ti treba da ti mogu pomoći?"
+],
+[
+"No problem at all, {name}. If Pro is not for you right now, start with my book \"The 2000+ Blueprint\" for EUR 9.99: my whole story from 304 to 2105 in less than 3 years, every system explained (Triple-T, MSPC, Working Points) and how to use them in your own training.",
+"Nikakav problem, {name}. Ako Pro sada nije za tebe, počni s mojom knjigom \"The 2000+ Blueprint\" za 9,99 EUR: cijela moja priča od 304 do 2105 za manje od 3 godine, svaki sustav objašnjen (Triple-T, MSPC, Working Points) i kako ih koristiti u vlastitom treningu."
+],
+[
+"Hi {name}, I saw you opened the Pro checkout. If something stopped you (a question, the card, the price), just tell me here. Here is the link again, and if you already joined: thank you, you can ignore this.",
+"Bok {name}, vidio sam da si otvorio Pro plaćanje. Ako te nešto zaustavilo (pitanje, kartica, cijena), samo mi napiši ovdje. Evo poveznice ponovno, a ako si se već pridružio: hvala, ovo možeš zanemariti."
+],
+[
+"Hi {name}, the book checkout is still open. Here is the link again. Already bought it? Then thank you, the book is in your library.",
+"Bok {name}, plaćanje knjige je još otvoreno. Evo poveznice ponovno. Već si je kupio? Onda hvala, knjiga je u tvojoj knjižnici."
+],
+[
+"Thank you for joining Pro, {name}. Your {tokens} bonus tokens are on your account.",
+"Hvala što si postao Pro, {name}. Tvojih {tokens} bonus tokena je na tvom računu."
+],
+[
+"Training day. Today: {title}, about {min} minutes.",
+"Dan treninga. Danas: {title}, oko {min} minuta."
+],
+[
+"Your Working Point: {wp}.",
+"Tvoj Working Point: {wp}."
+],
+[
+"I reviewed one of your games on stream: your mistakes, what to think instead, and how to fix them. Watch it here.",
+"Pregledao sam jednu tvoju partiju na streamu: tvoje greške, što misliti umjesto toga i kako ih ispraviti. Pogledaj ovdje."
+],
+[
+"May I show your name with it in my content? Switch on \"Use my chess username\" in the bar at the top of this chat. If you leave it off, you stay anonymous.",
+"Smijem li uz to prikazati tvoje ime u svom sadržaju? Uključi \"Use my chess username\" u traci na vrhu ovog chata. Ako ostaviš isključeno, ostaješ anoniman."
+],
+[
+"Open today's session",
+"Otvori današnji trening"
+],
+[
+"Watch my review",
+"Pogledaj moju analizu"
+],
+[
+"Continue to my training schedule",
+"Nastavi na moj plan treninga"
+],
+[
+"Upgrade right now",
+"Nadogradi sada"
+],
+[
+"Go on to the Pro Tour",
+"Nastavi na Pro obilazak"
+],
+[
+"Maybe I'm interested in another offer",
+"Možda me zanima druga ponuda"
+],
+[
+"Get the book · EUR 9.99",
+"Kupi knjigu · 9,99 EUR"
+],
+[
+"Free trial or the free version",
+"Besplatna proba ili besplatna verzija"
+]
+]
+}

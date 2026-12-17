@@ -17,7 +17,7 @@
    Suites: node tests/lc146_unit.test.js, python tests/run.py r9112. */
 const LC146=(()=>{
   "use strict";
-  const VERSION="9.112.0",KM="lc146-mt",KAI="lc92-ai";
+  const VERSION="9.113.0",KM="lc146-mt",KAI="lc92-ai";
   const D=typeof document!=="undefined"?document:null,W=typeof window!=="undefined"?window:{};
   const Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -31,8 +31,24 @@ const LC146=(()=>{
   /* is this text node part of an automatic message (never Kyenzo's own or the person's own words) */
   function autoNode(n){try{const el=n.parentElement;if(!el||el.closest("[data-lc117-keep]"))return false;return!!el.closest(AUTO_SEL)}catch(e){return false}}
   const MTMEM={};
+  /* 9.113.0 (1.8): the fixed automatic messages are translated by hand, line by line, in data/i18n/auto/<lang>.json ({name}-style
+     placeholders take the person's own words). Those win, on phones and computers; the cache and the translate function are only
+     the fallback for a text Kyenzo changed himself. */
+  const TPL={};
+  const reEsc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  async function tplLoad(lang){
+    if(TPL[lang])return TPL[lang];TPL[lang]=[];
+    try{const v=(()=>{try{return CONFIG.assetVersion||CONFIG.version||""}catch(e){return""}})();
+      const r=await fetch("data/i18n/auto/"+lang+".json"+(v?"?v="+encodeURIComponent(v):""),{credentials:"omit"});const j=r.ok?await r.json():null;
+      TPL[lang]=(j&&Array.isArray(j.lines)?j.lines:[]).filter(x=>Array.isArray(x)&&x[0]&&x[1]).map(x=>{const keys=[];
+        const re=new RegExp("^"+reEsc(x[0].trim()).replace(/\\\{(\w+)\\\}/g,(m,k)=>{keys.push(k);return"(.+?)"})+"$");return{re:re,tr:String(x[1]).trim(),keys:keys}})}catch(e){TPL[lang]=[]}
+    return TPL[lang];
+  }
+  function tplApply(L,text){const t=String(text||"").trim();for(const x of L){const m=x.re.exec(t);if(m){let o=x.tr;x.keys.forEach((k,i)=>{o=o.split("{"+k+"}").join(m[i+1])});return o}}return null}
   async function mt(lang,texts){
     const out={};if(!lang||lang==="en")return out;
+    try{const L=await tplLoad(lang);if(L.length)texts.forEach(t=>{const o=tplApply(L,t);if(o)out[String(t).trim()]=o});texts=texts.filter(t=>!out[String(t).trim()])}catch(e){}
+    if(!texts.length)return out;
     const cache=ls.get(KM,{})||{},mine=cache[lang]||(cache[lang]={});
     let todo=[];texts.forEach(t=>{t=String(t||"").trim();if(!t)return;if(mine[t])out[t]=mine[t];else if(todo.indexOf(t)<0)todo.push(t)});
     if(!todo.length)return out;
@@ -121,6 +137,6 @@ const LC146=(()=>{
     try{css();D.addEventListener("click",onClick,true);D.addEventListener("submit",onSubmit,true);setTimeout(()=>{autoChrome().catch(()=>{})},4000)}catch(e){console.error("lc146",e)}
   }
   return{init:init,afterRender:afterRender,version:VERSION,mt:mt,autoNode:autoNode,aiButton:aiButton,openQuick:openQuick,provOf:provOf,
-    _t:{chromeState:chromeState,autoChrome:autoChrome,save:save,quickHTML:quickHTML,PREFIX:PREFIX}};
+    _t:{tplLoad:tplLoad,tplApply:tplApply,TPL:TPL,chromeState:chromeState,autoChrome:autoChrome,save:save,quickHTML:quickHTML,PREFIX:PREFIX}};
 })();
 /*@@end lc146*/

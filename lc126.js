@@ -19,7 +19,7 @@ const LC126=(()=>{
      3. Training: My Mistakes and today's session on Home, Pre-Game Focus ("I'm going to play a game": one Working Point, its alarm
         signal, one active thought for every move), weekly and monthly progress (#progress).
      Everything except the invite, the messages and the claim stays on the device. Suite: python tests/run.py r994. */
-  const VERSION="9.94.0";
+  const VERSION="9.113.0";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -451,7 +451,11 @@ const LC126=(()=>{
     let sans=[];try{const c=new Chess();c.load_pgn(x.pgn);sans=c.history()}catch(e){}
     const w=(x.ana.worst||[])[0],ex=sans.length?exitOf(sans,x.color):null;
     let text="",kind="";
-    if(w&&(w.cls==="blunder"||w.cls==="mistake")){const no=Math.floor((+w.i||0)/2)+1,side=(+w.i||0)%2===0?".":"...";text="Move "+no+side+w.san+": "+(w.cls==="blunder"?"a blunder":"a mistake")+" on "+(LET[w.k]||"Specifics")+(w.best?" ("+w.best+" was better)":"")+". See the full analysis in the app.";kind="move"}
+    /* 9.113.0 (5.2): a loss says why, a win says whether the Working Point held */
+    let wp=null;try{wp=topWp()}catch(e){wp=null}const wk=wp&&(wp.cat||wp.k)||"";
+    if(x.res==="win"&&wk&&LET[wk]&&!(+((x.ana.lk||{})[wk])||0)){text="Congrats on the win! Your Working Point held this game: "+String(wp.text||LET[wk]).slice(0,90)+".";kind="held"}
+    else if(w&&(w.cls==="blunder"||w.cls==="mistake")){const no=Math.floor((+w.i||0)/2)+1,side=(+w.i||0)%2===0?".":"...",mv="move "+no+side+w.san+" ("+(w.cls==="blunder"?"a blunder":"a mistake")+" on "+(LET[w.k]||"Specifics")+")"+(w.best?": "+w.best+" was better":"");
+      text=(x.res==="loss"?"You lost because of "+mv+". Fix it in today's puzzle.":x.res==="win"?"Congrats on the win! One moment to fix: "+mv+".":"The moment to fix: "+mv+".");kind="move"}
     else if(ex&&ex.mine){text="You left your opening course at move "+ex.label+(ex.played?" with "+ex.played:"")+". Learn the right move here.";kind="exit"}
     else return null;
     return{id:x.id,t:Date.now(),text:text,kind:kind,vs:x.opp||"",res:x.res||"",exit:ex?{tree:ex.tree}:null,pgn:String(x.pgn||"").slice(0,60000),color:x.color||"w",seen:false};
@@ -460,6 +464,7 @@ const LC126=(()=>{
     try{const x=e&&e.detail&&e.detail.x,n=noteOf(x);if(!n)return;
       const L=ls.get(K_NOTE,[]);if(L.some(y=>y.id===n.id))return;L.push(n);ls.set(K_NOTE,L.slice(-12));
       try{Quiet.push("rank",(n.res==="win"?"Won":n.res==="loss"?"Lost":"Game")+(n.vs?" vs "+n.vs:""),n.text)}catch(x2){}
+      try{if(typeof LC148!=="undefined")LC148.notify((n.res==="win"?"You won":n.res==="loss"?"You lost":"Your game")+(n.vs?" vs "+n.vs:""),n.text)}catch(x3){}
     }catch(x){}
   }
   function openNote(n){

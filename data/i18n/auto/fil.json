@@ -1,0 +1,121 @@
+{
+"lang": "fil",
+"lines": [
+[
+"So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.",
+"Ang saya ko na nandito ka! Para makuha ang libreng review ng laro mo, kailangan ko ang Chess.com o Lichess account mo para matingnan ko ang mga laro mo."
+],
+[
+"Great, you made it. I'll have a look at your game with my AI and send you over the feedback.",
+"Ayos, nandito ka na. Titingnan ko ang laro mo gamit ang AI ko at ipapadala ko sa iyo ang feedback."
+],
+[
+"I went from 304 Elo to 2105 myself in less than 3 years, and one of my students gained 630 Elo in 6 weeks. Everything I learned along the way is now inside this one app.",
+"Ako mismo ay umakyat mula 304 hanggang 2105 Elo sa loob ng wala pang 3 taon, at isa sa mga estudyante ko ay nadagdagan ng 630 Elo sa loob ng 6 na linggo. Lahat ng natutunan ko sa daan ay nasa iisang app na ito ngayon."
+],
+[
+"I'm confident it works and that it will help a lot of players, but I would really appreciate your feedback: what you like, what should be better, and any ideas you have. Use the Feedback button at the top of this chat, or just tell me here in the DMs.",
+"Sigurado akong gumagana ito at makakatulong sa maraming manlalaro, pero gusto ko talaga ang feedback mo: ano ang gusto mo, ano ang puwedeng gumanda, at anumang ideya mo. Gamitin ang Feedback button sa itaas ng chat na ito, o sabihin mo lang sa akin dito sa DM."
+],
+[
+"Now, your personal training schedule. I'll analyse your last 100 games: first 10, then the other 90. Even 10 takes a few minutes, so take the app tour first.",
+"Ngayon, ang personal mong training schedule. Susuriin ko ang huling 100 laro mo: una ang 10, tapos ang natitirang 90. Kahit 10 ay ilang minuto, kaya gawin mo muna ang app tour."
+],
+[
+"On other sites you pay every month for game reviews and puzzles. Here they are free.",
+"Sa ibang site, nagbabayad ka buwan-buwan para sa game review at puzzle. Dito, libre ang mga iyon."
+],
+[
+"And to have your last 100 games analysed and a personal training schedule made for you, a private coach would charge you hundreds of euros, if not thousands. Here you get that for free too.",
+"At para masuri ang huling 100 laro mo at magawan ka ng personal na training schedule, sisingilin ka ng private coach ng daan-daang euro, kung hindi man libo-libo. Dito, libre mo rin iyon."
+],
+[
+"Your schedule is being built from your games right now. Tap below as soon as it is ready.",
+"Binubuo na ngayon ang schedule mo mula sa mga laro mo. I-tap sa ibaba kapag handa na ito."
+],
+[
+"Having analysed everything about you, I highly suggest Pro. You get everything you just saw and every feature in the app, for a fraction of the price of a personal coach: less than €4 a week, billed yearly.",
+"Matapos kong suriin ang lahat tungkol sa iyo, lubos kong inirerekomenda ang Pro. Makukuha mo ang lahat ng nakita mo at bawat feature ng app, sa maliit na bahagi ng presyo ng personal coach: wala pang €4 bawat linggo, sinisingil taun-taon."
+],
+[
+"No problem. Two other ways to start:",
+"Walang problema. Dalawa pang paraan para magsimula:"
+],
+[
+"- My book (EUR 9.99): the whole story, every system (Triple-T, MSPC, Working Points) and how to use them in your own training, so you can trust the method first.",
+"- Ang libro ko (EUR 9.99): ang buong kuwento, bawat sistema (Triple-T, MSPC, Working Points) at kung paano gamitin ang mga ito sa sarili mong training, para mapagkatiwalaan mo muna ang paraan."
+],
+[
+"- The free trial of Pro, or keep the free version: train with the app first and decide later.",
+"- Ang libreng trial ng Pro, o manatili sa libreng bersyon: mag-train muna gamit ang app at magpasya mamaya."
+],
+[
+"Are you not convinced yet? Do you have any questions, or what do you need to allow me to help you?",
+"Hindi ka pa kumbinsido? May mga tanong ka ba, o ano ang kailangan mo para matulungan kita?"
+],
+[
+"No problem at all, {name}. If Pro is not for you right now, start with my book \"The 2000+ Blueprint\" for EUR 9.99: my whole story from 304 to 2105 in less than 3 years, every system explained (Triple-T, MSPC, Working Points) and how to use them in your own training.",
+"Walang problema, {name}. Kung hindi pa para sa iyo ang Pro ngayon, magsimula sa libro ko na \"The 2000+ Blueprint\" sa EUR 9.99: ang buong kuwento ko mula 304 hanggang 2105 sa wala pang 3 taon, bawat sistema ay ipinaliwanag (Triple-T, MSPC, Working Points) at kung paano gamitin ang mga ito sa sarili mong training."
+],
+[
+"Hi {name}, I saw you opened the Pro checkout. If something stopped you (a question, the card, the price), just tell me here. Here is the link again, and if you already joined: thank you, you can ignore this.",
+"Hi {name}, nakita kong binuksan mo ang Pro checkout. Kung may pumigil sa iyo (isang tanong, ang card, ang presyo), sabihin mo lang dito. Narito ulit ang link, at kung sumali ka na: salamat, puwede mo itong balewalain."
+],
+[
+"Hi {name}, the book checkout is still open. Here is the link again. Already bought it? Then thank you, the book is in your library.",
+"Hi {name}, bukas pa ang checkout ng libro. Narito ulit ang link. Nabili mo na? Kung gayon salamat, nasa library mo na ang libro."
+],
+[
+"Thank you for joining Pro, {name}. Your {tokens} bonus tokens are on your account.",
+"Salamat sa pagsali sa Pro, {name}. Nasa account mo na ang {tokens} bonus tokens mo."
+],
+[
+"Training day. Today: {title}, about {min} minutes.",
+"Araw ng training. Ngayon: {title}, mga {min} minuto."
+],
+[
+"Your Working Point: {wp}.",
+"Ang Working Point mo: {wp}."
+],
+[
+"I reviewed one of your games on stream: your mistakes, what to think instead, and how to fix them. Watch it here.",
+"Ni-review ko ang isa sa mga laro mo sa stream: ang mga pagkakamali mo, ano ang dapat mong inisip sa halip, at paano ito ayusin. Panoorin dito."
+],
+[
+"May I show your name with it in my content? Switch on \"Use my chess username\" in the bar at the top of this chat. If you leave it off, you stay anonymous.",
+"Puwede ko bang ipakita ang pangalan mo kasama nito sa content ko? I-on ang \"Use my chess username\" sa bar sa itaas ng chat na ito. Kung naka-off ito, mananatili kang anonymous."
+],
+[
+"Open today's session",
+"Buksan ang session ngayon"
+],
+[
+"Watch my review",
+"Panoorin ang review ko"
+],
+[
+"Continue to my training schedule",
+"Tuloy sa training schedule ko"
+],
+[
+"Upgrade right now",
+"Mag-upgrade ngayon"
+],
+[
+"Go on to the Pro Tour",
+"Tuloy sa Pro Tour"
+],
+[
+"Maybe I'm interested in another offer",
+"Baka ibang alok ang interesado ako"
+],
+[
+"Get the book · EUR 9.99",
+"Bilhin ang libro · EUR 9.99"
+],
+[
+"Free trial or the free version",
+"Libreng trial o ang libreng bersyon"
+]
+]
+}

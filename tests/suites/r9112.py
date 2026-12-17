@@ -133,11 +133,11 @@ with sync_playwright() as p:
     out('P2 the tags lead to Pro (Book only for the thinking system)', pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-tag')).every(a => /Fully covered in Pro|Covered in Book/.test(a.textContent) && !/Book \\/ Pro/.test(a.textContent))"))
     click(pg, '#view [data-lc145-support]', 900)
     sh = pg.evaluate(TXT('.lc145-sheet'))
-    out('P3 the support sheet [title, Think / Theory / Trim, the coach anchor, Upgrade + tour]', ['Your best support' in sh, all(x in sh for x in ('Think', 'Theory', 'Trim')), '€80 an hour' in sh, pg.evaluate(HAS('.lc145-sheet [data-lc138-pro]')), pg.evaluate(HAS('.lc145-sheet [data-lc145-tour]'))])
+    out('P3 the support sheet [title, Think / Theory / Trim, the coach anchor, Upgrade + tour]', ['Your best support' in sh, all(x in sh for x in ('Think', 'Theory', 'Trim')), '€80 an hour' in sh, pg.evaluate(HAS('.lc145-sheet [data-lc145-paygo], .lc145-sheet [data-lc138-pro]')), pg.evaluate(HAS('.lc145-sheet [data-lc145-tour]'))])   # 9.113.0: the pay box in the sheet
     out('P4 phone [overflow with the sheet open]', pg.evaluate(OVER))
     pg.screenshot(path='/tmp/r9112-sheet.png')
-    click(pg, '.lc145-sheet [data-lc138-pro]', 900)
-    out('P5 Upgrade [the yearly Pro checkout]', pg.evaluate("window.__co.slice(-1)"))
+    click(pg, '.lc145-sheet [data-lc145-payok]', 300); click(pg, '.lc145-sheet [data-lc145-paygo]', 1500)   # 9.113.0: the terms box first
+    out('P5 Upgrade [the yearly Pro checkout]', pg.evaluate("window.__co.slice(-1).map(a => a.slice(0, 2))"))
     out('P6 one schedule, three views [the bar on #my-plan, its tabs]', [pg.evaluate(HAS('[data-lc145-snav]')), pg.evaluate("Array.from(document.querySelectorAll('[data-lc145-snav] a')).map(a => a.textContent)"), pg.evaluate("(document.querySelector('[data-lc145-snav] a.is-on') || {}).textContent || ''")])
     pg.evaluate("location.hash = '#schedule'"); pg.wait_for_timeout(1500)
     out('P7 the bar on #schedule too', [pg.evaluate(HAS('[data-lc145-snav]')), pg.evaluate("(document.querySelector('[data-lc145-snav] a.is-on') || {}).textContent || ''"), pg.evaluate(OVER)])

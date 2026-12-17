@@ -14,7 +14,7 @@ t("provOf: the provider is read from the key", L.provOf("AIzaSyA1234567890abcdef
   && L.provOf("sk-ant-api03-abcdefghijklmnopqrstuvwxyz") === "anthropic" && L.provOf("sk-proj-abcdefghijklmnopqrstuvwxyz") === "openai" && L.provOf("hello") === "");
 (async () => {
   const out = await L.mt("fr", ["Cached line here.", "A new automatic line."]);
-  t("mt: the cache first, then the translate function for what is missing", out["Cached line here."] === "Ligne en cache." && out["A new automatic line."] === "FR:A new automatic line." && calls.length === 2 && /lc146_tr_get/.test(calls[0][0]) && /translate/.test(calls[1][0]));
+  t("mt: 9.113.0: the fixed translations first, then the cache, then the translate function for what is missing", out["Cached line here."] === "Ligne en cache." && out["A new automatic line."] === "FR:A new automatic line." && calls.length === 3 && /data\/i18n\/auto\/fr\.json/.test(calls[0][0]) && /lc146_tr_get/.test(calls[1][0]) && /translate/.test(calls[2][0]));
   const n = calls.length; const again = await L.mt("fr", ["A new automatic line."]);
   t("mt: a translated line is kept on the device (no second call)", again["A new automatic line."] === "FR:A new automatic line." && calls.length === n);
   t("mt: English is never sent", Object.keys(await L.mt("en", ["x y z"])).length === 0 && calls.length === n);

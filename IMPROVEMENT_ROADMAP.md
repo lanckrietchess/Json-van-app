@@ -1,6 +1,6 @@
-# IMPROVEMENT_ROADMAP.md — Lanckriet Chess Training Hub (v2, 17 december 2026)
+# IMPROVEMENT_ROADMAP.md — Lanckriet Chess Training Hub (v3, 17 december 2026)
 
-Dit document hoort bij release 9.112.0 (PR #102). Het vervangt de versie van 9.111.0. Alles hieronder is gebouwd op:
+Dit document hoort bij release 9.113.0 (PR #102). Het vervangt de versie van 9.112.0. Belangrijk: de nieuwe DM-flow draait pas één dag (3 tevreden gebruikers), en veel van de cijfers kunnen jouw eigen tests zijn. Lees de cijfers dus als signaal, niet als bewijs. Alles hieronder is gebouwd op:
 - de echte cijfers van de laatste 30 dagen uit Supabase (`lc94_funnel`, `lc126_invites`, `lc129_guest`; jouw eigen toestellen en testers tellen niet mee);
 - wat ik in de app zelf zag op een telefoonscherm.
 
@@ -17,20 +17,13 @@ Waar ik iets niet zeker weet, staat dat er. Ik verzin geen cijfers.
 
 ## 0. In één minuut
 
-1. **Het grootste lek zit vóór de review, niet bij de prijs.**
-   - 134 nieuwe toestellen openden de app. Maar 21 gaven een username, en 9 kregen hun eerste review.
-   - In de DM-flow is het nog scherper: 22 mensen openden je DM, maar 2 vulden hun username in.
-   - De oorzaak heb ik gevonden en in 9.112.0 opgelost (zie 1.1).
-2. **Niemand zag de Pro-tour of het aanbod**, omdat bijna niemand tot de review kwam. Prijs en aanbod testen heeft pas zin als stap 1 lekdicht is. Dus: eerst frictie, dan waarde, dan prijs.
-3. **9.112.0 zet de pijnpunten om in Pro-verkoop**:
-   - elke werkpunt-kaart noemt de pijn, het Elo-verlies, de oplossing in Pro en heeft één knop "Fix this with Pro";
-   - die knop opent de uitleg (Think / Theory / Trim, het coach-anker, de tour) en de checkout.
-4. **Nieuw in 9.112.0**:
-   - de review maakt zelf een werkpunt;
-   - de DM-berichten worden vertaald, ook op telefoons;
-   - gratis AI in twee tikken;
-   - studentengames komen naar jouw Creator Studio, kopers eerst;
-   - een knop "Record framework video" in je DM's.
+1. **9.113.0 bouwt alles wat je in ronde 3 goedkeurde**, behalve ManyChat (op jouw vraag) en calls.
+2. **Frictie:** één vak voor de username; staat de naam op Chess.com én Lichess, dan kiezen ze; geen account = een verloren partij van jou rond hun rating; hun partijen worden al opgehaald terwijl ze typen.
+3. **Waarde:** per werkpunt een gratis eerste stuk, "estimate +X Elo within a year with Pro" (nooit een belofte), "What's inside Pro" geteld uit de cursussen, betalen in het Pro-blad zelf.
+4. **Resultaat en dagelijks gebruik:** dagpuzzel uit hun eigen fouten met streak, hun laatste partij op Home, vóór/na elke 10 partijen, werkpunt afgerond (+150 XP), MSPC Graduate, een trainingsdag-bericht in de DM, een melding na elke partij.
+5. **Feedback en proof:** één vraag na een functie, "waarom niet Pro?", en resultaten met toestemming in #proof-inbox. Pas na jouw ja staan ze op de landing.
+6. **Content:** knop "🎓 Student review" in de Creator Studio: de volgende studentpartij (kopers eerst) op het bord, opnemen, versturen naar de student en in de cursus "Student reviews".
+7. **Volgende stap:** echte push als de app dicht is, en na 7 dagen kijken naar `dm_claim / dm_open` en `dm_demo`.
 
 ---
 
@@ -79,22 +72,22 @@ DM-flow (persoonlijke link):
   - `dm_claim` / `dm_open` moet van 9 % naar boven de 50 %.
   - Kijk na 7 dagen in #growth of #dm-funnel.
 
-### 1.2 Eén vak in plaats van twee (grotendeels GEDAAN)
+### 1.2 Eén vak in plaats van twee (GEDAAN in 9.113.0: staat de naam op beide sites, dan kiezen ze)
 Het chatvak is nu dat ene vak, en de site zoekt de app zelf. Volgende stap (S): de twee vakjes in het gesprek inklappen achter "I have both accounts", zodat er echt maar één vraag op het scherm staat. Meten: `dm_claim` / `dm_open`.
 
-### 1.3 Geen account? Toch een review
+### 1.3 Geen account? Toch een review (GEDAAN in 9.113.0: een rating-schatting → een verloren partij van jou rond die rating)
 - **Wat:** wie geen Chess.com of Lichess heeft, krijgt in de DM de knop "I don't have an account". Die opent een mini-review op een partij van jou (Kyenzo's Games), met dezelfde kaart, hetzelfde werkpunt en dezelfde tour.
 - **Waarom:**
   - Veel kinderen en ouders, en een deel van je TikTok-publiek, spelen op de schoolapp of offline.
   - Nu is er voor hen een doodlopende weg. Alleen de landing heeft zo'n link.
 - **Meten:** het aandeel mensen dat een review krijgt. **Werk:** M.
 
-### 1.4 De ManyChat-stap
+### 1.4 De ManyChat-stap (NIET gedaan, op jouw vraag: werkt niet gelijk op TikTok)
 - Je zei: de naamstap gaat niet makkelijker via ManyChat. Klopt: ManyChat vult `{{username}}` alleen in als de persoon die eerst heeft getypt.
 - De link `/l/<code>/{{username}}` werkt al (9.80.0). Vult iemand zijn naam in ManyChat in, dan slaat hij stap 1.1 helemaal over.
 - **Advies:** vraag in de ManyChat-flow "What's your Chess.com or Lichess name?" vóór de link. Het is één bericht extra in ManyChat, maar je wint een stap in de app. Optioneel, geen code nodig.
 
-### 1.5 Laadtijd van de eerste review
+### 1.5 Laadtijd van de eerste review (GEDAAN in 9.113.0: de partijen worden al opgehaald terwijl ze typen)
 - **Wat:**
   - Toon de bekende "Step 1 of 2" al vóór de eerste partij binnen is.
   - Toon meteen het bord van de verloren partij, met de zetten die al gespeeld zijn.
@@ -112,7 +105,7 @@ Je vindt hem niet te lang, en hij blijft. In 9.112.0:
 - zegt de tour "schedule" zoals jij het zegt ("SKED-jool"). Het Engelse woord is correct gespeld; het probleem was de Britse uitspraak "SHED-yool" van de stemmen;
 - maakt de workflow "Tour audio" de twee clips opnieuw met jouw stem.
 
-### 1.8 Taal: duidelijk en eerlijk
+### 1.8 Taal: duidelijk en eerlijk (GEDAAN in 9.113.0: vaste vertalingen van de automatische berichten in 18 talen, niet meer live)
 9.112.0 vertaalt de automatische berichten ook op telefoons:
 - via de gedeelde cache, en dan DeepL of MyMemory;
 - alleen echte automatische berichten. Jouw eigen berichten en die van de persoon nooit.
@@ -147,7 +140,7 @@ Daarna het coach-anker ("a private coach costs about €80 an hour…"), Upgrade
 
 **Te checken door jou:** klopt €80 per uur als prijs van een privécoach in jouw markt? Pas het aan in `lc145.js` (`anchorHTML`) of vraag het me.
 
-### 2.3 Hun eigen getallen als bewijs
+### 2.3 Hun eigen getallen als bewijs (GEDAAN in 9.113.0: "estimate +X Elo within a year with Pro", altijd met "not a promise")
 - **Wat:** onder het Pro-aanbod staat één regel met hun eigen data, bijvoorbeeld "In your last 37 games you lost ≈ 140 Elo to Specifics and ≈ 60 to the clock. Pro trains exactly these two."
 - **Hoe:** LC126 `costs()` en LC119 hebben die getallen al. LC138 `offer` en LC145 `supportHTML` krijgen ze mee.
 - **Meten:** `pro_click` / `offer_seen`. **Werk:** S.
@@ -159,12 +152,12 @@ Daarna het coach-anker ("a private coach costs about €80 an hour…"), Upgrade
 - **Advies:** doe dit voor iedereen die de tour deed en niet kocht. Een persoonlijke video van 60 tot 90 seconden verkoopt beter dan elke automatische tekst.
 - **Meten:** het verschil in aankopen tussen mensen met en zonder video. Daarvoor bestaat `video_at`.
 
-### 2.5 Wat zit er in Pro: één scherm met jouw cijfers
+### 2.5 Wat zit er in Pro (GEDAAN in 9.113.0: geteld uit de cursusdata, op #upgrades en in het Pro-blad)
 - **Wat:** een pagina "What's inside Pro" met tellers uit `content.json`: aantal openingshoofdstukken en lijnen per niveau, middenspellessen, eindspelregels, posities uit jouw partijen. Geen beloftes, alleen hoeveelheden die kloppen.
 - **Waarom:** "everything" is vaag. "1.840 lines in 5 levels" is tastbaar.
 - **Werk:** S. De getallen komen uit de data zelf, nooit hardcoded.
 
-### 2.6 Een gratis proefstuk van elk deel
+### 2.6 Een gratis proefstuk van elk deel (GEDAAN in 9.113.0: elke werkpunt-kaart heeft een gratis eerste stuk)
 - **Wat:** elk werkpunt in het schema heeft één gratis oefening uit het Pro-deel dat het oplost. Daarna komt het slot met dezelfde "Fix this with Pro"-knop.
 - **Waarom:** mensen kopen wat ze al geproefd hebben. LC124 heeft al gratis hoofdstukken. Koppel die aan het werkpunt.
 - **Werk:** M.
@@ -173,22 +166,22 @@ Daarna het coach-anker ("a private coach costs about €80 an hour…"), Upgrade
 
 ## 3. Meer resultaat voor de spelers
 
-### 3.1 Het weekritme afdwingen, vriendelijk
+### 3.1 Het weekritme afdwingen, vriendelijk (GEDAAN in 9.113.0: een bericht in de DM op elke trainingsdag)
 - **Wat:** het schema (#schedule) heeft drie sessies per week. Stuur op de afgesproken dag een automatisch bericht in hun DM: "Today: session B, 12 minutes. Your Working Point: Specifics."
 - **Hoe:** LC126 heeft de dagen al. Er is een server-tick nodig zoals `lc135_tick`, plus een `lc72_auto`-tekst.
 - **Meten:** `day7_return`, nu 1 op 30 dagen. **Werk:** M.
 
-### 3.2 Vóór en na: elke 10 partijen
+### 3.2 Vóór en na: elke 10 partijen (GEDAAN in 9.113.0)
 - **Wat:** na elke 10 nieuwe partijen een kaart "Since your plan started" met fouten per partij, het werkpunt dat zakt en de rating. Alleen verbeteringen die echt zo zijn, zoals in LC106.
 - **Waarom:** resultaat zien = blijven = kopen. Het is ook proof voor jou (zie 8).
 - **Werk:** S. `progress7` van LC139 bestaat al, maar loopt maar één keer.
 
-### 3.3 Werkpunt "afgerond"
+### 3.3 Werkpunt "afgerond" (GEDAAN in 9.113.0: pop-up + 150 XP)
 - **Wat:** een werkpunt dat in 15 partijen niet meer terugkomt, krijgt "Fixed" met een badge en XP. Het volgende werkpunt schuift door.
 - **Waarom:** een gevoel van vooruitgang. Nu groeit de lijst alleen.
 - **Werk:** M (Framework + LC119).
 
-### 3.4 De review van elke nieuwe partij in één tik
+### 3.4 De review van elke nieuwe partij in één tik (GEDAAN in 9.113.0: je laatste partij op Home)
 - **Wat:** LC119 analyseert al elke nieuwe partij. Toon bovenaan Home: "Your game vs X (lost): your biggest moment, 1 tap".
 - **Werk:** S.
 
@@ -199,20 +192,20 @@ Daarna het coach-anker ("a private coach costs about €80 an hour…"), Upgrade
 ### 4.1 Eerst de trechter lekdicht
 Zie sectie 1. Zonder dat zijn alle prijsexperimenten ruis.
 
-### 4.2 De checkout korter maken
+### 4.2 De checkout korter maken (GEDAAN in 9.113.0: betalen vanuit het Pro-blad, met het wettelijke vakje)
 - **Wat:** van "Upgrade to Pro" naar Stripe zijn er nu twee schermen (LC99-voorwaarden en dan Stripe).
 - **Hoe:** zet de voorwaarden en het vinkje in de support-sheet zelf. Dan is er één tik minder.
 - **Let op:** het vinkje en de herroepingstekst moeten blijven (de juridische regel van 9.65.0). Alleen de plaats verandert.
 - **Werk:** S.
 
-### 4.3 Betalen zonder account, inloggen erna
+### 4.3 Betalen zonder account, inloggen erna (bestond al: het e-mailadres van wie ingelogd is staat al ingevuld bij Stripe)
 Dat werkt al via `client_reference_id` + `lc140_claim_device`. Test het zelf één keer met een echte betaling van €0 (trial) in een privévenster, want dit is nooit live gebeurd.
 
 ### 4.4 Eén aanbod met een deadline die klopt
 - De 10-tokens-bonus binnen het uur (LC138) staat er al.
 - **Advies:** test na 30 echte aanbiedingen of hij helpt (A/B in LC137). Zet hem uit als hij niets doet; een nep-gevoel van haast schaadt je merk.
 
-### 4.5 Coaching (VIP-tier) los verkopen aan wie erom vraagt
+### 4.5 Coaching (VIP-tier) los verkopen aan wie erom vraagt (NIET nu: jij doet nog geen calls)
 - **Wat:** het triggerwoord COACHING bestaat. Voeg een vaste prijs toe, bijvoorbeeld "one 45-minute call + framework video". Dat kan een Payment Link zijn.
 - **Waarom:** het geeft een duur anker naast Pro. Duw het niet, maar wie vraagt, kan meteen.
 - **Werk:** S (Payment Link + tekst). Jij beslist de prijs.
@@ -228,40 +221,40 @@ Dat staat er al (LC128). Herhaal het in de support-sheet (gedaan in 9.112.0 via 
 
 ## 5. Meer dagelijks gebruik
 
-### 5.1 De dagelijkse puzzel uit hun eigen fouten
+### 5.1 De dagelijkse puzzel uit hun eigen fouten (GEDAAN in 9.113.0, met streak)
 - **Wat:** elke dag één positie uit hun eigen partijen (LC119 `worst`), met dezelfde "find the better move"-flow als de review. Een streak erbij.
 - **Waarom:** hun eigen fout is de sterkste puzzel die er is. Elke dag 30 seconden.
 - **Werk:** M.
 
-### 5.2 Pushmeldingen (alleen geïnstalleerd)
+### 5.2 Pushmeldingen (deels: melding na elke partij "you lost because…" / "your Working Point held" in de app en als systeemmelding zolang de app open of op de achtergrond is; echte push als de app dicht is = volgende stap)
 - **Wat:** web push voor wie de app installeerde: het weekritme (3.1), een nieuw bericht van jou, de dagpuzzel.
 - **Hoe:**
   - service worker + VAPID-sleutels in Supabase secrets;
   - op iPhone alleen vanuit de beginscherm-app.
 - **Werk:** L. **Kosten:** geen.
 
-### 5.3 De streak die vergeeft
+### 5.3 De streak die vergeeft (GEDAAN in 9.113.0: één gemiste dag per week)
 Eén gemiste dag mag ("freeze", één per week). Dit is de regel van je boek: "if you skip one, don't skip two".
 
 ---
 
 ## 6. Een cult-achtige following
 
-### 6.1 De MSPC-identiteit
+### 6.1 De MSPC-identiteit (GEDAAN in 9.113.0: badge MSPC Graduate na de 30 dagen)
 - **Wat:** een naam en een badge voor wie de 30 dagen afrondt, bijvoorbeeld "MSPC Graduate", zichtbaar op hun profiel en het leaderboard.
 - **Waarom:** mensen worden lid van een methode, niet van een app.
 - **Werk:** S (LC109 + badge).
 
-### 6.2 Wekelijkse "Kyenzo reviews your game" live
+### 6.2 Wekelijkse "Kyenzo reviews your game" live (GEDAAN in 9.113.0: knop "Student review" in de Creator Studio)
 - **Wat:** één stream of video per week waarin je een studentenpartij uitlegt. De partijen komen uit de nieuwe Student Games (9.112.0), kopers eerst.
 - **Waarom:** kopers zien hun eigen partij bij jou. Dat is waar mensen over praten.
 - **Werk:** geen code. De Creator Studio heeft nu "Student games".
 
-### 6.3 Leaderboard per werkpunt
+### 6.3 Leaderboard per werkpunt (NIET nodig: de Arena heeft al competities met leaderboard)
 - **Wat:** "Most Specifics leaks fixed this month". Het meet vooruitgang, niet Elo, zodat 800-spelers ook kunnen winnen.
 - **Werk:** M.
 
-### 6.4 Rituelen in de community
+### 6.4 Rituelen in de community (bestaat al: de dagpuzzel en het MSPC-systeem)
 - Vaste momenten: maandag het weekdoel, vrijdag de "best save of the week" (een ingestuurde redding).
 - **Werk:** S. Het is vooral jouw ritme.
 
@@ -269,12 +262,12 @@ Eén gemiste dag mag ("freeze", één per week). Dit is de regel van je boek: "i
 
 ## 7. Meer feedback krijgen
 
-### 7.1 De vraag op het juiste moment
+### 7.1 De vraag op het juiste moment (GEDAAN in 9.113.0: één vraag na een functie)
 - Feedback vraag je nu in `wait_body` en via de knop in de DM. Het beste moment is net nadat ze iets kregen: na de review, na het schema, na hun eerste "Fixed".
 - **Hoe:** één vraag (1 tot 5 sterren), geen formulier. Bij 4 of 5 komt de vraag "May I share this?" (LC141 regelt de toestemming).
 - **Werk:** S.
 
-### 7.2 Waarom niet gekocht?
+### 7.2 Waarom niet gekocht? (GEDAAN in 9.113.0)
 - **Wat:** bij "Maybe another offer" één keuzevraag: too expensive / not now / not sure it works / other.
 - **Waarom:** nu weet je niet waarom er 0 betaald werd.
 - **Werk:** S (`lc139_reason` kind `offer` bestaat al).
@@ -283,7 +276,7 @@ Eén gemiste dag mag ("freeze", één per week). Dit is de regel van je boek: "i
 
 ## 8. Meer proof krijgen
 
-### 8.1 Proof uit de data, met toestemming
+### 8.1 Proof uit de data, met toestemming (GEDAAN in 9.113.0: #proof-inbox, jij keurt goed → landing)
 - **Wat:** wie +50 Elo haalt (LC126 `elo50` bestaat al) krijgt een kaart "Share your progress". Die toont een PNG met hun voor/na, zonder namen tenzij ze dat aanzetten. De kaart gaat ook naar de Wall of Love-wachtrij bij jou.
 - **Werk:** M.
 
@@ -317,34 +310,23 @@ Zodra er 10 echte resultaten zijn: "Players following the plan made N fewer mist
 
 ## 11. Volgorde
 
-**Nu (week 1):**
-1. PR #102 mergen (9.111.0 + 9.112.0).
-2. Na 7 dagen `dm_claim / dm_open` bekijken.
-3. `DEEPL_API_KEY` zetten.
-4. Voor elke tour-zonder-aankoop een framework-video opnemen.
-
-**Week 2–3:**
-- 1.2 één vak;
-- 1.5 snellere review;
-- 2.3 hun eigen getallen;
-- 4.2 korter afrekenen;
-- 7.2 waarom niet gekocht.
-
-**Week 4–6:**
-- 3.1 weekritme in de DM;
-- 3.2 vóór en na;
-- 5.1 dagpuzzel;
-- 1.3 review zonder account.
+**Nu:**
+1. PR #102 mergen (9.111.0 + 9.112.0 + 9.113.0).
+2. Eén keer zelf de DM-flow doen met `?test=1`: één vak, "No Chess.com or Lichess account?", de review van jouw partij.
+3. Na 7 dagen kijken in #growth: `dm_claim / dm_open`, `dm_demo`, de redenen "why_price / why_later / why_unsure".
+4. Je eerste Student review opnemen en #proof-inbox openen.
 
 **Daarna:**
-- 5.2 push;
-- 3.3 werkpunt afgerond;
-- 6.3 leaderboard per werkpunt;
-- 8.1 proof-kaarten.
+- 5.2 echte push als de app dicht is (VAPID-sleutels + een kleine server-functie die de nieuwe partijen checkt);
+- 8.3 het getal op de landing zodra er 10 echte resultaten zijn;
+- 4.4 één aanbod met een deadline die klopt.
 
 ---
 
 ## 12. Eerlijk: wat niet getest is
+
+- **9.113.0 op echte toestellen:** de nieuwe stukken zijn getest in Chromium (390 × 844 en 1280 × 900) met Supabase nagebootst, en de SQL lokaal en live. Niet getest: een echte Stripe-betaling vanuit het Pro-blad, een echte upload van een Student review, een systeemmelding op een echte telefoon, en het trainingsdag-bericht op een echte trainingsdag.
+- **De demo-review:** de fouten uit jouw partij tellen in de eerste review mee alsof het hun partij is (dezelfde flow). Bovenaan staat dat het jouw partij is.
 
 - **Echte telefoons:** getest is in Chromium op 390 × 640 en 360 × 740, niet in de echte Instagram- of TikTok-browser. Test de DM-flow één keer zelf vanuit een Instagram-DM met `?test=1` achter de link.
 - **MyMemory:** werkt live (getest via de database, Frans). De kwaliteit is matig en er is een daglimiet per IP. DeepL is beter.

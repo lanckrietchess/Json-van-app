@@ -2882,6 +2882,7 @@ BCLOSE);
         +'<button type="button" class="mb-b" data-mb="exports" title="Every finished export: download, post or schedule">⬇ Exports</button>'
         +'<button type="button" class="mb-b" data-mb="focus" title="Hide every bar above and under the stage (F)">⤢ Focus</button>'
         +'<button type="button" class="mb-b" data-mb="script" title="PGN in: crucial mistake, similar Lichess position and a master prompt">Game-to-Script</button>'
+        +'<button type="button" class="mb-b" data-lc148-studrev title="The next student game by priority (buyers first) on the board, recording starts; after the take it goes to the student and into the Student reviews course">🎓 Student review</button>'
         +'<button type="button" class="mb-b" data-mb="moments" title="Every instructive moment of a game on the Showbar: minefields, blunders, mistakes, great, brilliant and top engine moves">◆ Moments</button>'
         +'<button type="button" class="mb-b" data-mb="devices" aria-expanded="false" title="Choose your camera and microphone">🎙 Devices</button>'
         +'<button type="button" class="mb-b" data-mb="engine" aria-pressed="false" title="Stockfish checks the Studio board while you talk. Only you see it: it is not recorded.">♞ Live engine</button>'

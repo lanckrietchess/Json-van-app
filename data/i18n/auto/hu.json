@@ -1,0 +1,121 @@
+{
+"lang": "hu",
+"lines": [
+[
+"So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.",
+"Nagyon örülök, hogy itt vagy! Az ingyenes játszmaelemzéshez szükségem van a Chess.com- vagy Lichess-fiókodra, hogy megnézhessem a játszmáidat."
+],
+[
+"Great, you made it. I'll have a look at your game with my AI and send you over the feedback.",
+"Szuper, itt vagy. Megnézem a játszmádat az AI-ommal, és elküldöm a visszajelzést."
+],
+[
+"I went from 304 Elo to 2105 myself in less than 3 years, and one of my students gained 630 Elo in 6 weeks. Everything I learned along the way is now inside this one app.",
+"Én magam kevesebb mint 3 év alatt jutottam el 304-ről 2105 Élőig, és az egyik tanítványom 6 hét alatt 630 Élőt nyert. Mindaz, amit közben megtanultam, most ebben az egy appban van."
+],
+[
+"I'm confident it works and that it will help a lot of players, but I would really appreciate your feedback: what you like, what should be better, and any ideas you have. Use the Feedback button at the top of this chat, or just tell me here in the DMs.",
+"Biztos vagyok benne, hogy működik, és sok játékosnak segít majd, de nagyon örülnék a visszajelzésednek: mi tetszik, min lehetne javítani, és bármilyen ötleted. Használd a Feedback gombot a chat tetején, vagy csak írd meg itt DM-ben."
+],
+[
+"Now, your personal training schedule. I'll analyse your last 100 games: first 10, then the other 90. Even 10 takes a few minutes, so take the app tour first.",
+"Most pedig a személyes edzéstervedet. Elemzem az utolsó 100 játszmádat: először 10-et, aztán a többi 90-et. Már a 10 is pár percig tart, ezért előbb nézd meg az app bemutatóját."
+],
+[
+"On other sites you pay every month for game reviews and puzzles. Here they are free.",
+"Más oldalakon minden hónapban fizetsz a játszmaelemzésekért és a feladványokért. Itt ingyenesek."
+],
+[
+"And to have your last 100 games analysed and a personal training schedule made for you, a private coach would charge you hundreds of euros, if not thousands. Here you get that for free too.",
+"Egy magánedző több száz, ha nem több ezer eurót kérne azért, hogy elemezze az utolsó 100 játszmádat és személyes edzéstervet készítsen neked. Itt ezt is ingyen kapod."
+],
+[
+"Your schedule is being built from your games right now. Tap below as soon as it is ready.",
+"Az edzésterved most készül a játszmáidból. Koppints lent, amint elkészült."
+],
+[
+"Having analysed everything about you, I highly suggest Pro. You get everything you just saw and every feature in the app, for a fraction of the price of a personal coach: less than €4 a week, billed yearly.",
+"Miután mindent elemeztem rólad, nagyon ajánlom a Prót. Megkapsz mindent, amit most láttál, és az app minden funkcióját, egy személyes edző árának töredékéért: kevesebb mint heti 4 €, évente számlázva."
+],
+[
+"No problem. Two other ways to start:",
+"Semmi gond. Két másik módja a kezdésnek:"
+],
+[
+"- My book (EUR 9.99): the whole story, every system (Triple-T, MSPC, Working Points) and how to use them in your own training, so you can trust the method first.",
+"- A könyvem (9,99 EUR): a teljes történet, minden rendszer (Triple-T, MSPC, Working Points), és hogyan használd őket a saját edzésedben, hogy előbb megbízhass a módszerben."
+],
+[
+"- The free trial of Pro, or keep the free version: train with the app first and decide later.",
+"- A Pro ingyenes próbaideje, vagy maradj az ingyenes verziónál: előbb eddz az appal, és később dönts."
+],
+[
+"Are you not convinced yet? Do you have any questions, or what do you need to allow me to help you?",
+"Még nem vagy meggyőzve? Van kérdésed, vagy mire van szükséged, hogy segíthessek?"
+],
+[
+"No problem at all, {name}. If Pro is not for you right now, start with my book \"The 2000+ Blueprint\" for EUR 9.99: my whole story from 304 to 2105 in less than 3 years, every system explained (Triple-T, MSPC, Working Points) and how to use them in your own training.",
+"Semmi gond, {name}. Ha most a Pro nem neked való, kezdd a könyvemmel, a \"The 2000+ Blueprint\"-tel 9,99 EUR-ért: a teljes történetem 304-től 2105-ig kevesebb mint 3 év alatt, minden rendszer elmagyarázva (Triple-T, MSPC, Working Points), és hogyan használd őket a saját edzésedben."
+],
+[
+"Hi {name}, I saw you opened the Pro checkout. If something stopped you (a question, the card, the price), just tell me here. Here is the link again, and if you already joined: thank you, you can ignore this.",
+"Szia {name}, láttam, hogy megnyitottad a Pro fizetést. Ha valami megállított (egy kérdés, a kártya, az ár), csak írd meg itt. Itt a link újra, és ha már csatlakoztál: köszönöm, ezt nyugodtan figyelmen kívül hagyhatod."
+],
+[
+"Hi {name}, the book checkout is still open. Here is the link again. Already bought it? Then thank you, the book is in your library.",
+"Szia {name}, a könyv fizetése még nyitva van. Itt a link újra. Már megvetted? Akkor köszönöm, a könyv a könyvtáradban van."
+],
+[
+"Thank you for joining Pro, {name}. Your {tokens} bonus tokens are on your account.",
+"Köszönöm, hogy Pro lettél, {name}. A {tokens} bónusz tokened a fiókodon van."
+],
+[
+"Training day. Today: {title}, about {min} minutes.",
+"Edzésnap. Ma: {title}, kb. {min} perc."
+],
+[
+"Your Working Point: {wp}.",
+"A Working Pointod: {wp}."
+],
+[
+"I reviewed one of your games on stream: your mistakes, what to think instead, and how to fix them. Watch it here.",
+"Streamben átnéztem az egyik játszmádat: a hibáidat, mire kellett volna gondolnod helyette, és hogyan javítsd ki őket. Nézd meg itt."
+],
+[
+"May I show your name with it in my content? Switch on \"Use my chess username\" in the bar at the top of this chat. If you leave it off, you stay anonymous.",
+"Megmutathatom a neved is a tartalmamban? Kapcsold be a \"Use my chess username\" opciót a chat tetején lévő sávban. Ha kikapcsolva hagyod, névtelen maradsz."
+],
+[
+"Open today's session",
+"Mai edzés megnyitása"
+],
+[
+"Watch my review",
+"Elemzésem megnézése"
+],
+[
+"Continue to my training schedule",
+"Tovább az edzéstervemhez"
+],
+[
+"Upgrade right now",
+"Váltás Próra most"
+],
+[
+"Go on to the Pro Tour",
+"Tovább a Pro bemutatóhoz"
+],
+[
+"Maybe I'm interested in another offer",
+"Talán más ajánlat érdekel"
+],
+[
+"Get the book · EUR 9.99",
+"A könyv megvásárlása · 9,99 EUR"
+],
+[
+"Free trial or the free version",
+"Ingyenes próba vagy ingyenes verzió"
+]
+]
+}

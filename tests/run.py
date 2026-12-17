@@ -517,8 +517,8 @@ EXPECT = {
 EXPECT['studio954'] = [r"truth fork \[board alarms, alarms the line uses, motif, action step\]: \[\['opposite'\], \[\], 'double attack', 'Before every move, look for one move that hits two things at once",
   r"truth storm \[pawn push at their king keeps the alarm\]: \['opposite'\]", r"truth move facts \[correct move text\]: It gives check.*It attacks their queen on c6",
   r"instant train endgame \[buttons, opens\]: \[True, True\]", r"instant train openings \[one per chapter, opens a drill\]: \[True, True\]",
-  r"studio954 phone top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 15, 'none'\]",
-  r"studio954 desktop top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 15, 'none'\]",
+  r"studio954 phone top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 16, 'none'\]",
+  r"studio954 desktop top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 16, 'none'\]",
   r"studio954 devices \[mic options, saved label, mic on\]: \[4, 'Fake Audio Input 1', True\]", r"studio954 live engine \[last move verdict\]: Ba6: Blunder",
   r"studio954 take review \[pop-up, sent to project\]: \[\['Keep this take\?', '✓ Send to project', '🗑 Delete this take'\], \[\['Reel 1', 1\]\]\]",
   r"studio954 take review delete \[takes before, after\]: \[2, 1\]",
@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[01][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1448,7 +1448,7 @@ EXPECT['r994'] = [
     'L1\\ Level\\ 2\\ sheet\\ \\[tendency,\\ MSPC\\ Learn,\\ Make\\ my\\ training\\ schedule\\]:\\ \\[True,\\ True,\\ True\\]',
     'O1\\ opening\\ exit\\ under\\ the\\ Trim\\ report\\ \\[card,\\ the\\ move,\\ the\\ course\\ move,\\ the\\ line\\ button\\]:\\ \\[True,\\ True,\\ True,\\ True\\]',
     "O2\\ Learn\\ the\\ right\\ move\\ \\[the\\ course\\ trainer\\ on\\ that\\ line,\\ learn\\ mode\\]:\\ \\['\\#openings',\\ 'train',\\ 'learn',\\ True\\]",
-    'N1\\ note\\ after\\ a\\ new\\ game\\ \\[stored,\\ the\\ bell,\\ the\\ LC88\\ step\\ text\\]:\\ \\[1,\\ True,\\ \'<b>Your\\ last\\ game\\ vs\\ bob\\.</b>\\ <span\\ class="lc88\\-s">Move\\ 4\\.Ng5:\\ a\\ blunder\\ on\\ Specifics\\ \\(d3\\ was\\ better\\)\\.\\ See\\ the\\ full\\ analysis\\ in\\ the\\ app\\.</span>\'\\]',
+    'N1\\ note\\ after\\ a\\ new\\ game\\ \\[stored,\\ the\\ bell,\\ the\\ LC88\\ step\\ text\\]:\\ \\[1,\\ True,\\ \'<b>Your\\ last\\ game\\ vs\\ bob\\.</b>\\ <span\\ class="lc88\\-s">You\\ lost\\ because\\ of\\ move\\ 4\\.Ng5\\ \\(a\\ blunder\\ on\\ Specifics\\):\\ d3\\ was\\ better\\.\\ Fix\\ it\\ in\\ today\\&\\#39;s\\ puzzle\\.</span>\'\\]',
     'M1\\ premove\\ list\\ \\[six\\ endgames,\\ the\\ clock\\ for\\ a\\ new\\ player\\]:\\ \\[6,\\ True\\]',
     'M2\\ a\\ game\\ \\[board,\\ clock\\ running,\\ technique,\\ safe\\ premoves\\]:\\ \\[64,\\ True,\\ True,\\ 2\\]',
     'M3\\ the\\ clock\\ runs\\ on\\ your\\ move:\\ True',
@@ -1659,8 +1659,45 @@ EXPECT['r9112'] = [re.escape(x) for x in [
     'F3 every DM thread gets Record framework video: #fw-record?t=tokABC12345',
     'F4 a video message shows as a video: True',
     'V1 spoken text [no schedule, skedule, the card text keeps schedule]: [False, True, True]',
-    "B1 build [lc146, lc147 inline equal, inits wired, version]: [True, True, True, '9.112.0']",
-    'ERRORS 0']] + [r"F1 #fw-record \[their name, the canvas 720 x 1280, slides, Record\]: \['Anna B[^']*', \[720, 1280\], 3, True\]"]
+    'ERRORS 0']] + [r"B1 build \[lc146, lc147 inline equal, inits wired, version\]: \[True, True, True, '9\.1[01][0-9]\.0'\]", r"F1 #fw-record \[their name, the canvas 720 x 1280, slides, Record\]: \['Anna B[^']*', \[720, 1280\], 3, True\]"]
+
+EXPECT['r9113'] = [
+    re.escape("A1 one username box [visible inputs, its label, the no-account link]: [1, 'Your Chess.com or Lichess username', 'No Chess.com or Lichess account?']"),
+    re.escape("A2 a name on both sites [the question, two buttons, no review yet]: ['anna_both is on both sites. Which one is you?', 2, '']"),
+    re.escape('A3 phone [overflow with the question open]: 0'),
+    re.escape("A4 Lichess picked [the name, the site]: ['anna_both', 'lichess']"),
+    re.escape("A5 a name found on neither site [Chess.com, as before; no question]: ['only_here', 'chesscom', 0]"),
+    re.escape("B1 No account? [the question, six rating chips]: ['No problem. About what rating do you pla', 6]"),
+    re.escape("B2 a rating picked [asked for a game near 1000, the claim is Kyenzo's game, funnel dm_demo]: [1000, 'kyenzo', True]"),
+    re.escape('B3 the review says whose game it is [the note on top]: This is one of my own games, from when I was rated about 101'),
+    re.escape("B4 the game list for the review [one game, his side, no opponent name]: [1, 'w', 'my opponent (I was 1010)']"),
+    re.escape("C1 Home [today's puzzle, the streak line, the latest game, its turning point]: [True, True, True, True]"),
+    re.escape('C2 Solve it [a sheet with the board and the question]: [True, True]'),
+    re.escape('C3 solved [1 day in a row on Home]: True'),
+    re.escape('C4 phone [overflow]: 0'),
+    re.escape("D1 one feedback card [the question, five stars]: ['How useful was your training schedule?', 5]"),
+    re.escape("D2 sent [feature, rating, text, the card gone]: ['my-plan', 4, 'more examples', False]"),
+    re.escape('D3 never twice a day: False'),
+    re.escape("D4 why not Pro [four chips, the reason logged, thanks]: [True, 'Thanks for telling me.']"),
+    re.escape('E1 every leak has a free first sample: [True, True]'),
+    re.escape("E2 the support sheet [estimate in Elo, not a promise, What's inside Pro, the terms]: [True, True, True, True]"),
+    re.escape('E3 the box [unticked, the pay button off]: [False, True]'),
+    re.escape('E4 ticked [the pay button on]: True'),
+    re.escape('E5 phone [overflow with the sheet open]: 0'),
+    re.escape('E6 pay [consent logged with the words shown, then the yearly checkout, already confirmed]: [\'yearly\', True, \'[["yearly",2,{"confirmed":true}]]\']'),
+    re.escape("F1 #upgrades [What's inside Pro, counted: lines in openings and repertoires, middlegame positions]: [True, True]"),
+    re.escape("F2 #schedule [the reminder switch, on, the plan sent: days, the Working Point, the sessions]: [True, True, [1, 3, 6], 'Check loose pieces', 3, True]"),
+    re.escape('F3 switched off [sent again with off]: False'),
+    re.escape('G1 #growth links the Proof inbox: True'),
+    re.escape("G2 the Proof inbox [one waiting result, its text editable, Approve]: [1, 'Over 20 analysed gam', True]"),
+    re.escape("G3 approved [id, yes, the edited text, the row gone]: [7, True, 'Bob cut his mistakes from 4 to 1 a game.', 0]"),
+    re.escape('G4 a YouTube review plays in the DM: True'),
+    re.escape('G5 the Student review button is in the Studio menu: True'),
+    re.escape('G6 Student review [asks the next student game by priority: buyers first, fresh]: [["bad",{"buyers":true,"fresh":true}]]'),
+    re.escape('H1 Dutch [the welcome from the fixed translation, no live translation call for it]: [True, False]'),
+    r"H2 build \[lc148 inline equal, init \+ afterRender wired, lc140 / lc145 / lc146 / lc42 equal, version\]: \[True, True, True, '9\.1[01][0-9]\.0'\]",
+    re.escape('ERRORS 0'),
+]
 
 def node_ok():
     try: v = subprocess.run(['node', '--version'], capture_output=True, text=True).stdout.strip().lstrip('v').split('.'); return (int(v[0]), int(v[1])) >= (22, 5)

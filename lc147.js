@@ -19,7 +19,7 @@
    Suites: node tests/lc147_unit.test.js, python tests/run.py r9112, python3 tests/lc147_sql.test.py. */
 const LC147=(()=>{
   "use strict";
-  const VERSION="9.112.0",K="lc147",ROUTE="fw-record",W720=720,H1280=1280;
+  const VERSION="9.113.0",K="lc147",ROUTE="fw-record",W720=720,H1280=1280;
   const D=typeof document!=="undefined"?document:null,W=typeof window!=="undefined"?window:{};
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -198,10 +198,13 @@ const LC147=(()=>{
   }
   /* a video in a DM bubble (LC129 / LC72) */
   const VID=/^https:\/\/[A-Za-z0-9.-]+\.supabase\.co\/storage\/v1\/object\/public\/lc147-videos\/[A-Za-z0-9\/_.-]{8,200}$/;
-  function videoHTML(cta){return cta&&VID.test(String(cta.video||""))?'<video class="lc147-vid" controls playsinline preload="metadata" src="'+E(cta.video)+'"></video>':""}
+  /* 9.113.0: a student review can also be the unlisted YouTube video of Kyenzo's stream (a long take is over the 50 MB upload) */
+  const YT=/^https:\/\/(www\.)?(youtube\.com\/(watch\?v=|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/;
+  function videoHTML(cta){const v=String(cta&&cta.video||"");if(VID.test(v))return'<video class="lc147-vid" controls playsinline preload="metadata" src="'+E(v)+'"></video>';
+    const m=YT.exec(v);return m?'<div class="lc147-yt"><iframe src="https://www.youtube-nocookie.com/embed/'+E(m[4])+'" title="Kyenzo\'s review" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>':""}
   function css(){
     if(!D||Q("#lc147-css"))return;const s=D.createElement("style");s.id="lc147-css";
-    s.textContent=".lc147-page{max-width:1100px;margin:0 auto}.lc147-k{margin:0;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.lc147-warn{color:#fde68a}"
+    s.textContent=".lc147-page{max-width:1100px;margin:0 auto}.lc147-k{margin:0;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.lc147-yt{position:relative;width:100%;max-width:420px;aspect-ratio:16/9;margin-top:6px}.lc147-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px}.lc147-warn{color:#fde68a}"
       +".lc147-grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}.lc147-stage canvas{width:100%;height:auto;border-radius:14px;border:1px solid #334155;display:block}"
       +".lc147-side .btn-row{margin:6px 0}.lc147-f{display:grid;gap:4px;margin:8px 0}.lc147-f textarea{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px}#lc147-play{width:100%;max-width:320px;border-radius:10px;margin-top:8px}"
       +".lc147-vid{display:block;width:100%;max-width:320px;border-radius:12px;margin:6px 0;background:#000}.lc147-recbtn{margin:6px 0}@media(max-width:700px){.lc147-grid{grid-template-columns:1fr}}";
@@ -221,6 +224,6 @@ const LC147=(()=>{
     }catch(e){console.error("lc147",e)}
   }
   return{init:init,afterRender:afterRender,mount:mount,version:VERSION,pick:pick,mark:mark,upload:upload,putPlan:putPlan,videoHTML:videoHTML,
-    _t:{payload:payload,snapshot:snapshot,slides:slides,consent:consent,wrap:wrap,VID:VID,R:R,decorate:decorate}};
+    _t:{YT:YT,payload:payload,snapshot:snapshot,slides:slides,consent:consent,wrap:wrap,VID:VID,R:R,decorate:decorate}};
 })();
 /*@@end lc147*/

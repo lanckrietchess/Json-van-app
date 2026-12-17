@@ -19,7 +19,7 @@
    Suites: python tests/run.py r9102, node tests/lc138_unit.test.js, python3 tests/lc138_sql.test.py. */
 const LC138=(()=>{
   "use strict";
-  const VERSION="9.112.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
+  const VERSION="9.113.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -398,6 +398,7 @@ const LC138=(()=>{
       /* 9.105.0 (LC140): Kyenzo's three buttons: Upgrade right now, Go on to the Pro Tour, Maybe I'm interested in another offer */
       return'<div class="lc138-offer" data-lc138-offer><button type="button" class="lc138-pro" data-lc138-pro>'+ic("bolt")+" Upgrade right now</button>"
         +'<p class="lc138-price" data-lc138-price>'+E(priceLine())+"</p>"
+        +(typeof LC145!=="undefined"&&LC145.gainLine&&LC145.gainLine()?'<p class="small lc138-gain">'+E(LC145.gainLine())+" <small>An estimate from your own games, not a promise.</small></p>":"")
         +'<p class="lc138-timer" data-lc138-timer data-tok="'+tok+'" aria-live="polite"></p>'
         +'<button type="button" class="btn btn-ghost btn-sm lc138-ptour" data-lc138-protour>'+ic("route")+" Go on to the Pro Tour</button>"
         +'<button type="button" class="btn btn-quiet btn-sm lc138-other" data-lc138-other'+(other?" disabled":"")+">"+(other?"Other options: see the message below":"Maybe I'm interested in another offer")+"</button></div>";
@@ -405,7 +406,7 @@ const LC138=(()=>{
     if(k==="choice"){
       const href=/^(\/|https:\/\/|#)/.test(c.book_href||"")?c.book_href:"/buy/ebook?src=dm_offer",ch=STATE&&STATE.choice;
       return'<div class="lc138-choice" data-lc138-choicebox><a class="btn btn-gold btn-sm" href="'+E(href)+'" data-lc138-choice="book">'+ic("book")+" "+E(c.book_label||"Get the book · EUR 9.99")+"</a>"
-        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("gift")+" Free trial or the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+"</div>";
+        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("gift")+" Free trial or the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+(typeof LC148!=="undefined"?LC148.whyHTML():"")+"</div>";
     }
     return"";
   }

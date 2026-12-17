@@ -168,7 +168,7 @@ const LC42=(()=>{
     const opp=g&&(g.opp||(g.color==="b"?h("White"):h("Black")))||"",date=(h("UTCDate")||h("Date")||"").replace(/\./g,"-");
     const res=g&&g.res==="loss"?"you lost":g&&g.res==="win"?"you won":g&&g.res?"a draw":"";
     const d=Date.parse(date),ds=d?new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
-    return(opp?"vs "+opp:"your game")+(ds?", "+ds:"")+(res?" ("+res+")":"")+(site?" on "+(site==="lichess"?"Lichess":"Chess.com"):"");
+    return(opp?"vs "+opp:"your game")+(ds?", "+ds:"")+(res?" ("+res+")":"")+(site==="kyenzo"?" (one of Kyenzo's own games)":site?" on "+(site==="lichess"?"Lichess":"Chess.com"):"");
   }
   let cur=null;
   function quizEnd(){

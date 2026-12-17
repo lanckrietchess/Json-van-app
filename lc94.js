@@ -22,7 +22,7 @@ const LC94=(()=>{
   const W=window,D=document,VERSION="9.75.0";
   const STEPS=["landing","iab_open","first_open","name_entered","first_review_done","signed_in","install","day2_return","paywall_seen","checkout_started","paid",
     "day7_return","day30_return","kids_visit","kids_start","kids_active3","calm_start","calm_active3",   /* 9.103.0: return on day 7 / 30, Kids and Calm mode */
-    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done"];   /* 9.105.0: LC140, the DM-first road */
+    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","dm_demo"];   /* 9.113.0: dm_demo = the no-account road (LC148) */   /* 9.105.0: LC140, the DM-first road */
   const K_X="lc94-excluded",K_DONE="lc94-done",K_SRC="lc94-src",K_FIRST="lc94-first",K_DEEP="lc94-deep",K_IABX="lc94-iab-x",K_DEV="lc-hub-device";
   const NAME=/^[A-Za-z0-9_-]{2,30}$/,DEV_RE=/^d-[a-z0-9]{12,40}$/;
   const isApp=()=>/\/app(\.html)?$/.test(location.pathname);
