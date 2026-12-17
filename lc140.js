@@ -343,14 +343,19 @@ const LC140=(()=>{
       +'<p class="small lc140-live">'+ic("rotate")+" Always up to date: this page follows every game you play. You never have to go back to the chat for it."
       +(last?" Last check of your games: "+E(new Date(last).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+".":"")
       +' <button type="button" class="btn btn-quiet btn-sm" data-lc140-sync>'+ic("arrows-rotate")+" Check my new games</button></p>";
+    /* 9.111.0 (LC145): no games yet = ONE clear step (the username), never an empty page; the MSPC frame on top */
+    const L=typeof LC145!=="undefined"?LC145:null,T8=LC138._t;
+    if(L&&!(T8.hasData&&T8.hasData(M))&&!pts.length)return'<div class="panel lc140-sch">'+L.emptyHTML({})+"</div>";
+    if(M&&T8.mspcStrip)h+=T8.mspcStrip(M);
     h+='<h3 class="lc140-h3">1 · Where you stand</h3>'+(M?LC138._t.asisHTML(M):'<p class="muted">Review a game first: your As-Is situation shows up here.</p>');
     h+='<h3 class="lc140-h3">2 · The mistakes you make most</h3>';
-    if(pts.length)h+='<ol class="lc140-pts">'+pts.map(p=>'<li><div><b>'+E(p.text)+"</b>"+(p.cat?' <span class="lc140-cat">'+E(p.cat)+"</span>":"")+"</div>"
+    if(pts.length)h+='<ol class="lc140-pts">'+pts.map(p=>'<li><div><b>'+E(p.text)+"</b>"+(p.cat?' <span class="lc140-cat">'+E(p.cat)+"</span>":"")+(L?" "+L.tagHTML({k:p.cat==="time"?"T":p.cat,rec:p.cat==="M"&&p.freq>=2}):"")+"</div>"
         +'<div class="lc140-sc"><span title="How urgent it is to train this (1 to 100)">Priority <b>'+p.prio+'</b>/100</span><span class="is-sev'+p.sev+'" title="How much it costs you when it happens">Severity <b>'+SEV[p.sev]+"</b></span><span>How often <b>"+SEV[p.freq]+"</b></span></div></li>").join("")+"</ol>"
         +'<p class="small muted">Priority mixes how often a mistake comes back, how much it costs and how long it stays. It moves with every game you play.</p>';
-    else if(M&&M.wps&&M.wps.length)h+=M.wps.slice(0,4).map((w,i)=>'<p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?" <small>≈ "+w.elo+" Elo</small>":"")+"</p>").join("");
+    else if(M&&M.wps&&M.wps.length)h+=M.wps.slice(0,4).map((w,i)=>'<p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?" <small>≈ "+w.elo+" Elo</small>":"")+(L?" "+L.tagHTML({k:w.k,rec:w.k==="M"}):"")+"</p>").join("");
     else h+='<p class="muted">Your mistakes show up here after your first analysed games.</p>';
     h+='<h3 class="lc140-h3">3 · Your next steps</h3>'+(M?(M.weak?'<p class="lc140-weak">'+ic("crosshairs")+" Where you struggle most right now: <b>"+E(M.weak)+"</b>.</p>":"")+LC138._t.nextHTML(M):'<p class="muted">Your steps show up after your first review.</p>');
+    if(M&&T8.proHTML)h+=T8.proHTML(M,"system");
     h+='<div class="btn-row"><a class="btn btn-ghost btn-sm" href="#my-plan">'+ic("table-columns")+" Open it as tabs · download</a></div></div>";
     return h;
   }
@@ -687,7 +692,11 @@ const LC140=(()=>{
       }
     }catch(e){}
   }
+  let SYS_RF=0;
+  function sysRefresh(){clearTimeout(SYS_RF);SYS_RF=setTimeout(()=>{if(route()!=="system")return;if(Q(".sheet-wrap")||(typeof LC132!=="undefined"&&LC132.running())){sysRefresh();return}
+    const b=Q("[data-lc140-sched]");if(!b)return;const y=W.scrollY||0;paintSystem().then(()=>{try{W.scrollTo(0,y)}catch(e){}}).catch(()=>{})},+W.__lc138RefreshMs||4000)}
   function init(){
+    W.addEventListener("lc119-game",()=>{if(route()==="system")sysRefresh()});   /* 9.111.0: a new analysed game updates the schedule in place */
     setInterval(()=>{planLock().catch(()=>{})},1000);
     setTimeout(noLock,0);setTimeout(noLevel0,0);setTimeout(noLevel0,500);window.addEventListener("hashchange",()=>{noLock();if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom()});
     if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom();

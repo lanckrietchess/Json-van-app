@@ -125,9 +125,9 @@ with sync_playwright() as p:
     pg.evaluate("LC132._t.setClips(null)"); pg.wait_for_timeout(200)
     v3 = pg.evaluate("""(async () => {
       const j = await (await fetch('assets/audio/tour/index.json', { cache: 'no-cache' })).json(); LC132._t.setClips(j.clips);
-      const st = LC132._t.TOURS.app.find(x => x.id === 'think'), url = LC132._t.clipOf('app-think', st.text);
+      const st = LC132._t.TOURS.app.find(x => x.id === 'think'), url = LC132._t.clipOf('app-think', LC132._t.spoken(st));
       const d = await new Promise(r => { const a = new Audio(url); a.onloadedmetadata = () => r(a.duration); a.onerror = () => r(-1); setTimeout(() => r(-2), 8000); });
-      const all = LC132._t.TOURS.app.concat(LC132._t.TOURS.pro).filter(x => x.id !== 'mode').every(x => !!LC132._t.clipOf((LC132._t.TOURS.pro.includes(x) ? 'pro-' : 'app-') + x.id, x.text));
+      const all = LC132._t.TOURS.app.concat(LC132._t.TOURS.pro).filter(x => x.id !== 'mode').every(x => !!LC132._t.clipOf((LC132._t.TOURS.pro.includes(x) ? 'pro-' : 'app-') + x.id, LC132._t.spoken(x)));
       return [!!url, d > 5, all];
     })()""")
     out('V3 the real clips [a clip for the step, it loads (seconds > 5), every step of both tours has its clip]', v3)

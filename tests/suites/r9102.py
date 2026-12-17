@@ -189,9 +189,9 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'empty', APP + '#home', "localStorage.removeItem('lc42-onb'); localStorage.removeItem('lc126-inv')", games=False)
     n0 = len(calls('lc138_step')); pg.evaluate("location.hash = '#my-plan'"); pg.wait_for_timeout(3500)
     tx = pg.evaluate(TXT('[data-lc138-page]'))
-    out('E1 an empty plan [no rating yet, 0 of 10 analysed, never undefined / NaN, no plan_open without an invite]', ['No rating yet' in tx, '0 of 10' in tx, 'undefined' not in tx and 'NaN' not in tx, len(calls('lc138_step')) - n0])
-    click(pg, '[data-lc138-tab="mist"]', 400)
-    out('E2 no made-up mistakes', 'No mistakes to show yet' in pg.evaluate(TXT('[data-lc138-panel]')))
+    # 9.111.0 (LC145): a plan without any game is never an empty page: ONE step (the username), the example and the options
+    out('E1 an empty plan [the empty card with one step, the username form, never undefined / NaN, no plan_open without an invite]', [pg.evaluate(HAS('[data-lc138-page] [data-lc145-empty]')), pg.evaluate(HAS('[data-lc145-form] input[name=u]')), 'undefined' not in tx and 'NaN' not in tx, len(calls('lc138_step')) - n0])
+    out('E2 no made-up mistakes', pg.evaluate("document.querySelectorAll('[data-lc138-page] .lc138-m').length") == 0)
     c.close()
     c, pg = fresh(br, 'partial', APP + '#home', games=False)
     pg.evaluate("location.hash = '#my-plan'"); pg.wait_for_timeout(3000)

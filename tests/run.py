@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[01][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1291,7 +1291,7 @@ EXPECT['r999'] = [
   'L1\\ language\\ bar\\ at\\ the\\ top\\ of\\ the\\ DM\\ \\[select,\\ label,\\ 19\\ languages,\\ not\\ translated\\]:\\ \\[True,\\ True,\\ 19,\\ True\\]',
   'L2\\ only\\ bot\\ messages\\ are\\ translated\\ \\[welcome,\\ their\\ own,\\ Kyenzo\\ himself\\]:\\ \\[False,\\ True,\\ True\\]',
   "R1\\ review\\ card\\ \\[card,\\ 3\\ mistakes,\\ biggest\\ open\\ first,\\ nothing\\ locked,\\ Mistake\\ 1\\ of\\ 3\\]:\\ \\[True,\\ 3,\\ True,\\ 0,\\ 'Mistake\\ 1\\ of\\ 3'\\]",
-  "R2\\ the\\ four\\ parts\\ \\[headings,\\ M\\ S\\ P\\ C,\\ alarm\\ \\+\\ active\\ thought,\\ the\\ better\\ move\\ named\\]:\\ \\[\\['What\\ went\\ wrong',\\ 'Your\\ thought\\ process',\\ 'What\\ you\\ should\\ have\\ thought',\\ 'Working\\ Point'\\],\\ 'MSPC',\\ True,\\ True\\]",
+  "R2\\ the\\ four\\ parts\\ \\[headings,\\ M\\ S\\ P\\ C,\\ alarm\\ \\+\\ active\\ thought,\\ the\\ better\\ move\\ named\\]:\\ \\[\\['What\\ happened',\\ 'What\\ you\\ should\\ have\\ thought',\\ 'Working\\ Point'\\],\\ 'MSPC',\\ True,\\ True\\]",
   'R3\\ the\\ review\\ card\\ is\\ read\\ first\\ \\[list\\ at\\ the\\ top\\]:\\ 0',
   "R4\\ another\\ mistake\\ opens\\ at\\ once\\ \\[the\\ second,\\ Mistake\\ 2\\ of\\ 3\\]:\\ \\[True,\\ 'Mistake\\ 2\\ of\\ 3'\\]",
   'B1\\ the\\ board\\ opens\\ large\\ \\[overlay,\\ 64\\ squares,\\ ×,\\ wider\\ than\\ the\\ thumbnail\\]:\\ \\[True,\\ 64,\\ True,\\ True\\]',
@@ -1500,7 +1500,7 @@ EXPECT['r9102'] = [
   'O5\\ the\\ free\\ trial\\ /\\ free\\ version\\ \\[the\\ step,\\ the\\ trial\\ pop\\-up\\ from\\ dm\\-choice,\\ the\\ DM\\ steps\\ aside\\]:\\ \\[True,\\ True,\\ True\\]',
   "O6\\ the\\ book\\ \\[the\\ step,\\ the\\ link\\ followed\\]:\\ \\[True,\\ '\\#upgrades'\\]",
   "O7\\ Upgrade\\ to\\ Pro\\ \\[pro_click,\\ the\\ yearly\\ Pro\\ checkout,\\ the\\ DM\\ steps\\ aside\\]:\\ \\[True,\\ \\[\\['yearly',\\ 2\\]\\],\\ True\\]",
-  'E1\\ an\\ empty\\ plan\\ \\[no\\ rating\\ yet,\\ 0\\ of\\ 10\\ analysed,\\ never\\ undefined\\ /\\ NaN,\\ no\\ plan_open\\ without\\ an\\ invite\\]:\\ \\[True,\\ True,\\ True,\\ 0\\]',
+  re.escape('E1 an empty plan [the empty card with one step, the username form, never undefined / NaN, no plan_open without an invite]: [True, True, True, 0]'),
   'E2\\ no\\ made\\-up\\ mistakes:\\ True',
   "E3\\ only\\ the\\ reviewed\\ game\\ \\[the\\ estimate\\ from\\ its\\ rating,\\ phases\\ from\\ the\\ game,\\ 3\\ mistakes\\]:\\ \\[1180,\\ \\['game',\\ 'game',\\ 'game'\\],\\ 3\\]",
   "A1\\ the\\ owner\\ card\\ \\[the\\ texts,\\ the\\ bonus,\\ the\\ links\\]:\\ \\[True,\\ '10',\\ '/buy/ebook\\?src=dm_offer'\\]",
@@ -1593,7 +1593,7 @@ EXPECT['r9105'] = [
     re.escape('O1 the offer [Upgrade right now, the price line, Go on to the Pro Tour, Maybe I\'m interested in another offer]: [\'Upgrade right now\', \'Pro yearly: €199.50 a year, about €3.84 a week\', \'Go on to the Pro Tour\', "Maybe I\'m interested in another offer"]'),
     re.escape("O2 the Pro Tour [running, labelled Pro Tour, the mode question, the DM steps aside]: [True, 'PRO TOUR', 'The Pro Tour: about 2 minutes', False]"),
     re.escape("O2b the Pro stops [7 dots]: ['PRO TOUR · STOP 1 OF 7 · MANUAL', 7]"),
-    re.escape("O3 the Pro stops [title @ page]: ['1 · Every opening course, every level @#openings', '2 · The MSPC trainer on my own games @#think', '3 · Every game becomes a lesson @#trim', '4 · A schedule that follows you @#system', '5 · The Endgame and Middlegame Labs @#eg-lab', '6 · Ranked MSPC, without limits @#ranked-mspc', 'That is Pro @#ranked-mspc']"),
+    re.escape("O3 the Pro stops [title @ page]: ['1 · Every opening course, every level @#openings', '2 · The MSPC trainer on my own games @#think', '3 · Every game becomes a lesson @#trim', '4 · It follows every game you play @#system', '5 · The Endgame and Middlegame Labs @#eg-lab', '6 · Ranked MSPC, without limits @#ranked-mspc', 'That is Pro @#ranked-mspc']"),
     re.escape("O4 the end [Upgrade right now, Back to my messages]: ['Upgrade right now', 'Back to my messages']"),
     re.escape('O5 back to my messages [tour over, the DM open at the offer, pro_tour_done]: [False, True, True]'),
     re.escape("S1 the schedule on top [title, the three parts, always up to date]: ['YOUR PERSONAL TRAINING SCHEDULE', ['1 · Where you stand', '2 · The mistakes you make most', '3 · Your next steps'], True]"),
@@ -1604,6 +1604,33 @@ EXPECT['r9105'] = [
     re.escape("W2 save [the call, the local copy]: [{'on': True, 'entry': 'split', 'gate': 'smart'}, 'split']"),
     re.escape('W3 ?lc140=0 [no DM first, the old first-run road]: [False, 0, True]'),
     r"E1 embedded copies \[lc140, lc129, lc132, lc135, lc136, lc138\] \+ build: \[True, True, True, True, True, True, '9\.1[01][0-9]\.0'\]",
+    re.escape('ERRORS 0'),
+]
+
+EXPECT['r9111'] = [
+    re.escape('T1 As-Is [a tag on the leaking phase, only the three tag texts, links to a page]: [True, True, True]'),
+    re.escape("T2 the MSPC frame [built on MSPC, 4 letters, the lead marked, games counted]: ['Built on the MSPC System', 4, 1, True]"),
+    re.escape('T3 the Pro card [the line, one button, no VIP by default]: [True, 1, False]'),
+    re.escape('T4 Mistakes & Working Points [a tag on every mistake and Working Point, only the three texts]: [True, True]'),
+    re.escape('T5 phone 360 px [overflow per tab, tab height, Pro button height]: [[0, 0, 0], True, True]'),
+    re.escape("T6 See Pro [the Pro checkout, yearly]: [['yearly', 2]]"),
+    re.escape("T7 a new analysed game [rebuilt by itself, 13 games, same tab]: [True, True, 'next']"),
+    re.escape('T8 a Pro member [no Pro card, tags say In your Pro]: [False, True]'),
+    re.escape('S1 #system [MSPC frame, tags, Pro card, overflow]: [True, True, True, 0]'),
+    re.escape('E1 no games [the empty card, one primary button, the form, nothing broken]: [True, 1, True, 0]'),
+    re.escape('E2 the example [labelled, a real position, tags, overflow]: [True, 1, True, 0]'),
+    re.escape("E3 the options [book EUR 9.99, free trial, Pro]: ['/buy/ebook?src=plan_empty', True, True]"),
+    re.escape("E4 free trial [LC90 opened from the empty schedule]: [{'from': 'plan-empty'}]"),
+    re.escape("E5 build my schedule [the import started for anna_b on Chess.com, the busy line]: [['anna_b', 'chesscom'], True]"),
+    re.escape("R1 the review card [headings, the three numbered lines, a tag]: [['What happened', 'What you should have thought', 'Working Point'], 3, True]"),
+    re.escape('R2 the biggest mistake in plain chess [missed mate named, the better move, MSPC step marked, no guessing words]: [True, True, True, True]'),
+    re.escape('R3 phone [overflow, chip height]: [0, True]'),
+    re.escape('V1 no recordings: one device voice for the whole tour [steps spoken, one lang / voice / rate / pitch, no recording played]: [8, 1, 0]'),
+    re.escape('V2 numbers as a chess player says them [2105 never read as digits, twenty-one-oh-five said]: [False, True]'),
+    re.escape('V3 "schedule" at most once per step [card title + text, spoken]: [1, 1]'),
+    re.escape('V4 every step recorded: his recordings only [recordings played, device voice used]: [True, 0]'),
+    re.escape('V5 one recording missing: the device voice for ALL steps, never a mix [recordings played, steps spoken]: [0, 7]'),
+    r"B1 build \[lc145 inline equal, init \+ afterRender wired, lc132 / lc135 / lc138 / lc140 / lc42 equal, version\]: \[True, True, True, '9\.1[01][0-9]\.0'\]",
     re.escape('ERRORS 0'),
 ]
 

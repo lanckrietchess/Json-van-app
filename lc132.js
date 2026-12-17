@@ -15,7 +15,7 @@
    The step is kept for 2 hours (localStorage lc132-tour): a reload resumes it. No server, no AI. Suites: r996, r999. */
 const LC132=(()=>{
   "use strict";
-  const VERSION="9.110.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
+  const VERSION="9.111.0",ROUTE="pro-tour",K="lc132-tour",KM="lc132-mute";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -25,21 +25,21 @@ const LC132=(()=>{
   /* the stops: the page, what to light up (first visible match), Kyenzo's words (read aloud in English) */
   const APP=[
     {id:"mode",route:"",stop:0,title:"The app tour: about 2 minutes",text:"While your games are being analysed, I show you around the app, stop by stop, inside the real app. Pick how you want it: you tap Next yourself, or I talk you through it."},
-    {id:"think",route:"learn-mspc",stop:1,sel:["[data-lc96-intro]",".lc96",".page-head","#view h1"],title:"1 · How you think: Triple-T and MSPC",text:"Everything here follows two frameworks. Triple-T: Think, Theory and Trim. And MSPC, for every move: their Move, the Specifics of the board, your Priorities, so checks, captures and attacks, and the Calculation. This is how I went from 304 to 2105."},
+    {id:"think",route:"learn-mspc",stop:1,sel:["[data-lc96-intro]",".lc96",".page-head","#view h1"],title:"1 · How you think: Triple-T and MSPC",text:"Everything here follows two frameworks. Triple-T: Think, Theory and Trim. And MSPC, for every move: their Move, the Specifics of the board, your Priorities, so checks, captures and attacks, and the Calculation. This is how I went from 304 to 2105.",say:"Everything here follows two frameworks. Triple-T: Think, Theory and Trim. And MSPC, for every move: their Move, the Specifics of the board, your Priorities, so checks, captures and attacks, and the Calculation. This is how I went from three-oh-four to twenty-one-oh-five."},
     {id:"theory",route:"openings",stop:2,sel:["[data-lc124-card]","[data-lc104-card]",".lc104",".course-grid","#view h1"],title:"2 · Theory",text:"Theory is what we teach you: openings, middlegames, endgames and puzzles. Here are my opening courses, every opening chapter by chapter, from Beginner to Master. Pro opens every chapter and every level."},
     {id:"ranked",route:"openings",stop:2,sel:['[data-n5="ranked"]'],point:true,title:"Ranked",text:"And this is Ranked: rated puzzles, openings and MSPC positions that measure your real level. I only point at it now. You can open it after the tour."},
     {id:"trim",route:"trim",stop:3,sel:["[data-lc39-lib]",".lc39-lib","#an-report","#view h1"],title:"3 · Trim: 10 reviews a day",text:"Trim reviews your own games. Free gives you 1 deep review a day, Pro gives you 10. Every review goes after one bad habit with a proven framework: active thoughts instead of passive ones, the right input to focus on, and the exact moment your thought process went wrong."},
     {id:"vault",route:"books",stop:4,sel:["[data-lc128-vault]","[data-lc107-lib]",".lc69-bh","#view h1"],title:"4 · Learn: the Vault",text:"Learn is the Vault: my books and courses, and the Review Vault with my own game reviews by theme."},
     {id:"framework",route:"system",stop:4,sel:[".fw-pt","[data-lc126-lesson]",".fw","#view h1"],title:"Your own MSPC framework",text:"This is your own MSPC framework. The app follows every game you play and keeps updating it with what you struggle with: your Working Points, what each leak costs you, and the one lesson to train next."},
     {id:"social",route:"community",stop:5,sel:['[data-n5="social"]',".lc46-list","#view h1"],point:true,title:"5 · Socials",text:"And Social: the community, your friends, challenges against them, and your referral link. When a friend joins, you both get tokens."},
-    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Let's go back to your messages: I have one more thing to tell you, and your training schedule is right there."}];
+    {id:"back",route:"",stop:6,last:true,title:"6 · Back to your messages",text:"That was the tour. Let's go back to your messages: I have one more thing to tell you, and your training schedule is waiting there."}];
   /* 9.105.0: the Pro Tour, every Pro feature in the real app, and why it helps (only what Pro really opens; prices from the live offer) */
   const PRO=[
     {id:"mode",route:"",stop:0,title:"The Pro Tour: about 2 minutes",text:"I show you everything Pro adds, inside the real app, and why it gets you to 2000 faster. Pick how you want it: you tap Next yourself, or I talk you through it."},
     {id:"p-open",route:"openings",stop:1,sel:["[data-lc124-card]","[data-lc104-card]",".lc104",".course-grid","#view h1"],title:"1 · Every opening course, every level",text:"Free opens the first levels and the chapters players meet most. Pro opens every chapter of my repertoires, from Beginner to Master, with my own model games in every chapter. You stop losing the first fifteen moves to lines you have never seen."},
-    {id:"p-think",route:"think",stop:2,sel:["[data-lc95-tab]","[data-lc95-k]","#view h1"],title:"2 · The MSPC trainer on my own games",text:"These positions come from more than five thousand of my own games. Free gives you three a day, Pro gives you all of them, by your rating, your opening and the kind of thinking. You train the exact way of thinking that took me from 304 to 2105."},
+    {id:"p-think",route:"think",stop:2,sel:["[data-lc95-tab]","[data-lc95-k]","#view h1"],title:"2 · The MSPC trainer on my own games",text:"These positions come from more than five thousand of my own games. Free gives you three a day, Pro gives you all of them, by your rating, your opening and the kind of thinking. You train the exact way of thinking that took me from 304 to 2105.",say:"These positions come from more than five thousand of my own games. Free gives you three a day, Pro gives you all of them, by your rating, your opening and the kind of thinking. You train the exact way of thinking that took me from three-oh-four to twenty-one-oh-five."},
     {id:"p-trim",route:"trim",stop:3,sel:["[data-lc39-lib]",".lc39-lib","#an-report","#view h1"],title:"3 · Every game becomes a lesson",text:"Pro gives you 10 tokens a day. One token opens the deep coaching of a game: the interrogation and the explanation of every big mistake. So every game you play teaches you something, instead of only costing you rating."},
-    {id:"p-system",route:"system",stop:4,sel:["[data-lc140-sched]",".fw-pt","[data-lc126-sys]","#view h1"],title:"4 · A schedule that follows you",text:"Your training schedule lives here. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next."},
+    {id:"p-system",route:"system",stop:4,sel:["[data-lc140-sched]",".fw-pt","[data-lc126-sys]","#view h1"],title:"4 · It follows every game you play",text:"This is your personal training schedule. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next."},
     {id:"p-lab",route:"eg-lab",stop:5,sel:[".lc108-tabs",".lc108-row","#view h1"],title:"5 · The Endgame and Middlegame Labs",text:"The positions you must know by heart, a checklist per endgame and per sacrifice, plans per pawn structure, and you play them out against Stockfish. Free shows the basics, Pro opens every position."},
     {id:"p-ranked",route:"ranked-mspc",stop:6,sel:["[data-lc120-open]","[data-lc120-s]",".lc120-step","#view h1"],title:"6 · Ranked MSPC, without limits",text:"Rated rounds of eight positions from my games, scored step by step: Move, Specifics, Priorities, Calculation. Free gives you one round a day, Pro as many as you want, so you see your thinking get better in numbers."},
     {id:"p-end",route:"",stop:7,last:true,title:"That is Pro",text:"That is Pro: everything you just saw, for less than four euros a week, billed yearly. A private coach costs eighty euros for one hour."}];
@@ -57,36 +57,71 @@ const LC132=(()=>{
   function stats(k){const s=ls.get(K,{})||{};s.stats=s.stats||{};s.stats[k]=(+s.stats[k]||0)+1;ls.set(K,s)}
   function save(){if(!T)return;const s=ls.get(K,{})||{};ls.set(K,Object.assign(s,{on:true,i:T.i,mode:T.mode||"",from:T.from||"",kind:kindOf(T.kind),at:Date.now()}))}
 
-  /* ---------- the voice: English only ---------- */
-  let VOICE=null,UTT=null;
+  /* ---------- the voice: English only, ONE voice for the whole tour (9.111.0) ----------
+     Before 9.111.0 the voice could change in the middle of a tour: (1) the first step was spoken before the device had listed its
+     voices (the browser default) and the next ones with the en-GB voice found later, "voiceschanged" even reset the choice mid-tour;
+     (2) a step whose recording could not play (an in-app browser blocks a NEW Audio element that a tap did not start) fell back to the
+     device voice while the others were Coach Lanckriet's recordings. Now the tour picks its engine once (his recordings only when
+     EVERY spoken step of this tour has a recording for exactly its words, else the device voice for all of them), plays the
+     recordings through ONE audio element that the Automatic / Manual tap unlocks, and keeps one device voice (same name, rate and
+     pitch) from the first step to the last. A recording that fails switches the rest of the tour to the device voice once, never back. */
+  let VOICE=null,VNAME="",UTT=null;
+  const PREF=[/^Google UK English Male$/i,/^Daniel/i,/^Microsoft Ryan/i,/^Arthur/i,/^Google UK English Female$/i,/en[-_]GB/i];
   function voice(){
-    if(VOICE)return VOICE;try{const v=W.speechSynthesis.getVoices()||[];VOICE=v.filter(x=>/^en[-_]GB/i.test(x.lang))[0]||v.filter(x=>/^en/i.test(x.lang))[0]||null}catch(e){}return VOICE;
+    try{const v=W.speechSynthesis.getVoices()||[];if(!v.length)return VOICE;
+      if(VNAME){const same=v.filter(x=>x.name===VNAME)[0];if(same)return VOICE=same}
+      if(VOICE)return VOICE;
+      let pick=null;for(const re of PREF){pick=v.filter(x=>/^en/i.test(x.lang)&&(re.test(x.name)||re.test(x.lang)))[0];if(pick)break}
+      VOICE=pick||v.filter(x=>/^en/i.test(x.lang))[0]||null;VNAME=VOICE?VOICE.name:"";
+    }catch(e){}return VOICE;
+  }
+  /* the device lists its voices late (Chrome on Android, iOS): wait for them once, at most 1.2 s, before the first spoken step */
+  function voicesReady(){
+    return new Promise(res=>{try{const s=W.speechSynthesis;if(!s||(s.getVoices()||[]).length){res();return}
+      let done=false;const fin=()=>{if(!done){done=true;res()}};s.addEventListener&&s.addEventListener("voiceschanged",fin,{once:true});setTimeout(fin,1200)}catch(e){res()}});
   }
   /* 9.110.0: Coach Lanckriet's own voice. scripts/build-tour-audio.mjs makes one mp3 per step with ElevenLabs (the voice of the
-     ? help clips) into assets/audio/tour/; index.json keeps the FNV-1a of the text each clip was made from, so an edited step
-     never plays an old recording: it falls back to the device voice until the workflow "Tour audio" made the new clip. */
-  let CLIPS=null,AUD=null;
+     ? help clips) into assets/audio/tour/; index.json keeps the FNV-1a of the SPOKEN text each clip was made from (the step's say,
+     else its text), so an edited step never plays an old recording. */
+  let CLIPS=null,AUD=null,PLAYER=null,CLIPS_P=null;
+  const SILENT="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=";   /* 0.1 s of silence (ffmpeg anullsrc): what the first tap plays to unlock the one audio element */
   const fnv=t=>{let h=2166136261;t=String(t||"");for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
   function loadClips(){
-    if(CLIPS)return;CLIPS={};
-    try{fetch("assets/audio/tour/index.json?v="+VERSION,{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.clips&&typeof j.clips==="object")CLIPS=j.clips}).catch(()=>{})}catch(e){}
+    if(CLIPS_P)return CLIPS_P;CLIPS={};
+    try{CLIPS_P=fetch("assets/audio/tour/index.json?v="+VERSION,{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.clips&&typeof j.clips==="object")CLIPS=j.clips}).catch(()=>{})}catch(e){CLIPS_P=Promise.resolve()}
+    return CLIPS_P;
   }
   const clipOf=(key,text)=>{const c=key&&CLIPS&&CLIPS[key];return c&&c.h===fnv(text)&&/^[a-z0-9-]+\.mp3$/.test(c.file||"")?"assets/audio/tour/"+c.file:""};
+  const spoken=st=>st&&(st.say||st.text)||"";
+  /* the engine of this tour, decided once: "clip" only when every spoken step has its recording */
+  function engine(){
+    if(!T)return"device";if(T.eng)return T.eng;
+    const list=steps().filter(x=>x.id!=="mode");
+    T.eng=typeof Audio!=="undefined"&&list.length&&list.every(x=>clipOf(kindOf(T.kind)+"-"+x.id,spoken(x)))?"clip":"device";
+    return T.eng;
+  }
+  /* one audio element for the whole tour, started inside the tap (in-app browsers only allow sound that a tap started) */
+  function unlock(){
+    try{if(typeof Audio==="undefined")return;if(!PLAYER){PLAYER=new Audio();PLAYER.preload="auto"}
+      if(!PLAYER.src||PLAYER.paused){PLAYER.src=SILENT;
+        const p=PLAYER.play();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
+    try{const s=W.speechSynthesis;if(s&&!s.speaking&&typeof SpeechSynthesisUtterance!=="undefined"){const u=new SpeechSynthesisUtterance(" ");u.volume=0;s.speak(u)}}catch(e){}
+  }
   function hush(){try{if(W.speechSynthesis)W.speechSynthesis.cancel()}catch(e){}try{if(AUD){AUD.onended=AUD.onerror=null;AUD.pause()}}catch(e){}AUD=null;UTT=null}
-  /* speaks the step's English text (his recording when there is one for exactly this text); calls done() at the end (or at once when muted / no voice) */
+  /* speaks the step's words (his recording when the tour runs on recordings); calls done() at the end (or at once when muted / no voice) */
   function speak(text,done,key){
     hush();let fired=false;const fin=()=>{if(fired)return;fired=true;done&&done()};
     if(muted()){fin();return false}
-    const url=clipOf(key,text);
-    if(url&&typeof Audio!=="undefined"){
-      try{const a=new Audio(url);AUD=a;const back=()=>{if(AUD!==a||fired)return;AUD=null;if(!device())fin()};
-        a.onended=()=>{if(AUD===a){AUD=null;fin()}};a.onerror=back;
+    const url=engine()==="clip"?clipOf(key,text):"";
+    if(url){
+      try{const a=PLAYER||(PLAYER=new Audio());AUD=a;const back=()=>{if(AUD!==a||fired)return;AUD=null;if(T)T.eng="device";if(!device())fin()};
+        a.onended=()=>{if(AUD===a){AUD=null;fin()}};a.onerror=back;a.src=url;
         const p=a.play();if(p&&p.catch)p.catch(back);T&&(T.spoken=text);T&&(T.clip=url);return true}catch(e){}
     }
     return device();
     function device(){
     if(!W.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){fin();return false}
-    try{const u=new SpeechSynthesisUtterance(text);u.lang="en-GB";const v=voice();if(v)u.voice=v;u.rate=1;u.onend=fin;u.onerror=fin;UTT=u;W.speechSynthesis.speak(u);T&&(T.spoken=text);return true}catch(e){fin();return false}
+    try{const u=new SpeechSynthesisUtterance(text);const v=voice();if(v){u.voice=v;u.lang=v.lang||"en-GB"}else u.lang="en-GB";u.rate=1;u.pitch=1;u.volume=1;u.onend=fin;u.onerror=fin;UTT=u;W.speechSynthesis.speak(u);T&&(T.spoken=text);T&&(T.voice=v?v.name:"");return true}catch(e){fin();return false}
     }
   }
   /* the time a reader needs (about 15 letters a second), between 4 and 20 seconds */
@@ -102,13 +137,13 @@ const LC132=(()=>{
 
   /* ---------- running the tour ---------- */
   function start(from,mode,kind){
-    stats("start");end(false,true);
+    unlock();stats("start");end(false,true);
     T={i:0,from:from||"",mode:mode==="auto"||mode==="manual"?mode:"",kind:kindOf(kind),paused:false};
     if(T.mode){T.i=1;stats(T.mode)}
     save();lockOn();show();
     try{W.dispatchEvent(new CustomEvent("lc132-start",{detail:{mode:T.mode,from:T.from,kind:T.kind}}))}catch(e){}
   }
-  function setMode(m){if(!T)return;T.mode=m==="auto"?"auto":"manual";stats(T.mode);go(1);
+  function setMode(m){if(!T)return;unlock();T.mode=m==="auto"?"auto":"manual";stats(T.mode);go(1);
     try{if(typeof LC135!=="undefined")LC135._t.event("tour_start",{mode:T.mode})}catch(e){}}
   function end(done,quiet){
     const was=!!T;hush();clearTimeout(timer);clearTimeout(wd);clearTimeout(auto);
@@ -136,17 +171,20 @@ const LC132=(()=>{
     clearTimeout(wd);if(T.mode==="auto"&&!st.last)wd=setTimeout(()=>{if(T&&steps()[T.i]===st&&!T.paused)go(T.i+1)},40000*speed());
   }
   /* the voice and, in automatic mode, the move to the next stop */
-  function play(st){
+  function play(st,force){
     if(!T||!st||st.id==="mode")return;
+    if(!force&&T.said===T.i&&Date.now()-(+T.saidAt||0)<1500)return;   /* the same step never starts its voice twice in a row */
+    T.said=T.i;T.saidAt=Date.now();
+    if(!T.ready){const mine0=T.i;Promise.all([voicesReady(),loadClips()]).then(()=>{if(T){T.ready=true;if(T.i===mine0&&!T.paused){T.said=-1;play(st)}}});return}
     const t0=Date.now(),min=readMs(st.text),mine=T.i;let said=false;
     const next=()=>{if(!T||T.i!==mine||T.paused)return;said=true;if(T.mode!=="auto")return;
       const rest=Math.max(0,min-(Date.now()-t0));clearTimeout(auto);auto=setTimeout(()=>{if(!T||T.i!==mine||T.paused)return;if(st.last)finish();else go(T.i+1)},Math.max(rest,600*speed()))};
-    const spoke=speak(st.text,next,kindOf(T.kind)+"-"+st.id);
+    const spoke=speak(spoken(st),next,kindOf(T.kind)+"-"+st.id);
     if(!spoke&&T&&T.mode==="auto"){/* no voice: the reading time alone */}
     T.playing=spoke;
   }
   function pause(){if(!T||T.mode!=="auto")return;T.paused=true;hush();clearTimeout(auto);clearTimeout(wd);card(steps()[T.i])}
-  function resume(){if(!T)return;T.paused=false;card(steps()[T.i]);play(steps()[T.i])}
+  function resume(){if(!T)return;unlock();T.paused=false;card(steps()[T.i]);play(steps()[T.i],true)}
   function finish(){end(true)}
   function target(st){for(const s of st.sel||[]){let el=null;try{el=Q(s)}catch(e){}if(el&&el.getClientRects().length&&el.getBoundingClientRect().height>0)return el}return null}
   function light(el,st){
@@ -191,12 +229,13 @@ const LC132=(()=>{
       e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();nudge();return;
     }
     const b=t&&t.closest&&t.closest("[data-lc132]");if(!b)return;const a=b.getAttribute("data-lc132");
-    if(a==="start"){e.preventDefault();start("page",b.getAttribute("data-mode")||"",b.getAttribute("data-kind")||"pro");return}
+    if(a==="start"){e.preventDefault();unlock();start("page",b.getAttribute("data-mode")||"",b.getAttribute("data-kind")||"pro");return}
     if(!T)return;e.preventDefault();
+    if(a==="next"||a==="back")unlock();
     if(a==="next")go(T.i+1);else if(a==="back")go(T.i-1);else if(a==="end")end(false);
     else if(a==="auto"||a==="manual")setMode(a);
     else if(a==="pause")pause();else if(a==="resume")resume();
-    else if(a==="mute"){ls.set(KM,!muted());if(muted())hush();card(steps()[T.i]);if(!muted()&&!T.paused)play(steps()[T.i]);else if(T.mode==="auto"&&!T.paused){/* the reading time takes over */clearTimeout(auto);const mine=T.i,st=steps()[mine];auto=setTimeout(()=>{if(T&&T.i===mine&&!T.paused){if(st.last)finish();else go(mine+1)}},readMs(st.text)*0.6)}}
+    else if(a==="mute"){ls.set(KM,!muted());if(muted())hush();else unlock();card(steps()[T.i]);if(!muted()&&!T.paused)play(steps()[T.i],true);else if(T.mode==="auto"&&!T.paused){/* the reading time takes over */clearTimeout(auto);const mine=T.i,st=steps()[mine];auto=setTimeout(()=>{if(T&&T.i===mine&&!T.paused){if(st.last)finish();else go(mine+1)}},readMs(st.text)*0.6)}}
     else if(a==="dm")finish();
     else if(a==="chat"){end(true);location.hash="#coach-chat"}
     else if(a==="trial"){end(true);try{LC90.open({from:"pro-tour"})}catch(x){location.hash="#upgrades"}}
@@ -250,12 +289,12 @@ const LC132=(()=>{
     try{
       css();loadClips();D.addEventListener("click",onClick,true);D.addEventListener("keydown",onKey,true);W.addEventListener("hashchange",onHash);D.addEventListener("focusin",guardFocus);
       ["pointerdown","mousedown","touchstart"].forEach(ev=>D.addEventListener(ev,e=>{if(T&&lock&&!(box&&box.contains(e.target))){e.stopPropagation()}},true));
-      try{if(W.speechSynthesis&&W.speechSynthesis.addEventListener)W.speechSynthesis.addEventListener("voiceschanged",()=>{VOICE=null})}catch(e){}
+      try{if(W.speechSynthesis&&W.speechSynthesis.addEventListener)W.speechSynthesis.addEventListener("voiceschanged",()=>{if(!T)VOICE=null})}catch(e){}
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="The Pro Tour";ROUTE_TITLES[ROUTE]="Pro Tour"}catch(e){}}
       try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc132){lv.__lc132=1;lv.minLevel=r=>r===ROUTE||(T&&steps().some(x=>x.route===r))?1:o(r)}}catch(e){}   /* 9.105.0: a tour stop is never locked by a level */
     }catch(e){console.error("lc132",e)}
   }
   return{init:init,afterRender:afterRender,mount:mount,start:start,end:end,running:()=>!!T,version:VERSION,
-    _t:{STEPS:STEPS,TOURS:TOURS,fnv:fnv,clipOf:clipOf,setClips:c=>{CLIPS=c},cur:cur,go:go,state:()=>T,setMode:setMode,pause:pause,resume:resume,readMs:readMs,muted:muted,locked:()=>!!lock}};
+    _t:{STEPS:STEPS,TOURS:TOURS,fnv:fnv,clipOf:clipOf,setClips:c=>{CLIPS=c;CLIPS_P=Promise.resolve()},spoken:spoken,engine:engine,voice:voice,cur:cur,go:go,state:()=>T,setMode:setMode,pause:pause,resume:resume,readMs:readMs,muted:muted,locked:()=>!!lock}};
 })();
 /*@@end lc132*/
