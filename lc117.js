@@ -16,7 +16,7 @@ const LC117=(()=>{
      lc117_lang_set / lc117_lang_get, sql/20261203100000_lc117_lc119_lc121_r2.sql), so it follows the member to another device.
      Switcher: Account menu > "Language / Dil" (#language), ?lang=tr / ?lang=en in any app address, and a one-time offer for a
      browser set to Turkish. English stays the default. Never touches chess notation, inputs, the board or the Creator Studio. */
-  const VERSION="9.95.0";
+  const VERSION="9.113.0";
   const KEY="lc117-lang",DKEY="lc117-dict-",MTKEY="lc117-mt",ASKED="lc117-asked";
   /* 9.95.0: [code, own name, English name, the code of Chrome's on-device translator (null = not offered there), right to left].
      tr has the full hand-written dictionary; the others a core one (menus, main buttons, Kids and Calm mode); the rest of the app is
@@ -180,7 +180,17 @@ const LC117=(()=>{
   async function mtRun(){
     mtBusy=true;
     try{
-      const api=await mtReady();if(!api){mtQ.length=0;return}
+      /* 9.113.0: the lines of AUTOMATIC DM messages go to LC146 first on every device: its hand-made translations win, then the
+         shared cache / the translate function. Only what is left goes to the on-device translator. */
+      if(typeof LC146!=="undefined"&&LC146.mt){
+        const qa=[],rest=[];mtQ.splice(0).forEach(x=>{if(x[0].isConnected&&LC146.autoNode(x[0]))qa.push(x);else rest.push(x)});mtQ.push.apply(mtQ,rest);
+        if(qa.length){const map=await LC146.mt(lang,qa.map(x=>x[1]));
+          qa.forEach(([n,core])=>{const out=map[core];if(!out)return;
+            if(n.isConnected&&String(n.nodeValue).replace(/\s+/g," ").trim()===core){const v=n.nodeValue,o=v.replace(v.trim(),out);n.__lcTr=o;writing=true;n.nodeValue=o;writing=false}})}
+      }
+      const api=await mtReady();
+      if(!api){const keep=mtQ.filter(x=>x[0].isConnected&&typeof LC146!=="undefined"&&LC146.autoNode&&LC146.autoNode(x[0]));mtQ.length=0;   /* lines that came in meanwhile: their own round */
+        if(keep.length){mtQ.push.apply(mtQ,keep);setTimeout(()=>{if(!mtBusy)mtRun()},50)}return}
       let saved=0;
       while(mtQ.length&&lang!=="en"){
         const [n,core]=mtQ.shift();

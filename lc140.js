@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.110.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.113.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -187,12 +187,15 @@ const LC140=(()=>{
   function claimHTML(err){
     const p=(()=>{try{return App.profile||{}}catch(e){return{}}})();
     const cc=TYPED.cc||p.chess_com_username||"",li=TYPED.li||p.lichess_username||"";
+    /* 9.113.0: ONE box (it was two). The site is found by the public Chess.com and Lichess APIs; when the name is on both, they pick.
+       The box keeps the name "cc"; "li" stays as a hidden field for a Lichess name that is already known. */
     return'<form class="lc140-claim" data-lc140-claim autocomplete="off">'
-      +'<label><span>'+ic("chess-board")+' Chess.com username</span><input name="cc" value="'+E(cc)+'" placeholder="Your Chess.com name" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" aria-label="Your Chess.com username"></label>'
-      +'<label><span>'+ic("chess-knight")+' Lichess username</span><input name="li" value="'+E(li)+'" placeholder="Your Lichess name" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" aria-label="Your Lichess username"></label>'
+      +'<label><span>'+ic("chess-board")+' Your Chess.com or Lichess username</span><input name="cc" value="'+E(cc||li)+'" placeholder="Username or profile link" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" aria-label="Your Chess.com or Lichess username"></label>'
+      +'<input type="hidden" name="li" value="'+E(cc&&li?li:"")+'">'
       +'<p class="small lc140-err" data-lc140-err role="alert">'+E(err||"")+"</p>"
+      +'<div data-lc140-both></div>'
       +'<button class="btn btn-primary" type="submit">'+ic("magnifying-glass-chart")+" Claim my free game review</button>"
-      +'<p class="small muted">One of the two is enough. No e-mail and no password needed.</p></form>';
+      +'<p class="small muted">A profile link works too. No e-mail and no password needed.</p>'+(typeof LC148!=="undefined"?LC148.demoLink():"")+'</form>';
   }
   function dmBottom(){
     try{
@@ -210,9 +213,40 @@ const LC140=(()=>{
       return claimHTML("");
     }catch(e){return""}
   }
-  function onInput(e){const t=e.target;if(t&&t.closest&&t.closest("[data-lc140-claim]")&&(t.name==="cc"||t.name==="li"))TYPED[t.name]=String(t.value||"").slice(0,80)}
+  function onInput(e){const t=e.target;if(!t||!t.closest)return;
+    if(t.closest("[data-lc140-claim]")&&(t.name==="cc"||t.name==="li")){TYPED[t.name]=String(t.value||"").slice(0,80);prefetch(t.value);const b=Q("[data-lc140-both]");if(b)b.innerHTML=""}
+    else if(t.closest("form[data-lc129-say]")&&waiting())prefetch(t.value)}
   function claim(f){
-    const r=pickClaim(f.elements.cc.value,f.elements.li.value),er=Q("[data-lc140-err]",f);
+    const cc=String(f.elements.cc.value||"").trim(),li=String(f.elements.li&&f.elements.li.value||"").trim(),er=Q("[data-lc140-err]",f);
+    const p=parseName(cc,"chesscom");
+    if(!p||li||/lichess\.org|chess\.com/i.test(cc))return claimWith(cc,li,er);
+    const b=Q("[data-lc140-submit]",f)||Q("button[type=submit]",f);if(b)b.disabled=true;if(er)er.textContent="Looking you up…";
+    whichSite(p.u).then(w=>{if(b)b.disabled=false;
+      if(w==="both"){if(er)er.textContent="";bothAsk(f,p.u);return}
+      claimWith(w==="lichess"?"":p.u,w==="lichess"?p.u:"",er)});
+    return true;
+  }
+  /* 9.113.0: the name on Chess.com, on Lichess, on both, or not found (then Chess.com, as before; LC42 says it if there are no games) */
+  const SITES={};
+  async function whichSite(u){
+    const k=String(u).toLowerCase();if(SITES[k])return SITES[k];
+    const get=async url=>{try{const c=typeof AbortController!=="undefined"?new AbortController():null,t=setTimeout(()=>{try{c&&c.abort()}catch(e){}},1800);
+      const r=await fetch(url,c?{signal:c.signal}:{});clearTimeout(t);return r.ok}catch(e){return false}};
+    const [a,b]=await Promise.all([get("https://api.chess.com/pub/player/"+encodeURIComponent(k)),get("https://lichess.org/api/user/"+encodeURIComponent(u))]);
+    return SITES[k]=a&&b?"both":b?"lichess":"chesscom";
+  }
+  function bothAsk(host,u){
+    const box=Q("[data-lc140-both]",host)||Q("[data-lc140-both]");if(!box)return;
+    box.innerHTML='<div class="lc140-both"><p class="small"><b>'+E(u)+'</b> is on both sites. Which one is you?</p><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc140-site="chesscom" data-u="'+E(u)+'">'+ic("chess-board")+' Chess.com</button><button type="button" class="btn btn-ghost btn-sm" data-lc140-site="lichess" data-u="'+E(u)+'">'+ic("chess-knight")+" Lichess</button></div></div>";
+    try{box.scrollIntoView({block:"nearest"})}catch(e){}
+  }
+  /* 9.113.0 (1.5): a name typed in the box or the chat box is looked up and its games fetched while they are still typing / reading */
+  let preT=0;
+  function prefetch(v){clearTimeout(preT);preT=setTimeout(async()=>{try{const p=parseName(v,"chesscom");if(!p)return;let site=p.site;
+      if(!/lichess\.org|chess\.com/i.test(v)){const w=await whichSite(p.u);if(w==="both")return;site=w}
+      if(typeof LC39!=="undefined"&&LC39._t&&LC39._t.games)LC39._t.games(site,p.u,10).catch(()=>{})}catch(e){}},900)}
+  function claimWith(ccRaw,liRaw,er){
+    const r=pickClaim(ccRaw,liRaw);
     if(!r.ok){if(er)er.textContent=r.error==="bad"?"That does not look like a username: letters, numbers, - and _ only.":"Type your Chess.com or your Lichess username (one is enough).";return false}
     try{const p=Object.assign({},App.profile||{});if(r.cc)p.chess_com_username=r.cc;if(r.li)p.lichess_username=r.li;App.profile=typeof sanitizeProfile==="function"?sanitizeProfile(p):p;App.onboarded=true;App.save()}catch(e){}
     try{if(typeof LC119!=="undefined"&&LC119._t&&LC119._t.put)LC119._t.put({auto:true})}catch(e){}   /* the schedule follows their games from now on */
@@ -225,6 +259,42 @@ const LC140=(()=>{
     try{const sh=Q(".lc129-sheet");if(sh&&!sh.classList.contains("lc129-page"))sh.remove()}catch(e){}           /* the review opens over the DM page */
     try{if(typeof LC136!=="undefined")LC136.run("named")}catch(e){}
     return true;
+  }
+  /* 9.112.0: live numbers of 16-17 Dec showed 11 of 12 people stop in the DM before the review: in an Instagram / TikTok browser the
+     two boxes sat below the fold inside the chat's own scroll, and the only box on screen was "Write to Kyenzo…" (one person typed
+     their username there, twice). While the username is missing, that always-visible chat box asks for the username ("Claim my
+     review"; the site is found by the public Chess.com, then Lichess API), the tip and the content bar step aside, and the two boxes
+     stay in the thread for whoever wants to give both accounts. Any other text still goes to Kyenzo. */
+  function waiting(){
+    try{if(!on()||owner())return false;const s=flowState();if(!s||reviewHas())return false;const x=st();return !!x.err||!(s.u||(x.claim&&x.claim.u))}catch(e){return false}
+  }
+  async function claimFromChat(f){
+    const inp=f.elements.t,v=String(inp&&inp.value||"").trim(),p=parseName(v,"chesscom");
+    const form=Q("[data-lc140-claim]"),er=form&&Q("[data-lc140-err]",form);
+    if(!p){if(er)er.textContent="To start your free review, type your Chess.com or Lichess username.";return false}
+    let site=p.site;if(!/lichess\.org|chess\.com/i.test(v))site=await whichSite(p.u);
+    if(inp)inp.value="";
+    if(site==="both"){bothAsk(Q("[data-lc140-claim]")||D,p.u);if(er)er.textContent="";return false}
+    return claimWith(site==="lichess"?"":p.u,site==="lichess"?p.u:"",er);
+  }
+  /* celebrations (badges such as "Status unlocked: OG") wait while the username is missing: the DM is a page, not a sheet, so LC25's
+     queue for sheets did not hold them, and on a phone they covered the welcome message in the first seconds */
+  const CQ=[];
+  function holdCelebrate(){
+    try{if(typeof Celebrate==="undefined"||!Celebrate||Celebrate.__lc140)return;Celebrate.__lc140=1;
+      Object.keys(Celebrate).forEach(k=>{const f=Celebrate[k];if(typeof f!=="function")return;
+        Celebrate[k]=function(){if(!waiting())return f.apply(this,arguments);const a=[].slice.call(arguments),sig=k+"|"+JSON.stringify(a);
+          if(CQ.length<3&&!CQ.some(x=>x.sig===sig))CQ.push({f:f,a:a,sig:sig,self:this})}})}catch(e){}
+  }
+  function flushCelebrate(){if(!CQ.length||waiting()||Q(".sheet-wrap"))return;const x=CQ.shift();try{x.f.apply(x.self,x.a)}catch(e){}}
+  /* the chat box at the bottom is always on screen: while the username is missing it IS the username field */
+  const WAIT_PH="Chess.com or Lichess username",WAIT_BTN="Claim";
+  function waitUi(){
+    try{const w=waiting();QA(".lc129-sheet").forEach(sh=>{sh.classList.toggle("lc140-wait",w);
+      const f=Q("form[data-lc129-say]",sh);if(!f)return;const i=f.elements.t,b=Q("button[type=submit]",f);if(!i)return;
+      if(w&&!f.__lc140w){f.__lc140w={ph:i.placeholder,al:i.getAttribute("aria-label")||"",bt:b?b.textContent:""};i.placeholder=WAIT_PH;i.setAttribute("aria-label",WAIT_PH);
+        i.setAttribute("autocapitalize","off");i.setAttribute("spellcheck","false");if(b){b.textContent=WAIT_BTN;b.setAttribute("data-lc117-keep","")}}
+      else if(!w&&f.__lc140w){const o=f.__lc140w;i.placeholder=o.ph;i.setAttribute("aria-label",o.al);if(b){b.textContent=o.bt;b.removeAttribute("data-lc117-keep")}f.__lc140w=null}})}catch(e){}
   }
   /* LC42's reasons for a review that did not finish: the boxes come back in the DM with the reason */
   function wrapReason(){
@@ -319,6 +389,7 @@ const LC140=(()=>{
   }
   /* every second while the DM flow runs: bring the DM back after the review, unlock after an install */
   function watch(){
+    waitUi();flushCelebrate();
     if(!on()||owner())return;
     const s=flowState();if(!s)return;
     if(reviewHas()){
@@ -343,14 +414,19 @@ const LC140=(()=>{
       +'<p class="small lc140-live">'+ic("rotate")+" Always up to date: this page follows every game you play. You never have to go back to the chat for it."
       +(last?" Last check of your games: "+E(new Date(last).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+".":"")
       +' <button type="button" class="btn btn-quiet btn-sm" data-lc140-sync>'+ic("arrows-rotate")+" Check my new games</button></p>";
+    /* 9.111.0 (LC145): no games yet = ONE clear step (the username), never an empty page; the MSPC frame on top */
+    const L=typeof LC145!=="undefined"?LC145:null,T8=LC138._t;
+    if(L&&!(T8.hasData&&T8.hasData(M))&&!pts.length)return'<div class="panel lc140-sch">'+L.emptyHTML({})+"</div>";
+    if(M&&T8.mspcStrip)h+=T8.mspcStrip(M);
     h+='<h3 class="lc140-h3">1 · Where you stand</h3>'+(M?LC138._t.asisHTML(M):'<p class="muted">Review a game first: your As-Is situation shows up here.</p>');
     h+='<h3 class="lc140-h3">2 · The mistakes you make most</h3>';
-    if(pts.length)h+='<ol class="lc140-pts">'+pts.map(p=>'<li><div><b>'+E(p.text)+"</b>"+(p.cat?' <span class="lc140-cat">'+E(p.cat)+"</span>":"")+"</div>"
+    if(pts.length)h+='<ol class="lc140-pts">'+pts.map(p=>'<li><div><b>'+E(p.text)+"</b>"+(p.cat?' <span class="lc140-cat">'+E(p.cat)+"</span>":"")+(L&&pts.indexOf(p)>=3?" "+L.tagHTML({k:p.cat==="time"?"T":p.cat,rec:p.cat==="M"&&p.freq>=2}):"")+"</div>"+(L&&pts.indexOf(p)<3?L.leakHTML({k:p.cat==="time"?"T":p.cat,rec:p.cat==="M"&&p.freq>=2}):"")
         +'<div class="lc140-sc"><span title="How urgent it is to train this (1 to 100)">Priority <b>'+p.prio+'</b>/100</span><span class="is-sev'+p.sev+'" title="How much it costs you when it happens">Severity <b>'+SEV[p.sev]+"</b></span><span>How often <b>"+SEV[p.freq]+"</b></span></div></li>").join("")+"</ol>"
         +'<p class="small muted">Priority mixes how often a mistake comes back, how much it costs and how long it stays. It moves with every game you play.</p>';
-    else if(M&&M.wps&&M.wps.length)h+=M.wps.slice(0,4).map((w,i)=>'<p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?" <small>≈ "+w.elo+" Elo</small>":"")+"</p>").join("");
+    else if(M&&M.wps&&M.wps.length)h+=M.wps.slice(0,4).map((w,i)=>'<p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?" <small>≈ "+w.elo+" Elo</small>":"")+"</p>"+(L?L.leakHTML({k:w.k,rec:w.k==="M",elo:w.elo}):"")).join("");
     else h+='<p class="muted">Your mistakes show up here after your first analysed games.</p>';
     h+='<h3 class="lc140-h3">3 · Your next steps</h3>'+(M?(M.weak?'<p class="lc140-weak">'+ic("crosshairs")+" Where you struggle most right now: <b>"+E(M.weak)+"</b>.</p>":"")+LC138._t.nextHTML(M):'<p class="muted">Your steps show up after your first review.</p>');
+    if(M&&T8.proHTML)h+=T8.proHTML(M,"system");
     h+='<div class="btn-row"><a class="btn btn-ghost btn-sm" href="#my-plan">'+ic("table-columns")+" Open it as tabs · download</a></div></div>";
     return h;
   }
@@ -446,6 +522,8 @@ const LC140=(()=>{
   /* ================= events ================= */
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
+    const sb=t.closest("[data-lc140-site]");if(sb){e.preventDefault();const u=sb.getAttribute("data-u"),site=sb.getAttribute("data-lc140-site"),er=Q("[data-lc140-err]");
+      const box=sb.closest("[data-lc140-both]");if(box)box.innerHTML="";claimWith(site==="lichess"?"":u,site==="lichess"?u:"",er);return}
     if(on()&&!owner()&&(inv()||sess())&&t.closest("[data-lc138-open]")){   /* the schedule card: locked while the first games are analysed; then #system opens at once */
       e.preventDefault();e.stopPropagation();
       if(planLocked()){puzzleSheet();return}
@@ -469,11 +547,18 @@ const LC140=(()=>{
   function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;
     if(f.matches("[data-lc140-claim]")){e.preventDefault();e.stopPropagation();claim(f);return}
+    /* a username in the chat box starts the review; anything else goes to Kyenzo as a normal message, with the hint */
+    if(f.matches("[data-lc129-say]")&&waiting()){const v=String(f.elements.t&&f.elements.t.value||"").trim();
+      if(parseName(v,"chesscom")){e.preventDefault();e.stopPropagation();claimFromChat(f);return}
+      const er=Q("[data-lc140-err]");if(er)er.textContent="To start your free review, type your Chess.com or Lichess username.";return}
     if(f.matches("[data-lc140-cfg]")){e.preventDefault();if(owner())saveCfg(f)}
   }
   function css(){
     if(Q("#lc140-css"))return;const s=D.createElement("style");s.id="lc140-css";
     s.textContent=".lc140-claim{display:grid;gap:8px;margin:6px 0 4px;padding:12px;border:1px solid #38bdf8;border-radius:12px;background:#0f172a}"
+      /* 9.112.0: while the username is missing the claim boxes are the only input (see waitUi) */
+      +".lc140-wait form[data-lc129-say]+p.small,.lc140-wait .lc141-bar{display:none!important}.lc140-wait form[data-lc129-say]{display:flex;gap:6px;min-width:0}"
+      +".lc140-wait form[data-lc129-say] input{flex:1 1 auto;min-width:0;border-color:#38bdf8}.lc140-wait form[data-lc129-say] button{flex:0 0 auto;white-space:nowrap}"
       +".lc140-claim label{display:grid;gap:4px;font-size:13px;font-weight:700;color:#cbd5e1}.lc140-claim input{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;min-height:44px}"
       +".lc140-claim input:focus{outline:2px solid #38bdf8;outline-offset:1px}.lc140-claim .btn{width:100%;min-height:46px}.lc140-err{margin:0;color:#f87171;min-height:1em}"
       +".lc140-busy{margin:6px 0;padding:10px 12px;border:1px dashed #334155;border-radius:12px;background:#0f172a}.lc140-busy p{margin:0 0 4px}"
@@ -687,7 +772,12 @@ const LC140=(()=>{
       }
     }catch(e){}
   }
+  let SYS_RF=0;
+  function sysRefresh(){clearTimeout(SYS_RF);SYS_RF=setTimeout(()=>{if(route()!=="system")return;if(Q(".sheet-wrap")||(typeof LC132!=="undefined"&&LC132.running())){sysRefresh();return}
+    const b=Q("[data-lc140-sched]");if(!b)return;const y=W.scrollY||0;paintSystem().then(()=>{try{W.scrollTo(0,y)}catch(e){}}).catch(()=>{})},+W.__lc138RefreshMs||4000)}
   function init(){
+    holdCelebrate();setTimeout(holdCelebrate,0);
+    W.addEventListener("lc119-game",()=>{if(route()==="system")sysRefresh()});   /* 9.111.0: a new analysed game updates the schedule in place */
     setInterval(()=>{planLock().catch(()=>{})},1000);
     setTimeout(noLock,0);setTimeout(noLevel0,0);setTimeout(noLevel0,500);window.addEventListener("hashchange",()=>{noLock();if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom()});
     if(String(location.hash).replace(/^#/,"")==="coach-chat")chatBottom();
@@ -716,6 +806,6 @@ const LC140=(()=>{
   return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
-      afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester}};
+      afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester,waiting:waiting,claimFromChat:claimFromChat,waitUi:waitUi,whichSite:whichSite,bothAsk:bothAsk,claimWith:claimWith}};
 })();
 /*@@end lc140*/

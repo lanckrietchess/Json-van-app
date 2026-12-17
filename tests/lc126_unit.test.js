@@ -62,7 +62,7 @@ t("windowStats: this week vs the week before", W.games === 2 && W.prevGames === 
 /* the note after a game */
 const pgn = '[White "Bob"]\n[Black "Anna"]\n\n1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 Nd7 6. O-O *';
 const n1 = A.noteOf({ id: "cc:1", t: Date.now() - 3600e3, pgn, color: "b", opp: "Bob", res: "loss", ana: { v: 1, worst: [{ i: 9, san: "Nd7", best: "c5", k: "S", cls: "blunder" }] } });
-t("noteOf: the worst move named with its number", n1 && n1.kind === "move" && /^Move 5\.\.\.Nd7: a blunder on Specifics \(c5 was better\)/.test(n1.text), n1);
+t("noteOf: a loss says why, with the move and its number (9.113.0)", n1 && n1.kind === "move" && /^You lost because of move 5\.\.\.Nd7 \(a blunder on Specifics\): c5 was better\. Fix it in today\'s puzzle\./.test(n1.text), n1);
 t("noteOf: an old game (bulk import) gives no note", A.noteOf({ id: "x", t: Date.now() - 10 * day, pgn, ana: { v: 1, worst: [{ i: 9, san: "Nd7", cls: "blunder" }] } }) === null);
 /* LC127 */
 t("secondsFor: 60 s under 1000, then 45 / 35 / 25 / 20", [0, 999, 1000, 1400, 1800, 2200].map(B.secondsFor).join() === "60,60,45,35,25,20");

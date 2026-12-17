@@ -52,7 +52,7 @@ const LC135=(()=>{
   }
 
   /* ================= 1. the language bar ================= */
-  const NOTE="If you want to talk to Kyenzo himself, you will have to do it in English or Dutch. He's not able to understand this.";
+  const NOTE="The automatic messages come in your language. If you want to talk to Kyenzo himself, write in English or Dutch: he answers only in those two languages.";
   const curLang=()=>{try{return LC117.current()||"en"}catch(e){return"en"}};
   function langHTML(){
     if(typeof LC117==="undefined")return"";
@@ -120,28 +120,46 @@ const LC135=(()=>{
   }
   const factText=f=>typeof f==="string"?f:f&&(f.text||f.t||f.say)||"";
   function focusOf(d){try{const F=LC129._t.FOCUS;return F[(d&&d.k)||"M"]||F.M}catch(e){return{alarm:"Their last move attacks something of yours.",thought:"What does their last move threaten?",wp:""}}}
+  /* 9.111.0: the review in plain chess (LC145.concrete: what you played, the punishment, the better move and the MSPC step that finds it,
+     all from the board and Stockfish's numbers, no guessing). LC83's words are only the fallback; the MSPC list shows facts of THIS
+     position (LC93) and the explanation of the step, never a stock sentence, and marks the step where it went wrong. */
+  function concreteOf(a){
+    const x=a.x;if(a.cx!==undefined)return a.cx;
+    let c=null;try{if(typeof LC145!=="undefined")c=LC145.concrete(Object.assign({},x,{played:x.played}))}catch(e){c=null}
+    return a.cx=c;
+  }
   function sectionsHTML(a){
-    const x=a.x,d=a.d||{},played=sanOf(x),best=x.bestSan||String(x.bestUci).slice(0,4),f=focusOf(d),pts=(+x.loss||0)>0?(+x.loss).toFixed(1):"";
-    const wrong=d.error||d.why||x.text||("This move gave away about "+(pts||"a lot of")+" points.");
-    const blind=d.blind&&d.blind.text?d.blind.text:"";
-    const instLine=a.rank===1?played+" is the first move instinct goes for: it looks natural, so you played it without checking it."
-      :a.rank>1?played+" is #"+a.rank+" on the list of natural moves: it felt right, but it was not checked against their reply."
-      :"You played "+played+" on a feeling, without checking what it allows.";
-    const bestLine=a.brank>2?" The better move "+best+" is only #"+a.brank+" on instinct: you only find it with a fixed way of thinking.":"";
+    const x=a.x,d=a.d||{},best=x.bestSan||String(x.bestUci).slice(0,4),f=focusOf(d),c=concreteOf(a);
+    const key=(c&&c.k)||d.k||x.k||"";
+    let what="";
+    if(c){try{what=LC145.concreteHTML(c)}catch(e){what=""}}
+    if(!what){const pts=(+x.loss||0)>0?(+x.loss>=20?(+x.loss/100):(+x.loss)).toFixed(1):"";
+      what="<p>"+E(d.error||d.why||x.text||("You played "+sanOf(x)+"; Stockfish prefers "+best+(pts?": about "+pts+" pawns better.":".")))+"</p>"}
     const mspc=["M","S","P","C"].map(k=>{const l=(a.facts[k]||[]).map(factText).filter(Boolean).slice(0,2);
-      const fb={M:"Ask first: what does their last move threaten?",S:"Count the material and find every loose piece, yours and theirs.",P:"List your checks, captures and attacks before any quiet move.",C:"Check the move against their best reply before you play it."}[k];
-      const st2=k==="S"?structureOf(x.fen):null;
-      return'<li><b>'+k+'</b><span><em>'+E(EXPLAIN[k])+"</em> "+(st2?E(st2.text)+" ":"")+E(l.length?l.join(" "):fb)+(k==="C"?" "+E("The move here: "+best+"."):"")+"</span></li>"}).join("");
-    return'<div class="lc135-sec"><h4>What went wrong</h4><p>'+E(wrong)+"</p></div>"
-      +'<div class="lc135-sec"><h4>Your thought process</h4><p class="small muted">What the coach bot thinks went on in your head</p><p>'+E(instLine+bestLine)+(blind?" "+E(blind):"")+"</p></div>"
+      const st2=k==="S"?structureOf(x.fen):null,here=k===key;
+      return'<li'+(here?' class="is-here"':"")+"><b>"+k+'</b><span><em>'+E(EXPLAIN[k])+"</em> "+(here?'<strong class="lc135-here">This is where it went wrong.</strong> ':"")+(st2?E(st2.text)+" ":"")+E(l.join(" "))+(k==="C"?" "+E("The move here: "+best+"."):"")+"</span></li>"}).join("");
+    /* 9.112.0: the review makes its Working Point (the letter of the game's biggest mistake, once per game), names the pain and
+       the fix, with ONE "Fix this with Pro" button (LC145's support sheet: Think / Theory / Trim, the coach anchor, the tour, checkout);
+       and a ✨ "Explain it like a coach" on free AI (LC146: Chrome's own AI, or a free key in two taps) */
+    let fix="",ai="";
+    try{if(typeof LC145!=="undefined"){const all=mistakes(),top=all[0],tk=top&&(concreteOf(analyse(top))||{}).k||top&&top.k||key;
+      const made=top?LC145.ensureWP(tk,"rev:"+String(top.fen).split(" ").slice(0,4).join(" ")):null;
+      fix=(made?'<p class="small lc135-wpnew">'+ic("check")+" Added to your training schedule as a Working Point: <b>"+E(({M:"Move",S:"Specifics",P:"Priorities",C:"Calculation",T:"Clock"})[tk]||tk)+"</b>.</p>":"")
+        +LC145.leakHTML({k:key,ph:x.ph||"",rec:false})}}catch(e){fix=""}
+    try{if(typeof LC146!=="undefined"&&x.fen)ai=LC146.aiButton(a.d||{fen:x.fen,played:uciOf(x.played)||x.played,bestUci:x.bestUci,replyUci:x.replyUci},{fen:x.fen,color:side(),san:sanOf(x),num:+x.no||0})}catch(e){ai=""}
+    return'<div class="lc135-sec"><h4>What happened</h4>'+what+ai+"</div>"
       +'<div class="lc135-sec"><h4>What you should have thought</h4><ol class="lc135-mspc">'+mspc+"</ol></div>"
-      +'<div class="lc135-sec lc135-wp"><h4>Working Point'+(f.wp?": "+E(f.wp):"")+'</h4><p class="small muted">'+E(WP_DEF)+'</p><p><b>Alarm Signal</b> <span>(when)</span> '+E((d.alarm&&d.alarm.say)||f.alarm)+'</p><p><b>Active Thought</b> <span>(what you think)</span> '+E(f.thought)+"</p></div>";
+      +'<div class="lc135-sec lc135-wp"><h4>Working Point'+(f.wp?": "+E(f.wp):"")+'</h4><p class="small muted">'+E(WP_DEF)+'</p><p><b>Alarm Signal</b> <span>(when)</span> '+E((d.alarm&&d.alarm.say)||f.alarm)+'</p><p><b>Active Thought</b> <span>(what you think)</span> '+E(f.thought)+"</p>"+fix+"</div>";
   }
   function thumbHTML(x){
     let svg="";const p=x.played||{};
     try{svg=LC126._t.boardSvg({fen:x.fen,from:p.from,to:p.to,flip:side()==="b",size:240,showBest:false})||""}catch(e){}
     return'<button type="button" class="lc135-thumb" data-lc135-board aria-label="Open the board large">'+(svg||'<span class="small">Open the board</span>')+'<span class="lc135-zoom">'+ic("expand")+" Tap to open</span></button>";
   }
+  /* 9.111.0: the opening of the reviewed game: where it left the course (LC145 / LC126.openingExit), once per game */
+  let OPEN=null;
+  function openHTML(){const g=game()||{},p=g.g1&&g.g1.pgn;if(!p)return"";if(!OPEN||OPEN.p!==p){let t="";try{if(typeof LC145!=="undefined")t=LC145.openingLine(p,g.g1.color)}catch(e){t=""}OPEN={p:p,t:t}}
+    return OPEN.t?'<p class="lc145-open" data-lc145-open>'+ic("book-open")+" "+E(OPEN.t)+"</p>":""}
   function reviewHTML(){
     const l=mistakes();if(!l.length)return"";
     /* 9.105.0 (LC140): before the app is installed only the biggest mistake is open; the rest and the next step wait for the install */
@@ -151,9 +169,9 @@ const LC135=(()=>{
     const a=analyse(l[sel]),done=reviewed();
     const chips=l.map((x,i)=>lockd&&i>0
       ?'<button type="button" class="lc135-chip is-locked" data-lc140-locked aria-disabled="true"><b>'+ic("lock")+" "+E(moveNo(x)+sanOf(x))+"</b></button>"
-      :'<button type="button" class="lc135-chip'+(i===sel?" is-on":"")+'" data-lc135-pick="'+i+'" aria-pressed="'+(i===sel)+'"><b>'+E(moveNo(x)+sanOf(x))+"</b>"+((+x.loss||0)>0?"<small>−"+(+x.loss).toFixed(1)+"</small>":"")+"</button>").join("");
+      :'<button type="button" class="lc135-chip'+(i===sel?" is-on":"")+'" data-lc135-pick="'+i+'" aria-pressed="'+(i===sel)+'"><b>'+E(moveNo(x)+sanOf(x))+"</b>"+((+x.loss||0)>0?"<small>−"+((+x.loss>=20?+x.loss/100:+x.loss)).toFixed(1)+"</small>":"")+"</button>").join("");
     return'<section class="lc135-rev" data-lc135-rev><p class="lc135-k">Your last lost game · complete review</p><h3>'+(l.length===1?"The mistake that cost you the game":"Every mistake of the game, the biggest first")+"</h3>"
-      +'<p class="small lc135-tt">'+E(TRIPLE_T)+"</p>"
+      +'<p class="small lc135-tt">'+E(TRIPLE_T)+"</p>"+openHTML()
       +'<div class="lc135-bar" role="group" aria-label="The mistakes of the game">'+chips+"</div>"
       +'<div class="lc135-nav"><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="-1"'+(sel===0?" disabled":"")+'>‹ Previous</button><span data-lc135-pos>Mistake '+(sel+1)+" of "+l.length+'</span><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="1"'+(sel>=l.length-1||lockd?" disabled":"")+">Next ›</button></div>"
       +'<div class="lc135-grid">'+thumbHTML(a.x)+'<div class="lc135-secs">'+sectionsHTML(a)+"</div></div>"

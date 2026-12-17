@@ -1,7 +1,7 @@
 # r999 (9.99.0): real Chromium, Supabase stubbed.
 # LC135: the language bar in the DM (the note for a language other than English / Dutch, Kyenzo's own words never translated),
 #        the review card of the last lost game (since 9.102.0 complete: every mistake open, Previous / Next; What went wrong, Your
-#        thought process, What you should have thought (M / S / P / C), Working point with Alarm signal and Active thought), the
+#        thought process (9.111.0: What happened, in plain chess), What you should have thought (M / S / P / C), Working point with Alarm signal and Active thought), the
 #        board large with × (find the move, show both moves, Esc); "I've seen my review" brings the tour message (LC138, stubbed);
 #        back from the tour the schedule card; notifications (Kyenzo, a friend, queued during the tour).
 # LC132: the tour from the DM: manual (the lock swallows taps outside the card, a foreign route change is undone, Ranked is
@@ -169,15 +169,16 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'auto', APP + '#home')
     pg.evaluate("""(() => { window.__lc132Speed = 0.06; window.__said = []; window.__hashes = [];
       addEventListener('hashchange', () => window.__hashes.push(location.hash));
-      const ss = window.speechSynthesis; ss.speak = u => { window.__said.push([u.lang, u.text]); setTimeout(() => u.onend && u.onend(), 60); }; ss.cancel = () => {}; })()""")
+      const ss = window.speechSynthesis; ss.speak = u => { if (u.text.trim()) window.__said.push([u.lang, u.text]); setTimeout(() => u.onend && u.onend(), 60); }; ss.cancel = () => {}; })()""")
     pg.evaluate("LC117.set('nl')"); pg.wait_for_timeout(1200)
+    pg.evaluate("LC132._t.setClips({})")   # 9.111.0: no recordings here, so the whole tour runs on the device voice (one engine per tour)
     sheet(pg)
     pg.wait_for_timeout(2500)
     click(pg, '[data-lc135-tour="auto"]', 600)
     out('A1 automatic [running, locked, Pause, the event]', [pg.evaluate("LC132.running()"), pg.evaluate(HAS('#lc132-lock')), pg.evaluate(HAS('#lc132-card [data-lc132=pause]')), ('tour_start', 'auto') in events()])
     pg.wait_for_function("!LC132.running()", timeout=30000); pg.wait_for_timeout(800)
     out('A2 every stop by itself [the pages]', [h for i, h in enumerate(pg.evaluate("window.__hashes")) if h in ('#learn-mspc', '#openings', '#trim', '#books', '#system', '#community') and (i == 0 or pg.evaluate("window.__hashes")[i - 1] != h)])
-    out('A3 the voice is English [8 texts, en-GB, the step texts]', [len(pg.evaluate("window.__said")), sorted(set(x[0] for x in pg.evaluate("window.__said"))), pg.evaluate("window.__said.every((x, i) => LC132._t.STEPS.some(s => s.text === x[1]))")])
+    out('A3 the voice is English [8 texts, en-GB, the step texts]', [len(pg.evaluate("window.__said")), sorted(set(x[0] for x in pg.evaluate("window.__said"))), pg.evaluate("window.__said.every((x, i) => LC132._t.STEPS.some(s => LC132._t.spoken(s) === x[1]))")])
     out('A4 back to the DM by itself [sheet open, everything unlocked, lock gone]', [pg.evaluate(HAS('.lc129-sheet')), pg.evaluate("LC135.unlocked()"), pg.evaluate("!document.querySelector('#lc132-lock')")])
     # pause and mute
     pg.evaluate("window.__said = []; window.__lc132Speed = 0.3; LC132.start('dm', 'auto')"); pg.wait_for_timeout(500)

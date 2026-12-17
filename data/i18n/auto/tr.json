@@ -1,0 +1,121 @@
+{
+"lang": "tr",
+"lines": [
+[
+"So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.",
+"Gelmene çok sevindim! Ücretsiz oyun incelemeni alman için Chess.com ya da Lichess hesabına ihtiyacım var, böylece oyunlarına bakabilirim."
+],
+[
+"Great, you made it. I'll have a look at your game with my AI and send you over the feedback.",
+"Harika, geldin. Oyununa yapay zekâmla bakıp geri bildirimi sana göndereceğim."
+],
+[
+"I went from 304 Elo to 2105 myself in less than 3 years, and one of my students gained 630 Elo in 6 weeks. Everything I learned along the way is now inside this one app.",
+"Ben kendim 3 yıldan kısa sürede 304 Elo'dan 2105'e çıktım ve öğrencilerimden biri 6 haftada 630 Elo kazandı. Bu yolda öğrendiğim her şey artık bu tek uygulamanın içinde."
+],
+[
+"I'm confident it works and that it will help a lot of players, but I would really appreciate your feedback: what you like, what should be better, and any ideas you have. Use the Feedback button at the top of this chat, or just tell me here in the DMs.",
+"İşe yaradığından ve birçok oyuncuya yardım edeceğinden eminim, ama geri bildirimini gerçekten çok isterim: neyi sevdiğin, neyin daha iyi olabileceği ve aklındaki her fikir. Bu sohbetin üstündeki Feedback düğmesini kullan ya da bana burada DM'den yaz."
+],
+[
+"Now, your personal training schedule. I'll analyse your last 100 games: first 10, then the other 90. Even 10 takes a few minutes, so take the app tour first.",
+"Şimdi kişisel antrenman programın. Son 100 oyununu analiz edeceğim: önce 10, sonra diğer 90. 10 oyun bile birkaç dakika sürer, o yüzden önce uygulama turunu yap."
+],
+[
+"On other sites you pay every month for game reviews and puzzles. Here they are free.",
+"Başka sitelerde oyun incelemeleri ve bulmacalar için her ay ödeme yapıyorsun. Burada ücretsiz."
+],
+[
+"And to have your last 100 games analysed and a personal training schedule made for you, a private coach would charge you hundreds of euros, if not thousands. Here you get that for free too.",
+"Son 100 oyununu analiz ettirmek ve sana kişisel bir antrenman programı hazırlatmak için özel bir koç yüzlerce, hatta binlerce euro isterdi. Burada bunu da ücretsiz alıyorsun."
+],
+[
+"Your schedule is being built from your games right now. Tap below as soon as it is ready.",
+"Programın şu anda oyunlarından oluşturuluyor. Hazır olur olmaz aşağıya dokun."
+],
+[
+"Having analysed everything about you, I highly suggest Pro. You get everything you just saw and every feature in the app, for a fraction of the price of a personal coach: less than €4 a week, billed yearly.",
+"Senin hakkında her şeyi analiz ettikten sonra sana Pro'yu kesinlikle öneririm. Az önce gördüğün her şeyi ve uygulamadaki tüm özellikleri, kişisel bir koçun fiyatının çok küçük bir kısmına alırsın: haftada 4 €'dan az, yıllık faturalandırılır."
+],
+[
+"No problem. Two other ways to start:",
+"Sorun değil. Başlamanın iki başka yolu:"
+],
+[
+"- My book (EUR 9.99): the whole story, every system (Triple-T, MSPC, Working Points) and how to use them in your own training, so you can trust the method first.",
+"- Kitabım (9,99 EUR): tüm hikâye, her sistem (Triple-T, MSPC, Working Points) ve bunları kendi antrenmanında nasıl kullanacağın, böylece önce yönteme güvenebilirsin."
+],
+[
+"- The free trial of Pro, or keep the free version: train with the app first and decide later.",
+"- Pro'nun ücretsiz denemesi ya da ücretsiz sürümde kal: önce uygulamayla çalış, sonra karar ver."
+],
+[
+"Are you not convinced yet? Do you have any questions, or what do you need to allow me to help you?",
+"Henüz ikna olmadın mı? Soruların var mı, ya da sana yardım edebilmem için neye ihtiyacın var?"
+],
+[
+"No problem at all, {name}. If Pro is not for you right now, start with my book \"The 2000+ Blueprint\" for EUR 9.99: my whole story from 304 to 2105 in less than 3 years, every system explained (Triple-T, MSPC, Working Points) and how to use them in your own training.",
+"Hiç sorun değil, {name}. Pro şu an sana göre değilse, 9,99 EUR'ya kitabım \"The 2000+ Blueprint\" ile başla: 3 yıldan kısa sürede 304'ten 2105'e uzanan tüm hikâyem, açıklanmış her sistem (Triple-T, MSPC, Working Points) ve bunları kendi antrenmanında nasıl kullanacağın."
+],
+[
+"Hi {name}, I saw you opened the Pro checkout. If something stopped you (a question, the card, the price), just tell me here. Here is the link again, and if you already joined: thank you, you can ignore this.",
+"Merhaba {name}, Pro ödemesini açtığını gördüm. Seni durduran bir şey olduysa (bir soru, kart, fiyat), bana burada yaz. İşte bağlantı tekrar; zaten katıldıysan teşekkürler, bunu görmezden gelebilirsin."
+],
+[
+"Hi {name}, the book checkout is still open. Here is the link again. Already bought it? Then thank you, the book is in your library.",
+"Merhaba {name}, kitap ödemesi hâlâ açık. İşte bağlantı tekrar. Zaten aldın mı? O zaman teşekkürler, kitap kütüphanende."
+],
+[
+"Thank you for joining Pro, {name}. Your {tokens} bonus tokens are on your account.",
+"Pro'ya katıldığın için teşekkürler, {name}. {tokens} bonus jetonun hesabında."
+],
+[
+"Training day. Today: {title}, about {min} minutes.",
+"Antrenman günü. Bugün: {title}, yaklaşık {min} dakika."
+],
+[
+"Your Working Point: {wp}.",
+"Working Point'in: {wp}."
+],
+[
+"I reviewed one of your games on stream: your mistakes, what to think instead, and how to fix them. Watch it here.",
+"Oyunlarından birini yayında inceledim: hataların, onun yerine ne düşünmen gerektiği ve bunları nasıl düzelteceğin. Buradan izle."
+],
+[
+"May I show your name with it in my content? Switch on \"Use my chess username\" in the bar at the top of this chat. If you leave it off, you stay anonymous.",
+"İçeriğimde bununla birlikte adını gösterebilir miyim? Bu sohbetin üstündeki çubukta \"Use my chess username\" seçeneğini aç. Kapalı bırakırsan anonim kalırsın."
+],
+[
+"Open today's session",
+"Bugünkü antrenmanı aç"
+],
+[
+"Watch my review",
+"İncelememi izle"
+],
+[
+"Continue to my training schedule",
+"Antrenman programıma devam et"
+],
+[
+"Upgrade right now",
+"Şimdi yükselt"
+],
+[
+"Go on to the Pro Tour",
+"Pro turuna devam et"
+],
+[
+"Maybe I'm interested in another offer",
+"Belki başka bir teklif ilgimi çeker"
+],
+[
+"Get the book · EUR 9.99",
+"Kitabı al · 9,99 EUR"
+],
+[
+"Free trial or the free version",
+"Ücretsiz deneme veya ücretsiz sürüm"
+]
+]
+}

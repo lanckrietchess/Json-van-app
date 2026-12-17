@@ -19,7 +19,7 @@
    Suites: python tests/run.py r9102, node tests/lc138_unit.test.js, python3 tests/lc138_sql.test.py. */
 const LC138=(()=>{
   "use strict";
-  const VERSION="9.105.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
+  const VERSION="9.113.0",ROUTE="my-plan",K="lc138",K_INV="lc126-inv";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -222,7 +222,7 @@ const LC138=(()=>{
   }
   async function allGames(){try{return typeof LC119!=="undefined"?(await LC119._t.all())||[]:[]}catch(e){return[]}}
   async function build(){
-    const games=await allGames(),done=games.filter(g=>g&&g.ana&&g.ana.v),rv=review(),og=reviewGame();
+    const games=await allGames(),done=games.filter(g=>g&&g.ana&&g.ana.v).sort((a,b)=>(+b.t||0)-(+a.t||0)).slice(0,100),rv=review(),og=reviewGame();   /* 9.111.0: the 100 most recent games */
     let P=null;try{if(done.length&&typeof LC119!=="undefined")P=LC119._t.profile(done)}catch(e){P=null}
     const extra=[];if(og.g1&&og.g1.pgn)extra.push({pgn:og.g1.pgn,color:og.g1.color});
     try{(ls.get("lc42-games",[])||[]).forEach(g=>extra.push(g))}catch(e){}
@@ -233,9 +233,23 @@ const LC138=(()=>{
     let ch=null;try{if(typeof LC126!=="undefined"){const R=await Promise.race([LC126.recommendation(),new Promise(r=>setTimeout(()=>r(null),2500))]);ch=R&&R.ch||null}}catch(e){ch=null}
     const lead=(wps[0]&&wps[0].k)||(C[0]&&C[0].k)||(list[0]&&list[0].k)||"M",seg=segOf(est&&est.est||kn);
     const v=inv()||{},target=Math.min(100,Math.max(10,games.length));
-    return{at:Date.now(),name:v.n||v.name||og.user||"",user:v.u||og.user||"",site:v.site||og.site||"",known:kn,est:est,P:P&&P.games>=3?P:null,games:games.length,analysed:done.length,target:target,
+    const M0={at:Date.now(),name:v.n||v.name||og.user||"",user:v.u||og.user||"",site:v.site||og.site||"",known:kn,est:est,P:P&&P.games>=3?P:null,games:games.length,analysed:done.length,target:target,
       phases:ph,sw:sw,costs:C,mistakes:list,wps:wps,lead:lead,ch:ch,seg:seg,weeks:weeks(lead,ch,seg),sessions:sessions(lead,ch),weak:weakLine(C,list.length?list:rv.map(x=>({k:x.k})))};
+    try{W.dispatchEvent(new CustomEvent("lc138-built",{detail:M0}))}catch(e){}   /* 9.112.0: LC147 keeps a small snapshot for Kyenzo's framework video */
+    return M0;
   }
+
+  /* 9.111.0 (LC145): where each leak is fixed: one short tag per mistake, Working Point and leaking phase */
+  const L145=()=>typeof LC145!=="undefined"?LC145:null;
+  function tag(o,forDoc){try{const L=L145();if(!L)return"";if(forDoc){const t=L.solFor(o);return' <small class="lc145-doctag">('+E(t.tag)+")</small>"}return" "+L.tagHTML(o)}catch(e){return""}}
+  function leak(o){try{const L=L145();return L&&L.leakHTML?L.leakHTML(o):tag(o)}catch(e){return""}}
+  function recOf(list,x){return(x.k==="M"||x.k==="P")&&(list||[]).filter(y=>y.k===x.k).length>=2}
+  function proHTML(M,from){try{const L=L145();if(!L||!M||M.example)return"";const w=(M.wps||[])[0];
+    let pers=0;try{const pt=M.P&&typeof LC119!=="undefined"?(LC119._t.points(M.P)||[]).filter(p=>p.k===(w&&w.k))[0]:null;pers=pt?pt.pers:0}catch(e){}
+    let ttt="";try{ttt=w?L.solFor({k:w.k,rec:w.k==="M"}).ttt:""}catch(e){}
+    return L.proCardHTML({from:from||"plan",ttt:ttt})}catch(e){return""}}
+  function mspcStrip(M){try{const L=L145();return L&&M?L.mspcHTML({lead:M.lead,games:M.analysed,at:M.at}):""}catch(e){return""}}
+  const hasData=M=>!!(M&&(M.analysed>0||(M.mistakes&&M.mistakes.length)));
 
   /* ================= the page: #my-plan ================= */
   let MODEL=null,TAB="asis",TICK=0;
@@ -244,14 +258,14 @@ const LC138=(()=>{
     if(M.analysed>=M.target&&M.analysed>0)return'<p class="small muted" data-lc138-prog>Built from '+M.analysed+" analysed games"+(M.mistakes.some(x=>x.src==="review")?" and your reviewed game":"")+".</p>";
     return'<p class="lc138-prog" data-lc138-prog>'+ic("spinner")+" "+M.analysed+" of "+M.target+" games analysed on this device. The plan gets sharper as they come in: keep the app open."+(M.analysed?' <button type="button" class="btn btn-quiet btn-sm" data-lc138-refresh>Refresh</button>':"")+"</p>";
   }
-  function asisHTML(M){
+  function asisHTML(M,forDoc){
     const e=M.est;let h='<section class="lc138-sec"><h3>Your rating</h3>';
     if(e){h+='<p class="lc138-big">≈ '+e.est+' <small>('+e.low+" – "+e.high+")</small></p>"
       +"<p>"+(e.from==="known"?"Your rating now: "+e.base+". ":"From your latest games: "+e.base+". ")+(e.perf!=null?"Your last "+e.n+" rated games played like about "+e.perf+". ":"")
       +"The estimate stays close to your real rating: it only moves when your results say so.</p>"}
     else h+='<p class="muted">No rating yet: link your Chess.com or Lichess account, or play a rated game first.</p>';
     h+='</section><section class="lc138-sec"><h3>Opening, middlegame, endgame</h3>';
-    if(M.phases.length)h+='<div class="lc138-ph">'+M.phases.map(r=>'<div class="lc138-phc'+(r.worst||r.verdict==="Leak"?" is-leak":r.verdict==="Strong"||/No mistake/.test(r.verdict)?" is-ok":"")+'"><b>'+E(r.label)+"</b><span>"+E(r.verdict)+"</span><small>"+(r.src==="games"?r.perGame+" errors per game":r.count+" mistake"+(r.count===1?"":"s")+" in your game")+"</small></div>").join("")+"</div>"
+    if(M.phases.length)h+='<div class="lc138-ph">'+M.phases.map(r=>'<div class="lc138-phc'+(r.worst||r.verdict==="Leak"?" is-leak":r.verdict==="Strong"||/No mistake/.test(r.verdict)?" is-ok":"")+'"><b>'+E(r.label)+"</b><span>"+E(r.verdict)+"</span><small>"+(r.src==="games"?r.perGame+" errors per game":r.count+" mistake"+(r.count===1?"":"s")+" in your game")+"</small>"+(r.worst||r.verdict==="Leak"?'<span class="lc138-phtag">'+tag({ph:r.k,phase:true},forDoc)+"</span>":"")+"</div>").join("")+"</div>"
       +(M.phases[0]&&M.phases[0].src==="game"?'<p class="small muted">From your reviewed game only, until your other games are analysed.</p>':"");
     else h+='<p class="muted">Not enough data yet: your games are being analysed.</p>';
     h+='</section><section class="lc138-sec lc138-sw"><div><h3>'+ic("thumbs-up")+" Strengths</h3>"+(M.sw.s.length?"<ul>"+M.sw.s.map(x=>"<li>"+E(x)+"</li>").join("")+"</ul>":'<p class="muted small">They show up once a few more games are analysed.</p>')
@@ -263,10 +277,10 @@ const LC138=(()=>{
     let h='<section class="lc138-sec"><h3>Your mistakes</h3>';
     if(!M.mistakes.length)h+='<p class="muted">No mistakes to show yet: they appear as soon as a game is reviewed or analysed. Nothing here is made up: every move comes from your own games.</p>';
     else h+='<p class="small muted">Only real positions from your games. Red = your move, green = the better move.</p><div class="lc138-ml">'+M.mistakes.map(x=>{const f=focusFor(x.k);
-      return'<article class="lc138-m"><div class="lc138-mb">'+boardSvg(x.fen,{flip:x.side==="b",from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,size:forDoc?200:180})+"</div><div><p><b>"+E(moveLabel(x))+"</b>"+(x.loss?' <small class="lc138-loss">−'+x.loss+"</small>":"")+' <small class="muted">'+E(x.ph)+(x.src==="review"?" · your reviewed game":x.op?" · "+E(x.op):"")+"</small></p>"
+      return'<article class="lc138-m"><div class="lc138-mb">'+boardSvg(x.fen,{flip:x.side==="b",from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,size:forDoc?200:180})+"</div><div><p><b>"+E(moveLabel(x))+"</b>"+(x.loss?' <small class="lc138-loss">−'+(x.loss>=20?(x.loss/100).toFixed(1):x.loss)+"</small>":"")+' <small class="muted">'+E(x.ph)+(x.src==="review"?" · your reviewed game":x.op?" · "+E(x.op):"")+"</small>"+tag({k:x.k,ph:x.ph,rec:recOf(M.mistakes,x)},forDoc)+"</p>"
         +(x.best?"<p>Better: <b>"+E(x.best)+"</b>.</p>":"")+"<p>"+E(LETTER[x.k])+": "+E(PLAIN[x.k])+".</p>"+wpHTML(f)+"</div></article>"}).join("")+"</div>";
     h+='</section><section class="lc138-sec"><h3>Your Working Points</h3>';
-    h+=M.wps.length?M.wps.map((w,i)=>'<div class="lc138-wpc"><p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?' <span class="lc138-elo">≈ '+w.elo+" Elo</span>":"")+"</p>"+wpHTML(w)+"</div>").join(""):'<p class="muted">Your Working Points appear after the first analysed games.</p>';
+    h+=M.wps.length?M.wps.map((w,i)=>'<div class="lc138-wpc"><p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?' <span class="lc138-elo">≈ '+w.elo+" Elo</span>":"")+(forDoc?tag({k:w.k,rec:w.k==="M"},forDoc):"")+"</p>"+(forDoc?"":leak({k:w.k,rec:w.k==="M",elo:w.elo}))+wpHTML(w)+"</div>").join(""):'<p class="muted">Your Working Points appear after the first analysed games.</p>';
     return h+"</section>";
   }
   function nextHTML(M,forDoc){
@@ -282,13 +296,14 @@ const LC138=(()=>{
   }
   function pageHTML(M){
     if(!M)return'<section class="lc138-page"><p class="muted">Building your plan…</p></section>';
+    if(!hasData(M)&&!M.example){try{const L=L145();if(L)return'<section class="lc138-page" data-lc138-page data-lc138-empty>'+L.emptyHTML({})+"</section>"}catch(e){}}
     const panel=TAB==="mist"?mistHTML(M):TAB==="next"?nextHTML(M):asisHTML(M);
     return'<section class="lc138-page" data-lc138-page><header class="lc138-hd"><div><p class="lc138-k">Your personal training schedule</p><h1>'+(M.name?E(M.name)+"’s plan":"My training plan")+"</h1></div>"
       +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc138-dl>'+ic("download")+' Download my plan</button><button type="button" class="btn btn-ghost btn-sm" data-lc138-print>'+ic("print")+" Print</button></div></header>"
-      +progressHTML(M)
+      +progressHTML(M)+mspcStrip(M)
       +'<p class="lc138-live small" data-lc138-live>'+ic("rotate")+' Always the newest version: your <a href="#system">MSPC System page</a> follows every game you play and keeps this schedule up to date.</p>'
       +'<div class="lc138-tabs" role="tablist">'+TABS.map(t=>'<button type="button" role="tab" id="lc138-tab-'+t[0]+'" aria-selected="'+(t[0]===TAB)+'" aria-controls="lc138-panel" class="lc138-tab'+(t[0]===TAB?" is-on":"")+'" data-lc138-tab="'+t[0]+'">'+E(t[1])+"</button>").join("")+"</div>"
-      +'<div class="lc138-panel" id="lc138-panel" role="tabpanel" aria-labelledby="lc138-tab-'+TAB+'" data-lc138-panel="'+TAB+'">'+panel+"</div></section>";
+      +'<div class="lc138-panel" id="lc138-panel" role="tabpanel" aria-labelledby="lc138-tab-'+TAB+'" data-lc138-panel="'+TAB+'">'+panel+"</div>"+proHTML(M,"plan")+"</section>";
   }
   /* the downloadable file: one self-contained HTML page with all three parts */
   function docHTML(M){
@@ -298,7 +313,7 @@ const LC138=(()=>{
     const e=E;
     return"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+e((M.name?M.name+"'s ":"My ")+"training plan · Lanckriet Chess")+"</title><style>"+css+"</style></head><body>"
       +"<h1>"+e((M.name?M.name+"’s":"My")+" training plan")+"</h1><p class=\"muted\">Lanckriet Chess · made "+e(new Date(M.at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))+" · "+M.analysed+" analysed games</p>"
-      +"<h2>1. As-Is situation</h2>"+asisHTML(M)+"<h2>2. Mistakes & Working Points</h2>"+mistHTML(M,true)+"<h2>3. What to do next</h2>"+nextHTML(M,true)
+      +"<h2>1. As-Is situation</h2>"+asisHTML(M,true)+"<h2>2. Mistakes & Working Points</h2>"+mistHTML(M,true)+"<h2>3. What to do next</h2>"+nextHTML(M,true)
       +"<p class=\"muted\">Open the app for the live version: https://lanckrietchesstrainerhub.vercel.app/app.html#my-plan</p></body></html>";
   }
   function fileName(M){return"lanckriet-training-plan"+(M&&M.user?"-"+String(M.user).toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,30):"")+".html"}
@@ -317,7 +332,8 @@ const LC138=(()=>{
     view.innerHTML=pageHTML(null);
     let M=null;try{M=await build()}catch(e){M=null}
     if(route()!==ROUTE)return null;
-    if(!M){view.innerHTML='<section class="lc138-page"><p>Your plan could not be built on this device. <a href="#trim">Review a game first</a>.</p></section>';return null}
+    if(!M){let h="";try{if(L145())h=L145().emptyHTML({})}catch(e){h=""}
+      view.innerHTML='<section class="lc138-page" data-lc138-page data-lc138-empty>'+(h||'<p>Your plan could not be built on this device. <a href="#trim">Review a game first</a>.</p>')+"</section>";return null}
     MODEL=M;view.innerHTML=pageHTML(M);
     analyseMore(M);
     /* opening the plan is what brings the offer: once per link, a moment after it is on screen */
@@ -329,7 +345,18 @@ const LC138=(()=>{
     if(route()!==ROUTE){clearInterval(TICK);return}
     if(!MODEL||MODEL.analysed>=MODEL.target)return;
     const g=await allGames(),n=g.filter(x=>x&&x.ana&&x.ana.v).length;
-    if(n>MODEL.analysed){const p=Q("[data-lc138-prog]");if(p&&!Q("[data-lc138-refresh]",p))p.insertAdjacentHTML("beforeend",' <button type="button" class="btn btn-quiet btn-sm" data-lc138-refresh>'+n+" analysed now · refresh</button>")}
+    if(n>MODEL.analysed)refresh();
+  }
+  /* 9.111.0: the schedule follows the newest games by itself: a new analysed game (LC119's lc119-game) rebuilds it in place,
+     on the same tab and at the same scroll position, at most once every 4 seconds; never while a sheet or the tour is open */
+  let RF=0,RF_BUSY=false;
+  function refresh(){
+    clearTimeout(RF);RF=setTimeout(async()=>{
+      if(route()!==ROUTE||RF_BUSY)return;
+      if(Q(".sheet-wrap")||(typeof LC132!=="undefined"&&LC132.running&&LC132.running())){refresh();return}
+      RF_BUSY=true;try{const M=await build();if(route()!==ROUTE||!M)return;const v=Q("#view");if(!v)return;
+        const y=W.scrollY||0;MODEL=M;v.innerHTML=pageHTML(M);try{W.scrollTo(0,y)}catch(e){}W.__lc138Refreshed=(W.__lc138Refreshed||0)+1}catch(e){}finally{RF_BUSY=false}
+    },+W.__lc138RefreshMs||4000);
   }
   /* the 10 to 100 games: analysed in the background (LC119, one by one), started once per 6 hours */
   function analyseMore(M){
@@ -371,6 +398,7 @@ const LC138=(()=>{
       /* 9.105.0 (LC140): Kyenzo's three buttons: Upgrade right now, Go on to the Pro Tour, Maybe I'm interested in another offer */
       return'<div class="lc138-offer" data-lc138-offer><button type="button" class="lc138-pro" data-lc138-pro>'+ic("bolt")+" Upgrade right now</button>"
         +'<p class="lc138-price" data-lc138-price>'+E(priceLine())+"</p>"
+        +(typeof LC145!=="undefined"&&LC145.gainLine&&LC145.gainLine()?'<p class="small lc138-gain">'+E(LC145.gainLine())+" <small>An estimate from your own games, not a promise.</small></p>":"")
         +'<p class="lc138-timer" data-lc138-timer data-tok="'+tok+'" aria-live="polite"></p>'
         +'<button type="button" class="btn btn-ghost btn-sm lc138-ptour" data-lc138-protour>'+ic("route")+" Go on to the Pro Tour</button>"
         +'<button type="button" class="btn btn-quiet btn-sm lc138-other" data-lc138-other'+(other?" disabled":"")+">"+(other?"Other options: see the message below":"Maybe I'm interested in another offer")+"</button></div>";
@@ -378,7 +406,7 @@ const LC138=(()=>{
     if(k==="choice"){
       const href=/^(\/|https:\/\/|#)/.test(c.book_href||"")?c.book_href:"/buy/ebook?src=dm_offer",ch=STATE&&STATE.choice;
       return'<div class="lc138-choice" data-lc138-choicebox><a class="btn btn-gold btn-sm" href="'+E(href)+'" data-lc138-choice="book">'+ic("book")+" "+E(c.book_label||"Get the book · EUR 9.99")+"</a>"
-        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("gift")+" Free trial or the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+"</div>";
+        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("gift")+" Free trial or the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+(typeof LC148!=="undefined"?LC148.whyHTML():"")+"</div>";
     }
     return"";
   }
@@ -457,7 +485,7 @@ const LC138=(()=>{
     s.textContent=".lc138-page{max-width:880px;margin:0 auto;padding:4px 0 24px}.lc138-hd{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}.lc138-hd h1{margin:0;font-size:22px}.lc138-k{margin:0;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}"
       +".lc138-prog{font-size:13px;color:#fde68a;margin:8px 0}.lc138-tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0;border-bottom:1px solid #334155}.lc138-tab{flex:0 0 auto;border:0;background:none;color:#94a3b8;font:inherit;font-weight:700;font-size:14px;padding:8px 10px;border-bottom:3px solid transparent;cursor:pointer}.lc138-tab.is-on{color:#e2e8f0;border-bottom-color:#38bdf8}"
       +".lc138-sec{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;margin:0 0 10px}.lc138-sec h3{margin:0 0 6px;font-size:16px}.lc138-sec p{margin:0 0 6px}.lc138-big{font-size:28px;font-weight:800}.lc138-big small{font-size:14px;color:#94a3b8;font-weight:600}"
-      +".lc138-ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lc138-phc{display:grid;gap:2px;border:1px solid #334155;border-radius:10px;padding:8px;background:#0f172a}.lc138-phc span{font-weight:700}.lc138-phc small{color:#94a3b8}.lc138-phc.is-leak{border-color:#f87171}.lc138-phc.is-leak span{color:#f87171}.lc138-phc.is-ok span{color:#4ade80}"
+      +".lc138-ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lc138-phc{display:grid;gap:2px;border:1px solid #334155;border-radius:10px;padding:8px;background:#0f172a}.lc138-phc span{font-weight:700}.lc138-phc small{color:#94a3b8}.lc138-phtag .lc145-tag{margin:4px 0 0}.lc138-phc.is-leak{border-color:#f87171}.lc138-phc.is-leak span{color:#f87171}.lc138-phc.is-ok span{color:#4ade80}"
       +".lc138-sw{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lc138-sw ul{margin:0;padding-left:18px}@media(max-width:560px){.lc138-sw,.lc138-ph{grid-template-columns:1fr}.lc138-m{grid-template-columns:1fr!important}.lc138-mb{max-width:240px}}"
       +".lc138-m{display:grid;grid-template-columns:180px minmax(0,1fr);gap:10px;border-top:1px solid #334155;padding:10px 0}.lc138-mb svg{display:block;width:100%;height:auto;border-radius:6px}.lc138-loss{color:#f87171}.lc138-wp{border-left:3px solid #fbbf24;padding-left:9px;margin-top:4px}.lc138-wp p{margin:0 0 3px;font-size:14px}.lc138-wp span{color:#94a3b8;font-size:12px}"
       +".lc138-wpc{border-top:1px solid #334155;padding:8px 0}.lc138-elo{color:#fbbf24;font-weight:700;font-size:13px}.lc138-wk{margin:0;padding-left:20px;display:grid;gap:6px}.lc138-ses{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.lc138-sc{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px}.lc138-sc ul{margin:4px 0 0;padding-left:18px;font-size:13px}"
@@ -476,10 +504,11 @@ const LC138=(()=>{
     try{if(typeof MOUNT!=="undefined")MOUNT[ROUTE]=mount}catch(e){}
     D.addEventListener("click",onClick,true);D.addEventListener("submit",onSubmit);
     IV=setInterval(()=>{tick().catch(()=>{})},1000);
+    W.addEventListener("lc119-game",()=>{if(route()===ROUTE)refresh()});
   }
   return{init:init,afterRender:afterRender,mount:mount,version:VERSION,step:step,state:loadState,ctaHTML:ctaHTML,download:download,analyseMore:analyseMore,ownerHTML:ownerHTML,ownerLoad:ownerLoad,
     _t:{estimate:estimate,ratingsFrom:ratingsFrom,phaseOfFen:phaseOfFen,phases:phases,strengths:strengths,mistakesFrom:mistakesFrom,workingPoints:workingPoints,weeks:weeks,sessions:sessions,
       timerText:timerText,boardSvg:boardSvg,docHTML:docHTML,pageHTML:pageHTML,asisHTML:asisHTML,mistHTML:mistHTML,nextHTML:nextHTML,weakLine:weakLine,costsOf:costsOf,build:build,segOf:segOf,fileName:fileName,
-      setState:setState,st:()=>STATE,tab:v=>{if(v)TAB=v;return TAB},model:()=>MODEL,SEGS:SEGS,FOCUS:FOCUS,LETTER:LETTER}};
+      setState:setState,st:()=>STATE,tab:v=>{if(v)TAB=v;return TAB},model:()=>MODEL,SEGS:SEGS,FOCUS:FOCUS,LETTER:LETTER,refresh:refresh,proHTML:proHTML,mspcStrip:mspcStrip,hasData:hasData,tag:tag}};
 })();
 /*@@end lc138*/

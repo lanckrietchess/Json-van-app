@@ -1,0 +1,121 @@
+{
+"lang": "uk",
+"lines": [
+[
+"So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.",
+"Дуже радий, що ти тут! Щоб отримати безкоштовний розбір партії, мені потрібен твій акаунт Chess.com або Lichess, щоб я міг переглянути твої партії."
+],
+[
+"Great, you made it. I'll have a look at your game with my AI and send you over the feedback.",
+"Чудово, ти тут. Я перегляну твою партію за допомогою мого ШІ та надішлю тобі розбір."
+],
+[
+"I went from 304 Elo to 2105 myself in less than 3 years, and one of my students gained 630 Elo in 6 weeks. Everything I learned along the way is now inside this one app.",
+"Я сам пройшов шлях від 304 до 2105 Ело менше ніж за 3 роки, а один із моїх учнів набрав 630 Ело за 6 тижнів. Усе, чого я навчився дорогою, тепер у цьому одному застосунку."
+],
+[
+"I'm confident it works and that it will help a lot of players, but I would really appreciate your feedback: what you like, what should be better, and any ideas you have. Use the Feedback button at the top of this chat, or just tell me here in the DMs.",
+"Я впевнений, що це працює і допоможе багатьом гравцям, але дуже ціную твій відгук: що тобі подобається, що можна покращити, і будь-які твої ідеї. Натисни кнопку Feedback угорі цього чату або просто напиши мені тут в особисті."
+],
+[
+"Now, your personal training schedule. I'll analyse your last 100 games: first 10, then the other 90. Even 10 takes a few minutes, so take the app tour first.",
+"Тепер твій особистий план тренувань. Я проаналізую твої останні 100 партій: спочатку 10, потім решту 90. Навіть 10 займають кілька хвилин, тож спершу пройди тур застосунком."
+],
+[
+"On other sites you pay every month for game reviews and puzzles. Here they are free.",
+"На інших сайтах ти щомісяця платиш за розбори партій і задачі. Тут вони безкоштовні."
+],
+[
+"And to have your last 100 games analysed and a personal training schedule made for you, a private coach would charge you hundreds of euros, if not thousands. Here you get that for free too.",
+"А щоб проаналізувати твої останні 100 партій і скласти особистий план тренувань, приватний тренер узяв би сотні євро, якщо не тисячі. Тут ти отримуєш і це безкоштовно."
+],
+[
+"Your schedule is being built from your games right now. Tap below as soon as it is ready.",
+"Твій план саме зараз складається з твоїх партій. Натисни нижче, щойно він буде готовий."
+],
+[
+"Having analysed everything about you, I highly suggest Pro. You get everything you just saw and every feature in the app, for a fraction of the price of a personal coach: less than €4 a week, billed yearly.",
+"Проаналізувавши все про тебе, я дуже раджу Pro. Ти отримуєш усе, що щойно побачив, і всі функції застосунку за малу частку ціни особистого тренера: менше 4 € на тиждень при оплаті за рік."
+],
+[
+"No problem. Two other ways to start:",
+"Без проблем. Ще два способи почати:"
+],
+[
+"- My book (EUR 9.99): the whole story, every system (Triple-T, MSPC, Working Points) and how to use them in your own training, so you can trust the method first.",
+"- Моя книга (9,99 EUR): уся історія, кожна система (Triple-T, MSPC, Working Points) і як використовувати їх у своїх тренуваннях, щоб спершу повірити в метод."
+],
+[
+"- The free trial of Pro, or keep the free version: train with the app first and decide later.",
+"- Безкоштовний пробний період Pro або залишайся на безкоштовній версії: спершу потренуйся із застосунком, а вирішуй пізніше."
+],
+[
+"Are you not convinced yet? Do you have any questions, or what do you need to allow me to help you?",
+"Ще не переконаний? Маєш запитання, або що тобі потрібно, щоб я міг допомогти?"
+],
+[
+"No problem at all, {name}. If Pro is not for you right now, start with my book \"The 2000+ Blueprint\" for EUR 9.99: my whole story from 304 to 2105 in less than 3 years, every system explained (Triple-T, MSPC, Working Points) and how to use them in your own training.",
+"Жодних проблем, {name}. Якщо Pro зараз не для тебе, почни з моєї книги \"The 2000+ Blueprint\" за 9,99 EUR: уся моя історія від 304 до 2105 менше ніж за 3 роки, кожна система з поясненням (Triple-T, MSPC, Working Points) і як використовувати їх у своїх тренуваннях."
+],
+[
+"Hi {name}, I saw you opened the Pro checkout. If something stopped you (a question, the card, the price), just tell me here. Here is the link again, and if you already joined: thank you, you can ignore this.",
+"Привіт, {name}, я бачив, що ти відкрив оплату Pro. Якщо щось зупинило (запитання, картка, ціна), просто напиши мені тут. Ось посилання ще раз, а якщо ти вже приєднався: дякую, можеш не зважати."
+],
+[
+"Hi {name}, the book checkout is still open. Here is the link again. Already bought it? Then thank you, the book is in your library.",
+"Привіт, {name}, оплата книги досі відкрита. Ось посилання ще раз. Уже купив? Тоді дякую, книга у твоїй бібліотеці."
+],
+[
+"Thank you for joining Pro, {name}. Your {tokens} bonus tokens are on your account.",
+"Дякую, що приєднався до Pro, {name}. Твої {tokens} бонусних токенів уже на рахунку."
+],
+[
+"Training day. Today: {title}, about {min} minutes.",
+"День тренування. Сьогодні: {title}, близько {min} хвилин."
+],
+[
+"Your Working Point: {wp}.",
+"Твій Working Point: {wp}."
+],
+[
+"I reviewed one of your games on stream: your mistakes, what to think instead, and how to fix them. Watch it here.",
+"Я розібрав одну з твоїх партій на стримі: твої помилки, про що треба було думати натомість і як їх виправити. Дивись тут."
+],
+[
+"May I show your name with it in my content? Switch on \"Use my chess username\" in the bar at the top of this chat. If you leave it off, you stay anonymous.",
+"Можна показати твоє ім'я разом із цим у моєму контенті? Увімкни \"Use my chess username\" на панелі вгорі цього чату. Якщо залишиш вимкненим, ти залишишся анонімним."
+],
+[
+"Open today's session",
+"Відкрити сьогоднішнє тренування"
+],
+[
+"Watch my review",
+"Дивитися мій розбір"
+],
+[
+"Continue to my training schedule",
+"Далі до мого плану тренувань"
+],
+[
+"Upgrade right now",
+"Перейти на Pro зараз"
+],
+[
+"Go on to the Pro Tour",
+"Далі до туру Pro"
+],
+[
+"Maybe I'm interested in another offer",
+"Можливо, мене цікавить інша пропозиція"
+],
+[
+"Get the book · EUR 9.99",
+"Купити книгу · 9,99 EUR"
+],
+[
+"Free trial or the free version",
+"Безкоштовний пробний період або безкоштовна версія"
+]
+]
+}

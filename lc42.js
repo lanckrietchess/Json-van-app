@@ -46,6 +46,9 @@ const LC42=(()=>{
       return'<h4>Your instinct versus the better move</h4><p><b>Your instinct played '+E(ps)+'</b>'+E(kind)+'. <b>The better move was '+E(bestSan)+'</b>.'+E(rank)+'</p>';
     }catch(e){return""}
   }
+  /* 9.111.0: the concrete punishment and the better move under the headline (LC145: from the board and Stockfish's line, no guessing) */
+  const punishHTML=r=>{try{if(typeof LC145==="undefined")return"";const c=LC145.concrete(r);if(!c||c.kind==="positional")return"";
+    return'<p class="lc145-open lc42-pun" data-lc42-pun><b>The punishment:</b> '+E(c.punish)+(c.best?' <b>Better:</b> '+E(c.best)+(c.bestWhy&&c.punish.indexOf(c.bestWhy)<0?" "+E(c.bestWhy):"")+".":"")+"</p>"}catch(e){return""}};
   const costLine=(r,you)=>{const a=+r.after||0,b=+r.before||0,rs=String(r.replySan||"");
     if(a<=-MATE)return /#$/.test(rs)?"It allowed checkmate: "+rs+".":"It allowed a forced checkmate.";
     if(b>=MATE)return "It let a forced checkmate slip away.";
@@ -165,7 +168,7 @@ const LC42=(()=>{
     const opp=g&&(g.opp||(g.color==="b"?h("White"):h("Black")))||"",date=(h("UTCDate")||h("Date")||"").replace(/\./g,"-");
     const res=g&&g.res==="loss"?"you lost":g&&g.res==="win"?"you won":g&&g.res?"a draw":"";
     const d=Date.parse(date),ds=d?new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
-    return(opp?"vs "+opp:"your game")+(ds?", "+ds:"")+(res?" ("+res+")":"")+(site?" on "+(site==="lichess"?"Lichess":"Chess.com"):"");
+    return(opp?"vs "+opp:"your game")+(ds?", "+ds:"")+(res?" ("+res+")":"")+(site==="kyenzo"?" (one of Kyenzo's own games)":site?" on "+(site==="lichess"?"Lichess":"Chess.com"):"");
   }
   let cur=null;
   function quizEnd(){
@@ -418,6 +421,7 @@ const LC42=(()=>{
     el.innerHTML='<div class="lc42-m">'
       +'<p class="lc52-kick">Mistake '+(m.idx+1)+(m.fin?" of "+n:"")+' · move '+r.no+'</p>'
       +'<h3 class="lc52-h">You played <b>'+E(r.played.san)+'</b>. '+E(costLine(r))+'</h3>'
+      +punishHTML(r)
       +'<div class="lc52-boardwrap"><div data-lc42-mb class="lc25-pb lc52-board"></div></div>'
       +'<p class="small muted lc42-leg"><span class="lc42-red">Red</span> your move · <span class="lc42-blue">Blue</span> the better move'+(r.oppSan?' · their last move '+E(r.oppSan)+' is highlighted':'')+'</p>'
       +'<ol class="lc42-mspc">'+row("M",X.M)+row("S",X.S)+row("P",X.P)+row("C",X.C)+'</ol>'

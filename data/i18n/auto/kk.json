@@ -1,0 +1,121 @@
+{
+"lang": "kk",
+"lines": [
+[
+"So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.",
+"Келгеніңе қуаныштымын! Тегін партия талдауын алу үшін маған сенің Chess.com немесе Lichess аккаунтың керек, сонда партияларыңды қарай аламын."
+],
+[
+"Great, you made it. I'll have a look at your game with my AI and send you over the feedback.",
+"Керемет, сен келдің. Партияңды өз AI-ыммен қарап, кері байланысты жіберемін."
+],
+[
+"I went from 304 Elo to 2105 myself in less than 3 years, and one of my students gained 630 Elo in 6 weeks. Everything I learned along the way is now inside this one app.",
+"Мен өзім 3 жылға жетпей 304-тен 2105 Элоға жеттім, ал бір оқушым 6 аптада 630 Эло қосты. Жолда үйренгенімнің бәрі енді осы бір қосымшада."
+],
+[
+"I'm confident it works and that it will help a lot of players, but I would really appreciate your feedback: what you like, what should be better, and any ideas you have. Use the Feedback button at the top of this chat, or just tell me here in the DMs.",
+"Бұл жұмыс істейтініне және көп ойыншыға көмектесетініне сенімдімін, бірақ сенің пікіріңді шын бағалаймын: не ұнайды, нені жақсартуға болады және кез келген идеяң. Осы чаттың жоғарысындағы Feedback батырмасын бас немесе маған осында жаза сал."
+],
+[
+"Now, your personal training schedule. I'll analyse your last 100 games: first 10, then the other 90. Even 10 takes a few minutes, so take the app tour first.",
+"Енді сенің жеке жаттығу жоспарың. Соңғы 100 партияңды талдаймын: алдымен 10, сосын қалған 90. 10-ның өзі бірнеше минут алады, сондықтан алдымен қосымша турынан өт."
+],
+[
+"On other sites you pay every month for game reviews and puzzles. Here they are free.",
+"Басқа сайттарда партия талдауы мен есептер үшін ай сайын төлейсің. Мұнда олар тегін."
+],
+[
+"And to have your last 100 games analysed and a personal training schedule made for you, a private coach would charge you hundreds of euros, if not thousands. Here you get that for free too.",
+"Ал соңғы 100 партияңды талдап, жеке жаттығу жоспарын жасау үшін жеке жаттықтырушы жүздеген, тіпті мыңдаған еуро алар еді. Мұнда оны да тегін аласың."
+],
+[
+"Your schedule is being built from your games right now. Tap below as soon as it is ready.",
+"Жоспарың дәл қазір партияларыңнан құрылып жатыр. Дайын болғанда төменде бас."
+],
+[
+"Having analysed everything about you, I highly suggest Pro. You get everything you just saw and every feature in the app, for a fraction of the price of a personal coach: less than €4 a week, billed yearly.",
+"Сен туралы бәрін талдағаннан кейін саған Pro-ны қатты ұсынамын. Жаңа көргеннің бәрін және қосымшаның әр мүмкіндігін жеке жаттықтырушы бағасының аз бөлігіне аласың: аптасына 4 €-дан аз, жылдық төлеммен."
+],
+[
+"No problem. Two other ways to start:",
+"Ештеңе етпейді. Бастаудың тағы екі жолы:"
+],
+[
+"- My book (EUR 9.99): the whole story, every system (Triple-T, MSPC, Working Points) and how to use them in your own training, so you can trust the method first.",
+"- Менің кітабым (9.99 EUR): бүкіл оқиға, әр жүйе (Triple-T, MSPC, Working Points) және оларды өз жаттығуыңда қалай қолдану керек, алдымен әдіске сену үшін."
+],
+[
+"- The free trial of Pro, or keep the free version: train with the app first and decide later.",
+"- Pro-ның тегін сынақ кезеңі немесе тегін нұсқада қал: алдымен қосымшамен жаттық, кейін шеш."
+],
+[
+"Are you not convinced yet? Do you have any questions, or what do you need to allow me to help you?",
+"Әлі сенбейсің бе? Сұрақтарың бар ма, әлде саған көмектесуім үшін не керек?"
+],
+[
+"No problem at all, {name}. If Pro is not for you right now, start with my book \"The 2000+ Blueprint\" for EUR 9.99: my whole story from 304 to 2105 in less than 3 years, every system explained (Triple-T, MSPC, Working Points) and how to use them in your own training.",
+"Ешқандай мәселе жоқ, {name}. Қазір Pro саған лайық болмаса, менің \"The 2000+ Blueprint\" кітабымнан 9.99 EUR-ға баста: 3 жылға жетпей 304-тен 2105-ке дейінгі бүкіл оқиғам, әр жүйе түсіндірілген (Triple-T, MSPC, Working Points) және оларды өз жаттығуыңда қалай қолдану керек."
+],
+[
+"Hi {name}, I saw you opened the Pro checkout. If something stopped you (a question, the card, the price), just tell me here. Here is the link again, and if you already joined: thank you, you can ignore this.",
+"Сәлем {name}, Pro төлемін ашқаныңды көрдім. Егер бірдеңе тоқтатса (сұрақ, карта, баға), маған осында жаза сал. Міне сілтеме тағы да; егер қосылып қойсаң: рақмет, мұны елемей-ақ қой."
+],
+[
+"Hi {name}, the book checkout is still open. Here is the link again. Already bought it? Then thank you, the book is in your library.",
+"Сәлем {name}, кітаптың төлемі әлі ашық. Міне сілтеме тағы да. Сатып алып қойдың ба? Онда рақмет, кітап кітапханаңда."
+],
+[
+"Thank you for joining Pro, {name}. Your {tokens} bonus tokens are on your account.",
+"Pro-ға қосылғаның үшін рақмет, {name}. {tokens} бонус токенің аккаунтыңда."
+],
+[
+"Training day. Today: {title}, about {min} minutes.",
+"Жаттығу күні. Бүгін: {title}, шамамен {min} минут."
+],
+[
+"Your Working Point: {wp}.",
+"Сенің Working Point-ың: {wp}."
+],
+[
+"I reviewed one of your games on stream: your mistakes, what to think instead, and how to fix them. Watch it here.",
+"Стримде бір партияңды талдадым: қателерің, оның орнына не ойлау керек еді және оларды қалай түзетуге болады. Осында қара."
+],
+[
+"May I show your name with it in my content? Switch on \"Use my chess username\" in the bar at the top of this chat. If you leave it off, you stay anonymous.",
+"Контентімде мұнымен бірге атыңды көрсетуге бола ма? Осы чаттың жоғарғы жолағында \"Use my chess username\" параметрін қос. Өшірулі қалдырсаң, анонимді боласың."
+],
+[
+"Open today's session",
+"Бүгінгі жаттығуды ашу"
+],
+[
+"Watch my review",
+"Талдауымды көру"
+],
+[
+"Continue to my training schedule",
+"Жаттығу жоспарыма өту"
+],
+[
+"Upgrade right now",
+"Қазір жаңарту"
+],
+[
+"Go on to the Pro Tour",
+"Pro турына өту"
+],
+[
+"Maybe I'm interested in another offer",
+"Мүмкін басқа ұсыныс қызықтырар"
+],
+[
+"Get the book · EUR 9.99",
+"Кітапты сатып алу · 9.99 EUR"
+],
+[
+"Free trial or the free version",
+"Тегін сынақ немесе тегін нұсқа"
+]
+]
+}

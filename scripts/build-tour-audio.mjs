@@ -43,12 +43,14 @@ export function stepsOf(src) {
     if (start < 0) continue;
     const end = src.indexOf('];', start);
     const block = src.slice(start, end);
-    const re = /\{id:"([a-z0-9-]+)"[^{}]*?text:"((?:[^"\\]|\\.)*)"/g;
+    /* 9.111.0: a step's say (the words as spoken: "twenty-one-oh-five" for 2105) wins over its text; the hash is over the spoken words */
+    const re = /\{id:"([a-z0-9-]+)"[^{}]*\}/g;
     let m;
     while ((m = re.exec(block))) {
       const id = m[1]; if (id === 'mode') continue;
-      const text = JSON.parse('"' + m[2] + '"');
-      out.push({ key: kind + '-' + id, text });
+      const field = (name) => { const f = new RegExp(name + ':"((?:[^"\\\\]|\\\\.)*)"').exec(m[0]); return f ? JSON.parse('"' + f[1] + '"') : ''; };
+      const text = field('say') || field('text');
+      if (text) out.push({ key: kind + '-' + id, text });
     }
   }
   return out;
@@ -63,6 +65,7 @@ function selfTest() {
   if (!s.some((x) => x.key === 'app-think') || !s.some((x) => x.key === 'pro-p-end')) bad.push('steps of both tours');
   if (s.some((x) => x.key.endsWith('-mode'))) bad.push('the mode step is not spoken');
   if (s.some((x) => !x.text || x.text.length < 20)) bad.push('every step has a real text');
+  if (s.some((x) => /\d{3,}/.test(x.text))) bad.push('numbers are spoken as words (a say field), never read digit by digit');
   if (new Set(s.map((x) => x.key)).size !== s.length) bad.push('unique keys');
   console.log(bad.length ? 'FAIL: ' + bad.join(', ') : `ok: ${s.length} steps (${s.reduce((n, x) => n + x.text.length, 0)} characters)`);
   process.exit(bad.length ? 1 : 0);
