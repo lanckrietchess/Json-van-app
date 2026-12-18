@@ -16,7 +16,7 @@
      10. Student review (Creator Studio): the next student game by priority on the board, recording starts, then the video goes to
         the student and into the "Student reviews" course (lc148_review_send).
      11. A short system note after a game (the app is open in the background and notes are allowed). */
-  const VERSION="9.113.0",W=window,D=document;
+  const VERSION="9.114.0",W=window,D=document;
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -217,30 +217,41 @@
     if(r&&r.ok){row.remove();toast2(ok?"On the landing page now.":"Skipped.")}else toast2("That did not work: "+(r&&r.error||"no answer"),"bad");
   }
 
-  /* ---------------- 10. student review in the Creator Studio ---------------- */
+  /* ---------------- 10. student game (YouTube) and student moment (Shorts) in the Creator Studio ----------------
+     9.114.0: two buttons. Student game = the next student game by priority on the board, at the start; Student moment = the
+     Position card on student games, an instructive moment checked like my own games. Neither starts recording: Kyenzo presses
+     Record himself. After the next take the send sheet asks where it goes (the student's DM + the course). */
   let SR=null;
   const studio=()=>{try{return window.LanckrietStudio||null}catch(e){return null}};
-  async function studentReview(){
+  async function studentGame(){
     if(!owner()){toast2("Sign in as the owner first.","bad");return}
     const S=studio();if(!S||!S.board){toast2("Open the Creator Studio first.","bad");return}
-    if(typeof LC147==="undefined"){toast2("This build has no student games.","bad");return}
-    const r=await LC147.pick("bad",{buyers:true,fresh:true});
+    const r=await rpc("lc149_student_game",{p_buyers_first:true});
     if(!r||!r.ok){toast2("The student games could not load"+(r&&r.error?": "+r.error:"")+".","bad");return}
     if(r.empty){toast2("No student games waiting yet. They come in as players analyse their games.","bad");return}
-    try{const x=S.board.loadPGN(r.pgn);if(x&&x.ok===false)throw new Error("pgn");try{S.board.goto(0)}catch(e){}}catch(e){toast2("That game could not be loaded on the board.","bad");return}
-    SR={id:r.id,label:[r.name||"A student",r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":"",r.opening||""].filter(Boolean).join(" · "),opening:r.opening||"",rating:r.rating||null,ply:+r.ply||0,san:r.san||""};
-    toast2("Student review: "+SR.label+". The key moment is move "+(Math.floor(SR.ply/2)+1)+". Recording starts.");
-    try{S.rec.start()}catch(e){}
+    try{const x=S.board.loadPGN(r.pgn);if(x&&x.ok===false)throw new Error("pgn");try{S.board.goto(0)}catch(e){}try{if(r.color==="b"&&S.board.orient!=="b")S.board.flip();if(r.color!=="b"&&S.board.orient==="b")S.board.flip()}catch(e){}}catch(e){toast2("That game could not be loaded on the board.","bad");return}
+    SR={mode:"game",game:r.id,moment:null,label:[r.name||"A student",r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":"",r.opening||""].filter(Boolean).join(" · "),opening:r.opening||"",rating:r.rating||null,key:r.key_plies||[]};
+    const keys=(r.key_plies||[]).map(k=>(Math.floor(k/2)+1)+(k%2?"…":".")).slice(0,4).join(", ");
+    toast2("Student game on the board: "+SR.label+(keys?". Key moments: move "+keys:"")+". Press Record when you are ready.");
   }
+  function studentMoment(){
+    if(!owner()){toast2("Sign in as the owner first.","bad");return}
+    if(typeof LC79==="undefined"||!LC79.studentPos){toast2("Open the Creator Studio first.","bad");return}
+    SR=null;LC79.studentPos("good");
+  }
+  /* "Make a project" on a student moment: the next take of that project is a Short for that student */
+  function onStudentProject(e){const d=e&&e.detail||{};if(!d.stid)return;
+    SR={mode:"moment",game:null,moment:d.stid,label:d.label||"A student",opening:d.opening||"",rating:null,cls:d.cls||""}}
   function wrapTake(){
     try{if(typeof LC79==="undefined"||!LC79.afterTake||LC79.afterTake.__lc148)return;const o=LC79.afterTake;
       const f=function(t){const r=o.apply(this,arguments);try{if(SR&&t&&t.blob&&!/\((export|edited)\)/.test(String(t.name||"")))setTimeout(()=>sendPanel(t),600)}catch(e){}return r};f.__lc148=1;LC79.afterTake=f}catch(e){}
   }
   function sendPanel(t){
     if(!SR||typeof openSheet!=="function")return;const mb=Math.round((t.blob.size||0)/1048576),big=mb>48;
-    openSheet({title:"Send this review",cls:"lc148-sheet",noFocus:true,html:'<div class="lc148-send" data-lc148-send><p><b>'+E(SR.label)+'</b></p><p class="small">The video goes into their messages (with the question if you may show their name) and into the course <b>Student reviews</b> in the Review Vault.</p>'
+    const mom=SR.mode==="moment",course=mom?"Student moments":"Student reviews";
+    openSheet({title:mom?"Send this Short":"Send this review",cls:"lc148-sheet",noFocus:true,html:'<div class="lc148-send" data-lc148-send><p><b>'+E(SR.label)+'</b></p><p class="small">The video goes into their messages (with the question if you may show their name) and into the course <b>'+course+'</b> in the Review Vault. Not the right take? Tap Later.</p>'
       +(big?'<p class="small">This take is '+mb+' MB, too big to upload here (50 MB). Paste the link of the stream or the unlisted YouTube video instead.</p>':'<p class="small muted">'+mb+" MB, uploads straight from here.</p>")
-      +'<label class="small">Or a YouTube link (your stream)<input type="url" data-lc148-yt placeholder="https://youtu.be/…"></label><label class="small">Title in the course<input data-lc148-ttl maxlength="120" value="'+E("Student review: "+(SR.opening||"a game")+(SR.rating?" ("+SR.rating+")":""))+'"></label>'
+      +'<label class="small">Or a YouTube link (your stream)<input type="url" data-lc148-yt placeholder="https://youtu.be/…"></label><label class="small">Title in the course<input data-lc148-ttl maxlength="120" value="'+E((mom?"Student moment: ":"Student review: ")+(SR.opening||(mom?"a key move":"a game"))+(SR.rating?" ("+SR.rating+")":""))+'"></label>'
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc148-sendgo>'+ic("paper-plane")+' Send to the student + add to the course</button><button type="button" class="btn btn-quiet" data-close>Later</button></div><p class="small" data-lc148-smsg aria-live="polite"></p></div>',
       onMount(sh){const b=Q("[data-lc148-sendgo]",sh.el);if(b)b.addEventListener("click",()=>doSend(sh.el,t,big))}});
   }
@@ -255,7 +266,7 @@
     const msg=Q("[data-lc148-smsg]",el),b=Q("[data-lc148-sendgo]",el),yt=String((Q("[data-lc148-yt]",el)||{}).value||"").trim(),ttl=String((Q("[data-lc148-ttl]",el)||{}).value||"");
     if(big&&!yt){msg.textContent="Paste the YouTube link first.";return}
     b.disabled=true;msg.textContent=yt?"Sending…":"Uploading…";
-    try{const url=yt||await upload(t.blob);const r=await rpc("lc148_review_send",{p_moment:SR.id,p_url:url,p_title:ttl,p_note:""});
+    try{const url=yt||await upload(t.blob);const r=await rpc("lc149_review_send",{p_game:SR.game||null,p_moment:SR.moment||null,p_url:url,p_title:ttl,p_note:"",p_form:SR.mode==="moment"?"moment":"game"});
       if(!r||!r.ok)throw new Error(r&&r.error==="bad_url"?"That link is not a YouTube video link.":"Not sent: "+(r&&r.error||"no answer"));
       msg.textContent=r.to==="none"?"Added to the course. This student has no chat to send it to.":"Sent to the student and added to the course.";b.textContent="✓ Done";SR=null;
     }catch(e){msg.textContent=String(e&&e.message||e);b.disabled=false}
@@ -276,7 +287,8 @@
   /* ---------------- clicks, CSS, init ---------------- */
   function onClick(e){
     if(route()==="schedule")setTimeout(()=>{schedSwitch();schedSync(false)},400);   /* LC126 draws #schedule again after a tap */
-    try{const P=e.composedPath?e.composedPath():[];if(P.some(n=>n&&n.hasAttribute&&n.hasAttribute("data-lc148-studrev"))){studentReview();return}}catch(x){}   /* the Studio menu sits in a shadow root */
+    try{const P=e.composedPath?e.composedPath():[],has=a=>P.some(n=>n&&n.hasAttribute&&n.hasAttribute(a));   /* the Studio menu sits in a shadow root */
+      if(has("data-lc148-studgame")||has("data-lc148-studrev")){studentGame();return}if(has("data-lc148-studmom")){studentMoment();return}}catch(x){}
     const t=e.target;if(!t||!t.closest)return;
     if(t.closest("[data-lc148-noacc-open]")){const w=t.closest("[data-lc148-noacc]");if(w)w.outerHTML=demoPick();return}
     const rb=t.closest("[data-lc148-rate]");if(rb){e.preventDefault();rb.disabled=true;demoStart(rb.getAttribute("data-lc148-rate")).then(ok=>{if(!ok)rb.disabled=false});return}
@@ -309,7 +321,7 @@
   let tmr=0;
   function onGameEvt(){clearTimeout(tmr);tmr=setTimeout(()=>{onGames().catch(()=>{});paintHome()},1500)}
   function init(){
-    css();wrapGames();wrapTake();D.addEventListener("click",onClick);D.addEventListener("submit",()=>{if(route()==="schedule")setTimeout(()=>{schedSwitch();schedSync(true)},600)});W.addEventListener("lc119-game",onGameEvt);
+    css();wrapGames();wrapTake();D.addEventListener("click",onClick);D.addEventListener("submit",()=>{if(route()==="schedule")setTimeout(()=>{schedSwitch();schedSync(true)},600)});W.addEventListener("lc119-game",onGameEvt);W.addEventListener("lc79-student-project",onStudentProject);
     W.addEventListener("hashchange",track);track();
     try{MOUNT["proof-inbox"]=v=>{mountProof(v);return()=>{}}}catch(e){}
     setTimeout(()=>{onGames().catch(()=>{});schedSync(false)},4000);
@@ -323,7 +335,7 @@
       setTimeout(askNow,2500);
     }catch(e){}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,demoLink:demoLink,demoStart:demoStart,whyHTML:whyHTML,notify:notify,studentReview:studentReview,proof:proof,
+  return{init:init,afterRender:afterRender,version:VERSION,demoLink:demoLink,demoStart:demoStart,whyHTML:whyHTML,notify:notify,studentGame:studentGame,studentMoment:studentMoment,studentReview:studentGame,proof:proof,
     _t:{beforeAfter:beforeAfter,fixedPoints:fixedPoints,pool:pool,today:today,solvedToday:solvedToday,liveStreak:liveStreak,isoWeek:isoWeek,demoGames:demoGames,st:st,put:put,schedSync:schedSync,
       gradCheck:gradCheck,askLater:askLater,askNow:askNow,paintHome:paintHome,onGames:onGames,FEAT:FEAT,SR:()=>SR,ymd:ymd}};
 })();

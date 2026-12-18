@@ -19,7 +19,7 @@
    Suites: node tests/lc147_unit.test.js, python tests/run.py r9112, python3 tests/lc147_sql.test.py. */
 const LC147=(()=>{
   "use strict";
-  const VERSION="9.113.0",K="lc147",ROUTE="fw-record",W720=720,H1280=1280;
+  const VERSION="9.114.0",K="lc147",ROUTE="fw-record",W720=720,H1280=1280;
   const D=typeof document!=="undefined"?document:null,W=typeof window!=="undefined"?window:{};
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -52,10 +52,12 @@ const LC147=(()=>{
     if(!moments.length)return null;
     /* names, links and titles never leave the device (the server cleans again): the player as their username only with that permission */
     const me=color==="w"?"White":"Black",them=color==="w"?"Black":"White";
-    const pgn=String(x.pgn).replace(/\[%clk [^\]]*\]/g,"").replace(/\{\s*\}/g,"")
-      .replace(/^\[(WhiteTitle|BlackTitle|WhiteFideId|BlackFideId|Link|Site|Annotator|WhiteUrl|BlackUrl)\s+"[^"]*"\]\s*$/gm,"")
-      .replace(new RegExp('^\\['+them+'\\s+"[^"]*"\\]','m'),'['+them+' "Opponent"]')
-      .replace(new RegExp('^\\['+me+'\\s+"[^"]*"\\]','m'),'['+me+' "'+(username?String(username).replace(/["\\]/g,""):"Student")+'"]').replace(/\n{3,}/g,"\n\n").slice(0,19000);
+    /* 9.114.0: only a short list of headers leaves the device (Termination, Tournament and the like named the players or led to them);
+       the player is always "Student" in the PGN: a name is only shown by the server, and only with the permission */
+    const src=String(x.pgn),KEEP=["Date","Result","WhiteElo","BlackElo","TimeControl","ECO"],hd=[];
+    KEEP.forEach(k=>{const m=new RegExp('^\\['+k+'\\s+"([^"]*)"\\]','m').exec(src);if(m)hd.push('['+k+' "'+m[1].replace(/[^0-9A-Za-z.:+\/\-*? ]/g,"")+'"]')});
+    const moves=src.replace(/^\s*(\[[^\]\n]*\]\s*)+/,"").replace(/\{[^}]*\}/g,"").replace(/[ \t]+/g," ").trim();
+    const pgn=('[White "'+(color==="w"?"Student":"Opponent")+'"]\n[Black "'+(color==="b"?"Student":"Opponent")+'"]\n'+hd.join("\n")+"\n\n"+moves).slice(0,19000);
     return{key:String(x.id||"").slice(0,120),site:x.site==="lichess"?"lichess":x.site==="chesscom"?"chesscom":"pgn",color:color,result:x.res||"",
       rating:+hdr(pgn,color==="w"?"WhiteElo":"BlackElo")||null,opening:String(a.op||"").slice(0,60),t:+x.t||null,pgn:pgn,username:username||"",moments:moments};
   }

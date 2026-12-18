@@ -517,8 +517,8 @@ EXPECT = {
 EXPECT['studio954'] = [r"truth fork \[board alarms, alarms the line uses, motif, action step\]: \[\['opposite'\], \[\], 'double attack', 'Before every move, look for one move that hits two things at once",
   r"truth storm \[pawn push at their king keeps the alarm\]: \['opposite'\]", r"truth move facts \[correct move text\]: It gives check.*It attacks their queen on c6",
   r"instant train endgame \[buttons, opens\]: \[True, True\]", r"instant train openings \[one per chapter, opens a drill\]: \[True, True\]",
-  r"studio954 phone top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 16, 'none'\]",
-  r"studio954 desktop top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 16, 'none'\]",
+  r"studio954 phone top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 17, 'none'\]",
+  r"studio954 desktop top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 17, 'none'\]",
   r"studio954 devices \[mic options, saved label, mic on\]: \[4, 'Fake Audio Input 1', True\]", r"studio954 live engine \[last move verdict\]: Ba6: Blunder",
   r"studio954 take review \[pop-up, sent to project\]: \[\['Keep this take\?', '✓ Send to project', '🗑 Delete this take'\], \[\['Reel 1', 1\]\]\]",
   r"studio954 take review delete \[takes before, after\]: \[2, 1\]",
@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[01][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1693,9 +1693,35 @@ EXPECT['r9113'] = [
     re.escape("G3 approved [id, yes, the edited text, the row gone]: [7, True, 'Bob cut his mistakes from 4 to 1 a game.', 0]"),
     re.escape('G4 a YouTube review plays in the DM: True'),
     re.escape('G5 the Student review button is in the Studio menu: True'),
-    re.escape('G6 Student review [asks the next student game by priority: buyers first, fresh]: [["bad",{"buyers":true,"fresh":true}]]'),
     re.escape('H1 Dutch [the welcome from the fixed translation, no live translation call for it]: [True, False]'),
     r"H2 build \[lc148 inline equal, init \+ afterRender wired, lc140 / lc145 / lc146 / lc42 equal, version\]: \[True, True, True, '9\.1[01][0-9]\.0'\]",
+    re.escape('ERRORS 0'),
+]
+
+EXPECT['r9114'] = [
+    re.escape("A1 the Studio menu [Student game, Student moment, no Student review]: [True, True, False, '🎓 Student game', '🎓 Student moment']"),
+    re.escape('A2 Student game [asked buyers first, the game on the board at the start, NOT recording, the toast]: [True, True, 0, True]'),
+    re.escape("A3 after the take [the send sheet, Student reviews]: ['Send this review', True]"),
+    re.escape("A4 sent [the game, no moment, form game, the link]: [41, None, 'game', 'https://youtu.be/dQw4w9WgXcQ']"),
+    re.escape("A5 Student moment [the Position card on student games, a good move, NOT recording, the move classed, stored]: ['students', 'good', 0, True, 501]"),
+    re.escape('A6 the name rule on the card [the right sentence for the class, the Move of the day button]: [True, True]'),
+    re.escape('A7 Move of the day [asked for this moment]: 501'),
+    re.escape('A8 the Short [the send sheet says Student moments]: True'),
+    re.escape("A9 sent [no game, the moment, form moment]: [None, 501, 'moment']"),
+    re.escape('A10 never recorded by itself: 0'),
+    re.escape("B1 Home [the card, find it]: ['Move of the day', True]"),
+    re.escape('B2 the solve sheet [a board, the question]: [True, True]'),
+    re.escape("B3 solved [the credit with her name, Add anna_b]: ['A brilliant move found by\\nanna_b\\n(rated 1401).', 'Add anna_b']"),
+    re.escape("B4 friend request [by the day, never an id in the page]: ['2026-12-18', False]"),
+    re.escape('B5 phone [overflow]: 0'),
+    re.escape("B6 anonymous [a student rated N, no Add button]: ['A strong move found by a Lanckriet Chess student (rated 1401).', False]"),
+    re.escape("C1 one bell line for two requests: ['2 friend requests: 2 people want to be your friend. Open Friends to answer.']"),
+    re.escape('C2 #community [the Friends bar with the count]:  Friends 2'),
+    re.escape('C3 #friends [two requests, one friend, the switch on, the older friend codes still below]: [1, 2, 1, True, True]'),
+    re.escape("C4 Accept [Bob, yes]: ['11111111-1111-4111-8111-111111111111', True]"),
+    re.escape('C5 requests off [sent]: False'),
+    re.escape('C6 phone [overflow]: 0'),
+    r"C7 build \[lc149 inline equal, init \+ afterRender wired, lc148 / lc147 / lc79 equal, LC46 can open a chat, version\]: \[True, True, True, True, '9\.1[01][0-9]\.0'\]",
     re.escape('ERRORS 0'),
 ]
 

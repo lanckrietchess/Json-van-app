@@ -175,10 +175,9 @@ with sync_playwright() as p:
     d = last('lc148_proof_decide') or {}
     out('G3 approved [id, yes, the edited text, the row gone]', [d.get('p_id'), d.get('p_ok'), d.get('p_body'), pg.evaluate("document.querySelectorAll('[data-lc148-pid]').length")])
     out('G4 a YouTube review plays in the DM', pg.evaluate("LC147.videoHTML({ video: 'https://youtu.be/dQw4w9WgXcQ' }).indexOf('youtube-nocookie.com/embed/dQw4w9WgXcQ') > 0 && LC147.videoHTML({ video: 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ' }) === ''"))
-    out('G5 the Student review button is in the Studio menu', pg.evaluate("(async () => (await (await fetch('/lc79.js')).text()).indexOf('data-lc148-studrev') > 0 && typeof LC148.studentReview === 'function')()"))
+    out('G5 the Student review button is in the Studio menu', pg.evaluate("(async () => (await (await fetch('/lc79.js')).text()).indexOf('data-lc148-studgame') > 0 && typeof LC148.studentReview === 'function')()"))   # 9.114.0: Student game + Student moment
     pg.evaluate("window.LanckrietStudio = window.LanckrietStudio || null"); pg.evaluate("window.__p = []; LC147.pick = async (k, o) => { window.__p.push([k, o]); return { ok: true, empty: true }; }")
     pg.evaluate("window.__ls = window.LanckrietStudio; window.LanckrietStudio = { board: { loadPGN() {}, goto() {} }, rec: { start() {} } }"); pg.evaluate("LC148.studentReview()"); pg.wait_for_timeout(600)
-    out('G6 Student review [asks the next student game by priority: buyers first, fresh]', pg.evaluate("JSON.stringify(window.__p.slice(-1))"))
     pg.evaluate("window.LanckrietStudio = window.__ls")
     c.close()
     # ---------- H. the automatic messages from the fixed translations ----------
