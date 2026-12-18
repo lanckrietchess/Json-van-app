@@ -188,11 +188,12 @@ declare d date := (now() at time zone 'UTC')::date; o jsonb; pick bigint;
 begin
   o := public._lc149_motd_row(d);
   if o is not null then return o; end if;
-  -- no pick for today: the best student move not shown before (brilliant, then great, then another instructive good move)
+  -- no pick for today: a student move the Studio's Stockfish check confirmed as brilliant (first) or great, not shown before.
+  -- An unchecked "good" move is never picked by itself: in a lost position almost every move is "the engine's move".
   select m.id into pick from public.lc147_moments m
-    where m.kind = 'good' and not m.hidden and m.cls <> 'bad' and m.fen ~ '^[1-8pnbrqkPNBRQK/]+ [wb] ' and nullif(m.san, '') is not null
+    where m.kind = 'good' and not m.hidden and m.cls in ('brilliant', 'great') and m.fen ~ '^[1-8pnbrqkPNBRQK/]+ [wb] ' and nullif(m.san, '') is not null
       and not exists (select 1 from public.lc149_motd x where x.moment_id = m.id)
-    order by case m.cls when 'brilliant' then 0 when 'great' then 1 else 2 end, random() limit 1;
+    order by case m.cls when 'brilliant' then 0 else 1 end, random() limit 1;
   if pick is null then return jsonb_build_object('ok', true, 'empty', true); end if;
   insert into public.lc149_motd(day, moment_id, set_by) values (d, pick, 'auto') on conflict (day) do nothing;
   return coalesce(public._lc149_motd_row(d), jsonb_build_object('ok', true, 'empty', true));
@@ -215,6 +216,18 @@ begin
   insert into public.lc149_motd(day, moment_id, set_by) values (d, p_moment, 'owner')
     on conflict (day) do update set moment_id = excluded.moment_id, set_by = 'owner', created_at = now();
   return jsonb_build_object('ok', true, 'day', d, 'name', public._lc149_moment_name(p_moment));
+end $$;
+
+-- the student moves the Studio has not checked yet (Kyenzo's "Check student moves": Stockfish on his device classifies them)
+create or replace function public.lc149_unchecked(p_limit int) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  perform public._lc_require_admin();
+  return jsonb_build_object('ok', true,
+    'waiting', (select count(*) from public.lc147_moments where kind = 'good' and not hidden and cls = ''),
+    'checked', (select count(*) from public.lc147_moments where kind = 'good' and not hidden and cls in ('great', 'brilliant')),
+    'items', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'ply', x.ply, 'san', x.san, 'pgn', x.pgn, 'color', x.color) order by x.created_at desc)
+      from (select m.id, m.ply, m.san, m.created_at, g.pgn, g.color from public.lc147_moments m join public.lc147_games g on g.id = m.game_id
+            where m.kind = 'good' and not m.hidden and m.cls = '' order by m.created_at desc limit greatest(1, least(coalesce(p_limit, 8), 30))) x), '[]'::jsonb));
 end $$;
 
 -- ================= 4. friend requests with brakes =================
@@ -333,9 +346,9 @@ end $$;
 revoke all on function public._lc149_name(bigint), public._lc149_uid(bigint), public._lc149_moment_name(bigint), public._lc149_motd_row(date),
   public._lc149_request(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function public.lc149_moment_set(bigint, text), public.lc149_student_game(boolean), public.lc149_review_send(bigint, bigint, text, text, text, text),
-  public.lc149_motd_set(bigint, text), public.lc149_motd_get(), public.lc149_friend_request(uuid, text), public.lc149_friend_request_motd(date),
+  public.lc149_motd_set(bigint, text), public.lc149_motd_get(), public.lc149_unchecked(int), public.lc149_friend_request(uuid, text), public.lc149_friend_request_motd(date),
   public.lc149_friend_answer(uuid, boolean), public.lc149_friend_remove(uuid), public.lc149_friend_prefs_set(boolean), public.lc149_friends_get() from public, anon;
 grant execute on function public.lc149_motd_get() to anon, authenticated;
-grant execute on function public.lc149_moment_set(bigint, text), public.lc149_student_game(boolean), public.lc149_review_send(bigint, bigint, text, text, text, text),
+grant execute on function public.lc149_moment_set(bigint, text), public.lc149_student_game(boolean), public.lc149_unchecked(int), public.lc149_review_send(bigint, bigint, text, text, text, text),
   public.lc149_motd_set(bigint, text), public.lc149_friend_request(uuid, text), public.lc149_friend_request_motd(date),
   public.lc149_friend_answer(uuid, boolean), public.lc149_friend_remove(uuid), public.lc149_friend_prefs_set(boolean), public.lc149_friends_get() to authenticated;

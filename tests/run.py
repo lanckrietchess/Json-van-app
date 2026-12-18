@@ -1722,6 +1722,8 @@ EXPECT['r9114'] = [
     re.escape('C5 requests off [sent]: False'),
     re.escape('C6 phone [overflow]: 0'),
     r"C7 build \[lc149 inline equal, init \+ afterRender wired, lc148 / lc147 / lc79 equal, LC46 can open a chat, version\]: \[True, True, True, True, '9\.1[01][0-9]\.0'\]",
+    re.escape('D1 owner, no checked move yet [the empty card, the check button]: [True, True]'),
+    re.escape('D2 Stockfish on the device [the counter-intuitive Nxf3+ classed great or brilliant, the plain recapture Nxd4 hidden]: [[(601, True)], [602]]'),
     re.escape('ERRORS 0'),
 ]
 

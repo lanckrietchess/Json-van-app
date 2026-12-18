@@ -44,6 +44,7 @@ def sb(r):
         if fn == 'lc149_motd_set': return J(r, {'ok': True, 'day': '2026-12-19', 'name': 'anna_b'})
         if fn == 'lc149_review_send': return J(r, {'ok': True, 'to': 'dm', 'item': 9})
         if fn == 'lc149_motd_get': return J(r, STATE['motd'])
+        if fn == 'lc149_unchecked': return J(r, {'ok': True, 'waiting': 2, 'checked': 0, 'items': [{'id': 601, 'ply': 39, 'san': 'Nxf3+', 'pgn': STUDENT_PGN, 'color': 'b'}, {'id': 602, 'ply': 37, 'san': 'Nxd4', 'pgn': STUDENT_PGN, 'color': 'b'}]})
         if fn == 'lc149_friends_get': return J(r, STATE['friends'])
         if fn == 'lc149_friend_request_motd': return J(r, {'ok': True, 'status': 'pending'})
         if fn in ('lc149_friend_answer', 'lc149_friend_prefs_set', 'lc149_friend_remove'): return J(r, {'ok': True, 'status': 'friends' if args.get('p_accept') else 'declined'})
@@ -138,6 +139,18 @@ with sync_playwright() as p:
     out('C5 requests off [sent]', (last('lc149_friend_prefs_set') or {}).get('p_allow'))
     out('C6 phone [overflow]', pg.evaluate(OVER))
     pg.screenshot(path=SHOTS + '/r9114-friends.png')
+    c.close()
+    # ---------- D. the owner checks student moves for the Move of the day ----------
+    CALLS.clear(); STATE['motd'] = {'ok': True, 'empty': True}
+    c, pg = page(br, 'check', APP + '#home', OWNER, 1280, 900)
+    pg.wait_for_timeout(4500); pg.evaluate(CLOSE); pg.evaluate("location.hash = '#system'"); pg.wait_for_timeout(400); pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(2000)
+    out('D1 owner, no checked move yet [the empty card, the check button]', [pg.evaluate(HAS('[data-lc149-motd].lc149-home .lc149-empty')), pg.evaluate(HAS('[data-lc149-check]'))])
+    pg.evaluate("document.querySelector('[data-lc149-check]').click()")
+    try: pg.wait_for_function("(() => { const t = [...document.querySelectorAll('.toast, [role=status]')].map(x => x.textContent).join(' '); return /Checked 2/.test(t); })()", timeout=240000)
+    except Exception: print('check still running:', pg.evaluate(TXT('[data-lc149-own]')))
+    sets = calls('lc149_moment_set'); hides = [a for a in calls('lc147_mark') if a.get('p_what') == 'hide']
+    out('D2 Stockfish on the device [the counter-intuitive Nxf3+ classed great or brilliant, the plain recapture Nxd4 hidden]', [[(a.get('p_id'), a.get('p_cls') in ('great', 'brilliant')) for a in sets], [a.get('p_id') for a in hides]])
+    pg.goto(APP + '#home')
     out('C7 build [lc149 inline equal, init + afterRender wired, lc148 / lc147 / lc79 equal, LC46 can open a chat, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
       return [await one('lc149'), html.indexOf('LC149.init()') > 0 && html.indexOf('LC149.afterRender(route)') > 0, (await one('lc148')) && (await one('lc147')) && (await one('lc79')), typeof LC46._t.showThread === 'function', CONFIG.version]; })()"""))
     c.close()
