@@ -2892,6 +2892,7 @@ BCLOSE);
         +'<button type="button" class="mb-b" data-mb="exports" title="Every finished export: download, post or schedule">⬇ Exports</button>'
         +'<button type="button" class="mb-b" data-mb="focus" title="Hide every bar above and under the stage (F)">⤢ Focus</button>'
         +'<button type="button" class="mb-b" data-mb="script" title="PGN in: crucial mistake, similar Lichess position and a master prompt">Game-to-Script</button>'
+        +'<button type="button" class="mb-b" data-lc150-open title="Content Studio: best picks (schedules, proof, feedback), the reel scenes and the pop-out Stage for Screen 2">🎬 Content</button>'
         +'<button type="button" class="mb-b" data-lc148-studgame title="Long review for YouTube: the next student game by priority (buyers first) on the board. Nothing records until you press Record; after the take it goes to the student and into the Student reviews course">🎓 Student game</button>'
         +'<button type="button" class="mb-b" data-lc148-studmom title="Short for Reels / Shorts: one instructive moment from a student game, found and checked the same way as my own games. Nothing records until you press Record">🎓 Student moment</button>'
         +'<button type="button" class="mb-b" data-mb="moments" title="Every instructive moment of a game on the Showbar: minefields, blunders, mistakes, great, brilliant and top engine moves">◆ Moments</button>'

@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html|kids\\.html|seniors\\.html)",
+      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html|kids\\.html|seniors\\.html|stage\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -74,6 +74,10 @@
     {
       "source": "/clubs",
       "destination": "/clubs.html"
+    },
+    {
+      "source": "/stage",
+      "destination": "/stage.html"
     }
   ]
 }
