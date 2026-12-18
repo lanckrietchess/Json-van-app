@@ -1767,21 +1767,31 @@
     if(typeof LC147==="undefined"){status("This build has no student games.",true);return}
     if(AI.busy)return;const keep=AI.side;
     try{
-      for(let tries=0;tries<4;tries++){
+      for(let tries=0;tries<8;tries++){
         status("Picking a student’s game (buyers first)…");
         const r=await LC147.pick(kind==="good"?"good":"bad");
         if(!r||!r.ok)throw new Error("The student games could not load"+(r&&r.error?": "+r.error:". Are you signed in as the owner?"));
         if(r.empty)throw new Error("No "+(kind==="good"?"good moments":"mistakes")+" from students yet. They come in as players analyse their games.");
-        const label=[r.name?r.name:"A student",r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");
-        AI.lastPz={id:"st"+r.id,stid:r.id,kind:r.kind,opening:r.opening||"",my_rating:null,studentLabel:label,phase:r.phase,fen:r.fen};
+        /* 9.114.0: a name only comes from the server when the student allowed it AND it is a confirmed great / brilliant move; a mistake is always anonymous */
+        let label=[r.name?r.name:"A student",r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");
+        AI.lastPz={id:"st"+r.id,stid:r.id,kind:r.kind,opening:r.opening||"",my_rating:null,studentLabel:label,phase:r.phase,fen:r.fen,stName:r.name||"",stNameOk:!!r.name_ok,stRating:r.rating||null,stColor:r.color==="b"?"b":"w"};
         AI.pgn=r.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
         AI.side=r.color==="b"?"b":"w";AI.only=[+r.ply];AI.list=[];AI.quick=true;
         try{await analyse()}finally{AI.quick=false}
         AI.side=keep;
-        if(AI.list&&AI.list.length){paintAi();status((kind==="good"?"A good move":"A mistake")+" from a student ("+label+(r.opening?", "+r.opening:"")+"). Pick “Make a video project” to film it.");return}
+        /* 9.114.0: the same rule as my own games: only the student's own move, and a good move must be counter-intuitive (LC103 instructive) */
+        const side=r.color==="b"?"b":"w",ply=+r.ply;
+        if(AI.list&&AI.list.length)AI.list=AI.list.filter(x=>(x.i===ply||x.i===ply-1)&&(!x.color||x.color===side));
+        if(kind==="good"&&AI.list&&AI.list.length&&LC103._t&&LC103._t.instructive)AI.list=AI.list.filter(x=>isGood(x)&&LC103._t.instructive(x).ok);
+        if(kind!=="good"&&AI.list&&AI.list.length)AI.list=AI.list.filter(x=>!isGood(x));
+        if(AI.list&&AI.list.length){
+          const it=AI.list[0],ty=(it.types||[]).concat(it.kind||[]).join(" "),cls=kind!=="good"?"bad":/brilliant/.test(ty)?"brilliant":/great/.test(ty)?"great":"good";
+          AI.lastPz.cls=cls;try{if(typeof LC149!=="undefined"){const c=await LC149.classify(r.id,cls);AI.lastPz.stName=c&&c.name||"";AI.lastPz.stNameOk=!!(c&&c.name)}}catch(e){}
+          if(cls!=="bad"&&AI.lastPz.stName)label=[AI.lastPz.stName,r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");AI.lastPz.studentLabel=label;
+          paintAi();status((kind==="good"?(cls==="brilliant"?"A brilliant move":cls==="great"?"A great move":"An instructive good move"):"An instructive mistake (anonymous)")+" from a student ("+label+(r.opening?", "+r.opening:"")+"). Pick “Make a video project” to film it.");return}
         try{await LC147.mark(r.id,"hide")}catch(e){}
       }
-      throw new Error("The deeper check did not confirm 4 student moments in a row. Try again.");
+      throw new Error("No counter-intuitive student moment was confirmed in 8 tries. Try again later: more come in as players analyse their games.");
     }catch(e){AI.side=keep;AI.only=null;AI.busy=false;status(String(e&&e.message||e),true);paintAi()}
   }
   async function analyse(){
@@ -2882,7 +2892,8 @@ BCLOSE);
         +'<button type="button" class="mb-b" data-mb="exports" title="Every finished export: download, post or schedule">⬇ Exports</button>'
         +'<button type="button" class="mb-b" data-mb="focus" title="Hide every bar above and under the stage (F)">⤢ Focus</button>'
         +'<button type="button" class="mb-b" data-mb="script" title="PGN in: crucial mistake, similar Lichess position and a master prompt">Game-to-Script</button>'
-        +'<button type="button" class="mb-b" data-lc148-studrev title="The next student game by priority (buyers first) on the board, recording starts; after the take it goes to the student and into the Student reviews course">🎓 Student review</button>'
+        +'<button type="button" class="mb-b" data-lc148-studgame title="Long review for YouTube: the next student game by priority (buyers first) on the board. Nothing records until you press Record; after the take it goes to the student and into the Student reviews course">🎓 Student game</button>'
+        +'<button type="button" class="mb-b" data-lc148-studmom title="Short for Reels / Shorts: one instructive moment from a student game, found and checked the same way as my own games. Nothing records until you press Record">🎓 Student moment</button>'
         +'<button type="button" class="mb-b" data-mb="moments" title="Every instructive moment of a game on the Showbar: minefields, blunders, mistakes, great, brilliant and top engine moves">◆ Moments</button>'
         +'<button type="button" class="mb-b" data-mb="devices" aria-expanded="false" title="Choose your camera and microphone">🎙 Devices</button>'
         +'<button type="button" class="mb-b" data-mb="engine" aria-pressed="false" title="Stockfish checks the Studio board while you talk. Only you see it: it is not recorded.">♞ Live engine</button>'
@@ -3235,6 +3246,7 @@ BCLOSE);
         if(a==="kind"){POS.kind=b.getAttribute("data-v");return findPos()}
         if(a==="scope"){POS.scope=b.getAttribute("data-v");return findPos()}
         if(a==="src"){POS.src=b.getAttribute("data-v");return findPos()}
+        if(a==="motd"){const pz=AI.lastPz||{};if(!pz.stid||typeof LC149==="undefined")return;b.disabled=true;LC149.setMotd(pz.stid,pz.cls).then(r=>{b.disabled=false;say(r&&r.ok?"Move of the day on "+r.day+(r.name?" (with the name "+r.name+")":" (anonymous)")+".":"Not set: "+(r&&r.error||"no answer"),r&&r.ok?"ok":"err",4500)});return}
         if(a==="again")return findPos();
         if(a==="make")return makePos();
         if(a==="more"){POS.open=false;paintPos();openScript();try{paintAi()}catch(x){}return}})}
@@ -3251,7 +3263,9 @@ BCLOSE);
       h+='<div class="ps-case"><div class="ps-bd">'+boardSVG(c.fen,c.color,arr)+'</div><div class="ps-tx"><b>'+esc(mvLabel(it))+'</b> <span class="lc79-kb" style="--c:'+esc((KIND[it.kind]||KIND[it.cls]||KIND.great)[2]||"#38bdf8")+'">'+esc(c.good?(KIND[it.kind]||KIND.great)[1]:it.cls)+'</span>'
         +'<p>'+esc(it.reason||c.motif.text||"")+'</p><p class="lc79-hint">'+esc([pz.studentLabel?"Student: "+pz.studentLabel:"",pz.opening||pz.eco||"",pz.my_rating?"I was "+pz.my_rating:"",c.student?c.student+" ("+(c.color==="w"?"White":"Black")+")":""].filter(Boolean).join(" · "))+'</p></div></div>'
         +'<div class="ps-row">'+(had?'<button type="button" class="btn sm lc79-dockb lc79-on" data-ps="make">✓ Project “'+esc(had.name.slice(0,26))+'”: record it</button>':'<button type="button" class="btn sm lc79-dockb ps-go" data-ps="make">🎬 Make a project about this</button>')
-        +'<button type="button" class="btn sm lc79-dockb" data-ps="again"'+(POS.busy?" disabled":"")+'>↻ Another</button><button type="button" class="btn sm lc79-dockb" data-ps="more">Details</button></div>';
+        +'<button type="button" class="btn sm lc79-dockb" data-ps="again"'+(POS.busy?" disabled":"")+'>↻ Another</button><button type="button" class="btn sm lc79-dockb" data-ps="more">Details</button>'
+        +(POS.src==="students"&&pz.stid&&pz.cls&&pz.cls!=="bad"&&typeof LC149!=="undefined"?'<button type="button" class="btn sm lc79-dockb" data-ps="motd" title="Show this move to every player tomorrow as the Move of the day">⭐ Move of the day</button>':"")+'</div>'
+        +(POS.src==="students"&&pz.stid?'<p class="lc79-hint">'+esc(pz.cls==="bad"?"A mistake: always shown without a name.":pz.stNameOk?"The student allowed their name: “"+pz.stName+"” may be shown with this "+pz.cls+" move.":(pz.cls==="brilliant"||pz.cls==="great")?"No name: the student has not allowed it (yet). Shown as “a student”.":"No name: names are only shown with a great or brilliant move.")+'</p>':"");
     }
     h+='<p class="ps-st'+(POS.err?" bad":"")+'" aria-live="polite">'+esc(POS.msg||"")+'</p>';
     if(el.innerHTML!==h)el.innerHTML=h;
@@ -3270,9 +3284,13 @@ BCLOSE);
     }
     paintPos();
   }
+  /* 9.114.0 (LC148 "🎓 Student moment"): the Position card on student games; it finds and checks, it never records */
+  function studentPos(kind){POS.src="students";POS.kind=kind==="bad"?"bad":"good";return findPos()}
+  const posState=()=>({open:POS.open,src:POS.src,kind:POS.kind,ok:POS.ok,busy:POS.busy,pz:AI.lastPz||null});
   function makePos(){
     if(!POS.ok||!AI.cs)return;const p=mkProject(AI.ci,true);if(!p)return;
     try{if(AI.lastPz&&AI.lastPz.stid&&typeof LC147!=="undefined")LC147.mark(AI.lastPz.stid,"used")}catch(e){}
+    try{if(AI.lastPz&&AI.lastPz.stid)window.dispatchEvent(new CustomEvent("lc79-student-project",{detail:{stid:AI.lastPz.stid,label:AI.lastPz.studentLabel||"",cls:AI.lastPz.cls||"",opening:AI.lastPz.opening||"",project:p.id}}))}catch(e){}
     wr(RK,p.id);try{paintDock()}catch(e){}POS.open=false;paintPos();
     say("“"+p.name+"” is ready: new takes go to it. Press Record (keys 1–4 run the recording flow).","ok",4500);
   }
@@ -3418,7 +3436,7 @@ BCLOSE);
     window.addEventListener("hashchange",()=>{if(route()!=="studio")["lc79-ed","lc79-ai","lc79-ctaset"].forEach(id=>closeLayer(id,true))});
     window.addEventListener("pointerdown",()=>{if(route()==="studio"&&Date.now()-lastTick>1500)loopTick()},true);   /* watchdog */
   }
-  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
+  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,studentPos:studentPos,posState:posState,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
     segments:segments,run:run,envThr:envThr,findQuiet:findQuiet,envDt:envDt,speechRanges:speechRanges,minus:minus,complement:complement,clipsFor:clipsFor,splitClip:splitClip,splitAt:splitAt,trimClip:trimClip,deleteClip:deleteClip,cutSilences:cutSilences,autoSilence:autoSilence,envOf:envOf,capStyle:capStyle,capLine:capLine,drawCaption:drawCaption,nle:nle,undo:undo,drawCallout:drawCallout,makeCallout:makeCallout,wmcNorm:wmcNorm,wmcActive:wmcActive,wmcPlace:wmcPlace,drawWmCta:drawWmCta,WMC_DEF:WMC_DEF,drawFrame:drawFrame,motifOf:motifOf,socratic:socratic,trimmedPgn:trimmedPgn,buildPrompt:buildPrompt,pawnCheck:pawnCheck,BCLOSE:BCLOSE,boardSVG:boardSVG,sfx:sfx,
     BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,jobs:()=>EXQ,exports:exList,queueExport:queueExport,openExports:openExports,openPM:openPM,nextProject:nextProject,deleteProjects:deleteProjects,findPos:findPos,pos:()=>POS,setFocus:setFocus,setDockMin:setDockMin,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
 })(); /*@@end lc79*/
