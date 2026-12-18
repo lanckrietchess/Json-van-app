@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Lanckriet Chess · Stage</title>
+<!-- LC150 (9.115.0): Screen 2 of the Content Studio. This page draws nothing by itself: the Content Studio (#content-studio in
+     app.html, same browser) sends every scene over BroadcastChannel "lc150-stage" (localStorage "lc150-bus" as the fallback),
+     and this page sends back square taps and arrow keys. F or the button = fullscreen. ?obs=1 hides the buttons and the cursor.
+     In OBS use Window Capture on this window: a Browser Source is a separate browser and cannot hear the app. -->
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#e2e8f0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#scene{flex:none;transform-origin:center center}
+#wait{color:#94a3b8;font-size:16px;line-height:1.5;text-align:center;max-width:440px;padding:24px}
+#wait b{color:#38bdf8;font-size:18px}
+#bar{position:fixed;top:12px;right:12px;display:flex;gap:8px;align-items:center;z-index:10;transition:opacity .3s}
+#bar.idle{opacity:0;pointer-events:none}
+#bar button{font:600 14px system-ui;background:rgba(15,23,42,.88);color:#e2e8f0;border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;cursor:pointer;min-height:38px}
+#dot{font:12px system-ui;padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.88);color:#94a3b8;border:1px solid #334155}
+#dot.on{color:#86efac;border-color:rgba(74,222,128,.5)}
+body.obs #bar{display:none}
+body.obs{cursor:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="wait"><b>Lanckriet Chess · Stage</b><br><br>Waiting for the Content Studio…<br>Open the app on <code>#content-studio</code> in this same browser and keep it open: this window follows every click there.</div><div id="scene" hidden></div></div>
+<div id="bar"><span id="dot">Not connected</span><button type="button" id="fs" title="Fullscreen (F)">⤢ Fullscreen (F)</button></div>
+<style id="lc150-css"></style>
+<script>
+(function(){
+  "use strict";
+  var CH="lc150-stage",LSK="lc150-bus",SIZES={"916":[1080,1920],"45":[1080,1350],"11":[1080,1080],"169":[1920,1080]};
+  var bc=null,seen={},hasCss=false,aspect="916",last=0,idleT=0;
+  var $=function(id){return document.getElementById(id)};
+  try{if(new URLSearchParams(location.search).get("obs")==="1")document.body.className="obs"}catch(e){}
+  function mid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+  function send(m){m.id=mid();m.from="stage";seen[m.id]=1;try{if(bc)bc.postMessage(m)}catch(e){}try{localStorage.setItem(LSK,JSON.stringify(m))}catch(e){}}
+  function fit(){var s=SIZES[aspect]||SIZES["916"],el=$("scene"),k=Math.min(window.innerWidth/s[0],window.innerHeight/s[1]);el.style.width=s[0]+"px";el.style.height=s[1]+"px";el.style.transform="scale("+k+")"}
+  function show(html,a){aspect=SIZES[a]?a:"916";var el=$("scene");el.innerHTML=html;el.hidden=false;$("wait").hidden=true;fit()}
+  function dot(){var on=Date.now()-last<6000,d=$("dot");d.className=on?"on":"";d.textContent=on?"Connected":"Not connected"}
+  function recv(m){
+    if(!m||!m.id||seen[m.id]||m.from==="stage")return;seen[m.id]=1;last=Date.now();dot();
+    if(m.t==="css"){$("lc150-css").textContent=String(m.css||"");hasCss=true;return}
+    if(m.t==="scene"){if(!hasCss)send({t:"hello"});show(String(m.html||""),m.aspect);return}
+  }
+  try{if(typeof BroadcastChannel!=="undefined"){bc=new BroadcastChannel(CH);bc.onmessage=function(e){recv(e.data)}}}catch(e){bc=null}
+  window.addEventListener("storage",function(e){if(e.key===LSK&&e.newValue){try{recv(JSON.parse(e.newValue))}catch(x){}}});
+  window.addEventListener("resize",fit);
+  document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("[data-sq]"):null;if(t)send({t:"sq",sq:t.getAttribute("data-sq")})});
+  function fs(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}}
+  $("fs").addEventListener("click",fs);
+  document.addEventListener("dblclick",function(e){if(!(e.target&&e.target.closest&&e.target.closest("[data-sq]")))fs()});
+  document.addEventListener("keydown",function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key==="f"||e.key==="F"){e.preventDefault();fs();return}
+    if(/^Arrow(Left|Right|Up|Down)$|^Home$|^End$/.test(e.key)){e.preventDefault();send({t:"key",key:e.key})}
+  });
+  function wake(){var b=$("bar");b.classList.remove("idle");clearTimeout(idleT);idleT=setTimeout(function(){b.classList.add("idle")},2500)}
+  document.addEventListener("mousemove",wake);wake();
+  send({t:"hello"});
+  setInterval(function(){send({t:Date.now()-last>6000?"hello":"beat"});dot()},2000);
+  window.addEventListener("beforeunload",function(){send({t:"bye"})});
+})();
+</script>
+</body>
+</html>
