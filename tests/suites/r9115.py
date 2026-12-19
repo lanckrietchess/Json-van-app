@@ -165,7 +165,7 @@ with sync_playwright() as p:
     pg.evaluate("(async () => { const R = " + _SR + "; const f = R.querySelector('.lc31-fmt[data-fmt]') || document.querySelector('.lc31-fmt[data-fmt]'); if (f) f.click(); })()"); pg.wait_for_timeout(800)
     out('C1 the Studio menu [🎬 Content]', pg.evaluate("(() => { const R = " + _SR + "; const b = R && R.querySelector('[data-lc150-open]'); return b ? b.textContent : ''; })()"))
     pg.evaluate("(() => { const R = " + _SR + "; R.querySelector('[data-lc150-open]').click(); })()"); pg.wait_for_timeout(1500)
-    out('C2 it opens the Content Studio', [pg.evaluate("location.hash"), pg.evaluate(HAS('[data-lc150-page]'))])
+    out('C2 in the Studio it opens the content picker (9.116.0)', [pg.evaluate("location.hash"), pg.evaluate(HAS('#lc150-pick'))])
     c.close()
     # ---------- D. the feedback question ----------
     CALLS.clear()

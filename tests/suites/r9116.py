@@ -119,7 +119,7 @@ with sync_playwright() as p:
     out('A12 and back: ▶ in the Studio moves Screen 2 [mistake 3 on Screen 2]', c2.evaluate("LC150._t.ui().mi"))
     out('A13 the strip says Screen 2 is connected', pg.evaluate(TXT('#lc150-strip .st')))
     sclick(pg, '#lc150-strip [data-lc150-off]'); pg.wait_for_timeout(1200)
-    out('A14 ✕ Chessboard [off air here and on Screen 2, the board is back in the frame]', [pg.evaluate("LC150.onAir()"), c2.evaluate("LC150.onAir()"), pg.evaluate(SHARE, inner) < 30, pg.evaluate(HAS('#lc150-strip'))])
+    out('A14 ✕ Chessboard [off air here and on Screen 2, the board is back in the frame]', [pg.evaluate("LC150.onAir()"), c2.evaluate("LC150.onAir()"), pg.evaluate(SHARE, inner) < 30, pg.evaluate(HAS('#lc150-strip:not(.idle)'))])
     c2.close()
     pg.evaluate("LC150._t.setData({ schedules: [], proof: [], feedback: [], hidden: {} }); LC150.putOn('schedules', 'x:sched')"); pg.wait_for_timeout(500)
     frame(pg, 'example')

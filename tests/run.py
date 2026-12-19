@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[01][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1758,7 +1758,7 @@ EXPECT['r9115'] = [
     re.escape("B7 opened by hand with ?obs=1 [the scene arrives, no buttons]: [True, 'none']"),
     re.escape("B8 without BroadcastChannel [the localStorage fallback carries the scene]: ['undefined', True]"),
     re.escape("C1 the Studio menu [🎬 Content]: 🎬 Content"),
-    re.escape("C2 it opens the Content Studio: ['#content-studio', True]"),
+    re.escape("C2 in the Studio it opens the content picker (9.116.0): ['#studio', True]"),
     re.escape("D1 a clean game -> one short question [the card, two questions, the read-out box UNticked]: [True, 2, False]"),
     re.escape("D2 phone [overflow, the card inside the screen]: [0, True]"),
     re.escape("D3 sent [problem, result, trigger, read-out yes, the card gone]: ['I kept hanging pieces', 'Fewer blunders, +40 Elo', 'good_game', True, False]"),
@@ -1805,7 +1805,39 @@ EXPECT['r9116'] = [
     re.escape('B13 the note on Home [whose link, what the coach sees]: [True, True]'),
     re.escape('B14 once [gone after OK]: False'),
     re.escape('B15 a member [not a partner, the dashboard says it is for partners, no Studio access]: [False, True, False]'),
-    re.escape("C1 build [lc150 / lc151 / lc79 / lc123 inline equal, init + afterRender wired, version]: [True, True, True, True, '9.116.0']"),
+    re.escape("C1 build [lc150 / lc151 / lc79 / lc123 inline equal, init + afterRender wired, version]: [True, True, True, True, '") + r"9\.\d+\.\d+'\]",
+    re.escape('ERRORS 0'),
+]
+EXPECT['r9117'] = [
+    re.escape('A1 the strip without content [idle, Content, Draw, App on Screen 2, Film the app]: [True, True, True, True, True]'),
+    re.escape('A2 a right-drag draws a free arrow, in the recording frame (green over everything): [1, True]'),
+    re.escape('A3 ✏️ Draw + a click = a ring [rings, draw mode]: [1, True]'),
+    re.escape('A4 Escape leaves draw mode: False'),
+    re.escape('A5 undo takes the last drawing back [free items]: 1'),
+    re.escape('A6 a new person on the board starts with a clean frame [free drawings]: 0'),
+    re.escape("A7 a right-drag on the content board snaps to squares [what the mouse hit, the arrow]: [True, [['e7', 'e5']]]"),
+    re.escape("A8 a right-click on a square = a ring on that square: ['d4']"),
+    re.escape("A9 a tap through the Studio’s board layer plays on the content board (the fix) [moves, Studio board unchanged]: [['g6'], True]"),
+    re.escape('A10 the drawings stay with their position [none on the new one]: 0'),
+    re.escape('A11 Screen 2 has the drawings and draws the ring in its board [count, a circle in the preview, the tools]: [True, True, True]'),
+    re.escape('A12 a right-drag on Screen 2’s board draws in the recording too [+1 in the Studio, a7-a5]: [1, True]'),
+    re.escape('A13 clear [Studio, Screen 2]: [0, 0]'),
+    re.escape("B1 Where they lose [mode, the line, Screen 2 follows]: ['where', 'Loses most games in the middlegame: 11 of 17 lost games', 'where']"),
+    re.escape('B2 Screen 2 shows it [phase bars, MSPC steps, the trainer]: [True, True, True]'),
+    re.escape('B3 How I help [free list, Pro list, a target with the estimate line]: [4, True, True, True]'),
+    re.escape('C1 🎥 Film the app: the shared window is where the board is [on, the label, red in the frame]: [True, True, True]'),
+    re.escape('C2 📱 App on Screen 2 [the film address, the film look, owner buttons hidden]: [True, True, True]'),
+    re.escape("C3 it shows the app as a Free player [admin, viewing as]: [True, 'b2c-free']"),
+    re.escape('C4 “Go to in the app…” moves the app window [hash]: #think'),
+    re.escape('C5 Screen 2 moves it too [hash]: #eg-lab'),
+    re.escape('C6 ↩ Show the content [app off, the content back in the frame]: [False, True, True]'),
+    re.escape("D1 the take hook is in place and knows who was on the board: [True, 'p:t:tokCARLA0001']"),
+    re.escape('D2 the send step [the person, the note with the name question, Mark as recorded ticked]: [True, True, True]'),
+    re.escape("D3 sent [uploaded to the reviews folder, the person’s ref, our address, marked, the message]: [True, 'p:t:tokCARLA0001', True, 'p:t:tokCARLA0001', 'Sent to their messages.']"),
+    re.escape('D4 the picker shows who got a reel: True'),
+    re.escape('D5 the example is never sent: True'),
+    re.escape('D6 phone [the strip fits]: True'),
+    re.escape("E1 build [lc150 / lc126 / lc138 / lc147 / lc148 inline equal, the frame hook, version]: [True, True, '") + r"9\.\d+\.\d+'\]",
     re.escape('ERRORS 0'),
 ]
 
