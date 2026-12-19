@@ -84,7 +84,7 @@ with sync_playwright() as p:
     c = ctx(br); pg = c.new_page(); watch(pg, 'up')
     pg.route('**/rest/v1/rpc/lc89_paywall_log', lambda r: (CALLS.append(['pwlog', _j.loads(r.request.post_data or '{}')]), r.fulfill(status=200, body='{}', headers={'access-control-allow-origin': '*'}))[1])
     pg.goto('http://127.0.0.1:8765/app.html#upgrades'); pg.wait_for_timeout(3000)
-    out('upgrades [first button, nav label]', [pg.evaluate("(b => b ? b.textContent.trim() : '')(document.querySelector('[data-up-try]'))"), pg.evaluate("[...document.querySelectorAll('#tabs a, #tabs button')].map(a => a.innerText.trim())[0]")])
+    out('upgrades [first button, nav label]', [pg.evaluate("(b => b ? b.textContent.trim() : '')(document.querySelector('[data-up-try]'))"), pg.evaluate("[...document.querySelectorAll('#tabs [data-n5]')].map(a => a.innerText.trim())[0]")])
     del CALLS[:]
     pg.click('[data-up-try]'); pg.wait_for_timeout(1500)
     out('Try Pro free [offer title, no intro-week line, not counted as the Day-7 pop-up]', [pg.evaluate("(s => s ? s.innerText.split('\\n').filter(Boolean)[0] : '')(document.querySelector('.lc90-sheet'))"), pg.evaluate("!/intro week is over|goes back to 1 token/.test((document.querySelector('.lc90-sheet') || {}).innerText || '')"), [x[1].get('p_kind') for x in CALLS if x[0] == 'pwlog']])
