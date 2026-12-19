@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[01][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1770,6 +1770,42 @@ EXPECT['r9115'] = [
     re.escape("F2 no data yet [EXAMPLE picks, the ribbon on the scene, no Mark button on examples]: [True, True, False]"),
     re.escape("G1 a member [the lock line, no queue asked]: [True, 0]"),
     r"H1 build \[lc150 inline equal, init \+ afterRender wired, lc79 / lc123 equal, stage\.html, version\]: \[True, True, True, True, '9\.1[01][0-9]\.0'\]",
+    re.escape('ERRORS 0'),
+]
+
+EXPECT['r9116'] = [
+    re.escape("A1 🎬 Content opens the picker IN the Studio [the layer, three lists, still on #studio, nothing on air yet]: [True, 3, '#studio', False]"),
+    re.escape('A2 "Put it on the board" [picker closed, the on-air strip, on air, the board square of the RECORDING frame is now the schedule]: [False, True, True, True, True]'),
+    re.escape('A3 the strip is page UI [outside the Studio shadow root, never in the frame]: [True, True]'),
+    re.escape('A4b the position is drawn on that board [many colours: squares and pieces, not an empty box]: True'),
+    re.escape("A4 ▶ in the strip opens mistake 1 on the board [schedule, 0, the board drawn in the frame]: ['schedule', 0, True]"),
+    re.escape("A5 tap g7 then g6 on the content board in the Studio stage [move played on the content board]: ['ok', ['g6']]"),
+    re.escape('A6 the Studio’s own board did not move: True'),
+    re.escape("A7 formats from the strip [proof + what comes next; gain +10]: ['proof', 'future']"),
+    re.escape('A8 the gain from the strip [+10]: 10'),
+    re.escape('A9 Scene 2 (split) [the content fills the input block of the frame (top 60 %)]: True'),
+    re.escape("A10 Screen 2 [the controls see the Studio, the scene follows: on air, the same item]: ['Creator Studio connected', True, 'p:t:tokCARLA0001']"),
+    re.escape("A11 a click on Screen 2 changes the Studio [mistake 2 in the Studio]: ['schedule', 1]"),
+    re.escape('A12 and back: ▶ in the Studio moves Screen 2 [mistake 3 on Screen 2]: 2'),
+    re.escape('A13 the strip says Screen 2 is connected: Screen 2 connected'),
+    re.escape('A14 ✕ Chessboard [off air here and on Screen 2, the board is back in the frame]: [False, False, True, False]'),
+    re.escape('A15 an example on the board [the example flag, so the ribbon is drawn]: True'),
+    re.escape('B1 the owner’s list [a row per partner with the balance, the form]: [1, True, True]'),
+    re.escape("B2 save a partner [cleaned code, share, fee in cents, products without Kids]: ['maxchess', 50, 3, 25, False, None]"),
+    re.escape("B3 the owner opens a partner [his dashboard, his rule in words, the bio link, the students with e-mail]: ['#partner-hub', True, True, True, 'pete']"),
+    re.escape("B4 book a payout [cents, note]: ['pete', 4975, 'December']"),
+    re.escape('B5 the Admin dropdown has the row: True'),
+    re.escape('B6 the partner signs in [lc151_me: partner, the Business access (Creator Studio), the Partner dashboard in the Business menu]: [True, True, 1]'),
+    re.escape('B7 his dashboard [his own (no slug asked), numbers, links, no e-mail addresses, a refunded row struck]: [None, True, True, True, True]'),
+    re.escape("B8 a message to all his students: ['New lesson is up!', None, 'partner']"),
+    re.escape("B9 a new link of his own [the cleaned code, platform partner]: ['pete-yt2', 'partner', 'YouTube']"),
+    re.escape('B10 his Content Studio opens (his students only, the server scopes it): [True, True]'),
+    re.escape('B11 phone [no sideways scroll on his dashboard]: 0'),
+    re.escape("B12 a new device through /l/pete [joined once: the code, first touch, its device]: ['pete', True, True, 'guest', 1]"),
+    re.escape('B13 the note on Home [whose link, what the coach sees]: [True, True]'),
+    re.escape('B14 once [gone after OK]: False'),
+    re.escape('B15 a member [not a partner, the dashboard says it is for partners, no Studio access]: [False, True, False]'),
+    re.escape("C1 build [lc150 / lc151 / lc79 / lc123 inline equal, init + afterRender wired, version]: [True, True, True, True, '9.116.0']"),
     re.escape('ERRORS 0'),
 ]
 
