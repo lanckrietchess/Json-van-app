@@ -26,7 +26,7 @@ const LC150=(()=>{
      Without data the lists show EXAMPLE items; every example scene carries a ribbon "EXAMPLE · not a real student" that cannot be
      switched off, so an example is never recorded as real proof. The estimate line ("not a promise") stays on every scene with
      an expected gain. Ratings are always written as "1480 Elo" / "+120 Elo", never shortened. */
-  const VERSION="9.115.0",W=window,D=document,ROUTE="content-studio",CH="lc150-stage",LSK="lc150-bus",K="lc150",KUI="lc150-ui";
+  const VERSION="9.116.0",W=window,D=document,ROUTE="content-studio",CH="lc150-stage",LSK="lc150-bus",K="lc150",KUI="lc150-ui";
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -308,7 +308,7 @@ const LC150=(()=>{
   const saveUI=()=>{const u=ui();ls.set(KUI,{anon:u.anon,aspect:u.aspect,mode:u.mode,sel:u.sel,gain:u.gain,showName:u.showName,sub:u.sub,field:u.field,notes:u.notes,tier:u.tier,recorded:u.recorded})};
   const LISTS=[["schedules","Top training schedules","calendar-check","schedule"],["proof","Top proof & results","chart-line","proof"],["feedback","Top feedback & quotes","quote-left","feedback"]];
   function all(kind){const d=DATA&&DATA[kind]||[];return d.length?d:examples()[kind]}
-  function find(kind,ref){return all(kind).find(x=>x.ref===ref)||examples()[kind].find(x=>x.ref===ref)||null}
+  function find(kind,ref){return all(kind).find(x=>x.ref===ref)||(typeof EXTRA!=="undefined"&&EXTRA[ref])||examples()[kind].find(x=>x.ref===ref)||null}
   function cur(kind){const u=ui();let it=u.sel[kind]?find(kind,u.sel[kind]):null;if(!it){it=rank(all(kind),kind,{recorded:true})[0]||null;if(it)u.sel[kind]=it.ref}return it}
   const kindOf=mode=>mode==="proof"?"proof":mode==="feedback"?"feedback":"schedules";
   async function load(force){
@@ -330,10 +330,13 @@ const LC150=(()=>{
     return Object.assign(base,{who:B&&B.who||"",example:!!(B&&B.example),board:B,caption:B&&B.caption||"",boardTitle:"Board"});
   }
   function publish(){
+    const send=!APPLYING&&Date.now()>QUIET;
     cancelAnimationFrame(PUB);PUB=requestAnimationFrame(()=>{
       const m=model(),html=sceneHTML(m);
       const pv=Q("[data-lc150-preview]");if(pv){pv.innerHTML='<div class="lc150-pvin">'+html+"</div>";fitPreview()}
       busSend({t:"scene",html:html,aspect:m.aspect,v:VERSION});
+      if(send&&canUse())syncOut();
+      paintStrip();redrawStudio();paintAir();
     });
   }
   function fitPreview(){
@@ -343,7 +346,14 @@ const LC150=(()=>{
   }
   function stageOn(){return Date.now()-STAGE_AT<6000}
   function onBus(msg){
-    if(!msg||msg.from!=="stage")return;STAGE_AT=msg.t==="bye"?0:Date.now();paintStatus();
+    if(!msg)return;
+    if(msg.from!=="stage"){
+      if(msg.t==="sync"&&canUse()){applySync(msg.s);return}
+      if(msg.t==="want"&&canUse()){syncOut();return}
+      if(msg.t==="beat"||msg.t==="ping"){const was=msg.role==="rec"?recOn():ctlOn();if(msg.role==="rec")REC_AT=Date.now();else if(msg.role==="ctl")CTL_AT=Date.now();if(!was){paintStrip();paintAir()}return}
+      return;
+    }
+    STAGE_AT=msg.t==="bye"?0:Date.now();paintStatus();
     if(msg.t==="hello"){busSend({t:"css",css:STAGE_CSS,v:VERSION});publish()}
     else if(msg.t==="sq")square(msg.sq);
     else if(msg.t==="key")key(msg.key);
@@ -472,7 +482,8 @@ const LC150=(()=>{
   function pageHTML(){
     const u=ui();
     return'<section class="lc150-page" data-lc150-page><div class="lc150-top" data-lc150-topctl><h1>'+ic("clapperboard")+" Content Studio</h1>"
-      +'<span class="lc150-status" data-lc150-status>Stage not open</span><span class="grow"></span>'
+      +'<span class="lc150-status" data-lc150-status>Stage not open</span><span class="lc150-status" data-lc150-recst>Creator Studio not open</span><span class="grow"></span>'
+      +'<button type="button" class="lc150-btn'+(ON?" on":"")+'" data-lc150-airtoggle title="Show this scene where the board is in the Creator Studio, so it is in your recording">'+ic("video")+(ON?" On the Creator Studio board":" Put on the Creator Studio board")+"</button>"
       +'<label class="lc150-sw" title="Hide every name with one click"><input type="checkbox" data-lc150-anon'+(u.anon?" checked":"")+"> Anonymize</label>"
       +'<select class="lc150-sel" data-lc150-aspect aria-label="Format">'+Object.keys(ASPECTS).map(k=>'<option value="'+k+'"'+(u.aspect===k?" selected":"")+">"+E(ASPECTS[k])+"</option>").join("")+"</select>"
       +'<button type="button" class="lc150-btn pri" data-lc150-pop>'+ic("up-right-from-square")+" Pop Out Stage (Screen 2 / Fullscreen)</button>"
@@ -488,19 +499,20 @@ const LC150=(()=>{
   }
   function mount(view){
     css();VIEW=view;
-    if(!owner()){view.innerHTML='<section class="lc150-page"><p class="lc150-warn">'+ic("lock")+" The Content Studio is Kyenzo’s page.</p></section>";return()=>{}}
+    if(!canUse()){view.innerHTML='<section class="lc150-page"><p class="lc150-warn">'+ic("lock")+" The Content Studio is for Kyenzo and his business partners.</p></section>";return()=>{}}
     busOn(onBus);
-    view.innerHTML=pageHTML();publish();paintStatus();
+    QUIET=Date.now()+1500;view.innerHTML=pageHTML();publish();paintStatus();busSend({t:"want",role:"ctl"});
     load().then(()=>{if(VIEW===view&&Q("[data-lc150-page]",view)){view.innerHTML=pageHTML();publish();paintStatus()}});
-    const t=setInterval(()=>{paintStatus();busSend({t:"ping"})},2500);
+    const t=setInterval(()=>{paintStatus();busSend({t:"ping",role:"ctl"})},2500);
     const rs=()=>fitPreview();W.addEventListener("resize",rs);
     return()=>{clearInterval(t);W.removeEventListener("resize",rs);VIEW=null};
   }
-  function onClick(e){
+  function onClick(e){hush();
     const page=e.target.closest&&e.target.closest("[data-lc150-page]");if(!page)return;
     const t=e.target.closest("button,[data-sq],a,input,select");if(!t)return;const u=ui(),a=n=>t.hasAttribute(n),v=n=>t.getAttribute(n);
     if(a("data-sq")&&t.closest("[data-lc150-preview]")){square(v("data-sq"));return}
     if(a("data-lc150-pop")){popOut();return}
+    if(a("data-lc150-airtoggle")){if(ON)offAir();else putOn();return}
     if(a("data-lc150-refresh")){DATA=null;load(true).then(()=>{if(VIEW){VIEW.innerHTML=pageHTML();publish();paintStatus()}});return}
     if(a("data-lc150-use")){use(v("data-lc150-use"),v("data-ref"));return}
     if(a("data-lc150-mark")){markRec(v("data-lc150-mark"),v("data-ref"),v("data-on")==="1");return}
@@ -518,7 +530,7 @@ const LC150=(()=>{
     if(a("data-lc150-then")){const it=cur("proof"),x=(it.first&&it.first.mistakes||[]).filter(m=>m&&m.fen)[0];if(!x)return;
       B=newBoard(x.fen,{from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,flip:x.side==="b"});B.who=nameOf(it,u);B.example=!!it.example;B.caption="Then: "+x.san+(x.best?" · better "+x.best:"");u.mode="board";saveUI();paint();return}
   }
-  function onChange(e){
+  function onChange(e){hush();
     const page=e.target.closest&&e.target.closest("[data-lc150-page]");if(!page)return;const t=e.target,u=ui();
     if(t.hasAttribute("data-lc150-anon")){u.anon=!!t.checked;saveUI();paint();return}
     if(t.hasAttribute("data-lc150-aspect")){u.aspect=t.value;saveUI();publish();return}
@@ -528,7 +540,7 @@ const LC150=(()=>{
     if(t.hasAttribute("data-lc150-gainv")){const it=cur(kindOf(u.mode));if(it){u.gain[it.ref]=Math.max(0,Math.min(800,Math.round(+t.value||0)));saveUI();publish()}return}
   }
   function onInput(e){const t=e.target;if(!t.hasAttribute||!t.hasAttribute("data-lc150-notes"))return;const u=ui(),it=cur(kindOf(u.mode));u.notes[(u.mode==="board"?"board":(it&&it.ref))||"board"]=String(t.value||"").slice(0,4000);saveUI()}
-  function onKey(e){
+  function onKey(e){hush();
     if(route()!==ROUTE||!Q("[data-lc150-page]"))return;const t=e.target;if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable))return;if(e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.key,u=ui();
     if(/^Arrow|^Home$|^End$/.test(k)){e.preventDefault();key(k);return}
@@ -599,23 +611,290 @@ const LC150=(()=>{
     PUT=Date.now();const r=await rpc("lc150_plan_put",{p_device:device(),p_plan:s});return!!(r&&r.ok);
   }
 
+  /* ================= 9.116.0: the content IN the Creator Studio's recording =================
+     The Studio (screen 1) draws the current scene into its own canvas, where the board sits (Classic) or in the input block (Scene 2:
+     split / bubble, source "Content"), so it is in the reel with the camera and the captions. Both windows (the Studio and the
+     Content Studio controls on screen 2) share one state over the same bus: {t:"sync", s:{at, ui, B, on, items}} (last writer wins,
+     never echoed). The canvas drawing is native (no HTML in the canvas, so the recording canvas is never tainted). */
+  let ON=false,EXTRA={},LASTAT=0,APPLYING=false,REC_AT=0,CTL_AT=0,BR=null,QUIET=0;
+  // a controls window that just opened listens first: it never sends its own (stale) state over the Studio's until it heard the Studio, a person acted, or 1.5 s passed
+  const hush=()=>{QUIET=0};
+  const ROLE=()=>route()==="studio"?"rec":"ctl";
+  const onAir=()=>ON;
+  const partner=()=>{try{return typeof LC151!=="undefined"&&!!LC151.isPartner()}catch(e){return false}};
+  const canUse=()=>owner()||partner();
+  function snap(){
+    const u=ui(),items=["schedules","proof","feedback"].map(k=>{const it=cur(k);if(!it)return null;const o=Object.assign({},it);delete o._why;return o}).filter(Boolean);
+    return{at:Date.now(),ui:{anon:u.anon,aspect:u.aspect,mode:u.mode,sel:u.sel,mi:u.mi,gain:u.gain,showName:u.showName,sub:u.sub,field:u.field},B:B,on:ON,items:items};
+  }
+  function syncOut(){const s=snap();LASTAT=s.at;busSend({t:"sync",role:ROLE(),s:s})}
+  function applySync(s){
+    if(!s||!(+s.at>LASTAT))return false;LASTAT=+s.at;APPLYING=true;QUIET=0;
+    try{
+      const u=ui();Object.assign(u,s.ui||{});B=s.B||null;ON=!!s.on;(s.items||[]).forEach(it=>{if(it&&it.ref)EXTRA[it.ref]=it});saveUI();
+      if(VIEW&&Q("[data-lc150-page]")){paintPicks();paintCtl();paintTop();publish()}
+      if(ON&&ROLE()==="rec")ensureScene(true);
+      paintStrip();redrawStudio();
+    }finally{APPLYING=false}
+    return true;
+  }
+  const redrawStudio=()=>{try{if(typeof LC79!=="undefined"&&LC79.redraw)LC79.redraw()}catch(e){}};
+  const recOn=()=>Date.now()-REC_AT<6000,ctlOn=()=>Date.now()-CTL_AT<6000;
+  /* the Studio's scene: Scene 2 takes the content as its input; Classic draws it over the board square; full camera has no room */
+  function ensureScene(quiet){
+    try{const S=LC79.scene();
+      if((S.scene==="split"||S.scene==="pip")&&S.src!=="content"){LC79.applyScene({src:"content"});return true}
+      if(S.scene==="cam"&&!quiet)toast2("Full-screen camera has no room for the content: pick Classic or Scene 2 in the Scene Builder.","info");
+    }catch(e){}return false;
+  }
+  function putOn(kind,ref){
+    const u=ui();if(kind&&ref){u.sel[kind]=ref;u.mode=kind==="proof"?"proof":kind==="feedback"?"feedback":"schedule";u.mi=-1;B=null}
+    ON=true;saveUI();if(ROLE()==="rec")ensureScene();publish();paintStrip();closePicker();redrawStudio();
+  }
+  function offAir(){ON=false;try{const S=LC79.scene();if(S.src==="content")LC79.applyScene({src:"board"})}catch(e){}publish();paintStrip();redrawStudio()}
+
+  /* ---------- the canvas renderer ---------- */
+  const CV={card:"rgba(15,23,42,.88)",line:"rgba(56,189,248,.3)",acc:"#38bdf8",txt:"#e2e8f0",mut:"#94a3b8",red:"#f87171",green:"#4ade80"};
+  const CF="Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const fnt=(px,w)=>(w||600)+" "+Math.max(6,Math.round(px))+"px "+CF;
+  function rr2(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+  function wrapT(c,t,mw,max){
+    const ws=String(t||"").split(/\s+/).filter(Boolean),out=[];let cu="";
+    for(const w of ws){const tt=cu?cu+" "+w:w;if(c.measureText(tt).width>mw&&cu){out.push(cu);cu=w}else cu=tt}if(cu)out.push(cu);
+    if(max&&out.length>max){const k=out.slice(0,max);let l=k[max-1];while(l.length>1&&c.measureText(l+"…").width>mw)l=l.slice(0,-1);k[max-1]=l+"…";return k}
+    return out;
+  }
+  /* blocks: h(ctx, width, scale) and d(ctx, x, y, width, scale) */
+  const T=(txt,px,o)=>{o=o||{};const lh=o.lh||1.22;return{h(c,w,s){c.font=fnt(px*s,o.w);return wrapT(c,txt,w,o.max).length*px*s*lh},
+    d(c,x,y,w,s){c.font=fnt(px*s,o.w);c.fillStyle=o.c||CV.txt;c.textBaseline="top";c.textAlign="left";if(o.glow){c.shadowColor="rgba(56,189,248,.6)";c.shadowBlur=26*s}
+      wrapT(c,txt,w,o.max).forEach((l,i)=>{const yy=y+i*px*s*lh;c.fillText(l,x,yy);if(o.strike){c.fillRect(x,yy+px*s*.55,c.measureText(l).width,Math.max(2,px*s*.09))}});c.shadowBlur=0;c.shadowColor="transparent"}}};
+  const SEG=(parts,px,o)=>{o=o||{};return{h(c,w,s){return px*s*1.25},d(c,x,y,w,s){let p=px*s;c.font=fnt(p,o.w||750);const tw=parts.reduce((a,q)=>a+c.measureText(q.t).width,0);
+    if(tw>w){p=p*w/tw;c.font=fnt(p,o.w||750)}c.textBaseline="top";c.textAlign="left";let xx=x;parts.forEach(q=>{c.fillStyle=q.c||CV.txt;c.fillText(q.t,xx,y);xx+=c.measureText(q.t).width})}}};
+  const CARD=(kids,o)=>{o=o||{};kids=kids.filter(Boolean);const pad=o.pad||24,gap=o.gap||10;const H=(c,w,s)=>{const iw=w-2*pad*s;return 2*pad*s+kids.reduce((a,k,i)=>a+k.h(c,iw,s)+(i?gap*s:0),0)};
+    return{h:H,d(c,x,y,w,s){const hh=H(c,w,s);rr2(c,x,y,w,hh,18*s);c.fillStyle=o.hot?"rgba(12,45,82,.94)":CV.card;c.fill();c.lineWidth=Math.max(1,2*s);c.strokeStyle=o.hot?CV.acc:CV.line;c.stroke();
+      let yy=y+pad*s;const iw=w-2*pad*s;kids.forEach((k,i)=>{if(i)yy+=gap*s;k.d(c,x+pad*s,yy,iw,s);yy+=k.h(c,iw,s)})}}};
+  const KL=t=>T(String(t).toUpperCase(),19,{w:800,c:CV.mut,max:2});
+  const PILLS=(list,px)=>{list=list.filter(p=>p&&p.t);const lay=(c,w,s)=>{c.font=fnt(px*s,750);const ph=px*s*1.75,gap=10*s,pad=px*s*.8;let xx=0,yy=0;const out=[];
+      list.forEach(p=>{const pw=Math.min(w,c.measureText(p.t).width+2*pad);if(xx&&xx+pw>w){xx=0;yy+=ph+gap}out.push({p:p,x:xx,y:yy,w:pw});xx+=pw+gap});return{out:out,h:list.length?yy+ph:0,ph:ph,pad:pad}};
+    return{h(c,w,s){return lay(c,w,s).h},d(c,x,y,w,s){const L=lay(c,w,s);L.out.forEach(o=>{const k=o.p.k;rr2(c,x+o.x,y+o.y,o.w,L.ph,L.ph/2);
+      c.fillStyle=k==="pro"?CV.acc:k==="green"?"rgba(74,222,128,.14)":"rgba(56,189,248,.13)";c.fill();c.lineWidth=Math.max(1,2*s);c.strokeStyle=k==="pro"?CV.acc:k==="green"?"rgba(74,222,128,.6)":"rgba(56,189,248,.5)";c.stroke();
+      c.fillStyle=k==="pro"?"#04111f":k==="green"?"#86efac":"#7dd3fc";c.textBaseline="middle";c.textAlign="left";c.font=fnt(px*s,750);c.fillText(o.p.t,x+o.x+L.pad,y+o.y+L.ph/2)})}}};
+  const ROW=(t,tag,st)=>({h(c,w,s){return 54*s},d(c,x,y,w,s){rr2(c,x,y,w,48*s,12*s);c.fillStyle=st==="fixed"?"rgba(74,222,128,.12)":st==="new"?"rgba(252,211,77,.1)":st==="on"?"rgba(56,189,248,.2)":"rgba(30,41,59,.78)";c.fill();
+    c.textBaseline="middle";c.textAlign="left";c.font=fnt(21*s,650);const tw=tag?c.measureText(tag).width:0;c.fillStyle=CV.mut;if(tag)c.fillText(tag,x+w-14*s-tw,y+24*s);
+    c.font=fnt(26*s,700);c.fillStyle=st==="fixed"?"#86efac":st==="new"?"#fcd34d":CV.txt;let tt=String(t||"");const mw=w-tw-44*s;if(c.measureText(tt).width>mw){while(tt.length>2&&c.measureText(tt+"…").width>mw)tt=tt.slice(0,-1);tt+="…"}
+    c.fillText(tt,x+14*s,y+24*s);if(st==="fixed")c.fillRect(x+14*s,y+24*s,c.measureText(tt).width,Math.max(2,2.6*s))}});
+  const COLS=(a,b,gap)=>{const g=gap||18;const sh=(L,c,w,s)=>L.reduce((t,k,i)=>t+k.h(c,w,s)+(i?12*s:0),0);
+    return{h(c,w,s){const cw=(w-g*s)/2;return Math.max(sh(a,c,cw,s),sh(b,c,cw,s))},d(c,x,y,w,s){const cw=(w-g*s)/2;[a,b].forEach((L,j)=>{let yy=y;L.forEach((k,i)=>{if(i)yy+=12*s;k.d(c,x+j*(cw+g*s),yy,cw,s);yy+=k.h(c,cw,s)})})}}};
+  const IMG={},IMGK=[];
+  let LASTB=null;
+  function boardImg(Bd,px){
+    const svg=boardSvgOf(Bd,1024);if(!svg)return null; // one picture per position, whatever size the frame draws it at (the preview and the recorder share it)
+    const k=fnv(svg)+":"+svg.length;let e=IMG[k];
+    if(!e){e=IMG[k]={img:new Image(),ok:false,url:""};IMGK.push(k);
+      try{e.url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));e.img.onload=()=>{e.ok=true;redrawStudio()};e.img.src=e.url}catch(x){}
+      while(IMGK.length>24){const o=IMGK.shift(),z=IMG[o];if(z&&z.url)try{URL.revokeObjectURL(z.url)}catch(x){}delete IMG[o]}}
+    return e.ok?e.img:null;
+  }
+  function drawBoardAt(c,Bd,x,y,size){
+    c.save();rr2(c,x,y,size,size,12);c.fillStyle="#1e293b";c.fill();c.clip();
+    let im=boardImg(Bd,size);if(im)LASTB=im;else im=LASTB; // while a new position loads (a few ms) the last board stays, so the recording never shows an empty box
+    if(im)c.drawImage(im,x,y,size,size);
+    c.restore();c.save();rr2(c,x,y,size,size,12);c.lineWidth=Math.max(2,size*.006);c.strokeStyle="rgba(56,189,248,.55)";c.stroke();c.restore();
+    try{BR={x:x/c.canvas.width,y:y/c.canvas.height,w:size/c.canvas.width,h:size/c.canvas.height,flip:!!(Bd&&Bd.flip)}}catch(e){}
+  }
+  /* stack the blocks in (x, y, w, h) at the biggest scale that fits; a board block takes the room that is left (at least bmin of the rect) */
+  function stack(c,blocks,x,y,w,h,o){
+    o=o||{};blocks=blocks.filter(Boolean);const gap=o.gap||16,U=Math.max(.25,Math.min(w,h*1.15)/1000),bd=blocks.find(b=>b&&b.board),txt=blocks.filter(b=>!b.board);
+    const th=s=>txt.reduce((a,b)=>a+b.h(c,w,s),0)+gap*s*Math.max(0,blocks.length-1);
+    let best=null;
+    for(let k=(o.smax||1.2);k>=.4;k-=.04){const s=k*U,t=th(s);
+      if(bd){const bs=Math.min(w,h-t);if(bs>=Math.min(w,h)*(o.bmin||.5)){best={s:s,bs:bs};break}}else if(t<=h){best={s:s};break}}
+    if(!best){const s=.4*U;best={s:s,bs:bd?Math.max(40,Math.min(w,h-th(s))):0}}
+    const total=th(best.s)+(bd?best.bs:0);let yy=y+(o.center?Math.max(0,(h-total)/2):0);
+    blocks.forEach((b,i)=>{if(i)yy+=gap*best.s;if(b.board){drawBoardAt(c,b.board,x+(w-best.bs)/2,yy,best.bs);yy+=best.bs}else{b.d(c,x,yy,w,best.s);yy+=b.h(c,w,best.s)}});
+    return best;
+  }
+  const HEAD=(m,title)=>[T(("Lanckriet Chess · "+title).toUpperCase(),18,{w:800,c:CV.acc,max:1}),T(m.who||"",44,{w:800,max:2}),
+    PILLS([m.rating?{t:elo(m.rating)}:null,m.tier?{t:m.tier,k:/Pro|VIP/.test(m.tier)?"pro":""}:null],21)];
+  const BIG=(t,px,col)=>T(t,px||104,{w:900,c:col||CV.acc,max:1,glow:!col||col===CV.acc});
+  const est=n=>T("An estimate from "+(n?int(n)+" analysed games":"their analysed games")+", not a promise.",18,{c:"#64748b"});
+  function movesText(Bd){if(!Bd||!Bd.sans||!Bd.sans.length)return"";try{const c0=new Chess(Bd.fen0);let w=c0.turn()==="w",no=+(Bd.fen0.split(" ")[5])||1,o="";
+    Bd.sans.forEach((s,i)=>{if(w||i===0)o+=no+(w?". ":"... ");o+=(i+1===Bd.idx?"["+s+"]":s)+" ";if(!w)no++;w=!w});return o.trim()}catch(e){return Bd.sans.join(" ")}}
+  function canvasBlocks(m){
+    const p=m.plan||{},w=p.wps||[],top=w[0],ms=(p.mistakes||[]).filter(x=>x&&x.fen);
+    if(m.mode==="schedule"&&m.mi>=0&&ms[m.mi]){
+      const x=ms[m.mi],f=focus(x.k),s=solOf(x.k,x.ph),mv=movesText(m.board);
+      return{board:m.board,head:[T((m.who||"")+(m.rating?" · "+elo(m.rating):""),24,{w:700,c:CV.mut,max:1})],
+        text:[SEG([{t:"You played "+x.san,c:CV.red}].concat(x.best?[{t:"  ·  ",c:CV.mut},{t:"Better: "+x.best,c:CV.green}]:[]),34),
+          T("Mistake "+(m.mi+1)+" of "+ms.length+(x.no?" · move "+int(x.no):"")+(x.ph?" · "+x.ph:"")+" · "+(LETTERS[x.k]||""),19,{c:CV.mut,max:1}),
+          mv?T(mv,22,{c:"#cbd5e1",max:2}):null,
+          CARD([KL("Alarm Signal"),T("Every time you see this: "+f.alarm,24,{max:3}),KL("Active Thought"),T("Force this thought before you move: "+f.thought,24,{w:700,max:3})]),
+          CARD([KL("Where it is fixed"),T(s.name+" → "+s.tag,25,{w:800,max:2}),T(s.promise,21,{c:"#cbd5e1",max:3})],{hot:true})]};
+    }
+    if(m.mode==="schedule"){const leak=sumElo(w);
+      return{text:HEAD(m,"Training schedule").concat([
+        top?CARD([KL("Biggest leak · Working Point"),T(focus(top.k).wp,38,{w:800,max:2}),T((LETTERS[top.k]||top.k)+(+top.elo?" · costs ≈ "+int(top.elo)+" Elo":"")+(+top.share?" · "+Math.round(top.share*100)+" % of the mistakes":""),21,{c:"#cbd5e1",max:2})]):null,
+        leak?CARD([KL("Estimated Elo leak, every Working Point"),T("≈ "+int(leak)+" Elo",44,{w:850,c:CV.red,max:1})]):null,
+        m.gain?CARD([KL("Estimated potential gain over 12 months with Pro"),BIG(delta(m.gain)),est(p.analysed)],{hot:true}):null].concat(
+        ms.slice(0,4).map((x,i)=>ROW((i+1)+". "+x.san+(x.best?" → "+x.best:""),(LETTERS[x.k]||"")+(x.ph?" · "+x.ph:"")))))};
+    }
+    if(m.mode==="diff"){const d=diffWps(m.first,m.plan),fixed=d.filter(x=>x.st==="fixed").length;const st=k=>(d.find(x=>x.k===k)||{}).st;
+      const e0=m.first&&m.first.est&&m.first.est.est,e1=p.est&&p.est.est;
+      return{text:HEAD(m,"Before vs now").concat([
+        m.first?COLS([KL("Before")].concat((m.first.wps||[]).map(x=>ROW(focus(x.k).wp,st(x.k)==="fixed"?"✓ fixed":"",st(x.k)==="fixed"?"fixed":""))),
+          [KL("Now")].concat(w.length?w.map(x=>ROW(focus(x.k).wp,st(x.k)==="new"?"new":"",st(x.k)==="new"?"new":"")):[T("No Working Point left.",24)])):CARD([T("Only one schedule so far: the comparison comes with the next one.",26)]),
+        fixed?CARD([KL("Fixed since then"),BIG(String(fixed),96),T("Working Point"+(fixed>1?"s":"")+" gone",24)],{hot:true}):null,
+        e0&&e1?CARD([KL("Rating estimate"),SEG([{t:elo(e0)+" → "+elo(e1)+"  "},{t:delta(e1-e0),c:e1>=e0?CV.green:CV.red}],36)]):null])};
+    }
+    if(m.mode==="proof"){const dd=(+m.now||0)-(+m.start||0),fx=diffWps(m.first,m.last||m.first).filter(x=>x.st==="fixed"),still=(m.last||m.first||{}).wps||[];
+      const site=m.site==="lichess"?"Lichess":m.site==="chesscom"?"Chess.com":"";
+      if(m.sub==="future"){const t2=still[0],s=t2?solOf(t2.k,""):null;
+        return{text:HEAD(m,"Result + what comes next").concat([
+          CARD([KL("Already reached"),T([dd>0?delta(dd):"",fx.length?fx.length+" Working Point"+(fx.length>1?"s":"")+" fixed":""].filter(Boolean).join(" · ")||"The first steps",36,{w:850,c:CV.green,max:2})]),
+          t2?CARD([KL("Still costs them"),T(focus(t2.k).wp,32,{w:800,max:2}),+t2.elo?T("≈ "+int(t2.elo)+" Elo",22,{c:"#cbd5e1"}):null]):null,
+          s?CARD([KL("What fixes it in Pro"),T(s.what,28,{w:800,max:2}),T(s.promise,21,{c:"#cbd5e1",max:3})],{hot:true}):null,
+          m.gain?CARD([KL("My expectation over 12 months with Pro"),BIG(delta(m.gain)),est(m.analysed)],{hot:true}):null])};
+      }
+      return{text:HEAD(m,"Result").concat([
+        m.start&&m.now?CARD([KL(site?site+" rating":"Rating"),T(elo(m.start)+" → "+elo(m.now),36,{w:800,max:1}),BIG(delta(dd),120),T((m.days?"in "+int(m.days)+" day"+(+m.days>1?"s":""):"")+(m.peak&&+m.peak>+m.now?" · peak "+elo(m.peak):""),22,{c:"#cbd5e1"})],{hot:true}):null,
+        CARD([KL("Their support"),T((m.tier||"Free")+" · the training schedule",28,{w:750})]),
+        fx.length?CARD([KL("Working Points fixed")].concat(fx.map(x=>ROW(focus(x.k).wp,"✓ fixed","fixed")))):null])};
+    }
+    if(m.mode==="feedback"){const q=quoteOf(m,m.field),pl=[];
+      if(m.rating)pl.push({t:elo(m.rating)});if(m.start&&m.rating&&+m.rating>+m.start)pl.push({t:delta(+m.rating-(+m.start)),k:"green"});
+      if(m.tier)pl.push({t:m.tier,k:/Pro|VIP/.test(m.tier)?"pro":""});if(m.feature)pl.push({t:FEAT[m.feature]||m.feature});
+      return{center:true,text:[T("LANCKRIET CHESS · WHAT STUDENTS SAY",18,{w:800,c:CV.acc,max:1}),CARD([T("“"+q.text+"”",54,{w:800,lh:1.2,max:9}),T("— "+(m.who||""),24,{c:CV.mut,max:1})],{hot:true,pad:34}),
+        PILLS(pl,22),q.field!=="problem"&&m.problem?CARD([KL("Their problem"),T(m.problem,24,{max:3})]):null]};
+    }
+    const mv=movesText(m.board);
+    return{board:m.board,head:[T("LANCKRIET CHESS"+(m.who?" · "+m.who:""),20,{w:800,c:CV.acc,max:1})],text:[m.caption?T(m.caption,30,{w:750,max:2}):null,mv?T(mv,24,{c:"#cbd5e1",max:3}):null]};
+  }
+  function ribbon(c,x,y,w,h){const s=Math.max(.4,Math.min(w,h)/1000);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x+w-150*s,y+150*s);c.rotate(Math.PI/4);
+    c.fillStyle="#f59e0b";c.fillRect(-340*s,-26*s,680*s,52*s);c.fillStyle="#111";c.font=fnt(22*s,900);c.textAlign="center";c.textBaseline="middle";c.fillText("EXAMPLE · NOT A REAL STUDENT",0,0);c.restore()}
+  /* the entry point the Studio calls from its draw loop (LC79.drawUnder): the current scene inside (x, y, w, h) */
+  function drawIn(ctx,x,y,w,h){
+    if(!(w>20&&h>20))return;BR=null;const m=model();
+    ctx.save();ctx.fillStyle="#050914";ctx.fillRect(x,y,w,h);rr2(ctx,x,y,w,h,Math.min(w,h)*.02);ctx.clip();
+    const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,"#0c2d52");g.addColorStop(.55,"#0a1328");g.addColorStop(1,"#050914");ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+    const pad=Math.max(10,Math.min(w,h)*.045),ix=x+pad,iy=y+pad,iw=w-2*pad,ih=h-2*pad;
+    try{
+      const L=canvasBlocks(m);
+      if(L.board&&w/h>=1.2){
+        const bs=Math.min(ih,iw*.56);drawBoardAt(ctx,L.board,ix,iy+(ih-bs)/2,bs);stack(ctx,(L.head||[]).concat(L.text),ix+bs+pad,iy,iw-bs-pad,ih,{center:true});
+      }else if(L.board){stack(ctx,(L.head||[]).concat([{board:L.board}],L.text),ix,iy,iw,ih,{bmin:.45});}
+      else stack(ctx,L.text,ix,iy,iw,ih,{center:!!L.center});
+    }catch(e){ctx.fillStyle="#94a3b8";ctx.font=fnt(Math.max(12,Math.min(w,h)*.04));ctx.textBaseline="top";ctx.fillText("This scene could not be drawn.",ix,iy)}
+    if(m.example)ribbon(ctx,x,y,w,h);
+    ctx.restore();
+  }
+  /* a tap on the board in the Studio's stage plays on the content board (the Studio's own board underneath never gets it) */
+  function stageTap(e){
+    if(!ON||!B||!BR)return;const path=e.composedPath?e.composedPath():[];const cv=path.find(n=>n&&n.id==="stage-cv");if(!cv)return;
+    const r=cv.getBoundingClientRect();if(!(r.width>2))return;const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+    if(fx<BR.x||fy<BR.y||fx>BR.x+BR.w||fy>BR.y+BR.h)return;
+    e.stopImmediatePropagation();e.preventDefault();if(e.type!=="pointerup")return;
+    let f=Math.floor((fx-BR.x)/BR.w*8),rk=Math.floor((fy-BR.y)/BR.h*8);f=Math.max(0,Math.min(7,f));rk=Math.max(0,Math.min(7,rk));
+    const sq=BR.flip?"abcdefgh"[7-f]+(rk+1):"abcdefgh"[f]+(8-rk);square(sq);
+  }
+  function openCtl(){
+    let win=null;try{win=W.open("/app.html#"+ROUTE,"lc150ctl","popup=yes,width=1280,height=900")}catch(e){win=null}
+    if(!win){toast2("The browser blocked the pop-up: open "+location.origin+"/app.html#"+ROUTE+" in a second window.","warn");return false}
+    try{win.focus()}catch(e){}return true;
+  }
+  /* ---------- in the Studio: the picker (🎬 Content) and the on-air strip (page UI, never recorded) ---------- */
+  const STUDIO_CSS=`#lc150-pick{position:fixed;inset:0;z-index:2147482000;background:rgba(2,6,23,.82);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+#lc150-pick .box{width:min(1180px,100%);background:#0f172a;border:1px solid #334155;border-radius:16px;padding:16px;color:#e2e8f0;font-family:${CF}}
+#lc150-pick h2{margin:0;font-size:1.15rem;font-weight:800}#lc150-pick .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}#lc150-pick .grow{flex:1}
+#lc150-pick .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:900px){#lc150-pick .cols{grid-template-columns:1fr}}
+#lc150-pick .col{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:10px}#lc150-pick .col h3{margin:0 0 6px;font-size:.95rem}
+#lc150-pick .it{background:#0b1324;border:1px solid #1e293b;border-radius:10px;padding:9px;margin-top:8px}#lc150-pick .it b{display:block}#lc150-pick .it small{color:#94a3b8;display:block;margin:2px 0 6px}
+#lc150-pick .ex{font-size:.65rem;font-weight:800;background:#f59e0b;color:#111;border-radius:6px;padding:1px 6px;margin-left:6px}
+.lc150-b{display:inline-flex;align-items:center;gap:.35rem;border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:10px;padding:.4rem .7rem;font-size:.82rem;font-weight:700;cursor:pointer;min-height:36px;font-family:${CF}}
+.lc150-b:hover{border-color:#38bdf8}.lc150-b.pri{background:#38bdf8;color:#04111f;border-color:#38bdf8}.lc150-b.on{background:rgba(56,189,248,.2);border-color:#38bdf8;color:#7dd3fc}.lc150-b.sm{padding:.25rem .5rem;min-height:30px;font-size:.76rem}
+#lc150-strip{position:fixed;left:50%;top:calc(var(--lc-bar-h,56px) + 8px);transform:translateX(-50%);z-index:2147481000;background:rgba(15,23,42,.96);border:1px solid #38bdf8;border-radius:14px;padding:7px 9px;
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 16px);box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:${CF};color:#e2e8f0}
+html.lc79-focus #lc150-strip{top:8px}#lc150-strip .lab{font-size:.72rem;font-weight:800;color:#f87171;letter-spacing:.04em}#lc150-strip .who{font-size:.8rem;color:#cbd5e1;max-width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lc150-strip .sep{width:1px;height:22px;background:#334155}#lc150-strip.min .full{display:none}
+#lc150-strip .st{font-size:.7rem;color:#94a3b8}#lc150-strip .st.on{color:#86efac}`;
+  function studioCss(){if(Q("#lc150-scss"))return;const s=D.createElement("style");s.id="lc150-scss";s.textContent=STUDIO_CSS;D.head.appendChild(s)}
+  function openPicker(){
+    if(!canUse()){toast2("The Content Studio is for Kyenzo and his business partners.","info");return}
+    studioCss();closePicker();const u=ui();
+    const el=D.createElement("div");el.id="lc150-pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Content for the Creator Studio");
+    const col=L=>{const kind=L[0],r=rank(all(kind),kind,{recorded:u.recorded});
+      return'<div class="col"><h3>'+ic(L[2])+" "+E(L[1])+"</h3>"+(r.length?r.slice(0,6).map(it=>'<div class="it"><b>'+E(nameOf(it,u))+(it.example?'<span class="ex">EXAMPLE</span>':"")+"</b><small>"+E((it._why||[]).join(" · ")||"")+"</small>"
+        +'<button type="button" class="lc150-b sm pri" data-lc150-air="'+kind+'" data-ref="'+E(it.ref)+'">'+ic("chess-board")+" Put it on the board</button></div>").join(""):'<p style="color:#94a3b8;font-size:.8rem">Nothing new here.</p>')+"</div>"};
+    el.innerHTML='<div class="box"><div class="hd"><h2>'+ic("clapperboard")+" Content for your reel</h2><span class=\"grow\"></span>"
+      +'<button type="button" class="lc150-b" data-lc150-ctl>'+ic("up-right-from-square")+" Controls on Screen 2</button>"
+      +(ON?'<button type="button" class="lc150-b" data-lc150-off>'+ic("chess-knight")+" Back to the chessboard</button>":"")
+      +'<button type="button" class="lc150-b" data-lc150-pclose aria-label="Close">✕</button></div>'
+      +'<p style="color:#94a3b8;font-size:.82rem;margin:0 0 6px">Pick one: it goes where the board is (Classic) or into the input block (Scene 2), so it is in your recording with your camera and captions. Steer it here or from Screen 2.</p>'
+      +(DATA&&DATA.error?'<p style="color:#fcd34d;font-size:.8rem">'+E(DATA.error)+"</p>":"")
+      +'<div class="cols">'+LISTS.map(col).join("")+"</div></div>";
+    D.body.appendChild(el);
+    if(!DATA)load().then(()=>{if(Q("#lc150-pick"))openPicker()});
+  }
+  function closePicker(){const p=Q("#lc150-pick");if(p)p.remove()}
+  const MODES=[["schedule","A · Schedule"],["diff","Before / now"],["board","Board"],["proof","B · Proof"],["feedback","C · Feedback"]];
+  function paintStrip(){
+    let el=Q("#lc150-strip");const show=ON&&route()==="studio"&&canUse();
+    if(!show){if(el)el.remove();return}
+    studioCss();if(!el){el=D.createElement("div");el.id="lc150-strip";el.setAttribute("role","toolbar");el.setAttribute("aria-label","Content on the board");D.body.appendChild(el)}
+    const u=ui(),it=cur(kindOf(u.mode))||{},nm=u.mode==="board"?(B&&B.who||"Board"):nameOf(it,u),ms=mistakes(cur("schedules")).length;
+    el.className=ls.get("lc150-strip-min",false)?"min":"";
+    el.innerHTML='<span class="lab">● ON THE BOARD</span><span class="who">'+E(nm)+"</span>"
+      +'<span class="full">'+MODES.map(m=>'<button type="button" class="lc150-b sm'+(u.mode===m[0]?" on":"")+'" data-lc150-smode="'+m[0]+'">'+E(m[1])+"</button>").join(" ")+"</span>"
+      +'<span class="sep full"></span><span class="full">'+(u.mode==="schedule"&&ms?'<button type="button" class="lc150-b sm'+(u.mi<0?" on":"")+'" data-lc150-smi="-1">Overview</button> ':"")
+      +'<button type="button" class="lc150-b sm" data-lc150-skey="ArrowLeft" aria-label="Previous">◀</button> <button type="button" class="lc150-b sm" data-lc150-skey="ArrowRight" aria-label="Next">▶</button>'
+      +((u.mode==="schedule"||u.mode==="proof")?' <button type="button" class="lc150-b sm" data-lc150-sgain="-10">−10</button><b style="font-size:.8rem">'+E(delta(gainOf(it)))+'</b><button type="button" class="lc150-b sm" data-lc150-sgain="10">+10</button>':"")
+      +(u.mode==="proof"?' <button type="button" class="lc150-b sm" data-lc150-ssub>'+(u.sub==="future"?"Result":"+ What comes next")+"</button>":"")
+      +"</span>"+'<span class="sep full"></span><button type="button" class="lc150-b sm full" data-lc150-pickopen>'+ic("list")+' Pick</button><button type="button" class="lc150-b sm full" data-lc150-ctl>'+ic("up-right-from-square")+" Screen 2</button>"
+      +'<span class="st full'+(ctlOn()?" on":"")+'">'+(ctlOn()?"Screen 2 connected":"")+'</span><button type="button" class="lc150-b sm" data-lc150-off title="Back to the chessboard">✕ Chessboard</button>'
+      +'<button type="button" class="lc150-b sm" data-lc150-smin aria-label="Fold">'+(el.className==="min"?"▸":"▾")+"</button>";
+  }
+  function onStudioClick(e){
+    const t=e.target&&e.target.closest?e.target.closest("[data-lc150-air],[data-lc150-ctl],[data-lc150-off],[data-lc150-pclose],[data-lc150-smode],[data-lc150-smi],[data-lc150-skey],[data-lc150-sgain],[data-lc150-ssub],[data-lc150-pickopen],[data-lc150-smin]"):null;
+    if(!t)return;if(t.closest("[data-lc150-page]")&&!t.hasAttribute("data-lc150-air")&&!t.hasAttribute("data-lc150-ctl"))return;
+    const u=ui(),a=n=>t.hasAttribute(n),v=n=>t.getAttribute(n);e.preventDefault();
+    if(a("data-lc150-air")){putOn(v("data-lc150-air"),v("data-ref"));return}
+    if(a("data-lc150-ctl")){openCtl();return}
+    if(a("data-lc150-off")){offAir();closePicker();return}
+    if(a("data-lc150-pclose")){closePicker();return}
+    if(a("data-lc150-pickopen")){openPicker();return}
+    if(a("data-lc150-smin")){ls.set("lc150-strip-min",!ls.get("lc150-strip-min",false));paintStrip();return}
+    if(a("data-lc150-smode")){setMode(v("data-lc150-smode"));return}
+    if(a("data-lc150-smi")){selectMistake(+v("data-lc150-smi"));saveUI();publish();paintStrip();return}
+    if(a("data-lc150-skey")){key(v("data-lc150-skey"));paintStrip();return}
+    if(a("data-lc150-sgain")){const it=cur(kindOf(u.mode));if(it){u.gain[it.ref]=Math.max(0,Math.min(800,gainOf(it)+(+v("data-lc150-sgain"))));saveUI();publish();paintStrip()}return}
+    if(a("data-lc150-ssub")){u.sub=u.sub==="future"?"result":"future";saveUI();publish();paintStrip();return}
+  }
+
   function init(){
     try{if(typeof MOUNT!=="undefined")MOUNT[ROUTE]=v=>mount(v)}catch(e){}
     D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("input",onInput);D.addEventListener("keydown",onKey);
     /* the Creator Studio menu button sits in a shadow root */
-    D.addEventListener("click",e=>{try{const p=e.composedPath?e.composedPath():[];for(const n of p){if(n&&n.hasAttribute&&n.hasAttribute("data-lc150-open")){location.hash="#"+ROUTE;return}}}catch(x){}},true);
+    D.addEventListener("click",e=>{try{const p=e.composedPath?e.composedPath():[];for(const n of p){if(n&&n.hasAttribute&&n.hasAttribute("data-lc150-open")){if(route()==="studio")openPicker();else location.hash="#"+ROUTE;return}}}catch(x){}},true);
+    D.addEventListener("click",onStudioClick);
+    ["pointerdown","pointerup","mousedown","mouseup","click","touchstart"].forEach(t=>D.addEventListener(t,stageTap,true));
+    busOn(onBus);
+    setInterval(()=>{try{if(!canUse())return;if(route()==="studio")busSend({t:"beat",role:"rec"});paintStrip();paintAir()}catch(e){}},2000);
     W.addEventListener("lc119-game",onGame);
     W.addEventListener("lc138-built",e=>{putPlan(e&&e.detail).catch(()=>{})});
     const s=st();if(!s.first)put({first:Date.now()});
     setTimeout(()=>{checkRecord();checkSchedule()},20000);
     setInterval(()=>{checkRecord();checkSchedule()},30*60000);
   }
+  function paintAir(){
+    const b=Q("[data-lc150-airtoggle]");if(b){b.className="lc150-btn"+(ON?" on":"");b.innerHTML=ic("video")+(ON?" On the Creator Studio board":" Put on the Creator Studio board")}
+    const r=Q("[data-lc150-recst]");if(r){const on=recOn();r.className="lc150-status"+(on?" on":"");r.textContent=on?"Creator Studio connected":"Creator Studio not open"}
+  }
   function afterRender(){
+    try{paintStrip();if(route()==="studio"&&canUse()&&!afterRender._w){afterRender._w=1;busOn(onBus);busSend({t:"want",role:"rec"})}if(route()!=="studio")afterRender._w=0}catch(e){}
     if(PEND&&!busyNow()){const p=PEND;PEND=null;setTimeout(()=>ask(p.trig,p.o),1500)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
     _t:{scoreSchedule:scoreSchedule,scoreProof:scoreProof,scoreFeedback:scoreFeedback,rank:rank,diffWps:diffWps,alias:alias,nameOf:nameOf,potential:potential,
       elo:elo,delta:delta,examples:examples,askDue:askDue,newBoard:newBoard,boardSq:boardSq,boardNav:boardNav,boardMove:boardMove,model:model,ui:ui,
-      setData:d=>{DATA=Object.assign({_at:Date.now()},d)},board:()=>B,busSend:busSend,quoteOf:quoteOf,solOf:solOf,ASPECTS:ASPECTS,SIZES:SIZES,CH:CH,LSK:LSK,stageOn:stageOn,putPlan:putPlan,select:selectMistake,key:key,square:square}};
+      setData:d=>{DATA=Object.assign({_at:Date.now()},d)},board:()=>B,busSend:busSend,quoteOf:quoteOf,solOf:solOf,ASPECTS:ASPECTS,SIZES:SIZES,CH:CH,LSK:LSK,stageOn:stageOn,putPlan:putPlan,select:selectMistake,key:key,square:square,canvasBlocks:canvasBlocks,stack:stack,applySync:applySync,snap:snap,boardRect:()=>BR,recOn:recOn,ctlOn:ctlOn,setOn:v=>{ON=!!v}}};
 })();
 /*@@end lc150*/

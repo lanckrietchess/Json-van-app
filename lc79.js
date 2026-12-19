@@ -2513,7 +2513,7 @@ BCLOSE);
      board is never covered. */
   const SCK="lc79-scene",XF0={l:0,t:0,r:0,b:0,z:1,px:0,py:0,bs:1};
   const SCENES=[["classic","Classic: board and camera"],["cam","Scene 1: full-screen camera"],["split","Scene 2: camera + input (split)"],["pip","Scene 2: input + camera bubble"]];
-  const SOURCES=[["board","Interactive chessboard"],["landing","Landing page (live)"],["app","The app (live)"],["screen","Share screen / window / tab"]];
+  const SOURCES=[["board","Interactive chessboard"],["content","Content: schedule, proof, feedback (🎬 Content)"],["landing","Landing page (live)"],["app","The app (live)"],["screen","Share screen / window / tab"]];
   const scS=()=>{const o=Object.assign({scene:"classic",src:"board",xf:{},xfOpen:false,target:"in",param:"z"},rd(SCK,{})||{});o.xf=Object.assign({},o.xf);o.xf.cam=Object.assign({},XF0,o.xf.cam||{});o.xf.in=Object.assign({},XF0,o.xf.in||{});return o};
   const scPut=o=>wr(SCK,Object.assign(scS(),o));
   const IN={el:null,fr:null,kind:"",stream:null,video:null,live:false,snap:null,snapBusy:false,snapTimer:0,raf:0,shot:null,shotV:null,handle:null,ptrs:{},drag:null};
@@ -2642,15 +2642,28 @@ BCLOSE);
   }
   function inputSync(){
     const S=scS(),u=usesInput();
-    if(!u||S.src==="screen")inUnmount();
+    if(!u||!(S.src==="landing"||S.src==="app"))inUnmount();
     if(!u||S.src!=="screen")shotStop();
     if(u&&(S.src==="landing"||S.src==="app"))inMount(S.src);
     if(!IN.raf&&(u||S.xfOpen))IN.raf=requestAnimationFrame(inLoop);
   }
   function drawUnder(ctx,W,H){
-    if(!(W>1&&H>1)||!usesInput())return;
+    if(!(W>1&&H>1))return;
+    /* 9.116.0: the Content Studio's scene (LC150) where the board is (Classic) or in the input block (Scene 2, source "content") */
+    const C=typeof LC150!=="undefined"&&LC150.drawIn?LC150:null;
+    if(!usesInput()){
+      if(C&&C.onAir()){try{const L=LAY(),b=L&&L.layers&&L.layers.board;
+        if(sceneOn()){const r0=inRect();if(r0)C.drawIn(ctx,r0.x*W,r0.y*H,r0.w*W,r0.h*H)}
+        else if(b&&b.on){const size=Math.max(16,Math.round(Math.min(b.w*W,b.h*H)));C.drawIn(ctx,Math.round(b.x*W),Math.round(b.y*H),size,size)}}catch(e){}}
+      return;
+    }
     const S=scS(),r=inRect();if(!r)return;
     const x=r.x*W,y=r.y*H,w=r.w*W,h=r.h*H;
+    if(S.src==="content"){
+      if(C&&C.onAir()){try{C.drawIn(ctx,x,y,w,h)}catch(e){}return}
+      ctx.save();ctx.fillStyle="#0f172a";ctx.fillRect(x,y,w,h);ctx.fillStyle="#94a3b8";ctx.font="600 "+Math.round(Math.max(12,Math.min(w,h)*.045))+"px Sora,system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText("Pick a schedule, proof or feedback in 🎬 Content",x+w/2,y+h/2,w*.9);ctx.restore();return;
+    }
     ctx.save();rr(ctx,x,y,w,h,Math.min(w,h)*.012);ctx.clip();ctx.fillStyle="#0f172a";ctx.fillRect(x,y,w,h);
     try{
       if(S.src==="screen"&&IN.shotV&&IN.shotV.videoWidth){const v=IN.shotV,X=srcRect(v.videoWidth,v.videoHeight,w/h,S.xf.in);ctx.drawImage(v,X.sx,X.sy,X.sw,X.sh,x,y,w,h)}
@@ -3437,7 +3450,7 @@ BCLOSE);
     window.addEventListener("hashchange",()=>{if(route()!=="studio")["lc79-ed","lc79-ai","lc79-ctaset"].forEach(id=>closeLayer(id,true))});
     window.addEventListener("pointerdown",()=>{if(route()==="studio"&&Date.now()-lastTick>1500)loopTick()},true);   /* watchdog */
   }
-  return{capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,studentPos:studentPos,posState:posState,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
+  return{redraw:()=>{try{api().markDirty()}catch(e){}dirty()},capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,studentPos:studentPos,posState:posState,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
     segments:segments,run:run,envThr:envThr,findQuiet:findQuiet,envDt:envDt,speechRanges:speechRanges,minus:minus,complement:complement,clipsFor:clipsFor,splitClip:splitClip,splitAt:splitAt,trimClip:trimClip,deleteClip:deleteClip,cutSilences:cutSilences,autoSilence:autoSilence,envOf:envOf,capStyle:capStyle,capLine:capLine,drawCaption:drawCaption,nle:nle,undo:undo,drawCallout:drawCallout,makeCallout:makeCallout,wmcNorm:wmcNorm,wmcActive:wmcActive,wmcPlace:wmcPlace,drawWmCta:drawWmCta,WMC_DEF:WMC_DEF,drawFrame:drawFrame,motifOf:motifOf,socratic:socratic,trimmedPgn:trimmedPgn,buildPrompt:buildPrompt,pawnCheck:pawnCheck,BCLOSE:BCLOSE,boardSVG:boardSVG,sfx:sfx,
     BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,jobs:()=>EXQ,exports:exList,queueExport:queueExport,openExports:openExports,openPM:openPM,nextProject:nextProject,deleteProjects:deleteProjects,findPos:findPos,pos:()=>POS,setFocus:setFocus,setDockMin:setDockMin,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
 })(); /*@@end lc79*/
