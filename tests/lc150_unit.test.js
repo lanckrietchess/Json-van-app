@@ -91,5 +91,27 @@ ctx.BroadcastChannel = function () { this.postMessage = (m) => sent.push(m); };
 T.busSend({ t: "scene", html: "<div></div>" });
 t("the scene goes out on the channel AND the fallback", sent.length === 1 && sent[0].from === "studio" && JSON.parse(store[T.LSK]).id === sent[0].id);
 
+/* 9.117.0: where they lose, how I help, the drawings */
+const PL = { est: { est: 1310 }, analysed: 40, wps: [{ k: "C", elo: 90, share: 0.5 }], phases: [{ k: "opening", perGame: 0.7 }, { k: "middlegame", perGame: 2.1, worst: true }, { k: "endgame", perGame: 0.4 }],
+  lost: { games: 40, lost: 17, by: { opening: 3, middlegame: 11, endgame: 3 }, most: "middlegame" }, letters: { M: 0.18, C: 0.48, T: 0 } };
+const wh = T.whereOf(PL);
+t("where: the lost games decide, in words", wh.most === "middlegame" && wh.line === "Loses most games in the middlegame: 11 of 17 lost games" && wh.trainer.h === "mg-lab", wh);
+t("where: bars scaled to the biggest, the worst one hot", wh.rows.find((r) => r.k === "middlegame").frac === 1 && wh.rows.find((r) => r.k === "middlegame").hot && wh.rows.find((r) => r.k === "opening").frac < 0.3);
+t("where: MSPC steps sorted, empty ones out", wh.letters.map((x) => x.k).join() === "C,M");
+const wh2 = T.whereOf({ phases: [{ k: "endgame", perGame: 1.2 }, { k: "opening", perGame: 0.3 }] });
+t("where: without results the mistakes per game decide (older snapshots)", wh2.most === "endgame" && /^Most mistakes in the endgame: 1.2 per game$/.test(wh2.line), wh2.line);
+t("where: too little to say", T.whereOf({ lost: { games: 2, lost: 1, by: { opening: 1 }, most: "opening" } }).line === "" && T.whereOf(null).line === "");
+const hp = T.helpOf({ plan: PL, gain: 140, rating: 1310 });
+t("help: Free says the 3 positions a day; Pro starts with the weak phase", hp.free.some((x) => /3 positions a day/.test(x)) && /Middlegame Lab/.test(hp.pro[0]) && hp.pro.length <= 4, hp.pro);
+t("help: the target is the estimate + the expectation, rounded to 50", hp.est === 1310 && hp.target === 1450, hp.target);
+t("help: no estimate, no target", T.helpOf({ plan: {}, gain: 100 }).target === 0);
+const L2 = []; T.toggleIn(L2, { f: "e2", t: "e4", c: "g" }); T.toggleIn(L2, { s: "d4", c: "g" });
+t("draw: an arrow and a ring", L2.length === 2);
+T.toggleIn(L2, { f: "e2", t: "e4", c: "r" });
+t("draw: the same arrow in another colour is recoloured", L2.length === 2 && L2[0].c === "r");
+T.toggleIn(L2, { f: "e2", t: "e4", c: "r" }); T.toggleIn(L2, { s: "d4", c: "g" });
+t("draw: the same again takes it away", L2.length === 0);
+t("draw: drawings belong to a position, not to the move counters", T.fk("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1") === "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3");
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

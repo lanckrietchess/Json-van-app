@@ -89,7 +89,8 @@ const LC147=(()=>{
     if(!M)return null;
     return{name:String(M.name||"").slice(0,40),user:String(M.user||"").slice(0,40),est:M.est?{est:M.est.est,low:M.est.low,high:M.est.high}:null,analysed:+M.analysed||0,lead:M.lead||"",
       wps:(M.wps||[]).slice(0,3).map(w=>({k:w.k,letter:w.letter,elo:w.elo||null,share:w.share||0})),
-      phases:(M.phases||[]).map(p=>({k:p.k,label:p.label,verdict:p.verdict,worst:!!p.worst})),
+      phases:(M.phases||[]).map(p=>({k:p.k,label:p.label,verdict:p.verdict,worst:!!p.worst,perGame:p.perGame!=null?+p.perGame:null,src:p.src||""})),
+      lost:M.lost&&M.lost.games?{games:+M.lost.games,lost:+M.lost.lost,won:+M.lost.won,drawn:+M.lost.drawn,by:Object.assign({},M.lost.by),most:M.lost.most||""}:null,letters:M.letters||null,
       mistakes:(M.mistakes||[]).slice(0,4).map(x=>({fen:x.fen,san:x.san,from:x.from,to:x.to,best:x.best||"",bfrom:x.bfrom||"",bto:x.bto||"",loss:x.loss||0,k:x.k,ph:x.ph,side:x.side,no:x.no||0})),
       weak:String(M.weak||"").slice(0,120),seg:M.seg||"",at:Date.now()};
   }

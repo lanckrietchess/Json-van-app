@@ -336,7 +336,7 @@
     }catch(e){}
   }
   return{init:init,afterRender:afterRender,version:VERSION,demoLink:demoLink,demoStart:demoStart,whyHTML:whyHTML,notify:notify,studentGame:studentGame,studentMoment:studentMoment,studentReview:studentGame,proof:proof,
-    _t:{beforeAfter:beforeAfter,fixedPoints:fixedPoints,pool:pool,today:today,solvedToday:solvedToday,liveStreak:liveStreak,isoWeek:isoWeek,demoGames:demoGames,st:st,put:put,schedSync:schedSync,
+    _t:{upload:upload,sr:()=>SR,beforeAfter:beforeAfter,fixedPoints:fixedPoints,pool:pool,today:today,solvedToday:solvedToday,liveStreak:liveStreak,isoWeek:isoWeek,demoGames:demoGames,st:st,put:put,schedSync:schedSync,
       gradCheck:gradCheck,askLater:askLater,askNow:askNow,paintHome:paintHome,onGames:onGames,FEAT:FEAT,SR:()=>SR,ymd:ymd}};
 })();
 /*@@end lc148*/

@@ -26,7 +26,7 @@ const LC150=(()=>{
      Without data the lists show EXAMPLE items; every example scene carries a ribbon "EXAMPLE · not a real student" that cannot be
      switched off, so an example is never recorded as real proof. The estimate line ("not a promise") stays on every scene with
      an expected gain. Ratings are always written as "1480 Elo" / "+120 Elo", never shortened. */
-  const VERSION="9.116.0",W=window,D=document,ROUTE="content-studio",CH="lc150-stage",LSK="lc150-bus",K="lc150",KUI="lc150-ui";
+  const VERSION="9.117.0",W=window,D=document,ROUTE="content-studio",CH="lc150-stage",LSK="lc150-bus",K="lc150",KUI="lc150-ui";
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -86,6 +86,33 @@ const LC150=(()=>{
     return out;
   }
 
+  /* ================= pure (9.117.0): where they lose, how I help ================= */
+  const PHL={opening:"Opening",middlegame:"Middlegame",endgame:"Endgame"};
+  const TRAINER={opening:{h:"openings",t:"Opening courses"},middlegame:{h:"mg-lab",t:"Middlegame Lab"},endgame:{h:"eg-lab",t:"Endgame Lab"}};
+  function whereOf(p){
+    p=p||{};const L=p.lost&&+p.lost.lost>0?p.lost:null,ph=p.phases||[],rows=["opening","middlegame","endgame"].map(k=>{const r=ph.find(x=>x&&x.k===k)||{};
+      return{k:k,label:PHL[k],lost:L?(+L.by[k]||0):null,perGame:r.perGame!=null?+r.perGame:null,verdict:r.verdict||"",worst:!!r.worst}});
+    let most="",line="";
+    if(L&&+L.lost>=3&&L.most&&PHL[L.most]){most=L.most;line="Loses most games in the "+PHL[most].toLowerCase()+": "+int(L.by[most])+" of "+int(L.lost)+" lost games"}
+    else{const w=rows.filter(r=>r.perGame!=null).sort((a,b)=>b.perGame-a.perGame)[0]||rows.find(r=>r.worst);
+      if(w&&(w.worst||w.perGame>=0.6)){most=w.k;line="Most mistakes in the "+PHL[w.k].toLowerCase()+(w.perGame!=null?": "+w.perGame+" per game":"")}}
+    const max=Math.max(1,...rows.map(r=>L?r.lost:(r.perGame||0)));rows.forEach(r=>{r.frac=Math.max(0,Math.min(1,(L?r.lost:(r.perGame||0))/max));r.hot=r.k===most});
+    const lt=p.letters?Object.keys(p.letters).filter(k=>+p.letters[k]>0).map(k=>({k:k,label:LETTERS[k]||k,share:+p.letters[k]})).sort((a,b)=>b.share-a.share):[];
+    return{most:most,line:line,rows:rows,byLost:!!L,lost:L,letters:lt,trainer:most?TRAINER[most]:null,games:L?+L.games:(+p.analysed||0)};
+  }
+  /* what Free gives today and what Pro adds for THEIR leaks; the target = their estimate + the expectation, rounded to 50 (an estimate) */
+  function helpOf(m){
+    const p=m.plan||{},w=(p.wps||[])[0],wh=whereOf(p),free=["Every game reviewed for free, as often as they want","The MSPC trainer: 3 positions a day from my games, with my thinking system","3 opening chapters per course and a free line every day","This training schedule, updated with their new games"];
+    const pro=[];const add=t=>{if(t&&pro.indexOf(t)<0)pro.push(t)};
+    if(wh.most==="opening")add("My whole repertoire: every chapter and every level");
+    if(wh.most==="middlegame")add("The Middlegame Lab: my plans per pawn structure");
+    if(wh.most==="endgame")add("The Endgame Lab: every rule of the Blueprint, played out");
+    if(w){const s=solOf(w.k,wh.most);add(s.promise)}
+    add("10 deep coaching reviews a day");add("Ranked MSPC and the full MSPC trainer");
+    const est=+(p.est&&p.est.est)||+m.rating||0,gain=+m.gain||0,target=est&&gain?Math.round((est+gain)/50)*50:0;
+    return{free:free,pro:pro.slice(0,4),est:est,gain:gain,target:target,where:wh};
+  }
+
   /* ================= pure: ranking ================= */
   function scoreSchedule(it){
     const p=it&&it.plan||{},w=p.wps||[],m=(p.mistakes||[]).filter(x=>x&&x.fen),leak=sumElo(w),why=[];let s=0;
@@ -136,7 +163,9 @@ const LC150=(()=>{
     wps:[{k:"M",letter:"M",elo:120,share:0.46},{k:"S",letter:"S",elo:70,share:0.28},{k:"C",letter:"C",elo:40,share:0.16}],
     mistakes:[{fen:EXF[0],san:"Nf6",from:"g8",to:"f6",best:"g6",bfrom:"g7",bto:"g6",loss:90,k:"M",ph:"opening",side:"b",no:3},
       {fen:EXF[1],san:"Bc5",from:"f8",to:"c5",best:"d5",bfrom:"d7",bto:"d5",loss:35,k:"M",ph:"opening",side:"b",no:4},
-      {fen:EXF[2],san:"Ra7",from:"a1",to:"a7",best:"h3",bfrom:"h2",bto:"h3",loss:95,k:"S",ph:"endgame",side:"w",no:1}]};
+      {fen:EXF[2],san:"Ra7",from:"a1",to:"a7",best:"h3",bfrom:"h2",bto:"h3",loss:95,k:"S",ph:"endgame",side:"w",no:1}],
+    phases:[{k:"opening",label:"Opening",verdict:"Okay",perGame:0.8},{k:"middlegame",label:"Middlegame",verdict:"Leak",perGame:1.9,worst:true},{k:"endgame",label:"Endgame",verdict:"Strong",perGame:0.4}],
+    lost:{games:48,lost:21,won:24,drawn:3,by:{opening:4,middlegame:13,endgame:4},most:"middlegame"},letters:{M:0.46,S:0.28,P:0.06,C:0.16,T:0.04}};
   function examples(){
     const first={wps:[{k:"M",elo:120,share:0.5},{k:"S",elo:70,share:0.3}],est:{est:1180}};
     return{schedules:[{ref:"x:sched",example:true,label:"Example student",plan:EXPLAN,first:first,snaps:2,rating:1310,tier:"Free",names:{},recorded:[]}],
@@ -162,6 +191,7 @@ const LC150=(()=>{
   function boardSvgOf(B,size){
     if(!B)return"";const at0=B.idx===0,o={fen:B.fens[B.idx],flip:B.flip,size:size||900};
     if(at0){o.from=B.hl.from;o.to=B.hl.to;o.bfrom=B.hl.bfrom;o.bto=B.hl.bto}else{o.bfrom=B.lastFrom;o.bto=B.lastTo;o.showBest=false}
+    o.ann=annOf(B);   /* 9.117.0: the arrows and rings drawn on this position */
     try{return LC126._t.boardSvg(o)||""}catch(e){return""}
   }
   function boardHTML(B){
@@ -198,6 +228,10 @@ const LC150=(()=>{
 .lc150-scene .s-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}.lc150-scene .s-split{display:flex;flex-direction:column;gap:24px;min-height:0;flex:1}
 .lc150-scene.a916 .s-split>.s-board{width:840px;align-self:center}.lc150-scene.a45 .s-split>.s-board{width:620px;align-self:center}.lc150-scene.a169 .s-split,.lc150-scene.a11 .s-split.wide{flex-direction:row;align-items:flex-start}.lc150-scene.a169 .s-split>.s-board{width:860px}.lc150-scene.a11 .s-split.wide>.s-board{width:560px}
 .lc150-scene .s-center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:30px;min-height:0}
+.lc150-scene .s-bars{display:flex;flex-direction:column;gap:16px}.lc150-scene .s-barrow{display:grid;grid-template-columns:240px 1fr 170px;align-items:center;gap:18px;font-size:30px}
+.lc150-scene .s-bar{height:26px;border-radius:13px;background:rgba(56,189,248,.14);overflow:hidden}.lc150-scene .s-bar i{display:block;height:100%;background:#38bdf8;border-radius:13px}
+.lc150-scene .s-barrow.hot b{color:#fca5a5}.lc150-scene .s-barrow.hot .s-bar i{background:#f87171}.lc150-scene .s-bv{color:#94a3b8;text-align:right}
+.lc150-scene ul.s-ul{margin:0;padding-left:1.1em;font-size:32px;line-height:1.4;color:#cbd5e1}.lc150-scene ul.s-ul li+li{margin-top:8px}
 .lc150-scene .s-side{display:flex;flex-direction:column;gap:18px;flex:1;min-width:0}
 .lc150-scene .s-quote{font-size:64px;line-height:1.22;font-weight:800;letter-spacing:-.01em}.lc150-scene .s-quote:before{content:"“";color:#38bdf8;font-size:150px;line-height:.4;display:block;margin-bottom:-20px}
 .lc150-scene.a169 .s-quote{font-size:58px}.lc150-scene.a11 .s-quote{font-size:52px}
@@ -235,6 +269,24 @@ const LC150=(()=>{
       +(leak?'<div class="s-card"><div class="s-k">Estimated Elo leak, every Working Point</div><div class="s-big s-red">≈ '+E(int(leak))+" Elo</div></div>":"")
       +(m.gain?'<div class="s-card hot"><div class="s-k">Estimated potential gain over 12 months with Pro</div><div class="s-huge s-neon">'+E(delta(m.gain))+"</div>"+estLine(p.analysed)+"</div>":"")
       +(list?'<div class="s-list">'+list+"</div>":""));
+  }
+  function bars(rows,val){return'<div class="s-bars">'+rows.map(r=>'<div class="s-barrow'+(r.hot?" hot":"")+'"><b>'+E(r.label)+'</b><span class="s-bar"><i style="width:'+Math.round((r.frac||0)*100)+'%"></i></span><span class="s-bv">'+E(val(r))+"</span></div>").join("")+"</div>"}
+  function sceneWhere(m){
+    const wh=whereOf(m.plan),lt=wh.letters;
+    return frame(Object.assign({title:"Where they lose"},m),whoLine(m)
+      +(wh.line?'<div class="s-card hot"><div class="s-k">Where the games are lost</div><div class="s-big">'+E(wh.line)+"</div></div>":'<div class="s-card"><div class="s-txt">Not enough analysed games yet to say where they lose.</div></div>')
+      +(wh.rows.some(r=>r.lost!=null||r.perGame!=null)?'<div class="s-card"><div class="s-k">'+(wh.byLost?"Lost games by phase":"Mistakes per game by phase")+"</div>"
+        +bars(wh.rows,r=>wh.byLost?int(r.lost)+" lost":(r.perGame!=null?r.perGame+" / game":"–"))+"</div>":"")
+      +(lt.length?'<div class="s-card"><div class="s-k">Their mistakes by MSPC step</div>'+bars(lt.map((x,i)=>({label:x.label,frac:x.share/lt[0].share,hot:i===0,share:x.share})),r=>Math.round(r.share*100)+" %")+"</div>":"")
+      +(wh.trainer?'<div class="s-card"><div class="s-k">Where they train it</div><div class="s-mid">'+E(wh.trainer.t)+' <span class="s-small">in the app</span></div></div>':"")
+      +(wh.games?'<div class="s-small">From '+int(wh.games)+" analysed games.</div>":""));
+  }
+  function sceneHelp(m){
+    const h=helpOf(m);
+    return frame(Object.assign({title:"How I help"},m),whoLine(m)
+      +'<div class="s-card"><div class="s-k">Free, today</div><ul class="s-ul">'+h.free.map(t=>"<li>"+E(t)+"</li>").join("")+"</ul></div>"
+      +'<div class="s-card hot"><div class="s-k">With Pro, for their leaks</div><ul class="s-ul">'+h.pro.map(t=>"<li>"+E(t)+"</li>").join("")+"</ul></div>"
+      +(h.target?'<div class="s-card hot"><div class="s-k">My expectation within 12 months with Pro</div><div class="s-big">'+E(elo(h.est))+' → <span class="s-neon">≈ '+E(elo(h.target))+"</span></div>"+estLine(m.plan&&m.plan.analysed)+"</div>":""));
   }
   function sceneDiff(m){
     const d=diffWps(m.first,m.plan),fixed=d.filter(x=>x.st==="fixed").length;
@@ -281,7 +333,7 @@ const LC150=(()=>{
   }
   function sceneHTML(m){
     try{if(!m||!m.mode)return frame({aspect:m&&m.aspect,title:"Stage"},'<div class="s-card"><div class="s-big">Pick something in the Content Studio.</div></div>');
-      if(m.mode==="schedule")return sceneSchedule(m);if(m.mode==="diff")return sceneDiff(m);if(m.mode==="proof")return sceneProof(m);if(m.mode==="feedback")return sceneFeedback(m);return sceneBoard(m)}
+      if(m.mode==="schedule")return sceneSchedule(m);if(m.mode==="diff")return sceneDiff(m);if(m.mode==="where")return sceneWhere(m);if(m.mode==="help")return sceneHelp(m);if(m.mode==="proof")return sceneProof(m);if(m.mode==="feedback")return sceneFeedback(m);return sceneBoard(m)}
     catch(e){return frame({aspect:m.aspect,title:"Stage"},'<div class="s-card"><div class="s-txt">This scene could not be drawn: '+E(e&&e.message)+"</div></div>")}
   }
 
@@ -302,15 +354,15 @@ const LC150=(()=>{
   }
 
   /* ================= the controller (#content-studio) ================= */
-  const UI0={anon:true,aspect:"916",mode:"schedule",sel:{},mi:-1,gain:{},showName:{},sub:"result",field:{},notes:{},tier:"all",recorded:false,more:{}};
+  const UI0={anon:true,aspect:"916",mode:"schedule",sel:{},mi:-1,gain:{},showName:{},sub:"result",field:{},notes:{},tier:"all",recorded:false,more:{},draw:false,pen:"g",appAs:"free"};
   let UI=null,DATA=null,LOADING=false,B=null,STAGE_AT=0,PUB=0,VIEW=null;
   const ui=()=>{if(!UI)UI=Object.assign({},UI0,ls.get(KUI,{})||{});return UI};
-  const saveUI=()=>{const u=ui();ls.set(KUI,{anon:u.anon,aspect:u.aspect,mode:u.mode,sel:u.sel,gain:u.gain,showName:u.showName,sub:u.sub,field:u.field,notes:u.notes,tier:u.tier,recorded:u.recorded})};
+  const saveUI=()=>{const u=ui();ls.set(KUI,{anon:u.anon,aspect:u.aspect,mode:u.mode,sel:u.sel,gain:u.gain,showName:u.showName,sub:u.sub,field:u.field,notes:u.notes,tier:u.tier,recorded:u.recorded,draw:!!u.draw,pen:u.pen||"g",appAs:u.appAs||"free"})};
   const LISTS=[["schedules","Top training schedules","calendar-check","schedule"],["proof","Top proof & results","chart-line","proof"],["feedback","Top feedback & quotes","quote-left","feedback"]];
   function all(kind){const d=DATA&&DATA[kind]||[];return d.length?d:examples()[kind]}
   function find(kind,ref){return all(kind).find(x=>x.ref===ref)||(typeof EXTRA!=="undefined"&&EXTRA[ref])||examples()[kind].find(x=>x.ref===ref)||null}
   function cur(kind){const u=ui();let it=u.sel[kind]?find(kind,u.sel[kind]):null;if(!it){it=rank(all(kind),kind,{recorded:true})[0]||null;if(it)u.sel[kind]=it.ref}return it}
-  const kindOf=mode=>mode==="proof"?"proof":mode==="feedback"?"feedback":"schedules";
+  const kindOf=mode=>mode==="proof"?"proof":mode==="feedback"?"feedback":"schedules";   /* where / help read the schedule too */
   async function load(force){
     if(LOADING)return;if(DATA&&!force&&Date.now()-DATA._at<60000)return;LOADING=true;
     try{const r=await rpc("lc150_queue",{});DATA=r&&r.ok?Object.assign(r,{_at:Date.now()}):{schedules:[],proof:[],feedback:[],hidden:{},_at:Date.now(),error:r&&r.error||(r?"no answer":"The queue could not be read (is the LC150 SQL live?)")}}
@@ -322,7 +374,7 @@ const LC150=(()=>{
   function model(){
     const u=ui(),mode=u.mode,kind=kindOf(mode),it=cur(kind)||{};
     const base={mode:mode,aspect:u.aspect,example:!!it.example,who:nameOf(it,u),tier:it.tier&&it.tier!=="Bought"&&it.tier!=="Tokens"?it.tier:(it.tier?"Member":"")};
-    if(mode==="schedule"||mode==="diff"){
+    if(mode==="schedule"||mode==="diff"||mode==="where"||mode==="help"){
       const p=it.plan||{};return Object.assign(base,{rating:+it.rating||(p.est&&p.est.est)||0,plan:p,first:it.first,firstAt:it.first_at,at:it.at,mi:u.mi,board:B,gain:gainOf(it)});
     }
     if(mode==="proof")return Object.assign(base,{rating:+it.now||0,start:it.start,now:it.now,peak:it.peak,days:it.days,site:it.site,first:it.first,last:it.last,sub:u.sub,gain:gainOf(it),analysed:(it.last||it.first||{}).analysed});
@@ -335,7 +387,7 @@ const LC150=(()=>{
       const m=model(),html=sceneHTML(m);
       const pv=Q("[data-lc150-preview]");if(pv){pv.innerHTML='<div class="lc150-pvin">'+html+"</div>";fitPreview()}
       busSend({t:"scene",html:html,aspect:m.aspect,v:VERSION});
-      if(send&&canUse())syncOut();
+      if(send&&canUse())syncOut();noteAir();
       paintStrip();redrawStudio();paintAir();
     });
   }
@@ -380,7 +432,7 @@ const LC150=(()=>{
   }
   function setMode(m){const u=ui();u.mode=m;if(m==="schedule"&&u.mi>=0)selectMistake(u.mi);saveUI();paint()}
   function use(kind,ref){const u=ui();u.sel[kind]=ref;u.mode=kind==="proof"?"proof":kind==="feedback"?"feedback":"schedule";u.mi=-1;B=null;saveUI();paint();
-    try{const c=Q("[data-lc150-ctl]");if(c&&c.scrollIntoView)c.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}}
+    try{const c=Q("[data-lc150-page] [data-lc150-ctl]");if(c&&c.scrollIntoView)c.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}}
   async function markRec(kind,ref,on){
     const it=find(kind,ref);if(!it)return;const f=FORMAT[kind];
     if(it.example){toast2("Examples are not saved.","info");return}
@@ -435,7 +487,7 @@ const LC150=(()=>{
   }
   function ctlHTML(){
     const u=ui(),mode=u.mode,kind=kindOf(mode),it=cur(kind)||{},allowed=(it.names&&(it.names.chess||it.names.dm))||"";
-    let h='<div class="lc150-tabs" role="tablist">'+[["schedule","A · Schedule","calendar-check"],["diff","A · Before vs now","code-compare"],["board","Board","chess-board"],["proof","B · Proof","chart-line"],["feedback","C · Feedback","quote-left"]]
+    let h='<div class="lc150-tabs" role="tablist">'+[["schedule","A · Schedule","calendar-check"],["where","Where they lose","chart-simple"],["help","How I help","hand-holding-heart"],["diff","A · Before vs now","code-compare"],["board","Board","chess-board"],["proof","B · Proof","chart-line"],["feedback","C · Feedback","quote-left"]]
       .map(t=>'<button type="button" role="tab" class="lc150-btn sm'+(mode===t[0]?" on":"")+'" data-lc150-mode="'+t[0]+'" aria-selected="'+(mode===t[0])+'">'+ic(t[2])+" "+E(t[1])+"</button>").join("")+"</div>";
     if(mode!=="board"){
       h+='<div class="lc150-row"><b>'+E(nameOf(it,u))+"</b>"+(it.example?' <span class="lc150-ex">EXAMPLE</span>':"")
@@ -472,7 +524,7 @@ const LC150=(()=>{
       +'<button type="button" class="lc150-btn sm" data-lc150-flip>'+ic("rotate")+" Flip</button>"+(B&&B.hl.bfrom?'<button type="button" class="lc150-btn sm" data-lc150-play="best">'+ic("check")+" Play the better move</button>":"")+(B&&B.hl.from?'<button type="button" class="lc150-btn sm" data-lc150-play="played">Play their move</button>':"")+"</div>"
       +'<p class="lc150-note">Tap two squares on the preview or the stage to play a move. Move '+(B?B.idx:0)+" of "+(B?B.sans.length:0)+".</p>";
   }
-  function paintCtl(){const c=Q("[data-lc150-ctl]");if(c)c.innerHTML=ctlHTML()}
+  function paintCtl(){const c=Q("[data-lc150-page] [data-lc150-ctl]");if(c)c.innerHTML=ctlHTML()}   /* only the page’s own panel */
   function paintPicks(){const p=Q("[data-lc150-picks]");if(p)p.innerHTML=picksHTML()}
   function paint(){paintPicks();paintCtl();paintTop();publish()}
   function paintTop(){
@@ -484,6 +536,7 @@ const LC150=(()=>{
     return'<section class="lc150-page" data-lc150-page><div class="lc150-top" data-lc150-topctl><h1>'+ic("clapperboard")+" Content Studio</h1>"
       +'<span class="lc150-status" data-lc150-status>Stage not open</span><span class="lc150-status" data-lc150-recst>Creator Studio not open</span><span class="grow"></span>'
       +'<button type="button" class="lc150-btn'+(ON?" on":"")+'" data-lc150-airtoggle title="Show this scene where the board is in the Creator Studio, so it is in your recording">'+ic("video")+(ON?" On the Creator Studio board":" Put on the Creator Studio board")+"</button>"
+      +'<span data-lc150-tools style="display:contents"></span>'
       +'<label class="lc150-sw" title="Hide every name with one click"><input type="checkbox" data-lc150-anon'+(u.anon?" checked":"")+"> Anonymize</label>"
       +'<select class="lc150-sel" data-lc150-aspect aria-label="Format">'+Object.keys(ASPECTS).map(k=>'<option value="'+k+'"'+(u.aspect===k?" selected":"")+">"+E(ASPECTS[k])+"</option>").join("")+"</select>"
       +'<button type="button" class="lc150-btn pri" data-lc150-pop>'+ic("up-right-from-square")+" Pop Out Stage (Screen 2 / Fullscreen)</button>"
@@ -625,13 +678,15 @@ const LC150=(()=>{
   const canUse=()=>owner()||partner();
   function snap(){
     const u=ui(),items=["schedules","proof","feedback"].map(k=>{const it=cur(k);if(!it)return null;const o=Object.assign({},it);delete o._why;return o}).filter(Boolean);
-    return{at:Date.now(),ui:{anon:u.anon,aspect:u.aspect,mode:u.mode,sel:u.sel,mi:u.mi,gain:u.gain,showName:u.showName,sub:u.sub,field:u.field},B:B,on:ON,items:items};
+    return{at:Date.now(),ui:{anon:u.anon,aspect:u.aspect,mode:u.mode,sel:u.sel,mi:u.mi,gain:u.gain,showName:u.showName,sub:u.sub,field:u.field,draw:!!u.draw,pen:u.pen||"g"},B:B,on:ON,items:items,ann:ANN,app:!!APPV.view};
   }
   function syncOut(){const s=snap();LASTAT=s.at;busSend({t:"sync",role:ROLE(),s:s})}
   function applySync(s){
     if(!s||!(+s.at>LASTAT))return false;LASTAT=+s.at;APPLYING=true;QUIET=0;
     try{
       const u=ui();Object.assign(u,s.ui||{});B=s.B||null;ON=!!s.on;(s.items||[]).forEach(it=>{if(it&&it.ref)EXTRA[it.ref]=it});saveUI();
+      if(s.ann&&typeof s.ann==="object"&&Array.isArray(s.ann.f)&&s.ann.b&&typeof s.ann.b==="object")ANN=s.ann;
+      if("app" in s){APPV.view=!!s.app;if(APPV.view&&ROLE()==="rec"){if(APPV.video)appLoop();else toast2("Click 🎥 Film the app in the strip first: the browser asks which window to film.","info")}}
       if(VIEW&&Q("[data-lc150-page]")){paintPicks();paintCtl();paintTop();publish()}
       if(ON&&ROLE()==="rec")ensureScene(true);
       paintStrip();redrawStudio();
@@ -648,10 +703,11 @@ const LC150=(()=>{
     }catch(e){}return false;
   }
   function putOn(kind,ref){
-    const u=ui();if(kind&&ref){u.sel[kind]=ref;u.mode=kind==="proof"?"proof":kind==="feedback"?"feedback":"schedule";u.mi=-1;B=null}
+    const u=ui();if(kind&&ref){if(u.sel[kind]!==ref&&ANN.f.length){annSave();ANN.f=[]}u.sel[kind]=ref;u.mode=kind==="proof"?"proof":kind==="feedback"?"feedback":"schedule";u.mi=-1;B=null}
+    APPV.view=false;
     ON=true;saveUI();if(ROLE()==="rec")ensureScene();publish();paintStrip();closePicker();redrawStudio();
   }
-  function offAir(){ON=false;try{const S=LC79.scene();if(S.src==="content")LC79.applyScene({src:"board"})}catch(e){}publish();paintStrip();redrawStudio()}
+  function offAir(){ON=false;APPV.view=false;try{const S=LC79.scene();if(S.src==="content")LC79.applyScene({src:"board"})}catch(e){}publish();paintStrip();redrawStudio()}
 
   /* ---------- the canvas renderer ---------- */
   const CV={card:"rgba(15,23,42,.88)",line:"rgba(56,189,248,.3)",acc:"#38bdf8",txt:"#e2e8f0",mut:"#94a3b8",red:"#f87171",green:"#4ade80"};
@@ -720,6 +776,13 @@ const LC150=(()=>{
   const est=n=>T("An estimate from "+(n?int(n)+" analysed games":"their analysed games")+", not a promise.",18,{c:"#64748b"});
   function movesText(Bd){if(!Bd||!Bd.sans||!Bd.sans.length)return"";try{const c0=new Chess(Bd.fen0);let w=c0.turn()==="w",no=+(Bd.fen0.split(" ")[5])||1,o="";
     Bd.sans.forEach((s,i)=>{if(w||i===0)o+=no+(w?". ":"... ");o+=(i+1===Bd.idx?"["+s+"]":s)+" ";if(!w)no++;w=!w});return o.trim()}catch(e){return Bd.sans.join(" ")}}
+  const BARS=(rows,val)=>({h(c,w,s){return rows.length*50*s},d(c,x,y,w,s){rows.forEach((r,i)=>{const yy=y+i*50*s,lw=Math.min(w*.34,250*s),vw=Math.min(w*.24,170*s),bw=Math.max(10,w-lw-vw-24*s);
+    c.textBaseline="middle";c.textAlign="left";c.font=fnt(25*s,750);c.fillStyle=r.hot?"#fca5a5":CV.txt;c.fillText(r.label,x,yy+20*s,lw-8*s);
+    rr2(c,x+lw,yy+8*s,bw,24*s,12*s);c.fillStyle="rgba(56,189,248,.14)";c.fill();if(r.frac>0){rr2(c,x+lw,yy+8*s,Math.max(24*s,bw*r.frac),24*s,12*s);c.fillStyle=r.hot?CV.red:CV.acc;c.fill()}
+    c.textAlign="right";c.font=fnt(23*s,650);c.fillStyle=CV.mut;c.fillText(val(r),x+w,yy+20*s,vw)})}});
+  const UL=(list,px,o)=>{o=o||{};return{h(c,w,s){c.font=fnt(px*s,o.w||600);return list.reduce((a,t)=>a+wrapT(c,t,w-26*s,3).length*px*s*1.25+8*s,0)},
+    d(c,x,y,w,s){c.font=fnt(px*s,o.w||600);c.textBaseline="top";c.textAlign="left";let yy=y;list.forEach(t=>{c.fillStyle=o.dot||CV.acc;c.beginPath();c.arc(x+7*s,yy+px*s*.6,5*s,0,Math.PI*2);c.fill();
+      c.fillStyle=o.c||"#cbd5e1";wrapT(c,t,w-26*s,3).forEach((l,i)=>c.fillText(l,x+24*s,yy+i*px*s*1.25));yy+=wrapT(c,t,w-26*s,3).length*px*s*1.25+8*s})}}};
   function canvasBlocks(m){
     const p=m.plan||{},w=p.wps||[],top=w[0],ms=(p.mistakes||[]).filter(x=>x&&x.fen);
     if(m.mode==="schedule"&&m.mi>=0&&ms[m.mi]){
@@ -737,6 +800,20 @@ const LC150=(()=>{
         leak?CARD([KL("Estimated Elo leak, every Working Point"),T("≈ "+int(leak)+" Elo",44,{w:850,c:CV.red,max:1})]):null,
         m.gain?CARD([KL("Estimated potential gain over 12 months with Pro"),BIG(delta(m.gain)),est(p.analysed)],{hot:true}):null].concat(
         ms.slice(0,4).map((x,i)=>ROW((i+1)+". "+x.san+(x.best?" → "+x.best:""),(LETTERS[x.k]||"")+(x.ph?" · "+x.ph:"")))))};
+    }
+    if(m.mode==="where"){const wh=whereOf(p),lt=wh.letters;
+      return{text:HEAD(m,"Where they lose").concat([
+        CARD([KL("Where the games are lost"),T(wh.line||"Not enough analysed games yet to say where they lose.",34,{w:800,max:3})],{hot:!!wh.line}),
+        wh.rows.some(r=>r.lost!=null||r.perGame!=null)?CARD([KL(wh.byLost?"Lost games by phase":"Mistakes per game by phase"),BARS(wh.rows,r=>wh.byLost?int(r.lost)+" lost":(r.perGame!=null?r.perGame+" / game":"–"))]):null,
+        lt.length?CARD([KL("Their mistakes by MSPC step"),BARS(lt.map((x,i)=>({label:x.label,frac:x.share/lt[0].share,hot:i===0,share:x.share})),r=>Math.round(r.share*100)+" %")]):null,
+        wh.trainer?CARD([KL("Where they train it"),T(wh.trainer.t+" · in the app",28,{w:800,max:1})]):null,
+        wh.games?T("From "+int(wh.games)+" analysed games.",18,{c:"#64748b"}):null])};
+    }
+    if(m.mode==="help"){const h=helpOf(m);
+      return{text:HEAD(m,"How I help").concat([
+        CARD([KL("Free, today"),UL(h.free,24)]),
+        CARD([KL("With Pro, for their leaks"),UL(h.pro,25,{w:700,c:CV.txt})],{hot:true}),
+        h.target?CARD([KL("My expectation within 12 months with Pro"),SEG([{t:elo(h.est)+" → "},{t:"≈ "+elo(h.target),c:CV.acc}],44),est(p.analysed)],{hot:true}):null])};
     }
     if(m.mode==="diff"){const d=diffWps(m.first,m.plan),fixed=d.filter(x=>x.st==="fixed").length;const st=k=>(d.find(x=>x.k===k)||{}).st;
       const e0=m.first&&m.first.est&&m.first.est.est,e1=p.est&&p.est.est;
@@ -777,6 +854,7 @@ const LC150=(()=>{
     ctx.save();ctx.fillStyle="#050914";ctx.fillRect(x,y,w,h);rr2(ctx,x,y,w,h,Math.min(w,h)*.02);ctx.clip();
     const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,"#0c2d52");g.addColorStop(.55,"#0a1328");g.addColorStop(1,"#050914");ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
     const pad=Math.max(10,Math.min(w,h)*.045),ix=x+pad,iy=y+pad,iw=w-2*pad,ih=h-2*pad;
+    if(appOn()){try{drawApp(ctx,x,y,w,h)}catch(e){}ctx.restore();return}   /* 9.117.0: the app, filmed from Screen 2 */
     try{
       const L=canvasBlocks(m);
       if(L.board&&w/h>=1.2){
@@ -787,14 +865,177 @@ const LC150=(()=>{
     if(m.example)ribbon(ctx,x,y,w,h);
     ctx.restore();
   }
-  /* a tap on the board in the Studio's stage plays on the content board (the Studio's own board underneath never gets it) */
-  function stageTap(e){
-    if(!ON||!B||!BR)return;const path=e.composedPath?e.composedPath():[];const cv=path.find(n=>n&&n.id==="stage-cv");if(!cv)return;
-    const r=cv.getBoundingClientRect();if(!(r.width>2))return;const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
-    if(fx<BR.x||fy<BR.y||fx>BR.x+BR.w||fy>BR.y+BR.h)return;
-    e.stopImmediatePropagation();e.preventDefault();if(e.type!=="pointerup")return;
-    let f=Math.floor((fx-BR.x)/BR.w*8),rk=Math.floor((fy-BR.y)/BR.h*8);f=Math.max(0,Math.min(7,f));rk=Math.max(0,Math.min(7,rk));
-    const sq=BR.flip?"abcdefgh"[7-f]+(rk+1):"abcdefgh"[f]+(8-rk);square(sq);
+  /* ================= 9.117.0: drawing on the frame, filming the app, sending the reel =================
+     ANN = what Kyenzo drew: b = arrows / rings on a board position (by its FEN, so they stay with that position and show on Screen 2 and
+     the Stage too, through LC126's board picture), f = free arrows / rings anywhere in the frame (fractions of the frame; drawn last by
+     drawOver, over the camera and the captions). Right-drag draws (as on Lichess), or left-drag with ✏️ Draw on; a click makes a ring;
+     Shift = red, Alt = blue, Ctrl = yellow. Everything is in the recording. */
+  const PENC={g:"#22c55e",r:"#ef4444",b:"#38bdf8",y:"#facc15"};
+  let ANN={b:{},f:[]},PEN=null,UNDO=[],TAP=null,SWALLOW=0;
+  const fk=fen=>String(fen||"").split(" ").slice(0,4).join(" ");
+  function annOf(Bd){if(!Bd||!Bd.fens)return[];return(ANN.b[fk(Bd.fens[Bd.idx])]||[]).map(a=>({f:a.f,t:a.t,s:a.s,c:PENC[a.c]||a.c}))}
+  const annCount=()=>ANN.f.length+Object.keys(ANN.b).reduce((n,k)=>n+(ANN.b[k]||[]).length,0);
+  function annSave(){UNDO.push(JSON.stringify(ANN));if(UNDO.length>40)UNDO.shift()}
+  function annTidy(){const ks=Object.keys(ANN.b).filter(k=>(ANN.b[k]||[]).length);const o={};ks.slice(-20).forEach(k=>{o[k]=ANN.b[k].slice(-40)});ANN.b=o;ANN.f=ANN.f.slice(-40)}
+  /* pure: toggle an item in a list (same arrow / ring again = off; another colour = recoloured) */
+  function toggleIn(list,it){const i=list.findIndex(x=>it.s?x.s===it.s:(x.f===it.f&&x.t===it.t));if(i<0){list.push(it);return list}if(list[i].c===it.c)list.splice(i,1);else list[i]=it;return list}
+  function annBoard(Bd,it){if(!Bd||!Bd.fens)return;annSave();const k=fk(Bd.fens[Bd.idx]);ANN.b[k]=toggleIn(ANN.b[k]||[],it);annTidy();annChanged()}
+  function annFree(it){annSave();ANN.f.push(it);annTidy();annChanged()}
+  function annUndo(){if(!UNDO.length)return false;try{ANN=JSON.parse(UNDO.pop())}catch(e){}annChanged();return true}
+  function annClear(){if(!annCount())return;annSave();ANN={b:{},f:[]};annChanged()}
+  function annChanged(){publish();redrawStudio();paintStrip()}
+  const penColor=e=>e.shiftKey?"r":e.altKey?"b":(e.ctrlKey||e.metaKey)?"y":(ui().pen&&PENC[ui().pen]?ui().pen:"g");
+  /* the arrow / ring drawn on a canvas; a, b and p in pixels */
+  function arrowPx(c,ax,ay,bx,by,col,lw){
+    const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L,hd=lw*3.4,ex=bx-ux*hd,ey=by-uy*hd;
+    c.save();c.globalAlpha=.92;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;c.lineCap="round";c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=lw*.8;
+    c.beginPath();c.moveTo(ax,ay);c.lineTo(ex,ey);c.stroke();
+    c.beginPath();c.moveTo(bx,by);c.lineTo(ex-uy*hd*.62,ey+ux*hd*.62);c.lineTo(ex+uy*hd*.62,ey-ux*hd*.62);c.closePath();c.fill();c.restore();
+  }
+  function ringPx(c,x,y,r,col,lw){c.save();c.globalAlpha=.92;c.strokeStyle=col;c.lineWidth=lw;c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=lw*.8;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();c.restore()}
+  /* the Studio calls this last in its frame (drawScene): the free arrows and rings, and the arrow being drawn */
+  function drawOver(ctx,W,H){
+    if(!(W>1&&H>1))return;const m=Math.min(W,H),lw=Math.max(4,m*.011);
+    try{ANN.f.forEach(a=>{const col=PENC[a.c]||a.c||PENC.g;if(a.p)ringPx(ctx,a.p[0]*W,a.p[1]*H,m*.045,col,lw);else if(a.a&&a.b)arrowPx(ctx,a.a[0]*W,a.a[1]*H,a.b[0]*W,a.b[1]*H,col,lw)});
+      if(PEN&&PEN.live)arrowPx(ctx,PEN.a[0]*W,PEN.a[1]*H,PEN.b[0]*W,PEN.b[1]*H,PENC[PEN.c]||PENC.g,lw)}catch(e){}
+  }
+  /* the stage: a click anywhere on it, also on the Studio's board layer that lies over the canvas (that is where Classic's board taps land) */
+  function stageOf(e){const path=e.composedPath?e.composedPath():[];if(path.some(n=>n&&n.id==="lcs"&&n.classList&&n.classList.contains("arrange")))return null;
+    if(path.some(n=>n&&(n.id==="lc79-xfh"||n.id==="lc79-czbox"||n.id==="lc79-in")))return null;
+    const st=path.find(n=>n&&n.id==="stage"&&n.querySelector);if(!st)return null;const cv=st.querySelector("#stage-cv");return cv?{st:st,cv:cv}:null}
+  function ptOf(e,cv){const r=cv.getBoundingClientRect();if(!(r.width>2))return null;return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+  const inBR=pt=>!!(pt&&BR&&pt[0]>=BR.x&&pt[1]>=BR.y&&pt[0]<=BR.x+BR.w&&pt[1]<=BR.y+BR.h);
+  function sqOf(pt){let f=Math.floor((pt[0]-BR.x)/BR.w*8),rk=Math.floor((pt[1]-BR.y)/BR.h*8);f=Math.max(0,Math.min(7,f));rk=Math.max(0,Math.min(7,rk));return BR.flip?"abcdefgh"[7-f]+(rk+1):"abcdefgh"[f]+(8-rk)}
+  function onStudioBoard(pt){try{const b=LanckrietStudio.layout().layers.board;return!!(b&&b.on&&pt[0]>=b.x&&pt[0]<=b.x+b.w&&pt[1]>=b.y&&pt[1]<=b.y+b.h)}catch(e){return false}}
+  const contentBoard=()=>ON&&!appOn()&&B&&BR;
+  function swallow(e){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}
+  function onPointer(e){
+    if(route()!=="studio"||!canUse())return;
+    if(PEN&&(e.type==="pointermove"||e.type==="pointerup"||e.type==="pointercancel")&&e.pointerId===PEN.id){swallow(e);
+      const pt=ptOf(e,PEN.cv);if(pt){PEN.b=pt;PEN.live=true}if(e.type==="pointermove"){redrawStudio();return}
+      const P=PEN;PEN=null;SWALLOW=Date.now()+400;if(e.type==="pointerup")penDone(P);else redrawStudio();return}
+    if(e.type==="pointerup"&&TAP&&e.pointerId===TAP.id){swallow(e);const S=stageOf(e),pt=S&&ptOf(e,S.cv);const t=TAP;TAP=null;SWALLOW=Date.now()+400;if(pt&&contentBoard()&&inBR(pt)&&sqOf(pt)===t.sq)square(t.sq);return}
+    if(e.type!=="pointerdown")return;
+    const S=stageOf(e);if(!S)return;const pt=ptOf(e,S.cv);if(!pt)return;
+    const right=e.button===2,draw=e.button===0&&!!ui().draw;
+    if((right&&(ON||!onStudioBoard(pt)))||draw){swallow(e);PEN={a:pt,b:pt,c:penColor(e),id:e.pointerId,cv:S.cv,live:false};return}
+    if(e.button===0&&contentBoard()&&inBR(pt)){swallow(e);TAP={id:e.pointerId,sq:sqOf(pt)};return}
+  }
+  /* the mouse / touch events after a pen stroke or a content-board tap, and the browser menu on a right-drag */
+  function onOther(e){
+    if(route()!=="studio"||!canUse())return;
+    if(PEN||TAP||Date.now()<SWALLOW){if(stageOf(e)||PEN||TAP)swallow(e);return}
+    const S=stageOf(e);if(!S)return;const pt=ptOf(e,S.cv);
+    if(e.type==="contextmenu"){if(ON||ui().draw||(pt&&!onStudioBoard(pt)))swallow(e);return}
+    if(pt&&contentBoard()&&inBR(pt))swallow(e);
+  }
+  function penDone(P){
+    const r=P.cv.getBoundingClientRect(),dx=(P.b[0]-P.a[0])*r.width,dy=(P.b[1]-P.a[1])*r.height,d=Math.hypot(dx,dy)/Math.max(1,Math.min(r.width,r.height));
+    const onB=contentBoard()&&inBR(P.a);
+    if(d<0.025){if(onB)annBoard(B,{s:sqOf(P.a),c:P.c});else annFree({p:P.a,c:P.c});return}
+    if(onB&&inBR(P.b)){const f=sqOf(P.a),t=sqOf(P.b);if(f!==t){annBoard(B,{f:f,t:t,c:P.c});return}}
+    annFree({a:P.a,b:P.b,c:P.c});
+  }
+  /* Screen 2: arrows on the board of the Content Studio's preview (right-drag, or with ✏️ Draw on) */
+  let GRID=null;
+  function onGrid(e){
+    if(!canUse()||route()==="studio")return;const cell=e.target&&e.target.closest?e.target.closest(".s-grid i[data-sq]"):null;
+    if(e.type==="click"&&!GRID&&Date.now()<SWALLOW){swallow(e);return}
+    if(e.type==="contextmenu"){if(cell||GRID)swallow(e);return}
+    if(e.type==="pointerdown"){if(!cell||!B)return;if(!(e.button===2||(e.button===0&&ui().draw)))return;swallow(e);GRID={sq:cell.dataset.sq,c:penColor(e),id:e.pointerId};return}
+    if(!GRID)return;
+    if(e.type==="pointerup"){swallow(e);const g=GRID;GRID=null;SWALLOW=Date.now()+400;const el=D.elementFromPoint(e.clientX,e.clientY);let c2=el&&el.closest?el.closest(".s-grid i[data-sq]"):null;if(!c2&&e.target&&e.target.closest)c2=e.target.closest(".s-grid i[data-sq]");const t=c2&&c2.dataset.sq;
+      if(!t||t===g.sq)annBoard(B,{s:g.sq,c:g.c});else annBoard(B,{f:g.sq,t:t,c:g.c});return}
+    if(e.type==="click"){swallow(e)}
+  }
+
+  /* ---------- the app on Screen 2, filmed into the frame ---------- */
+  const APPV={win:null,stream:null,video:null,view:false};
+  const appOn=()=>!!(APPV.view&&APPV.video&&APPV.video.videoWidth);
+  const NAV=[["system","Training schedule"],["think","MSPC trainer (3 free a day)"],["learn-mspc","MSPC System"],["openings","Opening courses"],["middlegame","Middlegame"],["mg-lab","Middlegame Lab"],["endgame","Endgame"],["eg-lab","Endgame Lab"],["trim","Trim review"],["upgrades","Pro & prices"],["home","Home"]];
+  function openApp(h,as){
+    const hash=String(h||"system").replace(/^#/,""),url="/app.html?film="+(as==="pro"?"pro":"free")+"#"+hash;
+    let win=null;try{win=W.open(url,"lc150app","popup=yes,width=430,height=932")}catch(e){win=null}
+    if(!win){toast2("The browser blocked the pop-up: open "+location.origin+url+" in a second window (allow pop-ups for this site).","warn");return false}
+    APPV.win=win;try{win.focus()}catch(e){}paintStrip();return true;
+  }
+  function navApp(h){
+    const hash=String(h||"").replace(/^#/,"");if(!/^[a-z0-9-]{2,40}$/.test(hash))return;
+    try{if(APPV.win&&!APPV.win.closed){APPV.win.location.hash="#"+hash}}catch(e){}
+    busSend({t:"appnav",hash:hash});
+  }
+  async function filmApp(){
+    const md=navigator.mediaDevices;if(!md||!md.getDisplayMedia){toast2("This browser cannot film a window. Use Chrome or Edge on a computer.","warn");return false}
+    let s=null;
+    try{s=await md.getDisplayMedia({video:{displaySurface:"window",frameRate:30},audio:false,selfBrowserSurface:"exclude",surfaceSwitching:"include"});
+      const v=D.createElement("video");v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();
+      appStop();APPV.stream=s;APPV.video=v;APPV.view=true;ON=true;
+      const tr=s.getVideoTracks()[0];if(tr)tr.addEventListener("ended",()=>{appStop();publish();paintStrip();redrawStudio();toast2("Filming the app stopped.","info")});
+      if(ROLE()==="rec")ensureScene(true);appLoop();publish();paintStrip();toast2("The app is in your frame. Navigate it on Screen 2.","ok");return true;
+    }catch(e){if(s)s.getTracks().forEach(t=>{try{t.stop()}catch(x){}});toast2(e&&e.name==="NotAllowedError"?"Not shared. Pick the window of the app (“Lanckriet Chess”).":"Filming the app did not start.","warn");return false}
+  }
+  function appStop(){if(APPV.stream)APPV.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});APPV.stream=null;APPV.video=null;APPV.view=false}
+  /* the shared window changes every frame: keep the Studio drawing while the app is on screen */
+  function appLoop(){if(!appOn())return;redrawStudio();requestAnimationFrame(appLoop)}
+  function showApp(on){
+    if(on&&!APPV.video){if(ROLE()==="rec")return filmApp();toast2("Click 🎥 Film the app in the Creator Studio first (the browser asks there).","info");APPV.view=true;publish();return}
+    APPV.view=!!on;if(on){ON=true;if(ROLE()==="rec")ensureScene(true);appLoop()}publish();paintStrip();redrawStudio();
+  }
+  function drawApp(ctx,x,y,w,h){
+    const v=APPV.video,vw=v.videoWidth,vh=v.videoHeight,pad=Math.max(8,Math.min(w,h)*.03),k=Math.min((w-2*pad)/vw,(h-2*pad)/vh),dw=vw*k,dh=vh*k,dx=x+(w-dw)/2,dy=y+(h-dh)/2,r=Math.min(dw,dh)*.045;
+    ctx.save();rr2(ctx,dx,dy,dw,dh,r);ctx.clip();ctx.drawImage(v,dx,dy,dw,dh);ctx.restore();
+    ctx.save();rr2(ctx,dx,dy,dw,dh,r);ctx.lineWidth=Math.max(2,Math.min(w,h)*.005);ctx.strokeStyle="rgba(56,189,248,.6)";ctx.stroke();ctx.restore();
+  }
+  /* the window Kyenzo films: started with ?film=free|pro, it shows the app as that player sees it, without his owner buttons */
+  function filmInit(){
+    let f="";try{f=new URLSearchParams(location.search).get("film")||sessionStorage.getItem("lc150-film")||""}catch(e){}
+    if(!/^(free|pro)$/.test(f))return;try{sessionStorage.setItem("lc150-film",f)}catch(e){}
+    D.documentElement.classList.add("lc150-film");
+    const st=D.createElement("style");st.id="lc150-fcss";st.textContent="html.lc150-film #lc49-float,html.lc150-film #lc49-menu,html.lc150-film #admin-chip,html.lc150-film #admin-slot,html.lc150-film .admin-pill,html.lc150-film #lc123-menu,html.lc150-film #lc150-strip{display:none!important}";D.head.appendChild(st);
+    /* the admin session is confirmed a moment after boot: set the view as soon as it is there */
+    const role=f==="pro"?"b2c-paid":"b2c-free",as=()=>{try{if(typeof Admin!=="undefined"&&Admin.real&&Admin.real()&&Admin.setRole&&Admin.viewingAs()!==role)Admin.setRole(role)}catch(e){}};
+    [0,1500,4000,8000].forEach(t=>setTimeout(as,t));
+    busOn(m=>{if(m&&m.t==="appnav"&&/^[a-z0-9-]{2,40}$/.test(m.hash||""))location.hash="#"+m.hash});
+  }
+  const filming=()=>D.documentElement.classList.contains("lc150-film");
+
+  /* ---------- the reel goes to the person it is about ---------- */
+  let LASTAIR=null,SENT=null;
+  function noteAir(){if(!ON)return;const u=ui(),k=kindOf(u.mode),it=cur(k);if(it)LASTAIR={kind:k,ref:it.ref,at:Date.now()}}
+  async function loadSent(){if(!owner())return;const r=await rpc("lc152_reel_list",{});if(r&&r.ok)SENT=r.sent||{}}
+  const realName=it=>it&&it.names&&(it.names.chess||it.names.dm)||alias(it&&it.ref);
+  const REEL_NOTE="I made a short video about your training schedule: where you lose, what to think instead, and how we fix it. Watch it here.\n\nWant your name on my next video? Switch on “Use my chess username” in the bar at the top of this chat. If you leave it off, you stay anonymous.";
+  function wrapTake(){
+    try{if(typeof LC79==="undefined"||!LC79.afterTake||LC79.afterTake.__lc150)return;const o=LC79.afterTake;
+      const f=function(t){let r,err=null;try{r=o.apply(this,arguments)}catch(e){err=e}try{
+        const busy=typeof LC148!=="undefined"&&LC148._t&&LC148._t.sr&&LC148._t.sr();
+        if(!busy&&canUse()&&t&&t.blob&&!/\((export|edited)\)/.test(String(t.name||""))&&LASTAIR&&(ON||Date.now()-LASTAIR.at<20*60000))setTimeout(()=>reelPanel(t,LASTAIR),700)}catch(e){}if(err)throw err;return r};
+      f.__lc150=1;LC79.afterTake=f}catch(e){}
+  }
+  function reelPanel(t,air){
+    if(typeof openSheet!=="function"||!air)return;const it=find(air.kind,air.ref);if(!it)return;
+    const mb=Math.round((t.blob.size||0)/1048576),big=mb>48,nm=realName(it);
+    if(it.example){openSheet({title:"Send this reel",cls:"lc150-sheet",noFocus:true,html:'<p class="small">This take was about the EXAMPLE, not a real student: there is nobody to send it to.</p><div class="btn-row"><button type="button" class="btn btn-quiet" data-close>Close</button></div>'});return}
+    if(!owner()){openSheet({title:"Your reel",cls:"lc150-sheet",noFocus:true,html:'<p class="small">Download the take from the take list and share it with <b>'+E(nm)+'</b> yourself (Partner dashboard → Message).</p><div class="btn-row"><button type="button" class="btn btn-quiet" data-close>Close</button></div>'});return}
+    openSheet({title:"Send this reel to "+nm,cls:"lc150-sheet",noFocus:true,html:'<div data-lc150-reel><p class="small">It goes into <b>'+E(nm)+'</b>’s messages in the app, with this note. Not the right take? Tap Later.</p>'
+      +(big?'<p class="small">This take is '+mb+' MB, too big to upload here (50 MB). Paste the link of the unlisted YouTube video instead.</p>':'<p class="small muted">'+mb+" MB, uploads straight from here.</p>")
+      +'<label class="small">Note<textarea data-lc150-rnote rows="5" maxlength="1500" style="width:100%">'+E(REEL_NOTE)+'</textarea></label>'
+      +'<label class="small">Or a YouTube link<input type="url" data-lc150-ryt placeholder="https://youtube.com/shorts/…"></label>'
+      +'<label class="small" style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-lc150-rmark checked> Mark as recorded</label>'
+      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc150-rgo>'+ic("paper-plane")+' Send the reel</button><button type="button" class="btn btn-quiet" data-close>Later</button></div><p class="small" data-lc150-rmsg aria-live="polite"></p></div>',
+      onMount(sh){const b=Q("[data-lc150-rgo]",sh.el);if(b)b.addEventListener("click",()=>reelSend(sh.el,t,air,big))}});
+  }
+  async function reelSend(el,t,air,big){
+    const msg=Q("[data-lc150-rmsg]",el),b=Q("[data-lc150-rgo]",el),yt=String((Q("[data-lc150-ryt]",el)||{}).value||"").trim(),note=String((Q("[data-lc150-rnote]",el)||{}).value||""),mk=!!(Q("[data-lc150-rmark]",el)||{}).checked;
+    if(big&&!yt){msg.textContent="Paste the YouTube link first.";return}
+    b.disabled=true;msg.textContent=yt?"Sending…":"Uploading…";
+    try{let url=yt;if(!url){if(!(typeof LC148!=="undefined"&&LC148._t&&LC148._t.upload))throw new Error("The upload is not available in this build.");url=await LC148._t.upload(t.blob)}
+      const r=await rpc("lc152_reel_send",{p_ref:air.ref,p_url:url,p_note:note});
+      if(!r||!r.ok)throw new Error(r&&r.error==="bad_url"?"That link is not a YouTube video link.":r&&r.error==="unknown"?"This person has no chat to send it to.":"Not sent: "+(r&&r.error||"no answer (is the LC152 SQL live?)"));
+      if(SENT)SENT[air.ref]=new Date().toISOString();
+      if(mk)await markRec(air.kind,air.ref,true);
+      msg.textContent=r.to==="none"?"Saved, but they have no chat yet.":"Sent to their messages.";b.textContent="✓ Sent";
+    }catch(e){msg.textContent=String(e&&e.message||e);b.disabled=false}
   }
   function openCtl(){
     let win=null;try{win=W.open("/app.html#"+ROUTE,"lc150ctl","popup=yes,width=1280,height=900")}catch(e){win=null}
@@ -811,21 +1052,25 @@ const LC150=(()=>{
 #lc150-pick .ex{font-size:.65rem;font-weight:800;background:#f59e0b;color:#111;border-radius:6px;padding:1px 6px;margin-left:6px}
 .lc150-b{display:inline-flex;align-items:center;gap:.35rem;border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:10px;padding:.4rem .7rem;font-size:.82rem;font-weight:700;cursor:pointer;min-height:36px;font-family:${CF}}
 .lc150-b:hover{border-color:#38bdf8}.lc150-b.pri{background:#38bdf8;color:#04111f;border-color:#38bdf8}.lc150-b.on{background:rgba(56,189,248,.2);border-color:#38bdf8;color:#7dd3fc}.lc150-b.sm{padding:.25rem .5rem;min-height:30px;font-size:.76rem}
-#lc150-strip{position:fixed;left:50%;top:calc(var(--lc-bar-h,56px) + 8px);transform:translateX(-50%);z-index:2147481000;background:rgba(15,23,42,.96);border:1px solid #38bdf8;border-radius:14px;padding:7px 9px;
-  display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 16px);box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:${CF};color:#e2e8f0}
-html.lc79-focus #lc150-strip{top:8px}#lc150-strip .lab{font-size:.72rem;font-weight:800;color:#f87171;letter-spacing:.04em}#lc150-strip .who{font-size:.8rem;color:#cbd5e1;max-width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#lc150-strip .sep{width:1px;height:22px;background:#334155}#lc150-strip.min .full{display:none}
-#lc150-strip .st{font-size:.7rem;color:#94a3b8}#lc150-strip .st.on{color:#86efac}`;
+#lc150-strip{position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:2147481000;width:224px;max-height:calc(100vh - 150px);overflow:auto;background:rgba(15,23,42,.97);border:1px solid #38bdf8;border-radius:14px;padding:8px;
+  display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:${CF};color:#e2e8f0}
+#lc150-strip .lab{font-size:.72rem;font-weight:800;color:#f87171;letter-spacing:.04em}#lc150-strip .lab.idle{color:#94a3b8}#lc150-strip .who{font-size:.8rem;color:#cbd5e1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lc150-strip .sep{width:100%;height:1px;background:#334155;flex:none}#lc150-strip .full{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#lc150-strip .full>.sep{margin:2px 0}
+#lc150-strip .st{font-size:.7rem;color:#94a3b8}#lc150-strip .st.on{color:#86efac}#lc150-strip.idle{border-color:#334155}
+#lc150-strip.min{width:auto;max-height:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
+#lc150-strip .lc150-b{justify-content:center}#lc150-strip .lc150-b:disabled{opacity:.4;cursor:not-allowed}#lc150-strip .lc150-sel{background:#0f172a;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:0 .4rem;width:100%}
+#lc150-strip .row2{display:flex;gap:6px;align-items:center}#lc150-strip .row2>*{flex:1}
+@media(max-width:760px){#lc150-strip{left:6px;right:6px;width:auto;top:auto;bottom:8px;transform:none;max-height:38vh}}`;
   function studioCss(){if(Q("#lc150-scss"))return;const s=D.createElement("style");s.id="lc150-scss";s.textContent=STUDIO_CSS;D.head.appendChild(s)}
   function openPicker(){
     if(!canUse()){toast2("The Content Studio is for Kyenzo and his business partners.","info");return}
     studioCss();closePicker();const u=ui();
     const el=D.createElement("div");el.id="lc150-pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Content for the Creator Studio");
     const col=L=>{const kind=L[0],r=rank(all(kind),kind,{recorded:u.recorded});
-      return'<div class="col"><h3>'+ic(L[2])+" "+E(L[1])+"</h3>"+(r.length?r.slice(0,6).map(it=>'<div class="it"><b>'+E(nameOf(it,u))+(it.example?'<span class="ex">EXAMPLE</span>':"")+"</b><small>"+E((it._why||[]).join(" · ")||"")+"</small>"
+      return'<div class="col"><h3>'+ic(L[2])+" "+E(L[1])+"</h3>"+(r.length?r.slice(0,6).map(it=>'<div class="it"><b>'+E(nameOf(it,u))+(it.example?'<span class="ex">EXAMPLE</span>':"")+(SENT&&SENT[it.ref]?'<span style="color:#86efac;font-size:.72rem;margin-left:6px">✓ reel sent</span>':"")+"</b><small>"+E((it._why||[]).join(" · ")||"")+"</small>"
         +'<button type="button" class="lc150-b sm pri" data-lc150-air="'+kind+'" data-ref="'+E(it.ref)+'">'+ic("chess-board")+" Put it on the board</button></div>").join(""):'<p style="color:#94a3b8;font-size:.8rem">Nothing new here.</p>')+"</div>"};
     el.innerHTML='<div class="box"><div class="hd"><h2>'+ic("clapperboard")+" Content for your reel</h2><span class=\"grow\"></span>"
-      +'<button type="button" class="lc150-b" data-lc150-ctl>'+ic("up-right-from-square")+" Controls on Screen 2</button>"
+      +'<button type="button" class="lc150-b" data-lc150-screen2>'+ic("up-right-from-square")+" Controls on Screen 2</button>"
       +(ON?'<button type="button" class="lc150-b" data-lc150-off>'+ic("chess-knight")+" Back to the chessboard</button>":"")
       +'<button type="button" class="lc150-b" data-lc150-pclose aria-label="Close">✕</button></div>'
       +'<p style="color:#94a3b8;font-size:.82rem;margin:0 0 6px">Pick one: it goes where the board is (Classic) or into the input block (Scene 2), so it is in your recording with your camera and captions. Steer it here or from Screen 2.</p>'
@@ -833,31 +1078,71 @@ html.lc79-focus #lc150-strip{top:8px}#lc150-strip .lab{font-size:.72rem;font-wei
       +'<div class="cols">'+LISTS.map(col).join("")+"</div></div>";
     D.body.appendChild(el);
     if(!DATA)load().then(()=>{if(Q("#lc150-pick"))openPicker()});
+    if(SENT===null&&owner()){SENT={};loadSent().then(()=>{if(Q("#lc150-pick"))openPicker()})}
   }
   function closePicker(){const p=Q("#lc150-pick");if(p)p.remove()}
-  const MODES=[["schedule","A · Schedule"],["diff","Before / now"],["board","Board"],["proof","B · Proof"],["feedback","C · Feedback"]];
+  const MODES=[["schedule","A · Schedule"],["where","Where they lose"],["help","How I help"],["diff","Before / now"],["board","Board"],["proof","B · Proof"],["feedback","C · Feedback"]];
+  /* the drawing and app tools (the Studio strip and Screen 2 share them) */
+  function toolsHTML(where){
+    const u=ui(),b=where==="strip"?"lc150-b sm":"lc150-btn sm",live=!!(APPV.win&&!APPV.win.closed),n=annCount();
+    let h='<button type="button" class="'+b+(u.draw?" on":"")+'" data-lc150-draw aria-pressed="'+!!u.draw+'" title="Draw arrows and rings (right-drag always draws). Shift red, Alt blue, Ctrl yellow.">✏️ Draw</button>';
+    if(u.draw||n)h+=Object.keys(PENC).map(k=>'<button type="button" class="'+b+((u.pen||"g")===k?" on":"")+'" data-lc150-pen="'+k+'" aria-label="Colour '+k+'" style="min-width:30px;padding:0 .4rem"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+PENC[k]+'"></i></button>').join("")
+      +'<button type="button" class="'+b+'" data-lc150-undo title="Undo the last drawing"'+(UNDO.length?"":" disabled")+'>↶</button><button type="button" class="'+b+'" data-lc150-clear title="Clear every drawing"'+(n?"":" disabled")+'>🗑</button>';
+    h+='<span class="sep"></span>';
+    if(where==="strip"){
+      if(!live)h+='<button type="button" class="'+b+'" data-lc150-appopen title="Open the app in a phone-sized window on Screen 2">📱 App on Screen 2</button><select class="lc150-sel" data-lc150-appas aria-label="Show the app as" style="min-height:30px;font-size:.76rem"><option value="free"'+(u.appAs!=="pro"?" selected":"")+'>as a Free player</option><option value="pro"'+(u.appAs==="pro"?" selected":"")+">as a Pro member</option></select>";
+      if(APPV.video)h+='<button type="button" class="'+b+(APPV.view?" on":"")+'" data-lc150-appview>'+(APPV.view?"↩ Show the content":"📱 Show the app")+"</button>";
+      else h+='<button type="button" class="'+b+'" data-lc150-appfilm title="Pick the app window: it then fills the board place in your recording">🎥 Film the app</button>';
+    }else h+='<button type="button" class="'+b+(APPV.view?" on":"")+'" data-lc150-appview>'+(APPV.view?"↩ Show the content":"📱 Show the app")+"</button>";
+    h+='<select class="lc150-sel" data-lc150-nav aria-label="Go to a page in the app" style="min-height:30px;font-size:.76rem"><option value="">Go to in the app…</option>'+NAV.map(x=>'<option value="'+x[0]+'">'+E(x[1])+"</option>").join("")+"</select>";
+    return h;
+  }
   function paintStrip(){
-    let el=Q("#lc150-strip");const show=ON&&route()==="studio"&&canUse();
+    let el=Q("#lc150-strip");const show=route()==="studio"&&canUse()&&!filming();
     if(!show){if(el)el.remove();return}
-    studioCss();if(!el){el=D.createElement("div");el.id="lc150-strip";el.setAttribute("role","toolbar");el.setAttribute("aria-label","Content on the board");D.body.appendChild(el)}
-    const u=ui(),it=cur(kindOf(u.mode))||{},nm=u.mode==="board"?(B&&B.who||"Board"):nameOf(it,u),ms=mistakes(cur("schedules")).length;
-    el.className=ls.get("lc150-strip-min",false)?"min":"";
-    el.innerHTML='<span class="lab">● ON THE BOARD</span><span class="who">'+E(nm)+"</span>"
-      +'<span class="full">'+MODES.map(m=>'<button type="button" class="lc150-b sm'+(u.mode===m[0]?" on":"")+'" data-lc150-smode="'+m[0]+'">'+E(m[1])+"</button>").join(" ")+"</span>"
-      +'<span class="sep full"></span><span class="full">'+(u.mode==="schedule"&&ms?'<button type="button" class="lc150-b sm'+(u.mi<0?" on":"")+'" data-lc150-smi="-1">Overview</button> ':"")
-      +'<button type="button" class="lc150-b sm" data-lc150-skey="ArrowLeft" aria-label="Previous">◀</button> <button type="button" class="lc150-b sm" data-lc150-skey="ArrowRight" aria-label="Next">▶</button>'
-      +((u.mode==="schedule"||u.mode==="proof")?' <button type="button" class="lc150-b sm" data-lc150-sgain="-10">−10</button><b style="font-size:.8rem">'+E(delta(gainOf(it)))+'</b><button type="button" class="lc150-b sm" data-lc150-sgain="10">+10</button>':"")
-      +(u.mode==="proof"?' <button type="button" class="lc150-b sm" data-lc150-ssub>'+(u.sub==="future"?"Result":"+ What comes next")+"</button>":"")
-      +"</span>"+'<span class="sep full"></span><button type="button" class="lc150-b sm full" data-lc150-pickopen>'+ic("list")+' Pick</button><button type="button" class="lc150-b sm full" data-lc150-ctl>'+ic("up-right-from-square")+" Screen 2</button>"
-      +'<span class="st full'+(ctlOn()?" on":"")+'">'+(ctlOn()?"Screen 2 connected":"")+'</span><button type="button" class="lc150-b sm" data-lc150-off title="Back to the chessboard">✕ Chessboard</button>'
-      +'<button type="button" class="lc150-b sm" data-lc150-smin aria-label="Fold">'+(el.className==="min"?"▸":"▾")+"</button>";
+    studioCss();if(!el){el=D.createElement("div");el.id="lc150-strip";el.setAttribute("role","toolbar");el.setAttribute("aria-label","Content, drawing and the app");D.body.appendChild(el)}
+    const u=ui(),air=ON&&!appOn(),it=cur(kindOf(u.mode))||{},nm=u.mode==="board"?(B&&B.who||"Board"):nameOf(it,u),ms=mistakes(cur("schedules")).length,min=ls.get("lc150-strip-min",false);
+    let h;
+    if(!ON){h='<span class="lab idle">CREATOR TOOLS</span><span class="full"><button type="button" class="lc150-b sm" data-lc150-pickopen>🎬 Content</button> '+toolsHTML("strip")+"</span>"}
+    else{h='<span class="lab">● '+(appOn()?"THE APP":"ON THE BOARD")+'</span><span class="who">'+E(nm)+"</span>"
+      +(air?'<span class="full">'+MODES.map(m=>'<button type="button" class="lc150-b sm'+(u.mode===m[0]?" on":"")+'" data-lc150-smode="'+m[0]+'">'+E(m[1])+"</button>").join(" ")+"</span>"
+        +'<span class="sep full"></span><span class="full">'+(u.mode==="schedule"&&ms?'<button type="button" class="lc150-b sm'+(u.mi<0?" on":"")+'" data-lc150-smi="-1">Overview</button> ':"")
+        +'<button type="button" class="lc150-b sm" data-lc150-skey="ArrowLeft" aria-label="Previous">◀</button> <button type="button" class="lc150-b sm" data-lc150-skey="ArrowRight" aria-label="Next">▶</button>'
+        +((u.mode==="schedule"||u.mode==="proof"||u.mode==="help")?' <button type="button" class="lc150-b sm" data-lc150-sgain="-10">−10</button><b style="font-size:.8rem">'+E(delta(gainOf(it)))+'</b><button type="button" class="lc150-b sm" data-lc150-sgain="10">+10</button>':"")
+        +(u.mode==="proof"?' <button type="button" class="lc150-b sm" data-lc150-ssub>'+(u.sub==="future"?"Result":"+ What comes next")+"</button>":"")+"</span>":"")
+      +'<span class="sep full"></span><span class="full">'+toolsHTML("strip")+"</span>"
+      +'<span class="sep full"></span><button type="button" class="lc150-b sm full" data-lc150-pickopen>'+ic("list")+' Pick</button><button type="button" class="lc150-b sm full" data-lc150-screen2>'+ic("up-right-from-square")+" Screen 2</button>"
+      +'<span class="st full'+(ctlOn()?" on":"")+'">'+(ctlOn()?"Screen 2 connected":"")+'</span><button type="button" class="lc150-b sm" data-lc150-off title="Back to the chessboard">✕ Chessboard</button>'}
+    h+='<button type="button" class="lc150-b sm" data-lc150-smin aria-label="Fold">'+(min?"▸":"▾")+"</button>";
+    el.className=(min?"min":"")+(ON?"":" idle");
+    /* repaint only when something changed: an open "Go to" list must stay open */
+    if(el.__h!==h){el.__h=h;el.innerHTML=h}
+  }
+  /* the drawing / app buttons, in the Studio strip and on Screen 2 */
+  function onTools(e){
+    const t=e.target&&e.target.closest?e.target.closest("[data-lc150-draw],[data-lc150-pen],[data-lc150-undo],[data-lc150-clear],[data-lc150-appopen],[data-lc150-appfilm],[data-lc150-appview]"):null;
+    if(!t||!canUse())return false;const u=ui(),a=n=>t.hasAttribute(n);e.preventDefault();hush();
+    if(a("data-lc150-draw")){u.draw=!u.draw;saveUI();publish();paintStrip();paintAir();return true}
+    if(a("data-lc150-pen")){u.pen=t.getAttribute("data-lc150-pen");u.draw=true;saveUI();publish();paintStrip();paintAir();return true}
+    if(a("data-lc150-undo")){annUndo();paintAir();return true}
+    if(a("data-lc150-clear")){annClear();paintAir();return true}
+    if(a("data-lc150-appopen")){openApp("system",u.appAs);return true}
+    if(a("data-lc150-appfilm")){filmApp();return true}
+    if(a("data-lc150-appview")){showApp(!APPV.view);paintAir();return true}
+    return false;
+  }
+  function onToolsChange(e){
+    const t=e.target;if(!t||!t.hasAttribute||!canUse())return;
+    if(t.hasAttribute("data-lc150-nav")){const v=t.value;t.value="";if(v){navApp(v);if(!(APPV.win&&!APPV.win.closed)&&ROLE()==="rec")openApp(v,ui().appAs)}return}
+    if(t.hasAttribute("data-lc150-appas")){ui().appAs=t.value==="pro"?"pro":"free";saveUI();return}
   }
   function onStudioClick(e){
-    const t=e.target&&e.target.closest?e.target.closest("[data-lc150-air],[data-lc150-ctl],[data-lc150-off],[data-lc150-pclose],[data-lc150-smode],[data-lc150-smi],[data-lc150-skey],[data-lc150-sgain],[data-lc150-ssub],[data-lc150-pickopen],[data-lc150-smin]"):null;
-    if(!t)return;if(t.closest("[data-lc150-page]")&&!t.hasAttribute("data-lc150-air")&&!t.hasAttribute("data-lc150-ctl"))return;
+    if(onTools(e))return;
+    const t=e.target&&e.target.closest?e.target.closest("[data-lc150-air],[data-lc150-screen2],[data-lc150-off],[data-lc150-pclose],[data-lc150-smode],[data-lc150-smi],[data-lc150-skey],[data-lc150-sgain],[data-lc150-ssub],[data-lc150-pickopen],[data-lc150-smin]"):null;
+    if(!t)return;if(t.closest("[data-lc150-page]")&&!t.hasAttribute("data-lc150-air")&&!t.hasAttribute("data-lc150-screen2"))return;
     const u=ui(),a=n=>t.hasAttribute(n),v=n=>t.getAttribute(n);e.preventDefault();
     if(a("data-lc150-air")){putOn(v("data-lc150-air"),v("data-ref"));return}
-    if(a("data-lc150-ctl")){openCtl();return}
+    if(a("data-lc150-screen2")){openCtl();return}
     if(a("data-lc150-off")){offAir();closePicker();return}
     if(a("data-lc150-pclose")){closePicker();return}
     if(a("data-lc150-pickopen")){openPicker();return}
@@ -875,7 +1160,12 @@ html.lc79-focus #lc150-strip{top:8px}#lc150-strip .lab{font-size:.72rem;font-wei
     /* the Creator Studio menu button sits in a shadow root */
     D.addEventListener("click",e=>{try{const p=e.composedPath?e.composedPath():[];for(const n of p){if(n&&n.hasAttribute&&n.hasAttribute("data-lc150-open")){if(route()==="studio")openPicker();else location.hash="#"+ROUTE;return}}}catch(x){}},true);
     D.addEventListener("click",onStudioClick);
-    ["pointerdown","pointerup","mousedown","mouseup","click","touchstart"].forEach(t=>D.addEventListener(t,stageTap,true));
+    ["pointerdown","pointermove","pointerup","pointercancel"].forEach(t=>D.addEventListener(t,onPointer,true));
+    ["mousedown","mouseup","click","dblclick","touchstart","contextmenu"].forEach(t=>D.addEventListener(t,onOther,true));
+    ["pointerdown","pointerup","click","contextmenu"].forEach(t=>D.addEventListener(t,onGrid,true));
+    D.addEventListener("change",onToolsChange);
+    D.addEventListener("keydown",e=>{if(e.key==="Escape"&&ui().draw&&canUse()&&!Q(".sheet-wrap")){ui().draw=false;saveUI();publish();paintStrip();paintAir()}});
+    filmInit();wrapTake();setTimeout(wrapTake,3000);
     busOn(onBus);
     setInterval(()=>{try{if(!canUse())return;if(route()==="studio")busSend({t:"beat",role:"rec"});paintStrip();paintAir()}catch(e){}},2000);
     W.addEventListener("lc119-game",onGame);
@@ -886,15 +1176,18 @@ html.lc79-focus #lc150-strip{top:8px}#lc150-strip .lab{font-size:.72rem;font-wei
   }
   function paintAir(){
     const b=Q("[data-lc150-airtoggle]");if(b){b.className="lc150-btn"+(ON?" on":"");b.innerHTML=ic("video")+(ON?" On the Creator Studio board":" Put on the Creator Studio board")}
+    const tl=Q("[data-lc150-tools]");if(tl){const h=toolsHTML("page");if(tl.__h!==h){tl.__h=h;tl.innerHTML=h}}
     const r=Q("[data-lc150-recst]");if(r){const on=recOn();r.className="lc150-status"+(on?" on":"");r.textContent=on?"Creator Studio connected":"Creator Studio not open"}
   }
   function afterRender(){
     try{paintStrip();if(route()==="studio"&&canUse()&&!afterRender._w){afterRender._w=1;busOn(onBus);busSend({t:"want",role:"rec"})}if(route()!=="studio")afterRender._w=0}catch(e){}
     if(PEND&&!busyNow()){const p=PEND;PEND=null;setTimeout(()=>ask(p.trig,p.o),1500)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,drawOver:drawOver,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
+    appOn:appOn,openApp:openApp,navApp:navApp,filmApp:filmApp,showApp:showApp,
     _t:{scoreSchedule:scoreSchedule,scoreProof:scoreProof,scoreFeedback:scoreFeedback,rank:rank,diffWps:diffWps,alias:alias,nameOf:nameOf,potential:potential,
       elo:elo,delta:delta,examples:examples,askDue:askDue,newBoard:newBoard,boardSq:boardSq,boardNav:boardNav,boardMove:boardMove,model:model,ui:ui,
-      setData:d=>{DATA=Object.assign({_at:Date.now()},d)},board:()=>B,busSend:busSend,quoteOf:quoteOf,solOf:solOf,ASPECTS:ASPECTS,SIZES:SIZES,CH:CH,LSK:LSK,stageOn:stageOn,putPlan:putPlan,select:selectMistake,key:key,square:square,canvasBlocks:canvasBlocks,stack:stack,applySync:applySync,snap:snap,boardRect:()=>BR,recOn:recOn,ctlOn:ctlOn,setOn:v=>{ON=!!v}}};
+      setData:d=>{DATA=Object.assign({_at:Date.now()},d)},board:()=>B,busSend:busSend,quoteOf:quoteOf,solOf:solOf,ASPECTS:ASPECTS,SIZES:SIZES,CH:CH,LSK:LSK,stageOn:stageOn,putPlan:putPlan,select:selectMistake,key:key,square:square,canvasBlocks:canvasBlocks,stack:stack,applySync:applySync,snap:snap,boardRect:()=>BR,recOn:recOn,ctlOn:ctlOn,setOn:v=>{ON=!!v},
+      whereOf:whereOf,helpOf:helpOf,toggleIn:toggleIn,annOf:annOf,ann:()=>ANN,setAnn:a=>{ANN=a},annUndo:annUndo,annClear:annClear,fk:fk,PENC:PENC,APPV:APPV,NAV:NAV,reelPanel:reelPanel,lastAir:()=>LASTAIR,REEL_NOTE:REEL_NOTE}};
 })();
 /*@@end lc150*/

@@ -147,6 +147,11 @@ const LC126=(()=>{
       return'<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+(ex-ux*hd*.4).toFixed(1)+'" y2="'+(ey-uy*hd*.4).toFixed(1)+'" stroke="'+c+'" stroke-width="'+(s*.14).toFixed(1)+'" stroke-linecap="round" opacity="0.85"/><polygon points="'+t.map(z=>z[0].toFixed(1)+","+z[1].toFixed(1)).join(" ")+'" fill="'+c+'" opacity="0.9"/>'};
     if(ok(o.from)&&ok(o.to))h+=arrow(o.from,o.to,"#ef4444");
     if(o.showBest!==false&&ok(o.bfrom)&&ok(o.bto))h+=arrow(o.bfrom,o.bto,"#22c55e");
+    /* 9.117.0: drawn marks and arrows ({ann: [{f, t, c}] arrows, [{s, c}] rings}, colour = a hex) */
+    const col=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#22c55e";
+    (Array.isArray(o.ann)?o.ann:[]).slice(0,40).forEach(a=>{if(!a)return;
+      if(ok(a.s)){const p=xy(a.s);h+='<circle cx="'+(p[0]+s/2).toFixed(1)+'" cy="'+(p[1]+s/2).toFixed(1)+'" r="'+(s*.44).toFixed(1)+'" fill="none" stroke="'+col(a.c)+'" stroke-width="'+(s*.09).toFixed(1)+'" opacity="0.9"/>'}
+      else if(ok(a.f)&&ok(a.t)&&a.f!==a.t)h+=arrow(a.f,a.t,col(a.c))});
     return h+"</svg>";
   }
   /* the card as a PNG: the board (red = played, green = better) and a caption band */

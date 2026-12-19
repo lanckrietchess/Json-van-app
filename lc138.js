@@ -107,6 +107,22 @@ const LC138=(()=>{
     return PHASES.map(p=>{const n=L.filter(x=>(x.ph||phaseOfFen(x.fen))===p[0]).length;
       return{k:p[0],label:p[1],count:n,src:"game",verdict:n===0?"No mistake in this game":n===1?"One mistake":"Leak",worst:false}});
   }
+  /* 9.117.0: where the games are lost. Per lost game the phase of its biggest mistake (LC119's worst moment), else the phase with the most
+     weighted errors (a blunder 2, a mistake 1); games without a result or an analysis are left out. Pure. */
+  function lostBy(games){
+    const g=(games||[]).filter(x=>x&&x.ana&&x.ana.v),o={games:g.length,lost:0,won:0,drawn:0,by:{opening:0,middlegame:0,endgame:0},most:""};
+    g.forEach(x=>{const r=x.res;if(r==="win"){o.won++;return}if(r==="draw"){o.drawn++;return}if(r!=="loss")return;o.lost++;
+      let ph=String((x.ana.worst&&x.ana.worst[0]&&x.ana.worst[0].ph)||"");
+      if(!(ph in o.by)){const p=x.ana.ph||{},w=Object.keys(o.by).map(k=>[k,((p[k]||{}).bl||0)*2+((p[k]||{}).mi||0)]).sort((a,b)=>b[1]-a[1])[0];ph=w&&w[1]>0?w[0]:""}
+      if(ph)o.by[ph]++});
+    const top=Object.keys(o.by).sort((a,b)=>o.by[b]-o.by[a])[0];if(top&&o.by[top]>0)o.most=top;
+    return o;
+  }
+  /* the share of the mistakes per MSPC letter (all five, rounded), from LC119's profile. Pure. */
+  function lettersOf(P){
+    if(!P||!P.lk)return null;const t=Object.keys(P.lk).reduce((a,k)=>a+(+P.lk[k]||0),0);if(!t)return null;
+    const o={};Object.keys(P.lk).forEach(k=>{o[k]=Math.round((+P.lk[k]||0)/t*100)/100});return o;
+  }
   /* costs per MSPC letter (LC126's rule: the win chance given away per game, half of a swing becomes a lost result) */
   function costsOf(P){
     if(!P||!P.games)return[];
@@ -234,7 +250,8 @@ const LC138=(()=>{
     const lead=(wps[0]&&wps[0].k)||(C[0]&&C[0].k)||(list[0]&&list[0].k)||"M",seg=segOf(est&&est.est||kn);
     const v=inv()||{},target=Math.min(100,Math.max(10,games.length));
     const M0={at:Date.now(),name:v.n||v.name||og.user||"",user:v.u||og.user||"",site:v.site||og.site||"",known:kn,est:est,P:P&&P.games>=3?P:null,games:games.length,analysed:done.length,target:target,
-      phases:ph,sw:sw,costs:C,mistakes:list,wps:wps,lead:lead,ch:ch,seg:seg,weeks:weeks(lead,ch,seg),sessions:sessions(lead,ch),weak:weakLine(C,list.length?list:rv.map(x=>({k:x.k})))};
+      phases:ph,sw:sw,costs:C,mistakes:list,wps:wps,lead:lead,ch:ch,seg:seg,weeks:weeks(lead,ch,seg),sessions:sessions(lead,ch),weak:weakLine(C,list.length?list:rv.map(x=>({k:x.k}))),
+      lost:lostBy(done),letters:lettersOf(P&&P.games>=3?P:null)};
     try{W.dispatchEvent(new CustomEvent("lc138-built",{detail:M0}))}catch(e){}   /* 9.112.0: LC147 keeps a small snapshot for Kyenzo's framework video */
     return M0;
   }
@@ -507,7 +524,7 @@ const LC138=(()=>{
     W.addEventListener("lc119-game",()=>{if(route()===ROUTE)refresh()});
   }
   return{init:init,afterRender:afterRender,mount:mount,version:VERSION,step:step,state:loadState,ctaHTML:ctaHTML,download:download,analyseMore:analyseMore,ownerHTML:ownerHTML,ownerLoad:ownerLoad,
-    _t:{estimate:estimate,ratingsFrom:ratingsFrom,phaseOfFen:phaseOfFen,phases:phases,strengths:strengths,mistakesFrom:mistakesFrom,workingPoints:workingPoints,weeks:weeks,sessions:sessions,
+    _t:{lostBy:lostBy,lettersOf:lettersOf,estimate:estimate,ratingsFrom:ratingsFrom,phaseOfFen:phaseOfFen,phases:phases,strengths:strengths,mistakesFrom:mistakesFrom,workingPoints:workingPoints,weeks:weeks,sessions:sessions,
       timerText:timerText,boardSvg:boardSvg,docHTML:docHTML,pageHTML:pageHTML,asisHTML:asisHTML,mistHTML:mistHTML,nextHTML:nextHTML,weakLine:weakLine,costsOf:costsOf,build:build,segOf:segOf,fileName:fileName,
       setState:setState,st:()=>STATE,tab:v=>{if(v)TAB=v;return TAB},model:()=>MODEL,SEGS:SEGS,FOCUS:FOCUS,LETTER:LETTER,refresh:refresh,proHTML:proHTML,mspcStrip:mspcStrip,hasData:hasData,tag:tag}};
 })();

@@ -102,5 +102,14 @@ t("card choice: the book and the free trial / free version", /data-lc138-choice=
 t("card choice: a bad link falls back to the book page", /href="\/buy\/ebook\?src=dm_offer"/.test(LC.ctaHTML({ cta: { lc138: "choice", book_href: "javascript:alert(1)" } })));
 t("an unknown card kind renders nothing", LC.ctaHTML({ cta: { lc138: "x" } }) === "" && LC.ctaHTML({}) === "");
 
+/* 9.117.0: where the games are lost, the split over the MSPC steps */
+const G = (res, worst, ph) => ({ res: res, ana: { v: 1, worst: worst ? [{ ph: worst, loss: 30 }] : [], ph: ph || {} } });
+const lb = L.lostBy([G("loss", "middlegame"), G("loss", "middlegame"), G("loss", "endgame"), G("win", "opening"), G("draw"), G("loss", "", { opening: { bl: 1, mi: 0 }, middlegame: { bl: 0, mi: 1 } }), { res: "loss", ana: null }]);
+t("lostBy: per lost game the phase of its biggest mistake, else the most weighted errors", lb.games === 6 && lb.lost === 4 && lb.won === 1 && lb.drawn === 1 && lb.by.middlegame === 2 && lb.by.endgame === 1 && lb.by.opening === 1 && lb.most === "middlegame", lb);
+t("lostBy: no games, no phase", L.lostBy([]).most === "" && L.lostBy([]).lost === 0);
+const lt = L.lettersOf({ lk: { M: 2, S: 1, P: 0, C: 5, T: 0 } });
+t("lettersOf: shares that add up", lt.C === 0.63 && lt.M === 0.25 && lt.S === 0.13 && lt.P === 0, lt);
+t("lettersOf: nothing to share", L.lettersOf({ lk: { M: 0 } }) === null && L.lettersOf(null) === null);
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
