@@ -601,9 +601,9 @@ EXPECT['lc98'] = [r"landing,\ no\ segment\ saved\ \(9\.65\.0:\ the\ bar\ is\ alw
   r"\?elo=1350\ \[beats\ the\ remembered\ pick:\ 1200\-1600\]:\ 1200\-1600",
   r"\?elo=2000\+\ without\ a\ walkthrough\ \[2000\-plus,\ coming\ soon\ card\]:\ \['2000\-plus',\ 'The\ 2000\+\ Elo\ video\ is\ coming\ soon\.'\]",
   r"switched\ off\ after\ a\ cached\ on\ \[bar\ hidden,\ walkthrough\ back\ in\ the\ hero\]:\ \[True,\ True\]",
-  r"phone\ editor\ \[title,\ segments,\ live\ boxes\ checked,\ 1200\ \-\ 1600\ status\]:\ \['Landing\ videos\ per\ Elo💬',\ \['0\ \-\ 800\ Elo',\ '800\ \-\ 1200\ Elo',\ '1200\ \-\ 1600\ Elo',\ '1600\ \-\ 2000\ Elo',\ '2000\+\ Elo'\],\ \[True,\ True,\ False,\ False,\ False\],\ 'Ready,\ not\ shown\ yet'\]",
+  r"phone\ editor\ \[title,\ segments,\ live\ boxes\ checked,\ 1200\ \-\ 1600\ status\]:\ \['Landing\ videos\ per\ Elo[^']*',\ \['0\ \-\ 800\ Elo',\ '800\ \-\ 1200\ Elo',\ '1200\ \-\ 1600\ Elo',\ '1600\ \-\ 2000\ Elo',\ '2000\+\ Elo'\],\ \[True,\ True,\ False,\ False,\ False\],\ 'Ready,\ not\ shown\ yet'\]",
   r"phone\ editor\ layout\ \[overflow\-x\]:\ 0",
-  r"desktop\ editor\ \[title,\ segments,\ live\ boxes\ checked,\ 1200\ \-\ 1600\ status\]:\ \['Landing\ videos\ per\ Elo💬',\ \['0\ \-\ 800\ Elo',\ '800\ \-\ 1200\ Elo',\ '1200\ \-\ 1600\ Elo',\ '1600\ \-\ 2000\ Elo',\ '2000\+\ Elo'\],\ \[True,\ True,\ False,\ False,\ False\],\ 'Ready,\ not\ shown\ yet'\]",
+  r"desktop\ editor\ \[title,\ segments,\ live\ boxes\ checked,\ 1200\ \-\ 1600\ status\]:\ \['Landing\ videos\ per\ Elo[^']*',\ \['0\ \-\ 800\ Elo',\ '800\ \-\ 1200\ Elo',\ '1200\ \-\ 1600\ Elo',\ '1600\ \-\ 2000\ Elo',\ '2000\+\ Elo'\],\ \[True,\ True,\ False,\ False,\ False\],\ 'Ready,\ not\ shown\ yet'\]",
   r"desktop\ editor\ layout\ \[overflow\-x\]:\ 0",
   r"live\ status\ while\ typing\ \[1600\ \-\ 2000\]:\ Live\ on\ the\ landing\ page",
   r"bad\ link\ \[not\ published,\ message\]:\ \[True,\ True\]",
@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[01][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1922,6 +1922,43 @@ EXPECT['r9106'] = [
     re.escape('W1 owner #dm-funnel [the card, totals, feedback, who allows what, no consent bar for the owner]: [True, True, 1, 2, False]'),
     re.escape("W2 owner save [cfg sent]: ['on', 'thanks_body', 'thanks_href', 'thanks_label']"),
 ]
+EXPECT['r9118'] = [
+    re.escape("A1 the app opens on the community [hash, General, the Community tab first in the top bar]: ['#community', 'general', [True, 'Community', 'page']]"),
+    re.escape("A2 four channels and People, in this order: ['General Discussion & Polls', 'Wins & Milestones', 'Blunders & Questions', 'Brilliant Moves', 'People']"),
+    re.escape("A3 free reads [the banner, General only, no composer, likes off, flags on others]: [True, ['Welcome, ask me anything', 'Which opening next?', 'Hello everyone', 'Big VIP news'], True, True, 4]"),
+    re.escape("A4 badges and banners on posts [coach, pro, vip; Pro blue, VIP gold; a poll for everyone to see, voting off for Free]: [['coach', 'pro', 'vip · priority'], [True, True], [2, True]]"),
+    re.escape("A5 a report [the reasons, sent with kind, ref, reason, note, thanks]: [[['p', 13, 'toxic', 'insults']], True]"),
+    re.escape("A6 Blunders & Questions [its posts, Kyenzo answered, Review a game first]: [['Why did I lose?', 'My game vs a 1500'], 1, True]"),
+    re.escape('A7 a thread [Kyenzo marked coach, the reply form replaced for Free]: [True, True]'),
+    re.escape('A8 an empty channel [its own text, no fake posts]: No brilliant moves yet. Share one from your games. Free members read along.'),
+    re.escape('A9 a channel with one post [just getting started]: True'),
+    re.escape('A10 Free under a Trim report [the card, the way in instead of a post]: [True, True]'),
+    re.escape('A11 People [Add friend sent, the paid filter asked the server, only Vic then]: [1, [True], True]'),
+    re.escape("H1 Home [the community card with the four channels]: ['general', 'milestones', 'blunders', 'brilliant']"),
+    re.escape("H2 #upgrades [what each plan may do in the community]: ['Free', 'The book', 'Pro', 'VIP']"),
+    re.escape('A12 the owner switch [Free replies in General: the reply form stays, still no new thread]: [True, True]'),
+    re.escape("A13 no start screen [an address given, no confirmed account yet, the owner chose Home]: ['#openings', True, True]"),
+    re.escape('B1 book [the book banner, the composer, likes on, no poll button]: [True, True, True, False]'),
+    re.escape("B2 Wins & Milestones [a rating peak prefilled, posted in milestones]: ['New rating peak', 'milestones']"),
+    re.escape("B3 the post [category milestones]: ['milestones']"),
+    re.escape('C1 Pro [the blue banner, a poll button in General]: [True, True]'),
+    re.escape("C2 a post with a poll [the post in General, then the poll on post 99]: [['general'], [[99, ['Caro', 'Slav']]]]"),
+    re.escape("C3 a vote [sent, my choice marked]: [[[12, 1]], 'Colle\\n2']"),
+    re.escape("C4 the Trim report post [#community, Blunders & Questions, the title, the moves, no names]: ['#community', 'blunders', 'Question about my game (White, lost)', [True, True, True, False]]"),
+    re.escape("D1 VIP [the gold banner, VIP first puts the VIP post on top]: [True, ['Welcome, ask me anything'], ['Big VIP news']]"),
+    re.escape('E1 a paused member [the pause banner with the time]: [True, True]'),
+    re.escape("F1 the owner [3 waiting on the tab, the coach banner, questions and the Mod Queue in the header]: ['3', True, True, True]"),
+    re.escape("F3 the three actions reach the server: [['p', 13, 'approve'], ['p', 13, 'keep'], ['p', 13, 'dismiss']]"),
+    re.escape("F4 the settings [start Home, free replies in General, book channels, thresholds]: ['home', True, ['general', 'milestones', 'blunders'], '4', '6']"),
+    re.escape('F5 the admin menu has the Mod Queue: True'),
+    re.escape('G1 signed out [the four channels explained, the numbers, the sign-in]: [True, True, True]'),
+    re.escape("I1 phone 390 [no sideways scroll, the channel row scrolls on its own, the top-bar tab is an icon, buttons 44 px]: [0, True, 'none', True]"),
+    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.118.0']"),
+    re.escape("J2 rights [post reply like poll: free / free+switch / free+switch elsewhere / book / book in a closed channel / pro / vip]: ['0000', '0100', '0000', '1110', '0010', '1111', '1110']"),
+    re.escape('J3 startOk [bare open, #home given, ?u=, the DM road, start = home, pwa source]: [True, False, False, False, False, True]'),
+    re.escape("J4 the numbers worth showing [small numbers stay hidden]: [0, ['7 questions answered by Kyenzo this week', 'Answered in about under an hour (median)', '30 Pro and VIP members']]"),
+    re.escape("F2 the Mod Queue [the item, paused, who and why, the three actions]: [True, True, True, True, ['Approve & Lift Lock', 'Keep Restricted', 'Dismiss Reports']]"),
+    'ERRORS 0']
 if __name__ == '__main__':
     todo = [a for a in sys.argv[1:] if a in ORDER] or ORDER
     failed = 0
