@@ -89,8 +89,27 @@ with sync_playwright() as p:
     # ================= A. free =================
     CALLS.clear()
     c, pg = page3(br, 'free', APP, FREE + ';' + ME('y')); feed(pg, 'general')
-    out('A1 the app opens on the community [hash, General, the Community tab first in the top bar]', [pg.evaluate("location.hash"), pg.evaluate("(document.querySelector('.lc153-t.on') || {}).dataset.lc153Tab"),
-        pg.evaluate("(() => { const a = document.querySelector('#tabs').firstElementChild; return [a.matches('[data-lc153-nav]'), a.innerText.trim(), a.getAttribute('aria-current')]; })()")])
+    out('A1 the app opens on the community [hash, General, Social first in the top bar, no separate Community tab]', [pg.evaluate("location.hash"), pg.evaluate("(document.querySelector('.lc153-t.on') || {}).dataset.lc153Tab"),
+        pg.evaluate("(() => { const a = document.querySelector('#tabs [data-n5]'); return [a.dataset.n5, a.innerText.trim(), !document.querySelector('[data-lc153-nav]')]; })()")])
+    # ---- 9.119.0: the Social menu holds Community first; the Today block on top of the community ----
+    pg.evaluate("document.querySelector('#tabs [data-n5=social]').click()"); pg.wait_for_timeout(400)
+    out('K1 the Social menu [Community first, then Sparring / Friends]', pg.evaluate("[...document.querySelectorAll('#n5-panel .n5-item')].slice(0, 2).map(a => a.getAttribute('href'))")[:1])
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    try: pg.wait_for_function("(() => { const t = document.querySelector('[data-lc153-today]'); return !!t && !t.hidden; })()", timeout=6000)
+    except Exception: pass
+    out('K2 Today on top of the community [shown, above the channels, today\'s session card, an empty box hidden]', [pg.evaluate("(() => { const t = document.querySelector('[data-lc153-today]'); return !!t && !t.hidden; })()"),
+        pg.evaluate("(() => { const t = document.querySelector('[data-lc153-today]'), c = document.querySelector('.lc153-tabs'); return !!(t && c && (t.compareDocumentPosition(c) & 4)); })()"),
+        pg.evaluate("!!document.querySelector('[data-lc153-today] [data-lc126-homecard]')"),
+        pg.evaluate("[...document.querySelectorAll('[data-lc153-todayb] > *')].filter(x => !x.children.length).every(x => getComputedStyle(x).display === 'none')")])
+    pg.evaluate("document.querySelector('[data-lc153-todaymin]').click()"); pg.wait_for_timeout(300)
+    k3a = pg.evaluate("getComputedStyle(document.querySelector('[data-lc153-todayb]')).display")
+    pg.evaluate("location.hash = '#openings'"); pg.wait_for_timeout(800); pg.evaluate("location.hash = '#community'"); pg.wait_for_timeout(1500)
+    k3b = pg.evaluate("(() => { const b = document.querySelector('[data-lc153-todayb]'); return b ? getComputedStyle(b).display : 'gone'; })()")
+    pg.evaluate("document.querySelector('[data-lc153-todaymin]').click()"); pg.wait_for_timeout(300)
+    out('K3 Hide folds Today and it stays folded [folded, after leaving and coming back, Show opens it]', [k3a, k3b, pg.evaluate("getComputedStyle(document.querySelector('[data-lc153-todayb]')).display")])
+    pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(1500)
+    out('K4 Home keeps its daily cards [today\'s session on Home, not in a Today block]', [pg.evaluate("!!document.querySelector('#view [data-lc126-homecard]')"), pg.evaluate("!document.querySelector('[data-lc153-today]')")])
+    pg.evaluate("location.hash = '#community'"); pg.wait_for_timeout(1200); feed(pg, 'general')
     out('A2 four channels and People, in this order', pg.evaluate("[...document.querySelectorAll('.lc153-t')].map(b => b.innerText.trim())"))
     out('A3 free reads [the banner, General only, no composer, likes off, flags on others]', [pg.evaluate("!!document.querySelector('.lc153-ban.b-free')"), pg.evaluate(FEEDTITLES),
         pg.evaluate("(() => { const c = document.querySelector('[data-lc153-feed] .lc39-comp'); return !c || c.hidden; })()"), pg.evaluate("[...document.querySelectorAll('[data-lc153-feed] [data-like]')].every(b => b.disabled)"),
@@ -129,7 +148,7 @@ with sync_playwright() as p:
     c, pg = page3(br, 'nostart', APP + '#openings', FREE + ';' + ME('y')); h1 = pg.evaluate("location.hash"); c.close()
     c, pg = page3(br, 'nostart2', APP, FREE); h2 = pg.evaluate("location.hash"); c.close()
     c, pg = page3(br, 'nostart3', APP, FREE + ';' + ME('y', {'start_screen': 'home'})); h3 = pg.evaluate("location.hash"); c.close()
-    out('A13 no start screen [an address given, no confirmed account yet, the owner chose Home]', [h1, h2 != '#community', h3 != '#community'])
+    out('A13 start screen [an address given: stays, no server answer yet: the community anyway, the owner chose Home]', [h1, h2, h3 != '#community'])
     # ================= B. book =================
     CALLS.clear()
     c, pg = page3(br, 'book', APP + '#community', BOOK + ';' + ME('b') + ";localStorage.setItem('lc153-tab', JSON.stringify('general'))"); feed(pg, 'general')
@@ -170,7 +189,10 @@ with sync_playwright() as p:
     # ================= F. the owner =================
     CALLS.clear()
     c, pg = page3(br, 'owner', APP + '#community', OWNER + ';' + ME('x')); feed(pg)
-    out('F1 the owner [3 waiting on the tab, the coach banner, questions and the Mod Queue in the header]', [pg.evaluate("(document.querySelector('[data-lc153-nav] .lc153-num') || {}).innerText"), pg.evaluate("!!document.querySelector('.lc153-ban.b-coach')"),
+    pg.evaluate("document.querySelector('#tabs [data-n5=social]').click()"); pg.wait_for_timeout(400)
+    out('K5 the owner\'s number on Community in the Social menu', pg.evaluate("(document.querySelector('#n5-panel a[href=\"#community\"] .lc153-num') || {}).innerText"))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    out('F1 the owner [3 waiting on the Social button, the coach banner, questions and the Mod Queue in the header]', [pg.evaluate("(document.querySelector('#tabs [data-n5=social] .lc153-num') || {}).innerText"), pg.evaluate("!!document.querySelector('.lc153-ban.b-coach')"),
         '2 questions' in pg.evaluate(VT('[data-lc153-queue]')), pg.evaluate("!!document.querySelector('.lc153-hd a[href=\"#mod-queue\"]')")])
     pg.evaluate("location.hash = '#mod-queue'"); pg.wait_for_timeout(1500)
     Qt = pg.evaluate(VT('[data-lc153-mq]'))
@@ -194,8 +216,8 @@ with sync_playwright() as p:
     c.close()
     # ================= I. phone =================
     c, pg = page3(br, 'phone', APP + '#community', FREE + ';' + ME('y'), 390, 844); feed(pg)
-    out('I1 phone 390 [no sideways scroll, the channel row scrolls on its own, the top-bar tab is an icon, buttons 44 px]', [pg.evaluate(OVER), pg.evaluate("(() => { const t = document.querySelector('.lc153-tabs'); return t.scrollWidth > t.clientWidth; })()"),
-        pg.evaluate("getComputedStyle(document.querySelector('[data-lc153-nav] span')).display"), pg.evaluate("Math.min(...[...document.querySelectorAll('.lc153-ban .btn, .lc153-t')].map(b => b.getBoundingClientRect().height)) >= 44")])
+    out('I1 phone 390 [no sideways scroll, the channel row scrolls on its own, Social first in the top bar, buttons 44 px]', [pg.evaluate(OVER), pg.evaluate("(() => { const t = document.querySelector('.lc153-tabs'); return t.scrollWidth > t.clientWidth; })()"),
+        pg.evaluate("(document.querySelector('#tabs [data-n5]') || {}).dataset.n5"), pg.evaluate("Math.min(...[...document.querySelectorAll('.lc153-ban .btn, .lc153-t')].map(b => b.getBoundingClientRect().height)) >= 44")])
     pg.screenshot(path=SHOTS + '/r9118-phone-free.png')
     # ================= J. build and pure helpers =================
     root = open(_os.path.join(_os.path.dirname(SHOTS), '..', 'lc153.js')).read().strip()

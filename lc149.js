@@ -18,6 +18,8 @@ const LC149=(()=>{
   const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
   const K="lc149",st=()=>ls.get(K,{})||{},put=o=>{const s=Object.assign(st(),o);ls.set(K,s);return s};
   const route=()=>String(location.hash||"").replace(/^#/,"").split("?")[0].toLowerCase()||"home";
+  /* 9.119.0: the daily cards also show in the "Today" block on top of the community (LC153), the page the app opens on */
+  const dailyHost=()=>{const r=route();if(r==="home")return Q("#view");if(r==="community"){try{return window.__lcDailyHost?window.__lcDailyHost():null}catch(e){return null}}return null};
   const utc=()=>new Date().toISOString().slice(0,10);
   const toast2=(t,k)=>{try{toast(t,k||"good")}catch(e){}};
   const sess=()=>{try{return LC26.sync.session()}catch(e){return null}};
@@ -71,7 +73,7 @@ const LC149=(()=>{
     return (m.cls==="brilliant"?"A brilliant move":m.cls==="great"?"A great move":"A strong move")+" found by "+who+(m.rating?" (rated "+m.rating+")":"")+"."}
   function thumb(fen){try{return LC126._t.boardSvg({fen:fen,flip:String(fen).split(" ")[1]==="b",size:120})}catch(e){return""}}
   async function paintHome(){
-    if(route()!=="home")return;const v=Q("#view");if(!v)return;
+    const v=dailyHost();if(!v)return;
     const m=await motd(false);let box=Q("[data-lc149-motd]",v);
     const own=owner()?'<p class="lc149-own small" data-lc149-own>'+(CHK?"Checking student moves with Stockfish…":'<button type="button" class="lc149-link" data-lc149-check>'+ic("magnifying-glass-chart")+" Kyenzo: check 8 student moves for the Move of the day</button>")+"</p>":"";
     if(!m||!m.ok||m.empty||!m.fen){
@@ -178,9 +180,9 @@ const LC149=(()=>{
     }catch(e){console.error("lc149",e)}
   }
   function afterRender(r){
-    try{const rt=route();if(rt==="home")paintHome();if(rt==="friends")mountFriends();if(rt==="community"){paintBadge(+st().seenIn||0);bell()}}catch(e){}
+    try{const rt=route();if(rt==="home")paintHome();if(rt==="friends")mountFriends();if(rt==="community"){paintBadge(+st().seenIn||0);bell();setTimeout(paintHome,350)}}catch(e){}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,classify:classify,setMotd:setMotd,checkMoves:checkMoves,motd:motd,solveMotd:solveMotd,
+  return{init:init,afterRender:afterRender,version:VERSION,daily:()=>paintHome().catch(()=>{}),classify:classify,setMotd:setMotd,checkMoves:checkMoves,motd:motd,solveMotd:solveMotd,
     _t:{credit:credit,paintHome:paintHome,paintFriends:paintFriends,bell:bell,st:st,put:put,ERR:ERR}};
 })();
 /*@@end lc149*/

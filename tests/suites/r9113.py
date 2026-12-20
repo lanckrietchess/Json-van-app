@@ -140,7 +140,7 @@ with sync_playwright() as p:
     pg.evaluate("LC145.refreshGain()"); pg.wait_for_timeout(800)
     pg.evaluate("location.hash = '#my-plan'"); pg.wait_for_timeout(2500); pg.evaluate(CLOSE)
     click(pg, '[data-lc138-tab="mist"]', 700)
-    out('E1 every leak has a free first sample', [pg.evaluate("document.querySelectorAll('#view .lc145-leak').length") >= 1, pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-leak')).every(l => !!l.querySelector('.lc145-sample'))")])
+    out('E1 every leak has a free first sample', [pg.evaluate("document.querySelectorAll('#view .lc145-leak').length") >= 1, pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-leak')).every(l => !!l.querySelector('a[data-lc145-work]'))")])
     click(pg, '#view [data-lc145-support]', 900)
     sh = pg.evaluate("(document.querySelector('.lc145-sheet') || {}).textContent || ''")
     out('E2 the support sheet [estimate in Elo, not a promise, What\'s inside Pro, the terms]', [bool(__import__('re').search(r'estimate is about \+\d+ Elo within a year', sh)), 'not a promise' in sh, "What's inside Pro" in sh, pg.evaluate(HAS('.lc145-sheet .lc99-terms li'))])

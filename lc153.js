@@ -17,7 +17,7 @@ const LC153=(()=>{
      (?lc153=0 switches it off for one tab). A Community tab sits first in the top bar (a dot for new posts; for the owner the number
      of questions and reports waiting). Pushes toward it: under every Trim report, Home, #system, and on #upgrades / #vip what each
      plan may do there. */
-  const VERSION="9.118.0";
+  const VERSION="9.119.0";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[].slice.call((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -110,16 +110,25 @@ const LC153=(()=>{
   const markSeen=()=>{ls.set(KSEEN,Date.now());paintNav()};
   const unread=()=>{const m=me();return !!(m&&m.uid===uidNow()&&m.latest&&m.latest>seen())};
 
-  /* ================= the top bar tab ================= */
-  function paintNav(){
-    const tabs=Q("#tabs");if(!tabs)return;
-    let a=Q("[data-lc153-nav]",tabs);
-    if(!a){a=D.createElement("a");a.className="tab n5-tab lc153-tab";a.setAttribute("href","#community");a.setAttribute("data-lc153-nav","");tabs.insertBefore(a,tabs.firstChild)}
-    else if(tabs.firstChild!==a)tabs.insertBefore(a,tabs.firstChild);
+  /* ================= the top bar: Social (first) and its Community item =================
+     9.119.0: no separate Community tab any more. The community lives under Social, the first menu
+     of the top bar; the dot (new posts) or the owner's number (questions + reports) sits on the
+     Social button and on the Community item inside the Social menu. */
+  function navMark(){
     const m=me(),adm=m&&m.tier==="admin"&&m.uid===uidNow(),n=adm?(+m.unanswered||0)+(+m.modqueue||0):0;
-    const h=ic("users")+"<span>Community</span>"+(n?'<em class="lc153-num" title="Questions and reports waiting">'+n+"</em>":unread()?'<em class="lc153-dot" aria-label="New posts"></em>':"");
-    if(a.__h!==h){a.innerHTML=h;a.__h=h}
-    if(route()==="community")a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+    return n?'<em class="lc153-num" title="Questions and reports waiting">'+n+"</em>":unread()?'<em class="lc153-dot" aria-label="New posts"></em>':"";
+  }
+  function paintNav(){
+    try{QA("[data-lc153-nav]").forEach(x=>x.remove())}catch(e){}   /* the 9.118.0 tab, if a cached page still has it */
+    const h=navMark();
+    const soc=Q('#tabs [data-n5="social"]');
+    if(soc){let mk=Q("[data-lc153-mark]",soc);
+      if(h){if(!mk){mk=D.createElement("span");mk.className="lc153-mk";mk.setAttribute("data-lc153-mark","");soc.appendChild(mk)}if(mk.__h!==h){mk.innerHTML=h;mk.__h=h}}
+      else if(mk)mk.remove()}
+    const it=Q('#n5-panel a[href="#community"]');
+    if(it){let mk=Q("[data-lc153-mark]",it);
+      if(h){if(!mk){mk=D.createElement("span");mk.className="lc153-mk";mk.setAttribute("data-lc153-mark","");it.appendChild(mk)}if(mk.__h!==h){mk.innerHTML=h;mk.__h=h}}
+      else if(mk)mk.remove()}
   }
 
   /* ================= the server's answers ================= */
@@ -329,19 +338,51 @@ const LC153=(()=>{
     const firstNon=posts.find(p=>!p.classList.contains("is-pin"));feed.__vip=feed.children.length;if(!firstNon)return;
     vip.forEach(p=>{if(p!==firstNon)feed.insertBefore(p,firstNon)});
   }
+  /* ================= Today: the daily cards on top of the community (9.119.0) =================
+     The app opens on the community, so the daily things of Home show here too. LC148 (today's puzzle
+     from your own mistakes + your latest game), LC149 (the Move of the day) and LC126 (today's training
+     session, My Mistakes, the pre-game focus) paint into these empty boxes with their own code
+     (window.__lcDailyHost); an empty box stays hidden, and the block hides when all are empty. */
+  const KTMIN="lc153-today-min";
+  function todayHTML(){
+    const min=!!ls.get(KTMIN,false);
+    return '<section class="lc153-today'+(min?" is-min":"")+'" data-lc153-today aria-label="Today" hidden><div class="lc153-todayhd"><p class="lc153-k">'+ic("sun")+' Today</p><button type="button" class="lc153-lnk small" data-lc153-todaymin aria-expanded="'+!min+'">'+(min?"Show":"Hide")+"</button></div>"
+      +'<div class="lc153-todayb" data-lc153-todayb><section class="lc148-home" data-lc148-home></section><section class="lc149-home" data-lc149-motd></section><section class="section" data-lc126-home></section></div></section>';
+  }
+  function dailyHost(){
+    if(route()!=="community")return null;const v=Q("#view"),b=v&&Q("[data-lc153-todayb]",v);return b||null;
+  }
+  function todayShow(view){
+    const t=view&&Q("[data-lc153-today]",view);if(!t)return;
+    const b=Q("[data-lc153-todayb]",t),any=!!b&&QA(":scope>*",b).some(x=>x.children.length||String(x.textContent||"").trim());
+    if(t.hidden===any)t.hidden=!any;
+  }
+  function watchToday(view){
+    const t=Q("[data-lc153-today]",view);if(!t)return()=>{};
+    let mo=null;try{mo=new MutationObserver(()=>todayShow(view));mo.observe(t,{childList:true,subtree:true,characterData:true})}catch(e){}
+    setTimeout(paintToday,60);
+    return()=>{try{if(mo)mo.disconnect()}catch(e){}};
+  }
+  function paintToday(){
+    try{if(typeof LC148!=="undefined"&&LC148.daily)LC148.daily()}catch(e){}
+    try{if(typeof LC149!=="undefined"&&LC149.daily)LC149.daily()}catch(e){}
+    try{if(typeof LC126!=="undefined"&&LC126.daily)LC126.daily()}catch(e){}
+  }
+
   function mount(view){
     if(!signed()&&!owner()){
-      view.innerHTML='<div class="lc153">'+headHTML()+'<div data-lc153-lock><p class="muted">Loading…</p></div><div data-lc153-gate></div></div>';
+      view.innerHTML='<div class="lc153">'+headHTML()+todayHTML()+'<div data-lc153-lock><p class="muted">Loading…</p></div><div data-lc153-gate></div></div>';
       anon("lc153_teaser",{}).then(T=>{const b=Q("[data-lc153-lock]",view);if(!b)return;const st=statLines((T||{}).stats),ky=((T||{}).kyenzo||[]).slice(0,3);
         b.innerHTML='<section class="panel pad lc153-lock"><h2>Where serious improvers train together</h2><ul class="lc153-why">'+CHANNELS.map(c=>"<li>"+ic(c.icon)+" <span><b>"+E(c.name)+"</b>: "+E(c.about)+"</span></li>").join("")+"</ul>"
           +(st.length?'<p class="lc153-stats">'+st.map(E).join(" · ")+"</p>":"")+(ky.length?'<div class="lc153-peek"><b class="small">From Kyenzo</b>'+ky.map(x=>"<p>"+ic("chess-king")+" "+E(x.title)+' <small class="muted">'+ago(x.created)+"</small></p>").join("")+"</div>":"")+'<p class="small muted">Sign in to read every channel.</p></section>'});
       let d=null;try{if(ORIG)d=ORIG(Q("[data-lc153-gate]",view))}catch(e){}
-      return()=>{try{if(typeof d==="function")d()}catch(e){}};
+      const wt=watchToday(view);
+      return()=>{wt();try{if(typeof d==="function")d()}catch(e){}};
     }
     const draft=ss.get(KDRAFT);ss.set(KDRAFT,null);
     const go=ss.get("lc153-go");ss.set("lc153-go",null);
     let tab=(go&&go.tab)||(draft&&draft.cat)||ls.get(KTAB,"")||"general";
-    view.innerHTML='<div class="lc153">'+headHTML()+'<div data-lc153-ban>'+bannerHTML()+"</div>"+tabsHTML(tab)+"<div data-lc153-body></div></div>";
+    view.innerHTML='<div class="lc153">'+headHTML()+todayHTML()+'<div data-lc153-ban>'+bannerHTML()+"</div>"+tabsHTML(tab)+"<div data-lc153-body></div></div>";
     PAGE={view:view,tab:tab,inner:null};
     const mo=new MutationObserver(()=>{try{decorate()}catch(e){}});mo.observe(view,{childList:true,subtree:true});PAGE.mo=mo;
     const opt={};if(draft&&can(draft.cat).post)opt.draft=draft;if(go&&go.post)opt.post=go.post;if(go&&go.compose)opt.compose=true;
@@ -349,7 +390,8 @@ const LC153=(()=>{
     if(draft&&!can(draft.cat).post)setTimeout(()=>upsell("read_only"),700);
     refreshMe().then(m=>{if(!PAGE||PAGE.view!==view||!m)return;
       const hd=Q(".lc153-hd",view);if(hd)hd.outerHTML=headHTML();const bn=Q("[data-lc153-ban]",view);if(bn)bn.innerHTML=bannerHTML()});
-    return()=>{try{mo.disconnect()}catch(e){}try{if(PAGE&&PAGE.inner)PAGE.inner()}catch(e){}PAGE=null};
+    const wt=watchToday(view);
+    return()=>{wt();try{mo.disconnect()}catch(e){}try{if(PAGE&&PAGE.inner)PAGE.inner()}catch(e){}PAGE=null};
   }
   function wrapMount(){
     try{
@@ -429,6 +471,7 @@ const LC153=(()=>{
     const pro=t.closest("[data-lc153-pro]");if(pro){e.preventDefault();closeSheets();
       try{if(typeof LC90!=="undefined"&&LC90.open){LC90.open({from:pro.getAttribute("data-lc153-pro")||"community"});return}}catch(x){}location.hash="#upgrades";return}
     const tb=t.closest("[data-lc153-tab]");if(tb&&PAGE&&PAGE.view.contains(tb)){e.preventDefault();paintTab(tb.getAttribute("data-lc153-tab"));return}
+    const tm=t.closest("[data-lc153-todaymin]");if(tm){e.preventDefault();const box=tm.closest("[data-lc153-today]"),min=!(box&&box.classList.contains("is-min"));ls.set(KTMIN,min);if(box){box.classList.toggle("is-min",min);tm.textContent=min?"Show":"Hide";tm.setAttribute("aria-expanded",String(!min))}return}
     const tg=t.closest("[data-lc153-tab-go]");if(tg){e.preventDefault();goTab(tg.getAttribute("data-lc153-tab-go"));return}
     const qk=t.closest("[data-lc153-quick]");if(qk){e.preventDefault();const ch=qk.getAttribute("data-lc153-quick");if(!can(ch).post){upsell("read_only");return}const h=PAGE&&Q("[data-lc153-feed]",PAGE.view);if(h)openComposer(h,{cat:ch});return}
     const ms=t.closest("[data-lc153-ms]");if(ms){e.preventDefault();const k=ms.getAttribute("data-lc153-ms");let v="";
@@ -477,19 +520,21 @@ const LC153=(()=>{
     if(STARTED)return;STARTED=true;
     try{
       if(new URLSearchParams(location.search).get("lc153")==="0")ss.set("lc153-off",1);
-      const m=me();if(!m||m.uid!==uidNow()||!m.cfg)return;   /* the server confirmed this account before: no redirect on a guess */
+      /* 9.119.0: the server's setting decides when it is known (start_screen community | home);
+         without it (first open on this device, or the LC153 SQL not live yet) the community is the default */
+      const m0=me(),m=m0&&m0.uid===uidNow()?m0:null;
       let dm=false,film=false,kids=false;
       try{dm=typeof LC140!=="undefined"&&LC140.dmFirst&&!!LC140.dmFirst()}catch(e){}
       try{film=!!sessionStorage.getItem("lc150-film")}catch(e){}
       try{kids=String(location.hash||"").replace(/^#/,"")!==START.hash.replace(/^#/,"")}catch(e){}
-      const ok=startOk({off:!!ss.get("lc153-off"),cfgStart:m.cfg.start_screen,hash:START.hash,search:START.search,signed:signed(),
+      const ok=startOk({off:!!ss.get("lc153-off"),cfgStart:m&&m.cfg?m.cfg.start_screen:"community",hash:START.hash,search:START.search,signed:signed(),
         onboarded:(()=>{try{return !!App.onboarded}catch(e){return false}})(),dm:dm,sim:!!window.__lcSim,film:film,kids:kids});
       if(ok){ls.set(KTAB,"general");location.replace("#community")}
     }catch(e){}
   }
   function css(){
     if(Q("#lc153-css"))return;const s=D.createElement("style");s.id="lc153-css";
-    s.textContent=".lc153-tab{position:relative;text-decoration:none}.lc153-tab[aria-current=page]{color:var(--chalk,#e2e8f0);background:var(--accent-soft,rgba(56,189,248,.15))}.lc153-tab .lc153-dot{position:absolute;top:6px;right:6px}"
+    s.textContent="#tabs [data-n5=social]{position:relative}#tabs [data-n5=social] .lc153-mk{position:absolute;top:4px;right:4px;line-height:1;pointer-events:none}#tabs [data-n5=social] .lc153-mk .lc153-dot{margin:0}#n5-panel a[href='#community'] .lc153-mk{margin-left:auto;align-self:center;flex:0 0 auto}"
       +".lc153-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#38bdf8;box-shadow:0 0 0 2px #0f172a;margin-left:4px}.lc153-num{font-style:normal;font-size:11px;font-weight:800;background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;margin-left:4px}"
       +".lc153{display:grid;gap:12px;min-width:0}.lc153-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.lc153-hd h1{margin:0}.lc153-hd p{margin:2px 0 0}.lc153-hdb{display:flex;gap:6px;align-items:center;flex-wrap:wrap}"
       +".lc153-ban{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:12px;border:1px solid rgba(148,163,184,.3);background:#1e293b}.lc153-ban>span{flex:1;min-width:200px}.lc153-ban>span.lc153-banb{display:flex;gap:6px;flex:0 0 auto;min-width:0}"
@@ -514,6 +559,8 @@ const LC153=(()=>{
       +".lc153-ppl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.lc153-ppl li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid rgba(148,163,184,.2);background:#1e293b}.lc153-ppl li.is-vip{border-color:rgba(251,191,36,.6)}.lc153-ppl li.is-pro{border-color:rgba(56,189,248,.5)}.lc153-ppl li>div{display:grid;min-width:0;flex:1}"
       +".lc153-ppl li>div.lc153-pa{display:flex;flex:0 0 auto;gap:6px;align-items:center}.lc153-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#334155;font-weight:800;flex:0 0 auto}.lc153-ok{color:#4ade80;font-size:13px;font-weight:700}"
       +".lc153-pq{display:grid;gap:6px}.lc153-pq .input{width:100%}.lc153-q{list-style:none;margin:0;padding:0;display:grid;gap:8px}.lc153-q li{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:10px;border-radius:10px;background:#0f172a;flex-wrap:wrap}.lc153-q li>div{flex:1;min-width:220px}.lc153-q li>div.lc153-mqa{flex:0 1 auto;min-width:0}.lc153-q li.is-locked{border-left:3px solid #ef4444}.lc153-q small{display:block;color:#94a3b8}.lc153-q p{margin:4px 0 0}.lc153-mqbody{white-space:pre-wrap;color:#cbd5e1}.lc153-mqa{display:flex;gap:6px;flex-wrap:wrap}"
+      +".lc153-today{display:grid;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid rgba(56,189,248,.3);background:rgba(30,41,59,.6);min-width:0}.lc153-today[hidden]{display:none}.lc153-todayhd{display:flex;justify-content:space-between;align-items:center;gap:8px}.lc153-todayhd .lc153-k{margin:0}"
+      +".lc153-todayb{display:grid;gap:8px;min-width:0}.lc153-todayb>:empty{display:none}.lc153-todayb>section{margin:0!important}.lc153-today.is-min .lc153-todayb{display:none}"
       +".lc153-lnk{background:none;border:0;padding:0;color:#38bdf8;font:inherit;text-decoration:underline;cursor:pointer}"
       +".lc153 .lc39-ch>div:first-child{display:none}.lc153 [data-c-sw]{display:none!important}.lc153 .lc39-ch{justify-content:flex-end}.lc153 [data-lc153-feed] .lc39-pills{display:none}.lc153 [data-lc153-feed] [data-c-cat-sel]{display:none}.lc153 [data-lc46=channels]{display:none}"
       +".lc153-ask,.lc153-home,.lc153-sys,.lc153-upcard{display:grid;gap:6px;border:1px solid rgba(56,189,248,.35)}.lc153-ask p,.lc153-home p,.lc153-sys p{margin:0}.lc153-upcard h3{margin:0}"
@@ -521,17 +568,20 @@ const LC153=(()=>{
       +".lc153-reasons{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}.lc153-reasons label{display:flex;gap:6px;align-items:center;min-height:40px}.lc153-rep .input{width:100%}"
       +".lc153 .btn,.lc153-sheet .btn{min-height:44px}"
       +"@media (max-width:560px){.lc153-t span{max-width:150px;overflow:hidden;text-overflow:ellipsis}.lc153-ppl li{flex-wrap:wrap}.lc153-ppl li>div.lc153-pa{width:100%;justify-content:flex-end}.lc153-ban>span.lc153-banb{width:100%}}"
-      +"@media (max-width:480px){.lc153-tab span{display:none}.lc153-tab{min-width:44px;justify-content:center}}";
+      +"";
     D.head.appendChild(s);
   }
   function init(){
+    window.__lcDailyHost=dailyHost;
     css();wrapMount();wrapQuota();wrapReport();
     D.addEventListener("click",onCapture,true);D.addEventListener("click",onClick);D.addEventListener("input",onInput);D.addEventListener("change",onInput);
     window.addEventListener("lc39-signed-in",()=>{refreshMe(true)});
     window.addEventListener("lc39-posted",()=>{setTimeout(()=>refreshMe(true),500)});
     D.addEventListener("visibilitychange",()=>{if(D.visibilityState==="visible")refreshMe()});
     setInterval(()=>{if(D.visibilityState==="visible")refreshMe()},5*60e3);
-    try{const tabs=Q("#tabs");if(tabs)new MutationObserver(()=>{if(!Q("[data-lc153-nav]",tabs)||tabs.firstChild!==Q("[data-lc153-nav]",tabs))paintNav()}).observe(tabs,{childList:true})}catch(e){}
+    try{const tabs=Q("#tabs");if(tabs)new MutationObserver(()=>{const soc=Q('[data-n5="social"]',tabs);if(soc&&!Q("[data-lc153-mark]",soc)&&navMark())paintNav()}).observe(tabs,{childList:true})}catch(e){}
+    D.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("[data-n5]"))setTimeout(paintNav,40)});
+    D.addEventListener("keydown",e=>{if(e.target&&e.target.closest&&e.target.closest("[data-n5]"))setTimeout(paintNav,60)});
     refreshMe().then(()=>{paintNav()});
     paintNav();
   }

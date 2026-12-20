@@ -23,6 +23,8 @@
   const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
   const K="lc148",st=()=>ls.get(K,{})||{},put=o=>{const s=Object.assign(st(),o);ls.set(K,s);return s};
   const route=()=>String(location.hash||"").replace(/^#/,"").split("?")[0].toLowerCase()||"home";
+  /* 9.119.0: the daily cards also show in the "Today" block on top of the community (LC153), the page the app opens on */
+  const dailyHost=()=>{const r=route();if(r==="home")return Q("#view");if(r==="community"){try{return window.__lcDailyHost?window.__lcDailyHost():null}catch(e){return null}}return null};
   const DAY=864e5,ymd=t=>{const d=new Date(t||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
   const dev=()=>{try{return deviceId()}catch(e){return""}};
   const inv=()=>{const v=ls.get("lc126-inv",null);return v&&v.t&&/^[A-Za-z0-9_-]{8,24}$/.test(v.t)?v.t:""};
@@ -151,7 +153,7 @@
       tries++;msg.innerHTML=tries>=3?"The better move was <b>"+E(p.best)+"</b>. Try it on the board, then you have it.":"Not this one. "+(3-tries)+" more tries.";return false}});
   }
   async function paintHome(){
-    if(route()!=="home")return;const v=Q("#view");if(!v)return;
+    const v=dailyHost();if(!v)return;
     const list=await games();let box=Q("[data-lc148-home]",v);
     const P=pool(list);if(!P.length&&!st().grad){if(box)box.remove();return}
     const p=today(P),n=liveStreak(),done=p&&(st().solved||{})[p.id]===ymd();
@@ -329,13 +331,14 @@
   function afterRender(){
     try{wrapGames();wrapTake();track();const r=route();
       if(r==="home")setTimeout(()=>{paintHome().then(notifyAsk)},300);
+      if(r==="community")setTimeout(()=>{paintHome().catch(()=>{})},350);
       if(r==="schedule"){schedSwitch();schedSync(false)}
       if(r==="upgrades"){const v=Q("#view");if(v&&!Q("[data-lc148-inside]",v)&&typeof LC145!=="undefined"&&LC145.insideHTML){const h=LC145.insideHTML();if(h){const d=D.createElement("div");d.setAttribute("data-lc148-inside","");d.innerHTML=h;const g=Q("[data-lc88]",v)||Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}}}
       if(r==="growth"&&owner()){const v=Q("#view");if(v&&!Q("[data-lc148-plink]",v))v.insertAdjacentHTML("afterbegin",'<p data-lc148-plink class="small"><a href="#proof-inbox">'+ic("award")+" Proof inbox: measured results waiting for your yes</a></p>")}
       setTimeout(askNow,2500);
     }catch(e){}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,demoLink:demoLink,demoStart:demoStart,whyHTML:whyHTML,notify:notify,studentGame:studentGame,studentMoment:studentMoment,studentReview:studentGame,proof:proof,
+  return{init:init,afterRender:afterRender,version:VERSION,daily:()=>paintHome().catch(()=>{}),demoLink:demoLink,demoStart:demoStart,whyHTML:whyHTML,notify:notify,studentGame:studentGame,studentMoment:studentMoment,studentReview:studentGame,proof:proof,
     _t:{upload:upload,sr:()=>SR,beforeAfter:beforeAfter,fixedPoints:fixedPoints,pool:pool,today:today,solvedToday:solvedToday,liveStreak:liveStreak,isoWeek:isoWeek,demoGames:demoGames,st:st,put:put,schedSync:schedSync,
       gradCheck:gradCheck,askLater:askLater,askNow:askNow,paintHome:paintHome,onGames:onGames,FEAT:FEAT,SR:()=>SR,ymd:ymd}};
 })();

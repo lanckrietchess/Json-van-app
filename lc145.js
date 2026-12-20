@@ -22,7 +22,7 @@
    Suites: node tests/lc145_unit.test.js, python tests/run.py r9111. */
 const LC145=(()=>{
   "use strict";
-  const VERSION="9.113.0",K="lc145";
+  const VERSION="9.120.0",K="lc145";
   const D=typeof document!=="undefined"?document:null,W=typeof window!=="undefined"?window:{};
   const Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -62,14 +62,59 @@ const LC145=(()=>{
     const s=o&&o.tag?o:solFor(o);const p=pay==null?paying():!!pay;
     return'<a class="lc145-tag '+(p?"is-mine":s.cls)+'" href="'+E(s.href)+'" data-lc145-tag="'+E(s.cat)+'" title="'+E(s.what)+'">'+(p?ic("check")+" In your Pro":E(s.tag))+"</a>";
   }
+  /* 9.120.0: "Work on this" opens the free course part for the leak and remembers when the work started (per MSPC letter),
+     so the card can show whether it works. The theory leaks also get the paid course: a tap = the free trial while it can
+     start (LC90), else the Pro upsell (the support sheet). */
+  const PAIDCAT={opening:"Full opening course · Pro",middlegame:"Full middlegame course · Pro",endgame:"Full endgame course · Pro"};
+  const KWORK="lc145-work";
+  const workGet=()=>{try{return JSON.parse(localStorage.getItem(KWORK)||"{}")||{}}catch(e){return{}}};
+  function workMark(k,cat){if(!k)return;const w=workGet();if(!w[k]){w[k]={at:Date.now(),cat:cat};try{localStorage.setItem(KWORK,JSON.stringify(w))}catch(e){}}}
+  /* games = LC119 games (t, ana.lk), k = the letter, since = when the work started. Before = up to 10 games before it,
+     after = up to 10 games since. Honest: no number before 5 games after; "not better yet" when it is not. Pure. */
+  function workResult(games,k,since){
+    const done=(games||[]).filter(g=>g&&g.ana&&g.ana.v&&g.ana.lk).sort((a,b)=>(a.t||0)-(b.t||0));
+    const per=l=>l.length?l.reduce((s,g)=>s+(+g.ana.lk[k]||0),0)/l.length:0;
+    const before=done.filter(g=>(g.t||0)<since).slice(-10),after=done.filter(g=>(g.t||0)>=since).slice(0,10);
+    if(!since)return{st:"none"};
+    if(after.length<5||before.length<5)return{st:"wait",n:after.length,need:5,before:before.length};
+    const a=Math.round(per(before)*10)/10,b=Math.round(per(after)*10)/10,pct=a>0?Math.round((a-b)/a*100):0;
+    return{st:b<a&&pct>=10?"better":"same",a:a,b:b,pct:pct,n:after.length};
+  }
+  function resText(r,k){
+    const L=(LETTERS[k]||k)+" mistakes per game";
+    if(r.st==="wait")return r.before<5?"Your result shows once 5 games from before you started are analysed.":"Your result shows after 5 games played since you started ("+r.n+" so far).";
+    if(r.st==="better")return"It works: "+L+" "+r.a+" → "+r.b+" (−"+r.pct+" %) in your "+r.n+" games since you started.";
+    if(r.st==="same")return"Not better yet: "+L+" "+r.a+" → "+r.b+" in "+r.n+" games. Keep the daily dose; the full course goes deeper.";
+    return"";
+  }
+  let RES_T=0;
+  function paintResults(){
+    clearTimeout(RES_T);RES_T=setTimeout(async()=>{
+      const els=[].slice.call(D.querySelectorAll("[data-lc145-res]"));if(!els.length)return;
+      const w=workGet();if(!els.some(el=>w[el.getAttribute("data-lc145-res")]))return;
+      let games=[];try{if(typeof LC119!=="undefined"&&LC119._t&&LC119._t.all)games=await LC119._t.all()}catch(e){}
+      els.forEach(el=>{const k=el.getAttribute("data-lc145-res"),x=w[k];if(!x){el.hidden=true;return}
+        const r=workResult(games,k,x.at),t=resText(r,k);if(!t){el.hidden=true;return}
+        const cls="lc145-res small is-"+r.st;if(el.textContent!==t)el.textContent=t;if(el.className!==cls)el.className=cls;el.hidden=false});
+    },250);
+  }
+  function paidTap(cat,elo){
+    let trial=false;try{trial=typeof LC90!=="undefined"&&LC90.open&&!(typeof LC97!=="undefined"&&LC97.trialEligible&&LC97.trialEligible()===false)}catch(e){trial=false}
+    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid_"+cat)}catch(e){}
+    if(trial){try{LC90.open({from:"schedule-"+cat});return}catch(e){}}
+    openSupport(cat,elo);
+  }
+
   /* one Working Point: the pain in their words, what it costs, the tag and the promise, and ONE button to the support sheet */
   function leakHTML(o,pay){
-    const s=solFor(o),p=pay==null?paying():!!pay,elo=+o.elo||0;
+    const s=solFor(o),p=pay==null?paying():!!pay,elo=+o.elo||0,k=LETTERS[o.k]?o.k:"";
     return'<div class="lc145-leak" data-lc145-leak="'+E(s.cat)+'"><p class="lc145-pain">'+ic("triangle-exclamation")+" "+E(s.pain)+(elo?' <span class="lc145-cost">≈ '+elo+" Elo</span>":"")+"</p>"
       +'<p class="lc145-fix">'+tagHTML(s,p)+" "+E(s.promise)+".</p>"
-      +(p?'<p><a class="btn btn-ghost btn-sm" href="'+E(s.href)+'">'+ic("play")+" Train it now</a></p>"
-        :'<p><button type="button" class="btn btn-primary btn-sm" data-lc145-support="'+E(s.cat)+'"'+(elo?' data-elo="'+elo+'"':"")+">"+ic("bolt")+" Fix this with Pro</button></p>"
-          +(s.sample?'<p class="lc145-sample"><a href="'+E(s.sample[0])+'" data-lc145-sample="'+E(s.cat)+'">'+E(s.sample[1])+" →</a></p>":""))+"</div>";
+      +(p?'<p><a class="btn btn-primary btn-sm" href="'+E(s.href)+'" data-lc145-work="'+E(s.cat)+'" data-k="'+E(k)+'">'+ic("play")+" Work on this</a></p>"
+        :'<p class="lc145-btns"><a class="btn btn-primary btn-sm" href="'+E(s.sample?s.sample[0]:s.href)+'" data-lc145-work="'+E(s.cat)+'" data-k="'+E(k)+'">'+ic("play")+" Work on this · free</a>"
+          +(PAIDCAT[s.cat]?'<button type="button" class="btn btn-ghost btn-sm" data-lc145-paid="'+E(s.cat)+'"'+(elo?' data-elo="'+elo+'"':"")+">"+ic("lock")+" "+E(PAIDCAT[s.cat])+"</button>"
+            :'<button type="button" class="lc145-lnk small" data-lc145-support="'+E(s.cat)+'"'+(elo?' data-elo="'+elo+'"':"")+">Fix it faster with Pro →</button>")+"</p>")
+      +(k?'<p class="lc145-res small" data-lc145-res="'+E(k)+'" hidden></p>':"")+"</div>";
   }
   /* Think · Theory · Trim: what Pro does, the leak's own part first */
   const TTT={think:["Think","Think correctly with less chaos: the MSPC trainer on 5,000+ positions from my own games, and Ranked MSPC to measure it."],
@@ -341,6 +386,8 @@ const LC145=(()=>{
     const t=e.target;if(!t||!t.closest)return;
     const pk=t.closest("[data-lc145-payok]");if(pk){const box=pk.closest("[data-lc145-pay]"),g=box&&Q("[data-lc145-paygo]",box);if(g)g.disabled=!pk.checked;return}
     const pg=t.closest("[data-lc145-paygo]");if(pg){e.preventDefault();const box=pg.closest("[data-lc145-pay]"),ok=box&&Q("[data-lc145-payok]",box);if(ok&&ok.checked)payGo(box);return}
+    const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work_"+wk.getAttribute("data-lc145-work"))}catch(x){}return}
+    const pd=t.closest("[data-lc145-paid]");if(pd){e.preventDefault();paidTap(pd.getAttribute("data-lc145-paid"),+pd.getAttribute("data-elo")||0);return}
     const sp=t.closest("[data-lc145-support]");if(sp){e.preventDefault();openSupport(sp.getAttribute("data-lc145-support"),+sp.getAttribute("data-elo")||0);return}
     if(t.closest("[data-lc145-tour]")){e.preventDefault();try{D.querySelectorAll(".sheet-wrap [data-close]").forEach(b=>b.click())}catch(x){}
       try{if(typeof LC140!=="undefined")LC140.funnel("pro_tour_start")}catch(x){}
@@ -371,7 +418,7 @@ const LC145=(()=>{
       +".lc145-ev{color:#94a3b8}.lc145-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}.lc145-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.5)}"
       +".lc135-mspc li.is-here{border-left:3px solid #f87171;padding-left:6px}.lc135-here{color:#fca5a5;font-weight:800}"
       +".lc145-leak{border:1px solid #334155;border-left:3px solid #f87171;border-radius:10px;padding:8px 10px;margin:6px 0;background:#0f172a}.lc145-leak p{margin:0 0 4px}.lc145-pain{color:#fecaca;font-weight:700}.lc145-cost{color:#fbbf24;font-weight:700;font-size:13px}.lc145-fix .lc145-tag{margin-left:0}"
-      +".lc145-ttt{margin:6px 0;padding-left:18px;display:grid;gap:4px}.lc145-ttt li.is-mine{color:#e0f2fe}.lc145-ttt b{color:#38bdf8}.lc145-gain{margin:8px 0;color:#bbf7d0}.lc145-gain small{display:block;color:#94a3b8;font-weight:400}.lc145-inside{margin:10px 0;padding:10px;border-radius:12px;background:#0f172a;border:1px solid #334155}.lc145-inside ul{margin:4px 0 0;padding-left:18px}.lc145-sample{margin:2px 0 0;font-size:14px}.lc145-sample a{color:#38bdf8}.lc145-pay{display:grid;gap:8px;margin:10px 0}.lc145-pay .lc99-ok{display:flex;gap:8px;align-items:flex-start;font-size:14px}.lc145-pay .lc99-ok input{min-width:22px;min-height:22px;margin-top:2px}.lc145-anchor{font-size:13px;color:#cbd5e1;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:8px 10px}"
+      +".lc145-ttt{margin:6px 0;padding-left:18px;display:grid;gap:4px}.lc145-ttt li.is-mine{color:#e0f2fe}.lc145-ttt b{color:#38bdf8}.lc145-gain{margin:8px 0;color:#bbf7d0}.lc145-gain small{display:block;color:#94a3b8;font-weight:400}.lc145-inside{margin:10px 0;padding:10px;border-radius:12px;background:#0f172a;border:1px solid #334155}.lc145-inside ul{margin:4px 0 0;padding-left:18px}.lc145-btns{display:flex;gap:6px;flex-wrap:wrap}.lc145-lnk{background:none;border:0;padding:0 4px;color:#38bdf8;font:inherit;text-decoration:underline;cursor:pointer;min-height:36px}.lc145-res{margin:4px 0 0;color:#94a3b8}.lc145-res.is-better{color:#4ade80;font-weight:700}.lc145-sample{margin:2px 0 0;font-size:14px}.lc145-sample a{color:#38bdf8}.lc145-pay{display:grid;gap:8px;margin:10px 0}.lc145-pay .lc99-ok{display:flex;gap:8px;align-items:flex-start;font-size:14px}.lc145-pay .lc99-ok input{min-width:22px;min-height:22px;margin-top:2px}.lc145-anchor{font-size:13px;color:#cbd5e1;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:8px 10px}"
       +".lc145-snav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 10px;padding:6px 10px;border:1px solid #334155;border-radius:12px;background:#1e293b}.lc145-snav .lc145-k{margin:0}.lc145-snav div{display:flex;gap:4px;flex-wrap:wrap}"
       +".lc145-snav a{padding:6px 12px;border-radius:999px;color:#94a3b8;text-decoration:none;font-weight:700;font-size:13px;border:1px solid transparent}.lc145-snav a.is-on{color:#0f172a;background:#38bdf8}@media (pointer:coarse){.lc145-snav a{min-height:44px;display:inline-flex;align-items:center}}"
       +".lc145-open{margin:0 0 8px;padding:8px 10px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.07);border-radius:6px;font-size:14px}"
@@ -381,7 +428,7 @@ const LC145=(()=>{
       +"@media (max-width:420px){.lc138-hd .btn-row{width:100%}.lc138-hd .btn-row .btn{flex:1 1 0}.lc145-tag{margin-left:0;white-space:normal}.lc138-m{padding:10px 0}.lc138-mb{max-width:100%!important}#lc132-card{max-height:62vh}}";
     D.head.appendChild(s);
   }
-  function init(){try{css();D.addEventListener("submit",onSubmit,true);D.addEventListener("click",onClick);window.addEventListener("lc119-game",()=>{refreshGain()});setTimeout(refreshGain,3000)}catch(e){console.error("lc145",e)}}
+  function init(){try{css();D.addEventListener("submit",onSubmit,true);D.addEventListener("click",onClick);window.addEventListener("lc119-game",()=>{refreshGain();setTimeout(paintResults,1500)});window.addEventListener("lc138-built",()=>setTimeout(paintResults,300));setTimeout(refreshGain,3000)}catch(e){console.error("lc145",e)}}
   const route=()=>{let h="";try{h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase()}catch(e){h=""}return h.split(/[\/?&]/)[0]};
   /* the schedule bar on the three schedule views; drawn again when a view re-renders */
   function snav(){
@@ -394,8 +441,8 @@ const LC145=(()=>{
   let MO=null;
   function watchView(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined")return;if(MO&&MO.__v===v)return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(SNAV.some(x=>x[0]===route())&&!Q("[data-lc145-snav]",v))snav()});MO.__v=v;MO.observe(v,{childList:true})}
-  function afterRender(){try{snav();watchView();setTimeout(snav,600)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,payHTML:payHTML,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
+  function afterRender(){try{snav();watchView();setTimeout(snav,600);setTimeout(paintResults,700)}catch(e){}}
+  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,payHTML:payHTML,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
     _t:{leakOf:leakOf,SOL:SOL,CATS:CATS,takers:takers,hits:hits,parseName:parseName,pawnsOf:pawnsOf,exampleModel:exampleModel,EX_FEN:EX_FEN}};
 })();
 /*@@end lc145*/
