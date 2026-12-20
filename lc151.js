@@ -84,6 +84,7 @@ const LC151=(()=>{
     if(typeof pt==="function")V71.partnerTier=function(){const t=pt.apply(this,arguments);return t||(isPartner()?"high":t)};
     try{const it=Nav5._t.BIZ.sections[0].items;
       if(!it.some(x=>x.href==="#partner-hub"))it.push({href:"#partner-hub",icon:"handshake",label:"Partner dashboard",note:"Your links, your students, your share",when:()=>isPartner()});
+      if(!it.some(x=>x.href==="#biz-courses"))it.push({href:"#biz-courses",icon:"graduation-cap",label:"Business Courses",note:"How to grow your chess business with Kyenzo",when:()=>owner()||isPartner()});
       if(!it.some(x=>x.href==="#partners-admin"))it.push({href:"#partners-admin",icon:"briefcase",label:"Business partners (profit split)",note:"Partners, profit split, payouts",when:()=>owner()})}catch(e){}
   }
 
@@ -177,7 +178,19 @@ const LC151=(()=>{
       +'<div class="lc151-row"><button type="button" class="lc151-btn pri" data-lc151-save>'+ic("check")+' Save partner</button><span class="lc151-note">Saving makes the link /l/&lt;code&gt;, the partner’s community and the analytics row. The partner signs in with this e-mail to see the dashboard.</span></div></div></section>';
   }
   async function mountList(view){css();view.innerHTML='<section class="lc151-page"><p class="lc151-note">Loading…</p></section>';if(!owner()){view.innerHTML=listHTML(null);return()=>{}}
-    const L=await loadList();if(route()==="partners-admin")view.innerHTML=listHTML(L);return()=>{}}
+    const L=await loadList();if(route()==="partners-admin"){view.innerHTML=listHTML(L);paintData(view)}return()=>{}}
+  /* ===== 9.121.0 (LC154): data per level for the admin: Overall / My data / one partner (his hub) ===== */
+  async function paintData(view,sel){
+    const pg=Q("[data-lc151-page]",view);if(!pg||!owner())return;let box=Q("[data-lc154-data]",pg);
+    if(!box){box=D.createElement("div");box.className="lc151-card";box.setAttribute("data-lc154-data","");const h=Q("h1",pg);if(h)h.after(box);else pg.prepend(box)}
+    const r=await rpc("lc154_data",{p_days:30});if(!r||!r.ok){box.innerHTML='<p class="lc151-note">Data: '+E(r&&r.error||"no answer (is the LC154 SQL live?)")+"</p>";return}
+    sel=sel||box.getAttribute("data-sel")||"overall";box.setAttribute("data-sel",sel);
+    const P=r.partners||[],x=sel==="mine"?r.mine:r.overall;
+    box.innerHTML='<p><b>'+ic("chart-line")+' Data · last 30 days</b> <select data-lc154-sel aria-label="Data level"><option value="overall"'+(sel==="overall"?" selected":"")+'>Overall</option><option value="mine"'+(sel==="mine"?" selected":"")+'>My data</option>'
+      +P.map(p=>'<option value="p:'+E(p.slug)+'">Partner · '+E(p.name||p.slug)+"</option>").join("")+"</select></p>"
+      +"<p>"+(sel==="mine"?"Payments not made by a partner's student":"Every payment")+": <b>"+(+x.payments||0)+"</b> · revenue <b>"+eur(x.cents)+"</b></p>"
+      +(sel==="overall"&&P.length?'<ul class="lc151-note">'+P.map(p=>"<li>"+E(p.name||p.slug)+": "+(+p.students||0)+" students, "+(+p.payments||0)+" payments, "+eur(p.cents)+" (their share "+eur(p.share_cents)+")</li>").join("")+"</ul>":"");
+  }
   function fillForm(p){const f=Q("[data-lc151-formbox]");if(!f||!p)return;const set=(k,v)=>{const i=Q('[data-f="'+k+'"]',f);if(i){if(i.type==="checkbox")i.checked=!!v;else i.value=v==null?"":v}};
     set("name",p.name);set("email",p.email);set("slug",p.slug);set("share_pct",+p.share_pct);set("months",p.months||"");set("fee_pct",+p.fee_pct);set("fee_eur",((+p.fee_cents||0)/100).toFixed(2));set("note",p.note||"");set("active",p.active);
     QA("[data-prod]",f).forEach(c=>{c.checked=(p.products||[]).indexOf(c.getAttribute("data-prod"))>=0});const s=Q('[data-f="slug"]',f);if(s)s.readOnly=true;const t=Q("[data-lc151-ftitle]",f);if(t)t.textContent="Edit "+p.name;try{f.scrollIntoView({behavior:"smooth"})}catch(e){}}
@@ -187,6 +200,7 @@ const LC151=(()=>{
   const ERR={slug:"Use 2 to 24 letters, digits or -.",email:"That e-mail does not look right.",name:"Give a name.",code_taken:"That code is already a link of someone else.",email_taken:"Another partner has that e-mail.",bad_input:"Check the numbers.",slow_down:"That is the limit for today.",length:"Write 2 to 1000 characters.",not_found:"Not found.",already:"Already someone’s student."};
   async function onClick(e){
     const t=e.target.closest&&e.target.closest("button,select");if(!t||!t.closest("[data-lc151-page],[data-lc151-note]"))return;const a=n=>t.hasAttribute(n),v=n=>t.getAttribute(n);
+    if(await coursesClick(t))return;
     if(a("data-lc151-noted")){put({noted:Date.now()});const n=t.closest("[data-lc151-note]");if(n)n.remove();return}
     if(a("data-lc151-copy")){try{await navigator.clipboard.writeText(v("data-lc151-copy"));toast2("Copied.")}catch(x){toast2("Copy it by hand: "+v("data-lc151-copy"),"info")}return}
     if(a("data-lc151-open")){try{sessionStorage.setItem("lc151-view",v("data-lc151-open"))}catch(x){}location.hash="#partner-hub";return}
@@ -212,7 +226,8 @@ const LC151=(()=>{
     if(a("data-lc151-csv")){csv();return}
   }
   async function onChange(e){
-    const t=e.target;if(!t||!t.hasAttribute||!t.hasAttribute("data-lc151-move")||!t.value)return;const page=t.closest("[data-lc151-page]"),slug=page&&page.getAttribute("data-slug");
+    const t=e.target;
+    if(t&&t.hasAttribute&&t.hasAttribute("data-lc154-sel")){const v=t.value;if(v.indexOf("p:")===0){try{sessionStorage.setItem("lc151-view",v.slice(2))}catch(x){}location.hash="#partner-hub";return}paintData(Q("#view"),v);return}if(!t||!t.hasAttribute||!t.hasAttribute("data-lc151-move")||!t.value)return;const page=t.closest("[data-lc151-page]"),slug=page&&page.getAttribute("data-slug");
     const to=t.value==="-"?null:t.value;if(!W.confirm(to?"Move this student to "+t.options[t.selectedIndex].text+"? Payments already booked stay where they are.":"Make this student Kyenzo’s again? Payments already booked stay where they are."))return;
     const r=await rpc("lc151_student_move",{p_id:+t.getAttribute("data-lc151-move"),p_slug:to});
     if(r&&r.ok){toast2("Moved.");const d=await loadDash(slug);const v2=Q("#view");if(v2&&route()==="partner-hub")v2.innerHTML=dashHTML(d)}else toast2("Not moved.","warn");
@@ -223,14 +238,45 @@ const LC151=(()=>{
     try{const a=D.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv"}));a.download="partner-"+(d.partner.slug)+"-ledger.csv";D.body.appendChild(a);a.click();a.remove()}catch(e){}
   }
 
+  /* ===== 9.121.0 (LC154): Business Courses (admin edits, partners read + tick done) ===== */
+  async function mountCourses(view){
+    css();view.innerHTML='<section class="lc151-page" data-lc151-page data-lc154-page><p class="lc151-note">Loading…</p></section>';
+    const r=await rpc("lc154_courses",{});const pg=Q("[data-lc154-page]",view);if(!pg)return;
+    if(!r||!r.ok){pg.innerHTML='<h1>'+ic("graduation-cap")+' Business Courses</h1><p class="lc151-note">'+(r&&r.error==="forbidden"?"For business partners.":"Could not load the courses.")+"</p>";return}
+    const adm=!!r.admin,C=r.courses||[],safe=u=>/^(https:\/\/|#[a-z0-9-]+$)/.test(u||"")?u:"";
+    pg.innerHTML='<h1>'+ic("graduation-cap")+' Business Courses</h1>'
+      +(adm?'<div class="lc151-card" data-lc154-form><input data-c="id" type="hidden"><p><input data-c="title" placeholder="Title" maxlength="140"></p><p><input data-c="descr" placeholder="Short description" maxlength="600"></p><p><input data-c="url" placeholder="Video / link (https://… or #page)"></p><p><textarea data-c="body" rows="3" placeholder="Text (optional)" maxlength="8000"></textarea></p><p><input data-c="sort" type="number" placeholder="Order" value="100"> <button class="lc151-btn" data-lc154-save>Save course</button></p></div>':"")
+      +(C.length?C.map(c=>'<div class="lc151-card" data-id="'+c.id+'"><p><b>'+E(c.title)+"</b>"+(c.done?" ✓":"")+'</p><p class="lc151-note">'+E(c.descr)+"</p>"+(c.body?"<p>"+E(c.body).replace(/\n/g,"<br>")+"</p>":"")
+        +'<p>'+(safe(c.url)?'<a class="lc151-btn sm" href="'+E(safe(c.url))+'"'+(c.url[0]==="#"?"":' target="_blank" rel="noopener"')+">"+ic("play")+" Open</a> ":"")
+        +'<button class="lc151-btn sm" data-lc154-done="'+(c.done?0:1)+'">'+(c.done?"Mark not done":"Mark done")+"</button>"
+        +(adm?' <button class="lc151-btn sm" data-lc154-edit>Edit</button> <button class="lc151-btn sm" data-lc154-del>Delete</button> <span class="lc151-note">'+(+c.done_n||0)+" done</span>":"")+"</p></div>").join("")
+        :'<p class="lc151-note">No courses yet.</p>');
+    pg._c=C;
+  }
+  async function coursesClick(t){
+    const pg=t.closest("[data-lc154-page]");if(!pg)return false;const card=t.closest("[data-id]"),id=card?+card.getAttribute("data-id"):0;
+    if(t.hasAttribute("data-lc154-done")){await rpc("lc154_done_set",{p_id:id,p_on:t.getAttribute("data-lc154-done")==="1"});mountCourses(Q("#view"));return true}
+    if(t.hasAttribute("data-lc154-del")){if(!W.confirm("Delete this course?"))return true;await rpc("lc154_course_delete",{p_id:id});mountCourses(Q("#view"));return true}
+    if(t.hasAttribute("data-lc154-edit")){const c=(pg._c||[]).find(x=>x.id===id),f=Q("[data-lc154-form]",pg);if(c&&f)["id","title","descr","url","body","sort"].forEach(k=>{const i=Q('[data-c="'+k+'"]',f);if(i)i.value=c[k]==null?"":c[k]});return true}
+    if(t.hasAttribute("data-lc154-save")){const f=Q("[data-lc154-form]",pg),p={};["id","title","descr","url","body","sort"].forEach(k=>{const i=Q('[data-c="'+k+'"]',f);p[k]=i?i.value:""});
+      const r=await rpc("lc154_course_save",{p:p});if(r&&r.ok){toast2("Course saved.");mountCourses(Q("#view"))}else toast2("Not saved: "+(r&&r.error||"no answer"),"warn");return true}
+    return false;
+  }
+  /* the partner's "My Business Data" pill, where the owner has his Admin pill (RolePanel) */
+  function paintPill(){
+    let el=Q("#lc151-mbd");const on=isPartner()&&!owner();
+    if(!on){if(el)el.remove();return}
+    if(!el){el=D.createElement("div");el.id="lc151-mbd";el.className="rp";el.innerHTML='<a class="rp-pill" href="#partner-hub">'+ic("chart-line")+"<span>My Business Data</span></a>";D.body.appendChild(el)}
+    try{const tb=Q("#topbar");el.style.setProperty("--rp-top",(tb?Math.round(tb.getBoundingClientRect().bottom):64)+8+"px")}catch(e){}
+  }
   function init(){
-    try{if(typeof MOUNT!=="undefined"){MOUNT["partner-hub"]=v=>{mountPartner(v);return()=>{}};MOUNT["partners-admin"]=v=>{mountList(v);return()=>{}}}}catch(e){}
+    try{if(typeof MOUNT!=="undefined"){MOUNT["biz-courses"]=v=>{mountCourses(v);return()=>{}};MOUNT["partner-hub"]=v=>{mountPartner(v);return()=>{}};MOUNT["partners-admin"]=v=>{mountList(v);return()=>{}}}}catch(e){}
     D.addEventListener("click",onClick);D.addEventListener("change",onChange);
     wrapStudio();
     W.addEventListener("lc39-signed-in",()=>{setTimeout(()=>{refreshMe(true);join()},800)});
     setTimeout(()=>{join();refreshMe()},2500);
   }
-  function afterRender(){try{wrapStudio();paintNotice()}catch(e){}}
+  function afterRender(){try{wrapStudio();paintNotice();paintPill()}catch(e){}}
   return{init:init,afterRender:afterRender,version:VERSION,isPartner:isPartner,refreshMe:refreshMe,join:join,
     _t:{ruleText:ruleText,links:links,eur:eur,arrival:arrival,cleanCode:cleanCode,dashHTML:dashHTML,listHTML:listHTML,st:st,me:me}};
 })();
