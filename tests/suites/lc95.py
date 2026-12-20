@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # A. free player
     c = ctx(br); pg = c.new_page(); watch(pg, 'free')
     pg.goto('http://127.0.0.1:8765/app.html#home'); pg.wait_for_timeout(2500)
-    out('LC95 [embedded copy equals lc95.js, build, is the MSPC trainer in the Think menu]', [open(REPO + '/lc95.js', encoding='utf-8').read().rstrip('\n') in open(REPO + '/app.html', encoding='utf-8').read(), pg.evaluate('LC95.version'), pg.evaluate("Nav5._t.GROUPS[0].sections[0].items.some(x => x.href === '#think' && x.label === 'MSPC trainer')")])
+    out('LC95 [embedded copy equals lc95.js, build, is the MSPC trainer in the Think menu]', [open(REPO + '/lc95.js', encoding='utf-8').read().rstrip('\n') in open(REPO + '/app.html', encoding='utf-8').read(), pg.evaluate('LC95.version'), pg.evaluate("Nav5._t.GROUPS.filter(g => g.id === '3t')[0].sections[0].items.some(x => x.href === '#think' && x.label === 'MSPC trainer')")])
     pg.evaluate("location.hash = '#kgames'"); pg.wait_for_timeout(2500)
     out('free page [title, tabs, climb strip, board, first prompt]', pg.evaluate("[document.querySelector('.lc95 h1').childNodes[0].textContent, [...document.querySelectorAll('[data-lc95-tab]')].map(b => b.textContent), document.querySelectorAll('.lc95-tier').length, !!document.querySelector('[data-lc95-board] .lc-board'), document.querySelector('[data-lc95-panel] h2').textContent]"))
     out('free page [asked the daily set, not the full list]', [x[0] for x in CALLS if x[0] in ('mg_daily', 'mg_puzzles')][:1])

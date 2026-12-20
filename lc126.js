@@ -441,8 +441,10 @@ const LC126=(()=>{
       +'<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-lc126="pregame">'+ic("chess-knight")+' I\'m going to play a game</button><a class="btn btn-quiet btn-sm" href="#progress">'+ic("chart-line")+" My progress</a></div></div>";
     return h;
   }
+  /* 9.119.0: also in the "Today" block on top of the community (LC153), the page the app opens on */
   function paintHome(){
-    const v=Q("#view");if(!v||route()!=="home"||owner()&&!ls.get("lc126-ownerhome",false))return;
+    const r=route();let v=null;if(r==="home")v=Q("#view");else if(r==="community"){try{v=window.__lcDailyHost?window.__lcDailyHost():null}catch(e){v=null}}
+    if(!v||owner()&&!ls.get("lc126-ownerhome",false))return;
     let box=Q("[data-lc126-home]",v);
     if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc126-home","");box.style.marginBottom="12px";const g=Q("[data-lc106-home]",v)||Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild)}
     box.innerHTML=homeHTML();
@@ -582,7 +584,7 @@ const LC126=(()=>{
     route_=String(r||"");snap();
     const h=route();   /* the hash, not the page key: #system renders on another page key */
     if(h==="system")setTimeout(()=>paintSystem().catch(()=>{}),300);
-    if(h==="home")setTimeout(paintHome,250);
+    if(h==="home"||h==="community")setTimeout(paintHome,250);
     claim().catch(()=>{});
   }
   function init(){
@@ -594,10 +596,10 @@ const LC126=(()=>{
     D.addEventListener("click",onClick);D.addEventListener("submit",onSubmit);
     window.addEventListener("lc119-game",onGame);
     window.addEventListener("lc39-signed-in",()=>{setTimeout(()=>{claim().catch(()=>{});dmCheck(true).catch(()=>{})},1500)});
-    try{new MutationObserver(()=>{if(mo)return;mo=setTimeout(()=>{mo=0;try{hydrate();paintLevel2();waitPuzzle();const h=route();if(h==="home"&&!Q("[data-lc126-home]"))paintHome();if(h==="system"&&!Q("[data-lc126-sys]"))paintSystem().catch(()=>{})}catch(x){}},250)}).observe(D.body,{childList:true,subtree:true})}catch(e){}
+    try{new MutationObserver(()=>{if(mo)return;mo=setTimeout(()=>{mo=0;try{hydrate();paintLevel2();waitPuzzle();const h=route();if(h==="home"&&!Q("[data-lc126-home]")||h==="community"&&Q("[data-lc153-today] [data-lc126-home]:empty"))paintHome();if(h==="system"&&!Q("[data-lc126-sys]"))paintSystem().catch(()=>{})}catch(x){}},250)}).observe(D.body,{childList:true,subtree:true})}catch(e){}
     setTimeout(()=>{dmCheck(false).catch(()=>{})},20000);
   }
-  return{init:init,afterRender:afterRender,version:VERSION,guide:guide,preGame:preGame,makeFramework:makeFramework,paintSystem:paintSystem,cardPng:cardPng,board:miniBoard,recommendation:recommendation,
+  return{init:init,afterRender:afterRender,version:VERSION,daily:paintHome,guide:guide,preGame:preGame,makeFramework:makeFramework,paintSystem:paintSystem,cardPng:cardPng,board:miniBoard,recommendation:recommendation,
     _t:{eloCost:eloCost,costs:costs,chapterFor:chapterFor,openingExit:openingExit,exitLine:exitLine,planFor:planFor,sessionOn:sessionOn,planLine:planLine,cardOf:cardOf,bestOf:bestOf,cardOfWorst:cardOfWorst,
       firstCard:firstCard,r:()=>route_,boardSvg:boardSvg,windowStats:windowStats,noteOf:noteOf,focusOf:focusOf,claim:claim,dmCheck:dmCheck,hydrate:hydrate,readInvite:readInvite,challenges:challenges,MG:MG,puzzles:puzzles}};
 })();
