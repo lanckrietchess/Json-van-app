@@ -129,7 +129,7 @@ with sync_playwright() as p:
     click(pg, '[data-lc138-tab="mist"]', 700)
     lk = pg.evaluate(TXT('.lc145-leak'))
     out('P1 a Working Point names the pain and the fix [leaks, pain line, Pro promise, one Fix button each]', [pg.evaluate("document.querySelectorAll('#view .lc145-leak').length") >= 1, len(lk) > 30, 'Fully covered in Pro' in lk or 'Covered in Book' in lk,
-        pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-leak')).every(l => l.querySelectorAll('[data-lc145-support]').length === 1)")])
+        pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-leak')).every(l => l.querySelectorAll('[data-lc145-support],[data-lc145-paid]').length === 1)")])
     out('P2 the tags lead to Pro (Book only for the thinking system)', pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-tag')).every(a => /Fully covered in Pro|Covered in Book/.test(a.textContent) && !/Book \\/ Pro/.test(a.textContent))"))
     click(pg, '#view [data-lc145-support]', 900)
     sh = pg.evaluate(TXT('.lc145-sheet'))
