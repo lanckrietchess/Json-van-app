@@ -1023,7 +1023,7 @@ EXPECT['smm988'] = [
   'activity\\ \\[digest\\ chips,\\ error\\ row\\]:\\ \\[4,\\ 1\\]',
   'no\\ sideways\\ scroll:\\ 0',
   'data\\ briefing\\ \\[no\\ Paying\\ share\\ card,\\ the\\ compact\\ Growth\\ dashboard,\\ no\\ old\\ DM\\ Sales\\ card\\]:\\ \\[True,\\ True,\\ True,\\ False\\]',
-  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0'\\]",
+  "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0',
 ]
 ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122']
@@ -1222,7 +1222,7 @@ EXPECT['r993'] = [
     'S11\\ TikTok\\ draft\\ \\[sent\\]:\\ c1',
     'S12\\ no\\ sideways\\ scroll:\\ 0',
     'S13\\ phone\\ content\\ \\[overflow\\-x\\]:\\ 0',
-    "B1\\ build\\ \\[lc123,\\ lc124,\\ lc125\\ inline\\ equal,\\ inits,\\ /kids\\ rewrite,\\ version\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0'\\]",
+    "B1\\ build\\ \\[lc123,\\ lc124,\\ lc125\\ inline\\ equal,\\ inits,\\ /kids\\ rewrite,\\ version\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+'\\]",
     'ERRORS 0']
 EXPECT['r996'] = [
   r"T1 the tour starts \[page, card, mode choice, automatic \+ manual\]: \[True, True, True, True\]",
@@ -1331,7 +1331,7 @@ EXPECT['r999'] = [
   "O1\\ the\\ state\\ per\\ person\\ \\[language\\ warning,\\ tour\\ done\\ \\+\\ mode,\\ tapped\\ Pro,\\ book\\ offered\\]:\\ \\[\\['in\\ the\\ app',\\ 'RU\\ ·\\ write\\ EN\\ /\\ NL',\\ 'tour\\ done\\ ·\\ auto',\\ 'tapped\\ Pro',\\ 'book\\ offered'\\]\\]",
   "O2\\ the\\ settings\\ card\\ \\[check\\-in\\ delay,\\ downsell\\ link,\\ totals\\]:\\ \\[True,\\ '/buy/ebook\\?src=dm_app',\\ True\\]",
   'O3\\ save\\ \\[the\\ settings\\ sent\\]:\\ \\[20\\]',
-  "E1\\ embedded\\ copies\\ \\[lc135,\\ lc132,\\ lc129,\\ lc72\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0',\\ '9\\.1[0-2][0-9]\\.0'\\]",
+  "E1\\ embedded\\ copies\\ \\[lc135,\\ lc132,\\ lc129,\\ lc72\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+',\\ '9\\.1[0-2][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0',
 ]
 EXPECT['r9100'] = [
@@ -1367,7 +1367,7 @@ EXPECT['r9100'] = [
   "X1\\ expired\\ \\[refused,\\ a\\ general\\ session\\ for\\ Messenger,\\ the\\ name\\ question\\]:\\ \\['tokEXPIRED01',\\ 'messenger',\\ 'tokGENERAL01',\\ True,\\ 'expired'\\]",
   "X2\\ a\\ broken\\ code\\ \\[never\\ sent,\\ the\\ general\\ flow\\]:\\ \\[0,\\ 'instagram',\\ 'bad_token'\\]",
   'X3\\ the\\ owner\\ opening\\ his\\ own\\ link\\ \\[no\\ session,\\ no\\ name\\ question\\]:\\ \\[0,\\ True\\]',
-  "E1\\ embedded\\ copies\\ \\[lc136,\\ lc122,\\ lc129\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0',\\ '9\\.1[0-2][0-9]\\.0'\\]",
+  "E1\\ embedded\\ copies\\ \\[lc136,\\ lc122,\\ lc129\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+',\\ '9\\.1[0-2][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0']
 EXPECT['r9101'] = [
   "G1\\ the\\ page\\ \\[title,\\ asked\\ for\\ the\\ owner\\ workspace,\\ 30\\ days\\]:\\ \\['Growth\\ dashboard💬',\\ True,\\ 30\\]",
@@ -1397,7 +1397,7 @@ EXPECT['r9101'] = [
   'B1\\ data\\ briefing\\ \\[compact\\ growth:\\ cards,\\ funnel,\\ link;\\ no\\ old\\ DM\\ Sales\\ card\\]:\\ \\[True,\\ 6,\\ 6,\\ True,\\ False,\\ False,\\ True\\]',
   "V2\\ the\\ link's\\ variant\\ reaches\\ the\\ session\\ \\[lc137_variant,\\ B,\\ address\\ bar\\ clean\\]:\\ \\['tokGENERAL01',\\ 'b',\\ True\\]",
   'P1\\ phone\\ \\[cards,\\ funnel,\\ no\\ sideways\\ scroll\\]:\\ \\[6,\\ 6,\\ 0\\]',
-  "E1\\ embedded\\ copies\\ \\[lc137,\\ lc122,\\ lc123,\\ lc136\\]\\ \\+\\ init\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0'\\]",
+  "E1\\ embedded\\ copies\\ \\[lc137,\\ lc122,\\ lc123,\\ lc136\\]\\ \\+\\ init\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0']
 EXPECT['r995'] = [
   r"A1 arrival \[arrive called with the token, the welcome in the DM, 9\.110\.0: no chip on the DM page itself\]: \['tok12345abc', True, True\]",
@@ -1468,7 +1468,7 @@ EXPECT['r994'] = [
     'Q1\\ quick\\ reply\\ \\[the\\ price\\ per\\ week\\ in\\ the\\ message\\]:\\ True',
     "Q2\\ personal\\ app\\ link\\ \\[lead,\\ username,\\ the\\ link\\ in\\ the\\ message\\]:\\ \\['l1',\\ 'anna_b',\\ True\\]",
     'Q3\\ the\\ quick\\ replies\\ editor\\ on\\ the\\ Playbook:\\ True',
-    "B1\\ build\\ \\[lc126,\\ lc127,\\ lc128\\ inline\\ equal,\\ inits,\\ version,\\ menus\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0',\\ True\\]",
+    "B1\\ build\\ \\[lc126,\\ lc127,\\ lc128\\ inline\\ equal,\\ inits,\\ version,\\ menus\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+',\\ True\\]",
     'ERRORS 0']
 NEEDS_NODE = {'unit', 'server', 'ai', 'members', 'community'}
 EXPECT['r9102'] = [
@@ -1505,7 +1505,7 @@ EXPECT['r9102'] = [
   "E3\\ only\\ the\\ reviewed\\ game\\ \\[the\\ estimate\\ from\\ its\\ rating,\\ phases\\ from\\ the\\ game,\\ 3\\ mistakes\\]:\\ \\[1180,\\ \\['game',\\ 'game',\\ 'game'\\],\\ 3\\]",
   "A1\\ the\\ owner\\ card\\ \\[the\\ texts,\\ the\\ bonus,\\ the\\ links\\]:\\ \\[True,\\ '10',\\ '/buy/ebook\\?src=dm_offer'\\]",
   'A2\\ save\\ \\[the\\ settings\\ sent\\]:\\ \\[45\\]',
-  "A3\\ embedded\\ copies\\ \\[lc138,\\ lc135,\\ lc129,\\ lc72,\\ lc132,\\ lc122\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0',\\ '9\\.1[0-2][0-9]\\.0'\\]",
+  "A3\\ embedded\\ copies\\ \\[lc138,\\ lc135,\\ lc129,\\ lc72,\\ lc132,\\ lc122\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+',\\ '9\\.1[0-2][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0',
 ]
 EXPECT['r9103'] = [
@@ -1928,7 +1928,7 @@ EXPECT['r9122'] = [
     re.escape("A3 the status of this account [trial not used, the dates: 0 today, 9.99, 19.99]: [True, ['€0', '€9.99', '€19.99']]"),
     re.escape('A4 the box is not ticked, the button is off: [False, True]'),
     re.escape('A5 the counts come from the app [opening, middlegame, endgame chapters, games; extra card]: [True, True, True, 6208, True]'),
-    re.escape("A0 build [inline equal, wired, version]: [True, True, '9.124.1']"),
+    re.escape("A0 build [inline equal, wired, version]: [True, True, '9.124.2']"),
     re.escape('A6 every system is named: True'),
     re.escape('A7 a changed price is said, no checkout: [True, True]'),
     re.escape('A8 the checkout [consent, prices shown, free days, Stripe]: [True, 999, 1999, 7, True, True]'),
@@ -1974,6 +1974,7 @@ EXPECT['r9122'] = [
     re.escape("I4 on the DM road: the link shows the offer, and signing in comes back to it [route, route after, the buy button]: ['#new-year', '#new-year', True]"),
     re.escape('I5 back from the Google page: the offer again: #new-year'),
     re.escape('I6 their own tap still opens the messages: True'),
+    re.escape("I3b a guest sees the new account prices, and the tab has a name: [['€0', '€9.99', '€19.99'], True]"),
     re.escape('I2 the sign-in opens: True'),
     re.escape('ERRORS 0'),
 ]
@@ -2013,7 +2014,7 @@ EXPECT['r9118'] = [
     re.escape('F5 the admin menu has the Mod Queue: True'),
     re.escape('G1 signed out [the four channels explained, the numbers, the sign-in]: [True, True, True]'),
     re.escape("I1 phone 390 [no sideways scroll, the channel row scrolls on its own, Social first in the top bar, buttons 44 px]: [0, True, 'social', True]"),
-    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.124.1']"),
+    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.124.2']"),
     re.escape("J2 rights [post reply like poll: free / free+switch / free+switch elsewhere / book / book in a closed channel / pro / vip]: ['0000', '0100', '0000', '1110', '0010', '1111', '1110']"),
     re.escape('J3 startOk [bare open, #home given, ?u=, the DM road, start = home, pwa source]: [True, False, False, False, False, True]'),
     re.escape("J4 the numbers worth showing [small numbers stay hidden]: [0, ['7 questions answered by Kyenzo this week', 'Answered in about under an hour (median)', '30 Pro and VIP members']]"),
