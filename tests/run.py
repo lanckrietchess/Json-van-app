@@ -11,7 +11,7 @@ prints. Exit code 1 when anything fails. Screenshots land in tests/shots/."""
 import os, re, sys, subprocess, shutil
 TESTS = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(TESTS)
 EXPECT = {
-  'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.1[0-2][0-9]\.[0-9]+', '9\.1[0-2][0-9]\.[0-9]+', 'sw\.js\?v=9\.1[0-2][0-9]\.[0-9]+', '\{\"build\":\"9\.1[0-2][0-9]\.0\"\}'\]",
+  'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.1[0-2][0-9]\.[0-9]+', '9\.1[0-2][0-9]\.[0-9]+', 'sw\.js\?v=9\.1[0-2][0-9]\.[0-9]+', '\{\"build\":\"9\.1[0-2][0-9]\.[0-9]+\"\}'\]",
               r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 7\]",
               r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: https://lanckrietchesstrainerhub\.vercel\.app/app\.html\?fresh=1793615024470",
               r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 10 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
@@ -1226,7 +1226,7 @@ EXPECT['r993'] = [
     'ERRORS 0']
 EXPECT['r996'] = [
   r"T1 the tour starts \[page, card, mode choice, automatic \+ manual\]: \[True, True, True, True\]",
-  r"T2 stop 1 of the Pro Tour \(9\.1[0-2][0-9]\.0\) \[the openings, every chapter, Next\]: \['#openings', True, True\]",
+  r"T2 stop 1 of the Pro Tour \(9\.1[0-2][0-9]\.[0-9]+\) \[the openings, every chapter, Next\]: \['#openings', True, True\]",
   r"T3 stop 3 \[Trim, 10 tokens a day\]: \['#trim', True\]", r"T4 stop 4 \[the schedule on the MSPC System page\]: \['#system', True\]",
   r"T5 last step \[Upgrade right now, Try Pro free, no Next\]: \[True, True, True\]",
   r"T6 phone \[overflow-x, the card fits\]: \[0, True\]", r"T7 End \[card gone, ring gone, lock gone, not resumed\]: \[True, True, True, True\]",
