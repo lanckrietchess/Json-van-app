@@ -47,10 +47,10 @@ const LC92=(()=>{
     const me=o.color==="b"?"Black":"White";
     return{
       student_plays:me,move_played:(o.num?o.num+(o.color==="b"?"...":". "):"")+(d.played||o.san||""),position_before_the_move:o.fen,pieces_before_the_move:pieces(o.fen),
-      stockfish:{better_move:d.best||"",better_line:d.line&&d.line.best||"",what_the_better_line_wins:d.line&&d.line.won||"",
+      evaluation_in_words:d.state||"",stockfish:{better_move:d.best||"",what_the_better_move_does:d.better||"",better_line:d.line&&d.line.best||"",what_the_better_line_wins:d.line&&d.line.won||"",
         their_best_answer:d.reply||"",line_after_the_mistake:d.line&&d.line.ref||"",what_the_mistake_costs:d.line&&d.line.lost||""},
       coach_brain_diagnosis:{cause:d.id,mspc_letter:d.k,what_went_wrong:d.error,their_last_move:d.why||"",alarm_signal:d.alarm?d.alarm.label+". "+d.alarm.say:"",
-        working_point:d.wp?d.wp.text:"",action_step:d.action||"",how_a_human_finds_the_better_move:d.find||"",
+        working_point:d.wp?d.wp.text:"",action_step:d.action||"",question_that_would_have_found_it:d.ask||"",
         blind_spot:d.blind?d.blind.label+". "+d.blind.text:"",motifs_in_the_lines:(d.motifs||[]).map(m=>m.text).slice(0,4),recurring_pattern:d.pattern||""},
       student:{rating:o.rating||null}
     };

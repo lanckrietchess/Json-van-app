@@ -3,7 +3,7 @@
    board as far as the result, "The better move" plays the better line. Step with ‹ ›, ↺ goes back to the position. The moves come with
    the diagnosis (LC83.diagnose: line.refU / refN and line.bestU / bestN), so there is no engine call, no AI and no waiting.
      bar(d, o)            the two buttons and the step line as HTML (o: {fen, flip}); used under a board that is already there
-     attach(el, d, o)     el holds a bar; o.set(fen, move, kind) moves that board; without o.set the bar opens its own small board
+     attach(host, {set})  host holds a bar; set(fen, move, kind) moves that board; without it the bar opens its own small board
      frames(fen, ucis)    pure: every position on the way with the name of the move
    Used by the first review (LC42), the review in the DM (LC135), Trim's coach card (LC61) and the training schedule (LC138).
    Suites: node tests/lc158_unit.test.js, python tests/run.py r9125. */
@@ -25,7 +25,7 @@ const LC158=(()=>{
     const L=d&&d.line||{},p=played?(typeof played==="string"?played:played.from+played.to+(played.promotion&&played.promotion!=="q"?played.promotion:"")):"";
     return{bad:p?[p].concat((L.refU||[]).slice(0,L.refN||4)):[],good:(L.bestU||[]).slice(0,L.bestN||4)};
   }
-  const endOf=(d,k)=>k==="bad"?(d.id==="allowedMate"?(d.line&&d.line.net<=-99?"Checkmate.":"This is a forced mate."):d.line&&d.line.lost?d.line.lost.replace(/^you lose/,"You lose")+".":d.state||"Stockfish prefers them here."):(d.line&&d.line.won?d.line.won.replace(/^you win/,"You win").replace(/^it mates/,"Checkmate")+".":d.better||"Stockfish's line.");
+  const endOf=(d,k)=>k==="bad"?(d.id==="allowedMate"?(d.line&&d.line.net<=-99?"Checkmate.":"This is a forced mate."):d.line&&d.line.lost?d.line.lost.replace(/^you lose/,"You lose")+".":d.state||"Here Stockfish’s line stops."):(d.line&&d.line.won?d.line.won.replace(/^you win/,"You win").replace(/^it mates/,"Checkmate")+".":d.better||"Here Stockfish’s line stops.");
   function bar(d,o){
     o=o||{};if(!d||!d.line)return"";const l=linesOf(d,o.played);if(!l.bad.length&&!l.good.length)return"";
     const data=E(JSON.stringify({fen:o.fen,flip:!!o.flip,bad:l.bad,good:l.good,eb:endOf(d,"bad"),eg:endOf(d,"good")}));
