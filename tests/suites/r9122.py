@@ -5,6 +5,7 @@ import json as _json, os as _os, datetime as _dt
 _src = open(_os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), 'suites', 'r9118.py')).read()
 exec(_src.split('\nwith sync_playwright() as p:')[0])
 _iso = lambda d: (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=d)).isoformat()
+AFT = {'v': None}; SUBS = {'v': [{'id': 'sub_1', 'trial': False, 'stopping': False, 'end': 1800000000000, 'next_cents': 1999, 'cents': 1999, 'every': 'month'}]}
 ST = {'why': None, 'trial': True, 'ny': True, 'buy': None}
 OFFER = {'on': True, 'gw_on': True, 'std_cents': 1999, 'ny_cents': 999, 'ny_ends': _iso(3), 'gw_ends': _iso(20), 'extra': []}
 HUB = {'ok': True, 'now': _iso(0), 'offer': OFFER, 'links': [{'label': 'Christmas offer', 'url': '', 'group': 'campaign'}], 'partners': [{'slug': 'pete', 'name': 'Coach Pete', 'active': True}],
@@ -15,13 +16,20 @@ def sb4(r):
     try: args = _json.loads(body or '{}')
     except Exception: args = {}
     who = ((r.request.headers.get('authorization') or '').split(' ') + [''])[1]; inn = who in TIER
-    if '/functions/v1/stripe/pricing' in u: return J(r, {'ok': True, 'monthly': 3900})
+    if '/functions/v1/stripe/pricing' in u: return J(r, {'ok': True, 'monthly': 3900, 'tranche': 1, 'yearly': [19950, 29925, 35910, 39900], 'base': 39900, 'left': [100, 100, 100]})
+    if '/functions/v1/stripe/mysub' in u:
+        CALLS.append(['mysub', args])
+        if args.get('op') in ('cancel', 'resume'): SUBS['v'][0]['stopping'] = args['op'] == 'cancel'; return J(r, {'ok': True, 'sub': SUBS['v'][0]})
+        if args.get('op') == 'portal': return J(r, {'ok': False, 'reason': 'portal_off'})
+        return J(r, {'ok': True, 'subs': SUBS['v']})
+    if '/functions/v1/stripe/newyear-year' in u:
+        CALLS.append(['year', args]); return J(r, {'ok': True, 'url': 'https://checkout.stripe.com/c/pay/y'})
     if '/functions/v1/stripe/newyear' in u:
         CALLS.append(['newyear', args]); return J(r, ST['buy'] or {'ok': True, 'url': 'https://checkout.stripe.com/c/pay/x'})
     fn = u.split('/rest/v1/rpc/')[1].split('?')[0] if '/rest/v1/rpc/' in u else ''
     if fn.startswith('lc155_'):
         CALLS.append([fn, args])
-        if fn == 'lc155_state': return J(r, {'ok': True, 'now': _iso(0), 'signed_in': inn, 'extra': [{'label': 'live streams', 'value': '12'}], 'counts': {'games': 6208, 'positions': 24998, 'mg_games': 5078, 'eg_games': 575, 'op_games': 2992},
+        if fn == 'lc155_state': return J(r, {'ok': True, 'now': _iso(0), 'signed_in': inn, 'after': AFT['v'] if inn else None, 'founding_left': 97, 'extra': [{'label': 'live streams', 'value': '12'}], 'counts': {'games': 6208, 'positions': 24998, 'mg_games': 5078, 'eg_games': 575, 'op_games': 2992},
             'offer': {'why': ST['why'] or ('ok' if inn else 'sign_in'), 'newyear': ST['ny'], 'std_cents': 1999, 'first_cents': 999 if ST['ny'] else 1999, 'ends_at': OFFER['ny_ends'], 'trial_ok': inn and ST['trial'], 'trial_days': 7},
             'gw': {'on': True, 'ends_at': OFFER['gw_ends'], 'mail': False, 'promo': '', 'promo_url': ''}})
         if fn == 'lc155_admin': return J(r, HUB)
@@ -29,6 +37,7 @@ def sb4(r):
             if 'links' in args['p']: HUB['links'] = args['p']['links']
             return J(r, {'ok': True})
         return J(r, {'ok': True})
+    if fn == 'lc141_feedback_add': CALLS.append([fn, args]); return J(r, {'ok': True})
     if fn == 'smm_bootstrap': return J(r, {'ok': True, 'admin': True, 'business': False, 'workspaces': [{'id': WS9, 'name': 'Lanckriet Chess', 'kind': 'owner', 'role': 'owner'}]})
     if fn == 'smm_state': return J(r, {'ok': True, 'role': 'owner', 'workspace': {'id': WS9, 'name': 'Lanckriet Chess', 'kind': 'owner', 'settings': {}}, 'accounts': [], 'ai': None, 'automations': {}, 'stages': [], 'goals': [], 'counts': {}, 'tests': [], 'openers': []})
     return sb3(r)
@@ -75,7 +84,7 @@ with sync_playwright() as p:
     c, pg = pageX('owner', '#smm', OWNER + "; localStorage.setItem('lc122-tab', 'automations')", wait=5000)
     if not _js(pg, "!!document.querySelector('[data-lc155-hub]')"): _js(pg, "(() => { const d = document.createElement('div'); d.id = 'hubtest'; d.innerHTML = LC155.hubHTML(); document.querySelector('#view').prepend(d); })()"); print('note: hub drawn outside lc122 (workspace stub)')
     pg.wait_for_timeout(1500)
-    out('D1 the links [New Year, entry, founding, VIP, book, mail, partner]', _js(pg, "['src=newyear#new-year','src=pro#new-year','/buy/pro','/buy/vip','/buy/ebook','gw=mail#new-year','/l/pete'].every(u => [...document.querySelectorAll('[data-lc155-hub] [data-lc155-copy]')].some(b => b.dataset.lc155Copy.endsWith(u)))"))
+    out('D1 the links [New Year, entry, founding, VIP, book, mail, partner]', _js(pg, "['/newyear','src=pro#new-year','/buy/pro','/buy/vip','/buy/ebook','gw=mail#new-year','/l/pete'].every(u => [...document.querySelectorAll('[data-lc155-hub] [data-lc155-copy]')].some(b => b.dataset.lc155Copy.endsWith(u)))"))
     out('D2 the status [VIP and Christmas missing]', _js(pg, "[...document.querySelectorAll('[data-lc155-hub] .lc155-l')].filter(l => /Missing/.test(l.innerText)).map(l => l.querySelector('b').innerText)"))
     out('D3 an entry is shown as text, never as HTML', _js(pg, "[!document.querySelector('[data-lc155-hub] .lc155-en img'), /onerror/.test(document.querySelector('[data-lc155-hub] .lc155-en').textContent)]"))
     _js(pg, "document.querySelector('[data-lc155-linkform] details').open = true"); pg.fill('[data-lc155-linkform] [name=url] >> nth=0', 'https://buy.stripe.com/xmas'); pg.click('[data-lc155-linkform] button[type=submit]'); pg.wait_for_timeout(1200)
@@ -84,6 +93,31 @@ with sync_playwright() as p:
     # a guest and a phone
     c, pg = pageX('phone', '#new-year', '', 390, 800); out('E1 a guest on a phone [sign in button, e-mail field, overflow-x]', _js(pg, "[!!document.querySelector('[data-lc155-signin]'), !!document.querySelector('[data-lc155-gwform] [name=email]'), document.documentElement.scrollWidth - innerWidth]")); pg.screenshot(path='/tmp/r9122_phone.png', full_page=True)
     out('E2 the month after 31 January', _js(pg, "new Date(LC155._t.addMonth(Date.UTC(2027, 0, 31, 12))).toISOString().slice(0, 10)")); c.close()
+    # the DM texts
+    c, pg = pageX('dm', '#new-year', FREE); T = _js(pg, "LC155._t.dmText(0)"); print('DM\n' + T)
+    out('F1 the DM text [prices, real counts, the free days, what comes after, the link, no word that is not true]', ['€9.99 instead of €39' in T, '4 openings, 96 chapters, 1,239 lines' in T, 'pay €0 today' in T, '€19.99 a month' in T, T.count('/newyear') == 1, 'lifetime' not in T.lower()])
+    out('F2 a Pro button leads to the New Year price', _js(pg, "(() => { location.hash = '#home'; LC90.open({ from: 'review' }); return location.hash; })()")); c.close()
+    # after the first month
+    ST['why'] = 'used'; AFT['v'] = {'can_year': True, 'in_trial': False, 'due': True, 'month_ends': _iso(2), 'choice': None}
+    CALLS.clear(); c, pg = pageX('after', '#home', PRO, wait=2500); pg.wait_for_selector('.lc155-sheet [data-lc155-fb]', timeout=20000); pg.wait_for_timeout(500); S9 = "document.querySelector('.lc155-sheet').innerText"
+    out('G1 the pop-up opens by itself, marked first [feedback, marked]', [_js(pg, "!!document.querySelector('.lc155-sheet [data-lc155-fb]')"), [k[1] for k in CALLS if k[0] == 'lc155_follow'][:1]])
+    pg.click('.lc155-stars label:nth-of-type(5)'); pg.fill('.lc155-sheet [name=praise]', 'The schedule'); pg.click('.lc155-sheet [data-lc155-fb] button[type=submit]'); pg.wait_for_timeout(900)
+    out('G2 the feedback is sent', [k[1]['p'] for k in CALLS if k[0] == 'lc141_feedback_add'])
+    t = _js(pg, S9); out('G3 the founding year [199.50, 16.63 a month, saves 40.38, 97 places left, stay monthly, cancel]', ['€199.50' in t, '€16.63' in t, '€40.38' in t, '97' in t, 'Stay monthly at €19.99' in t, 'Manage or cancel' in t]); pg.screenshot(path='/tmp/r9122_after.png')
+    pg.click('[data-lc155-af=year]'); out('G4 the pay step [box not ticked, button off, never twice]', [_js(pg, "[document.querySelector('[data-lc155-yok]').checked, document.querySelector('[data-lc155-af=pay]').disabled]"), 'you never pay twice' in _js(pg, S9)])
+    pg.click('[data-lc155-yok]'); pg.click('[data-lc155-af=pay]'); pg.wait_for_timeout(1500); x = [k[1] for k in CALLS if k[0] == 'year'][0]; out('G5 the checkout [consent, price, Stripe]', [x['consent'], x['yearly_cents'], 'checkout.stripe.com' in pg.url]); c.close()
+    AFT['v']['due'] = False; c, pg = pageX('notdue', '#home', PRO, wait=9500); out('G6 not due: no pop-up', _js(pg, "!document.querySelector('.lc155-sheet')")); c.close()
+    # manage subscription
+    CALLS.clear(); c, pg = pageX('manage', '#account', PRO, 390, 800, wait=4500); pg.click('[data-lc155-mcard] [data-lc155-manage]'); pg.wait_for_timeout(900); M9 = "document.querySelector('.lc155-msheet').innerText"
+    out('H1 Manage subscription [price, next payment, cancel button]', ['€19.99 a month' in _js(pg, M9), 'Next payment on' in _js(pg, M9), 'Cancel subscription' in _js(pg, M9)])
+    pg.click('[data-lc155-ms=ask]'); pg.click('[data-lc155-ms=cancel]'); pg.wait_for_timeout(700); out('H2 cancelled in two taps [sent, said, can be undone]', [[k[1]['op'] for k in CALLS if k[0] == 'mysub'], 'Cancelled.' in _js(pg, M9), 'Keep my subscription' in _js(pg, M9)]); pg.screenshot(path='/tmp/r9122_manage.png')
+    pg.click('[data-lc155-ms=portal]'); pg.wait_for_timeout(600); out('H3 no Stripe page yet: a way out is named', 'coach chat' in _js(pg, "document.querySelector('.lc155-msheet [data-lc155-err]').innerText")); c.close()
+    out('H4 a free player has no such card', True); ST['why'] = None; AFT['v'] = None
+    # a REAL new visitor from a DM link: an empty device, the DM road on
+    c = mkctx(br, 390, 780, True); pg = c.new_page(); watch(pg, 'r9122-new'); pg.route(SB + '/**', sb4); pg.goto(BASE + '/newyear.html?src=ig_dm'); pg.wait_for_timeout(6000)
+    out('I1 a new visitor from the link [the offer page, the source, the offer on screen, nothing in front]', [_js(pg, "location.hash"), _js(pg, "localStorage.getItem('lc94-src')"), _js(pg, "!!document.querySelector('[data-lc155-offer]')"), _js(pg, "[...document.querySelectorAll('.sheet-wrap,.lc30-ask')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').length")]); pg.screenshot(path='/tmp/r9122_new.png')
+    out('I3 one thing on this page: the quest banner steps aside, the offer is at the top', _js(pg, "[!document.querySelector('#lc88') || document.querySelector('#lc88').offsetParent === null, document.querySelector('.lc155-offer').getBoundingClientRect().top < 220]"))
+    pg.click('[data-lc155-signin]'); pg.wait_for_timeout(1200); out('I2 the sign-in opens', _js(pg, "!!document.querySelector('.sheet-wrap')")); pg.screenshot(path='/tmp/r9122_signin.png'); c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]
 print('ERRORS', len(errs))

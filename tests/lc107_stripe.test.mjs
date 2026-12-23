@@ -59,7 +59,7 @@ let w = await hook({ id: 'evt_y13', type: 'checkout.session.completed', data: { 
 const upd = subs.find(([m]) => m === 'POST');
 t('paid: the licence is made', w.status === 200 && ran(/_lc_create_license/).length === 1);
 t('the first renewal moves 30 days: trial_end = period end + 30 days, no proration', upd && upd[2].get('trial_end') === String(PERIOD_END + 30 * 86400) && upd[2].get('proration_behavior') === 'none');
-t('the licence runs 30 days longer', ran(/expires_at \+ interval '30 days'/).some(([, a]) => a[0] === 'LC-YEAR-13'));
+t('the licence runs 30 days longer', ran(/expires_at \+ make_interval/).some(([, a]) => a[0] === 30 && a[1] === 'LC-YEAR-13'));
 t('the reward is marked used', ran(/_lc106_used/).some(([, a]) => a[0] === 'a@b.co'));
 seen.length = 0; subs.length = 0;
 w = await hook({ id: 'evt_plain', type: 'checkout.session.completed', data: { object: { id: 'cs_test_year13', mode: 'subscription', payment_status: 'paid', subscription: 'sub_Y1', customer_details: { email: 'a@b.co' }, metadata: { lc: 'pro', plan: 'yearly' } } } });
@@ -68,7 +68,7 @@ t('a normal yearly purchase gets no 13th month', !subs.some(([m]) => m === 'POST
 S.sale = { session_id: 'cs_trial1', tier: 2, plan: 'yearly', email: 'a@b.co', amount_cents: 19950, tranche: 1, license_key: 'LC-TRIAL-1', status: 'paid' }; S.trial = 'cs_trial1';
 seen.length = 0; subs.length = 0;
 w = await hook({ id: 'evt_conv', type: 'invoice.paid', data: { object: { id: 'in_1', subscription: 'sub_Y1', amount_paid: 19950, billing_reason: 'subscription_cycle', lines: { data: [{ period: { end: PERIOD_END } }] } } } });
-t('a yearly trial that converts inside the window: the 13th month and used', w.status === 200 && subs.some(([m]) => m === 'POST') && ran(/expires_at \+ interval '30 days'/).length === 1 && ran(/_lc106_used/).length === 1);
+t('a yearly trial that converts inside the window: the 13th month and used', w.status === 200 && subs.some(([m]) => m === 'POST') && ran(/expires_at \+ make_interval/).length === 1 && ran(/_lc106_used/).length === 1);
 S.reward = null; seen.length = 0; subs.length = 0; S.trial = 'cs_trial1';
 w = await hook({ id: 'evt_conv2', type: 'invoice.paid', data: { object: { id: 'in_2', subscription: 'sub_Y1', amount_paid: 19950, billing_reason: 'subscription_cycle', lines: { data: [{ period: { end: PERIOD_END } }] } } } });
 t('no reward: a normal conversion', !subs.some(([m]) => m === 'POST') && !ran(/_lc106_used/).length);

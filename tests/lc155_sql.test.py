@@ -9,8 +9,9 @@ i = src.index("apply('lc151'"); i = src.index('\n', i) + 1
 g = {'__file__': os.path.join(ROOT, 'tests', 'lc151_sql.test.py'), '__name__': 'lc155'}
 exec(compile(src[:i].replace("DB = 'lc151'", "DB = 'lc155'"), 'lc151-setup', 'exec'), g)
 apply, S, q, PG, ok, OWN, U1, U2 = (g[k] for k in ['apply', 'S', 'q', 'PG', 'ok', 'OWN', 'U1', 'U2'])
-F = '20261223100000_lc155_new_year_offer_giveaway_links.sql'
-apply('lc155', S(F)); apply('lc155 again', S(F))
+F = '20261223100000_lc155_new_year_offer_giveaway_links.sql'; F2 = '20261224100000_lc156_after_the_month.sql'
+PG('alter table arena.lc34_pro_sales add column if not exists subscription_id text, add column if not exists license_key text, add column if not exists tranche int, add column if not exists expires bigint; alter table public.lc73_trials add column if not exists converted_at timestamptz, add column if not exists subscription_id text; alter table public.licenses add column if not exists license_key text, add column if not exists source text, add column if not exists kind text')
+apply('lc155', S(F)); apply('lc155 again', S(F)); apply('lc156', S(F2)); apply('lc156 again', S(F2))
 jl = lambda x: x if isinstance(x, dict) else json.loads(x)
 off = lambda e: jl(PG("select public._lc155_offer('%s')::text" % e))
 ok(off('new@x.be')['why'] == 'off', 'the offer starts switched off')
@@ -31,6 +32,22 @@ PG("select public._lc155_release('new@x.be')"); ok(PG("select count(*) from publ
 op('new@x.be'); PG("select public._lc155_session('new@x.be', 'cs_2', 'https://checkout.stripe.com/c/pay/2')"); PG("select public._lc155_paid('other@x.be', 'cs_2')")
 ok(off('new@x.be')['why'] == 'used' and off('other@x.be')['why'] == 'ok', 'paid: used on the ACCOUNT that opened it, also with another e-mail on Stripe')
 ok(op('new@x.be').get('reason') == 'used', 'never a second claim'); PG("select public._lc155_expired('cs_2')"); ok(off('new@x.be')['why'] == 'used', 'a late expired event does not free it')
+# LC156: after the month
+PG("delete from public.licenses where lower(email) = (select lower(email) from auth.users where id = '%s')" % U2)
+ME = PG("select email from auth.users where id = '%s'" % U2).lower(); af = lambda: q("select public.lc155_state()", U2)['after']
+ok(af() is None, 'no offer bought: nothing after it')
+PG("insert into arena.lc34_pro_sales (session_id, email, plan, amount_cents, status, created, expires, tier, subscription_id, license_key) values ('cs_u2', '%s', 'monthly', 999, 'paid', 1, 2, 2, 'sub_old1', 'LC-U2')" % ME)
+PG("insert into public.lc155_claims (email, status, kind, trial_days, session_id, expires_at, paid_at) values ('%s', 'paid', 'newyear', 7, 'cs_u2', now(), now() - interval '5 days')" % ME)
+PG("insert into public.lc73_trials (session_id, email, subscription_id) values ('cs_u2', '%s', 'sub_old1')" % ME)
+a = af(); ok(a['in_trial'] and not a['can_year'] and not a['due'] and 'sub' not in a, 'in the free days: no pop-up yet, the subscription id never leaves the server')
+Y = lambda: jl(PG("select public._lc155_year('%s')::text" % ME)); ok(Y()['reason'] == 'trial_running', 'no yearly switch during the free days')
+PG("update public.lc73_trials set converted_at = now() - interval '10 days' where session_id = 'cs_u2'"); a = af(); ok(a['can_year'] and not a['due'], 'in the paid month: the yearly price is possible, no pop-up yet'); ok(Y() == {'ok': True, 'sub': 'sub_old1'}, 'the server names the old plan')
+ok(q("select public.lc155_follow('shown')", U2).get('reason') == 'not_due', 'the pop-up cannot be opened early')
+PG("update public.lc73_trials set converted_at = now() - interval '29 days' where session_id = 'cs_u2'"); ok(af()['due'], 'the last days of the month: the pop-up is due')
+ok(q("select public.lc155_follow('shown')", U2).get('ok') and not af()['due'] and not q("select public.lc155_follow('shown')", U2).get('ok'), 'shown once, never again')
+q("select public.lc155_follow('month')", U2); ok(af()['choice'] == 'month' and af()['can_year'], 'their choice is kept, the yearly price stays possible')
+PG("insert into public.licenses (license_key, email, source, kind, tier, expires_at) values ('LC-YEAR-U2', '%s', 'stripe', 'Pro yearly', 2, now() + interval '360 days')" % ME); ok(Y()['reason'] == 'already_member' and not af()['can_year'], 'a yearly plan: no second one')
+ok('_error' in q("select public.lc155_follow('shown')", None, 'anon'), 'a guest cannot call it'); ok(q("select public.lc155_state()", None, 'anon')['founding_left'] == 100 - int(PG("select count(*) from arena.lc34_pro_sales where plan = 'yearly' and tier = 2 and tranche = 1 and status = 'paid'")) - int(PG("select count(*) from public.lc45_payment_events where tier = 'pro' and status = 'done'")), 'the founding places come from real sales')
 # the giveaway
 J = lambda e, mail, promo, url, dev, uid=None: q("select public.lc155_gw_join('%s', %s, 'link', '%s', '%s', '%s')" % (e, mail, promo, url, dev), uid, *([] if uid else ['anon']))
 ok(J('a@b.be', 'true', '', '', 'device-0001').get('ok'), 'a guest joins'); ok(J('a@b.be', 'false', 'My reel <b>', 'https://t.co/x', 'device-0001').get('ok'), 'the same device adds a promo')
@@ -45,7 +62,7 @@ PG("update public.lc155_cfg set v = v || jsonb_build_object('gw_ends', now() - i
 # the hub
 ok(q("select public.lc155_save('{\"links\": [{\"label\": \"Christmas\", \"url\": \"\"}, {\"label\": \"Ref\", \"url\": \"https://x.be/a\", \"group\": \"ref\"}], \"extra\": [{\"label\": \"videos\", \"value\": \"12\"}]}')", OWN).get('ok'), 'links and cards saved')
 ok(q("select public.lc155_save('{\"links\": [{\"label\": \"Bad\", \"url\": \"javascript:alert(1)\"}]}')", OWN).get('reason') == 'bad_url', 'a bad address is refused')
-r = q("select public.lc155_admin()", OWN); ok(len(r['links']) == 2 and r['links'][1]['group'] == 'ref' and r['claims']['paid'] == 1 and len(r['entries']) >= 2, 'the hub has the links, the claims and the entries')
+r = q("select public.lc155_admin()", OWN); ok(len(r['links']) == 2 and r['links'][1]['group'] == 'ref' and r['claims']['paid'] == 2 and len(r['entries']) >= 2, 'the hub has the links, the claims and the entries')
 bad = PG("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like '%lc155%' and p.proname not in ('lc155_state', 'lc155_gw_join') and has_function_privilege('anon', p.oid, 'execute')")
 ok(bad in ('0', 0), 'anon may only read the state and join'); ok(PG("select count(*) from information_schema.role_table_grants where table_name like 'lc155%' and grantee in ('anon', 'authenticated')") in ('0', 0), 'no table grants')
 G = g['G']; print('\n%d passed, %d failed' % (G['P'], G['F']))

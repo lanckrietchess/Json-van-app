@@ -121,17 +121,18 @@ export function makeStripeHandler(sql, env, fetchImpl) {
   }
   /* 9.75.0: the 13th month. The year is paid now; the first renewal moves 30 days later (Stripe: trial_end on the subscription, no
      proration: Stripe shows that extra month as a free period) and the licence runs 30 days longer. Once per reward (_lc106_used). */
-  async function extendMonth(subId, licKey) {
+  async function extendMonth(subId, licKey, days) {
+    const nd = days > 0 ? Math.round(days) : 30;
     if (!/^sub_[A-Za-z0-9]+$/.test(String(subId || ''))) return false;
     let sub = null;
     try { sub = await stripe('GET', 'subscriptions/' + subId); } catch (e) { sub = null; }
     const it = sub && sub.items && sub.items.data && sub.items.data[0];
     const end = Math.max(+((sub && sub.current_period_end) || (it && it.current_period_end) || 0), +((sub && sub.trial_end) || 0));
     if (!end) { console.error('LC106: no period end on ' + subId + ': the 13th month was not added'); return false; }
-    const to = end + 30 * 86400;
-    try { await stripe('POST', 'subscriptions/' + subId, { trial_end: to, proration_behavior: 'none', metadata: { sprint_month: '1' } }); }
+    const to = end + nd * 86400;
+    try { await stripe('POST', 'subscriptions/' + subId, { trial_end: to, proration_behavior: 'none', metadata: days > 0 ? { kept_days: String(nd) } : { sprint_month: '1' } }); }
     catch (e) { console.error('LC106: the 13th month could not be added on ' + subId); return false; }
-    if (licKey) await run1("UPDATE public.licenses SET expires_at = expires_at + interval '30 days' WHERE upper(license_key) = upper(?) AND coalesce(revoked, false) = false", licKey);
+    if (licKey) await run1("UPDATE public.licenses SET expires_at = expires_at + make_interval(days => ?::int) WHERE upper(license_key) = upper(?) AND coalesce(revoked, false) = false", nd, licKey);
     return true;
   }
   async function fixedCoupon(id, cents, name, months) {
@@ -246,6 +247,60 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       else await run1('SELECT public._lc155_release(?)', email);
     }
     return r.status === 200 ? { status: 200, body: { ok: true, url: r.body.url, session: r.body.session, first_cents: first, std_cents: std, trial_days: days } } : r;
+  }
+  /* ----- LC156 (9.123.0): after the first month. `newyear-year`: a member of the entry offer switches to the yearly plan at the live launch price.
+     The database names the old monthly subscription (public._lc155_year, never the browser); after the payment swapSub stops it, so nobody pays
+     twice, and adds the days that were already paid to the first year. ----- */
+  async function newyearYear(body, ip) {
+    if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
+    const email = await userEmail(body.token);
+    if (!email) return { status: 401, body: { ok: false, reason: 'sign_in' } };
+    const row = await q1('SELECT public._lc155_year(?) AS y', email); let y = row && row.y; if (typeof y === 'string') { try { y = JSON.parse(y); } catch (e) { y = null; } }
+    if (!y || y.ok !== true) return { status: 409, body: { ok: false, reason: (y && y.reason) || 'not_ready' } };
+    const c = consentOf(body, 'yearly');
+    if (!c) return { status: 409, body: { ok: false, reason: 'consent' } };
+    const st = await pricingState(2), live = st.yearly[(st.tranche || 4) - 1];
+    if (Math.round(+body.yearly_cents) !== live) return { status: 409, body: { ok: false, reason: 'changed' } };
+    return subscribe({ plan: 'yearly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, meta: Object.assign({ src: 'newyear_year' }, /^sub_[A-Za-z0-9]+$/.test(y.sub || '') ? { swap_sub: y.sub } : {}) });
+  }
+  async function swapSub(oldId, newId, licKey) {
+    if (!/^sub_[A-Za-z0-9]+$/.test(String(oldId || '')) || oldId === newId) return false;
+    let left = 0;
+    try {
+      const o = await stripe('GET', 'subscriptions/' + oldId); if (!/^(active|trialing|past_due|unpaid)$/.test(o.status || '')) return true;   /* already stopped */
+      const it = o.items && o.items.data && o.items.data[0], end = +(o.current_period_end || (it && it.current_period_end) || 0);
+      if (o.status === 'active' && end) left = Math.max(0, Math.min(31, Math.ceil((end * 1000 - now()) / 864e5)));
+    } catch (e) { /* the cancel below still runs */ }
+    let done = false;
+    for (let i = 0; i < 3 && !done; i++) { try { await stripe('DELETE', 'subscriptions/' + oldId); done = true; } catch (e) { if (i === 2) console.error('LC156: CANCEL BY HAND, the member has a yearly plan now: ' + oldId); } }
+    if (left > 0 && newId) await extendMonth(newId, licKey, left);
+    return done;
+  }
+  /* `mysub`: Manage subscription inside the app. The member's own subscriptions (by the signed-in e-mail), stop at the end of the paid period,
+     undo that, or open Stripe's own page for the card and the invoices. An id that is not on this account is refused. */
+  async function mysub(body, ip) {
+    const op = String(body.op || 'get');
+    if (op === 'get' ? readLimited(ip) : limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
+    const email = await userEmail(body.token);
+    if (!email) return { status: 401, body: { ok: false, reason: 'sign_in' } };
+    const ids = new Set(), add = async (q, ...a) => { try { (await DB.prepare(q).bind(...a).all()).results.forEach((x) => { if (/^sub_[A-Za-z0-9]+$/.test(x.id || '')) ids.add(x.id); }); return true; } catch (e) { return false; } };
+    const okA = await add("SELECT subscription_id AS id FROM arena.lc34_pro_sales WHERE lower(email) = ? AND status = 'paid' AND subscription_id IS NOT NULL", email);
+    await add('SELECT s.subscription_id AS id FROM arena.lc34_pro_sales s JOIN public.lc155_claims c ON c.session_id = s.session_id WHERE c.email = ? AND s.subscription_id IS NOT NULL', email);
+    await add('SELECT subscription_id AS id FROM public.lc45_payment_events WHERE lower(email) = ? AND subscription_id IS NOT NULL', email);
+    if (!okA) return { status: 503, body: { ok: false, reason: 'server' } };
+    const view = (x) => { const it = (x.items && x.items.data && x.items.data[0]) || {}, pr = it.price || {}, m = x.metadata || {}, tr = x.status === 'trialing' && !m.kept_days && !m.sprint_month;
+      const std = +pr.unit_amount || 0, first = m.offer === 'lc155' && tr && +m.first_cents > 0 ? +m.first_cents : std;
+      return { id: x.id, trial: tr, stopping: x.cancel_at_period_end === true || !!x.cancel_at, end: ((x.status === 'trialing' && +x.trial_end) || +x.current_period_end || +it.current_period_end || 0) * 1000, next_cents: first, cents: std, every: (pr.recurring && pr.recurring.interval) || '' }; };
+    const subs = []; let bad = false;
+    for (const id of Array.from(ids).slice(0, 6)) { try { const x = await stripe('GET', 'subscriptions/' + id); if (/^(active|trialing|past_due)$/.test(x.status || '')) subs.push(x); } catch (e) { bad = true; } }
+    if (bad && !subs.length) return { status: 502, body: { ok: false, reason: 'stripe_error' } };   /* one unreadable id never hides the others */
+    if (op === 'get') return { status: 200, body: { ok: true, subs: subs.map(view) } };
+    const x = subs.find((k) => k.id === body.id); if (!x) return { status: 404, body: { ok: false, reason: 'no_subscription' } };
+    try {
+      if (op === 'cancel' || op === 'resume') { const n = await stripe('POST', 'subscriptions/' + x.id, { cancel_at_period_end: op === 'cancel' }); return { status: 200, body: { ok: true, sub: view(Object.assign({}, x, n)) } }; }
+      if (op === 'portal') { const cus = typeof x.customer === 'string' ? x.customer : (x.customer || {}).id, u = await stripe('POST', 'billing_portal/sessions', { customer: cus, return_url: String(E.APP_URL) + '#account' }); return { status: 200, body: { ok: true, url: u.url } }; }
+    } catch (e) { return { status: 502, body: { ok: false, reason: op === 'portal' ? 'portal_off' : 'stripe_error' } }; }
+    return { status: 400, body: { ok: false, reason: 'bad_op' } };
   }
   /* LC106 (9.74.0): Pro or VIP, monthly or yearly, with the Sprint price on the first payment. Signed in, the ticked box (LC99), and the
      database must say the member reached the Sprint's XP goal (the price itself is added in subscribe, from the database). */
@@ -790,6 +845,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       .bind(email, 'stripe', (vip ? 'VIP ' : 'Pro ') + sale.plan, vip ? 3 : 2, false, new Date(until).toISOString(), P34().dailyTokens, flags, 3).first();   /* an object, not a string: the driver encodes jsonb itself. 9.85.1: VIP = tier 3 (was always 2 with flags.vip, so the app showed Pro) */
     if (!lic || !lic.license_key) throw new Error('licence not created');   /* throwing makes Stripe retry the webhook; nothing is lost */
     await DB.prepare('UPDATE arena.lc34_pro_sales SET license_key = ?, license_expires = ? WHERE session_id = ?').bind(lic.license_key, until, o.id).run();
+    if (m.swap_sub && sale.plan === 'yearly') await swapSub(m.swap_sub, o.subscription, lic.license_key);   /* LC156: the monthly plan stops, its paid days move to the year */
     if (m.sprint_month === '1' && sale.plan === 'yearly' && o.subscription) await extendMonth(o.subscription, lic.license_key);   /* 9.75.0: the 13th month */
   }
   async function proEvent(ev, o) {
@@ -987,6 +1043,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         else if (path === 'withdraw') r = await withdraw(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'kids') r = await kidsBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'vault') r = await vaultBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'mysub') r = await mysub(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'newyear-year') r = await newyearYear(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'newyear') r = await newyear(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'sprint') r = await sprintBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'downsell') r = await downsell(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());

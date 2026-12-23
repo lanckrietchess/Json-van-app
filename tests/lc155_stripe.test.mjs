@@ -9,6 +9,8 @@ reset();
 const sql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
     if (/_lc155_offer/.test(q)) { if (S.offer === 'throw') throw new Error('missing'); r = [{ o: S.offer }]; }
     else if (/_lc155_open/.test(q)) r = [{ h: S.hold }];
+    else if (/_lc155_year/.test(q)) r = [{ y: S.year }];
+    else if (/SELECT subscription_id AS id FROM arena/.test(q)) r = (S.mine || []).map((id) => ({ id }));
     else if (/SELECT \* FROM arena\.lc34_pro_sales WHERE session_id/.test(q)) r = S.sale ? [S.sale] : [];
     else if (/_lc_create_license/.test(q)) r = [{ license_key: 'LC-KEY' }];
     else if (/_lc106_reward/.test(q)) r = [{ r: { kind: 'pct', pct: 20 } }];
@@ -17,6 +19,8 @@ const fetchImpl = async (u, o) => {
   if (/\/auth\/v1\/user$/.test(u)) return new Response(JSON.stringify(/good/.test(o.headers.Authorization) ? { email: 'a@b.co' } : {}), { status: /good/.test(o.headers.Authorization) ? 200 : 401 });
   const p = u.replace(/^.*\/v1\//, '');
   if (failOn && p.startsWith(failOn)) return new Response('{"error":{"message":"boom"}}', { status: 500 });
+  if (/^subscriptions\//.test(p)) { forms.push([(o.method || 'GET') + ' ' + p, new URLSearchParams(o.body || '')]); const id = p.slice(14), x = (S.subs || {})[id]; if (o.method === 'DELETE' && S.delFail-- > 0) return new Response('{}', { status: 500 }); if (!x) return new Response('{}', { status: 404 }); const f = new URLSearchParams(o.body || ''); if (f.get('cancel_at_period_end')) x.cancel_at_period_end = f.get('cancel_at_period_end') === 'true'; return new Response(JSON.stringify(x), { status: 200 }); }
+  if (/^billing_portal/.test(p)) return new Response(JSON.stringify({ url: 'https://billing.stripe.com/p/session/x' }), { status: S.portal ? 200 : 400 });
   if (/^coupons\//.test(p)) return new Response('{}', { status: coupons.has(p.slice(8)) ? 200 : 404 });
   const f = new URLSearchParams(o.body || ''); forms.push([p, f]); if (p === 'coupons') coupons.add(f.get('id'));
   return new Response(JSON.stringify({ id: 'cs_test_ny', url: 'https://checkout.stripe.com/c/pay/ny' }), { status: 200 }); };
@@ -54,4 +58,23 @@ t('paid: claimed, a licence, and the books say 9.99', ran(/_lc155_paid/) && ran(
 fresh(); await hook(ev('checkout.session.completed', { trial: '1', trial_days: '7' }, { payment_status: 'no_payment_required', amount_total: 0 }));
 t('trial started: claimed, the trial is stored, no EUR 39 rescue offer later', ran(/_lc155_paid/) && ran(/INSERT INTO public\.lc73_trials/) && ran(/SET rescue_used = true WHERE session_id/) && !ran(/SET amount_cents/));
 fresh(); await hook(ev('checkout.session.expired', {})); t('expired: the claim is free again', ran(/_lc155_expired/));
+/* LC156: after the month */
+const to = async (path, b) => (await h(new Request('https://x.supabase.co/functions/v1/stripe/' + path, { method: 'POST', body: JSON.stringify(b) }))).json();
+const YB = (o) => Object.assign({ token: TOK, consent: true, consent_text: 'I ask for my Pro year to start right away.', yearly_cents: 19950 }, o), DAY = 86400, T = Math.floor(Date.now() / 1000);
+fresh(); reset(); S.year = { ok: false, reason: 'trial_running' }; t('yearly: refused while the free days run', (await to('newyear-year', YB())).reason === 'trial_running' && !co());
+fresh(); S.year = { ok: true, sub: 'sub_old1' }; t('yearly: needs the box and the price that was shown', (await to('newyear-year', YB({ consent: false }))).reason === 'consent' && (await to('newyear-year', YB({ yearly_cents: 100 }))).reason === 'changed' && !co());
+fresh(); j = await to('newyear-year', YB()); f = co(); t('yearly: the founding price, the old plan named by the database', j.ok && f.get('line_items[0][price_data][unit_amount]') === '19950' && f.get('line_items[0][price_data][recurring][interval]') === 'year' && f.get('metadata[swap_sub]') === 'sub_old1');
+fresh(); S.subs = { sub_old1: { id: 'sub_old1', status: 'active', current_period_end: T + 3 * DAY }, sub_new1: { id: 'sub_new1', status: 'active', current_period_end: T + 365 * DAY } }; S.delFail = 1; S.sale = { session_id: 'cs_test_ny', email: 'a@b.co', plan: 'yearly', tier: 2, tranche: 1, amount_cents: 19950, device: '' };
+await hook(ev('checkout.session.completed', { offer: '', swap_sub: 'sub_old1' }, { subscription: 'sub_new1', amount_total: 19950 }));
+const dels = forms.filter((x) => x[0] === 'DELETE subscriptions/sub_old1').length, ext = forms.find((x) => x[0] === 'POST subscriptions/sub_new1');
+t('yearly paid: the monthly plan is stopped (a failed try is repeated)', dels === 2);
+t('yearly paid: the 3 days already paid move to the year', ext && Math.abs(+ext[1].get('trial_end') - (T + 368 * DAY)) < 5 && ext[1].get('metadata[kept_days]') === '3' && seen.some(([q, a]) => /make_interval/.test(q) && a[0] === 3));
+/* manage subscription */
+fresh(); S.mine = ['sub_m1']; S.subs = { sub_m1: { id: 'sub_m1', status: 'trialing', trial_end: T + 5 * DAY, customer: 'cus_1', metadata: { offer: 'lc155', first_cents: '999' }, items: { data: [{ price: { unit_amount: 1999, recurring: { interval: 'month' } } }] } }, sub_other: { id: 'sub_other', status: 'active' } };
+j = await to('mysub', { token: TOK }); t('manage: the free days, then 9.99, then 19.99', j.ok && j.subs.length === 1 && j.subs[0].trial && j.subs[0].next_cents === 999 && j.subs[0].cents === 1999 && !j.subs[0].stopping);
+t('manage: signed out is refused', (await to('mysub', {})).reason === 'sign_in');
+t("manage: somebody else's subscription is refused", (await to('mysub', { token: TOK, op: 'cancel', id: 'sub_other' })).reason === 'no_subscription' && !forms.some((x) => x[0] === 'POST subscriptions/sub_other'));
+j = await to('mysub', { token: TOK, op: 'cancel', id: 'sub_m1' }); t('manage: cancel at the end of the period', j.ok && j.sub.stopping && S.subs.sub_m1.cancel_at_period_end === true);
+j = await to('mysub', { token: TOK, op: 'resume', id: 'sub_m1' }); t('manage: undo', j.ok && !j.sub.stopping);
+t('manage: no Stripe page set up = said, never a dead end', (await to('mysub', { token: TOK, op: 'portal', id: 'sub_m1' })).reason === 'portal_off'); S.portal = true; t('manage: the Stripe page for the card', /^https:\/\/billing\.stripe\.com/.test((await to('mysub', { token: TOK, op: 'portal', id: 'sub_m1' })).url));
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
