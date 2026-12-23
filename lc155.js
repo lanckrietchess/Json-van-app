@@ -16,7 +16,7 @@ const LC155=(()=>{
         yearly launch price (openAfter; the stripe route newyear-year stops the monthly plan and keeps its paid days).
      6. Manage subscription (9.123.0): manage() on Account and Upgrades: what renews and when, Cancel in two taps, undo, card and invoices.
      4. hubHTML(): inside the Social Media Manager's onboarding card (lc122.js, Automations). Compact cards on #upgrades, Home, Community. */
-  const VERSION="9.124.0",W=window,D=document,PROD="https://lanckrietchesstrainerhub.vercel.app";
+  const VERSION="9.124.1",W=window,D=document,PROD="https://lanckrietchesstrainerhub.vercel.app";
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[...(r||D).querySelectorAll(s)];
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -102,6 +102,12 @@ const LC155=(()=>{
     if(["changed","used","already_member","off","sign_in"].indexOf(why)>=0){await load(true);paintAll();const e2=Q("[data-lc155-err]");if(e2)e2.textContent=msg;else say(msg,"bad")}
     else{b.disabled=false;if(err)err.textContent=msg}
   }
+  /* 9.124.1: nobody is pulled off the offer page. Someone whose DM road is not finished was sent to #dm on every start and after signing in,
+     right before paying. While #new-year is open, or the sign-in that started there comes back, the DM opens only from their own tap
+     outside the page (the Kyenzo chip, a note, the menu). Asked by LC129.openSheet, LC140.openDm and LC140.afterSign. */
+  let TAP=0,GO=0;
+  D.addEventListener("click",e=>{const t=e.target;if(e.isTrusted!==false&&t&&t.closest&&!t.closest("#view,.sheet-wrap"))TAP=Date.now()},true);
+  W.__lcHoldDm=()=>(route()==="new-year"||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
   function signIn(){put({back:Date.now()});try{LC40._t.openAuth()}catch(e){location.hash="#account"}}
 
   /* what the plan renews into, for LC73's trial reminder */
@@ -378,9 +384,12 @@ const LC155=(()=>{
       try{const A=window.__lcAccess,h=A&&A.trialHold;if(h)A.trialHold=function(){return st().claimed||(S&&S.after)?false:h.apply(A,arguments)}}catch(e){}
       /* while the New Year price is open, a Pro button leads to it: never a worse price than the one in the message */
       try{const op=LC90.open;LC90.open=function(o){if(o&&o.from&&o.from!=="vip"&&!o.preview&&best()){location.hash="#new-year";return}return op.apply(LC90,arguments)}}catch(e){}
+      /* 9.124.1: someone new who came for the offer (or comes back from Stripe) gets that page: the first-run questions and the DM start wait for their next visit */
+      const START=String(location.hash||""),here=()=>route()==="new-year"||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){return here()?v:f.apply(this,arguments)}}catch(e){}};
+      if(typeof LC94!=="undefined")skip(LC94,"deepStart",true);skip(W.LC80,"firstRun",true);skip(W,"openOnboarding");if(typeof LC30!=="undefined")skip(LC30.level0,"ask");
       const q=new URLSearchParams(location.search);if(q.get("gw")==="mail"){put({mailLink:true});q.delete("gw");const s=q.toString();history.replaceState(history.state,"",location.pathname+(s?"?"+s:"")+location.hash)}
       D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("submit",onSubmit);setInterval(tick,1000);
-      W.addEventListener("lc39-signed-in",()=>{const back=Date.now()-(+st().back||0)<18e5;if(back)put({back:0});setTimeout(()=>load(true).then(()=>{if(back&&route()!=="new-year")location.hash="#new-year";paintAll()}),900)});
+      W.addEventListener("lc39-signed-in",()=>{const back=Date.now()-(+st().back||0)<18e5;if(back){GO=Date.now();put({back:0})}setTimeout(()=>load(true).then(()=>{if(back&&route()!=="new-year")location.hash="#new-year";paintAll()}),900)});
     }catch(e){console.error("lc155",e)}
   }
   /* #upgrades, Home and Community draw themselves again after their own data arrives: keep the cards, without a loop */
