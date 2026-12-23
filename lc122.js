@@ -287,7 +287,7 @@ const LC122=(()=>{
     const own=onbOwn(),src=V.onbSrc||"tiktok",known=ONB_SRC.some(x=>x[0]===src),url=generalUrl(src),T=onbTpl();
     const gs=(V.onbStats&&V.onbStats.general)||[],ps=(V.onbStats&&V.onbStats.personal)||{},g=gs.find(x=>x.source===onbSlug(src));
     const L=((V.onbLeads&&V.onbLeads.leads)||[]).filter(l=>l.platform==="instagram"||l.platform==="facebook").slice(0,30);
-    let h='<section class="lc122-card lc122-onb" data-lc122-onbcard><h3>'+ic("link")+" Onboarding &amp; DM Links</h3>"
+    let h='<section class="lc122-card lc122-onb" data-lc122-onbcard><h3>'+ic("link")+(own?" All Links &amp; Checkout Hub</h3>":" Onboarding &amp; DM Links</h3>")+(own&&typeof LC155!=="undefined"?LC155.hubHTML()+'<h4>Onboarding links</h4>':"")
       +'<div class="lc122-onbpart"><h4>A. General DM onboarding link</h4><p class="small muted">For TikTok and every other outreach. Whoever taps it lands in the app in a DM with you: Kyenzo\'s welcome, their Chess.com / Lichess username (one question), the TrimBot review of their last lost game, then the Pro tour. Every new person becomes a lead here once they give their chess name.</p>'
       +'<div class="lc122-onbrow2"><label class="small">Source <select data-lc122-onbsrc>'+ONB_SRC.map(x=>'<option value="'+x[0]+'"'+(x[0]===src?" selected":"")+">"+E(x[1])+"</option>").join("")+'<option value="other"'+(known?"":" selected")+">Other…</option></select></label>"
       +(known?"":'<label class="small">Name <input data-lc122-onbother value="'+E(src)+'" maxlength="24" placeholder="e.g. youtube-shorts"></label>')

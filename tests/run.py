@@ -1026,7 +1026,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.0'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1335,7 +1335,7 @@ EXPECT['r999'] = [
   'ERRORS\\ 0',
 ]
 EXPECT['r9100'] = [
-  "A1\\ the\\ module\\ \\[title,\\ A,\\ B,\\ first\\ card\\ of\\ Automations\\]:\\ \\['Onboarding\\ \\&\\ DM\\ Links',\\ \\['A\\.\\ General\\ DM\\ onboarding\\ link',\\ 'B\\.\\ Personal\\ lead\\ link\\ \\(Instagram\\ \\&\\ Messenger\\)'\\],\\ True\\]",
+  "A1\\ the\\ module\\ \\[title,\\ A,\\ B,\\ first\\ card\\ of\\ Automations\\]:\\ \\['All\\ Links\\ \\&\\ Checkout\\ Hub',\\ \\['Onboarding\\ links',\\ 'A\\.\\ General\\ DM\\ onboarding\\ link',\\ 'B\\.\\ Personal\\ lead\\ link\\ \\(Instagram\\ \\&\\ Messenger\\)'\\],\\ True\\]",
   'A2\\ the\\ general\\ link\\ \\[box,\\ TikTok\\ by\\ default\\]:\\ https://lanckrietchesstrainerhub\\.vercel\\.app/\\?start=dm\\-onboarding\\&source=tiktok',
   'A3\\ Copy\\ general\\ link\\ \\[clipboard\\]:\\ https://lanckrietchesstrainerhub\\.vercel\\.app/\\?start=dm\\-onboarding\\&source=tiktok',
   'A4\\ Copy\\ message\\ \\+\\ link\\ \\[the\\ message\\ holds\\ the\\ link\\ once\\]:\\ \\[True,\\ 1\\]',
@@ -1922,6 +1922,34 @@ EXPECT['r9106'] = [
     re.escape('W1 owner #dm-funnel [the card, totals, feedback, who allows what, no consent bar for the owner]: [True, True, 1, 2, False]'),
     re.escape("W2 owner save [cfg sent]: ['on', 'thanks_body', 'thanks_href', 'thanks_label']"),
 ]
+EXPECT['r9122'] = [
+    re.escape("A1 the prices [struck, entry, now]: ['€39', '€19.99', '€9.99']"),
+    re.escape('A2 the countdown runs: [True, True]'),
+    re.escape("A3 the status of this account [trial not used, the dates: 0 today, 9.99, 19.99]: [True, ['€0', '€9.99', '€19.99']]"),
+    re.escape('A4 the box is not ticked, the button is off: [False, True]'),
+    re.escape('A5 the counts come from the app [opening, middlegame, endgame chapters, games; extra card]: [True, True, True, 6208, True]'),
+    re.escape("A0 build [inline equal, wired, version]: [True, True, '9.122.0']"),
+    re.escape('A6 every system is named: True'),
+    re.escape('A7 a changed price is said, no checkout: [True, True]'),
+    re.escape('A8 the checkout [consent, prices shown, free days, Stripe]: [True, 999, 1999, 7, True, True]'),
+    re.escape("A9 trial already used: pay today: [True, '€9.99']"),
+    re.escape("A10 after 10 January [now 19.99, no countdown on the offer]: ['€19.99', True]"),
+    re.escape('A11 claimed before: said, no button: [True, True]'),
+    re.escape('A12 off: no prices for a player: [True, True]'),
+    re.escape('B1 the link from the e-mail [remembered, gone from the address, nothing ticked]: [True, True, True]'),
+    re.escape("B2 join [read, via the link, promo]: [True, 'link', 'My reel']"),
+    re.escape("C1 the small cards on Upgrades [offer, giveaway]: ['#new-year', '#new-year']"),
+    re.escape('C2 Home shows them, × hides them: [2, True]'),
+    re.escape('C3 a Pro member only sees the giveaway: 1'),
+    re.escape('D1 the links [New Year, entry, founding, VIP, book, mail, partner]: True'),
+    re.escape("D2 the status [VIP and Christmas missing]: ['VIP year · €299.50', 'Christmas offer']"),
+    re.escape('D3 an entry is shown as text, never as HTML: [True, True]'),
+    re.escape('D4 fill in a missing link: True'),
+    re.escape('D5 the onboarding links are still there: [True, True]'),
+    re.escape('E1 a guest on a phone [sign in button, e-mail field, overflow-x]: [True, True, 0]'),
+    re.escape('E2 the month after 31 January: 2027-02-28'),
+    re.escape('ERRORS 0'),
+]
 EXPECT['r9118'] = [
     re.escape("A1 the app opens on the community [hash, General, Social first in the top bar, no separate Community tab]: ['#community', 'general', ['social', 'Social', True]]"),
     re.escape("K1 the Social menu [Community first, then Sparring / Friends]: ['#community']"),
@@ -1958,7 +1986,7 @@ EXPECT['r9118'] = [
     re.escape('F5 the admin menu has the Mod Queue: True'),
     re.escape('G1 signed out [the four channels explained, the numbers, the sign-in]: [True, True, True]'),
     re.escape("I1 phone 390 [no sideways scroll, the channel row scrolls on its own, Social first in the top bar, buttons 44 px]: [0, True, 'social', True]"),
-    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.121.0']"),
+    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.122.0']"),
     re.escape("J2 rights [post reply like poll: free / free+switch / free+switch elsewhere / book / book in a closed channel / pro / vip]: ['0000', '0100', '0000', '1110', '0010', '1111', '1110']"),
     re.escape('J3 startOk [bare open, #home given, ?u=, the DM road, start = home, pwa source]: [True, False, False, False, False, True]'),
     re.escape("J4 the numbers worth showing [small numbers stay hidden]: [0, ['7 questions answered by Kyenzo this week', 'Answered in about under an hour (median)', '30 Pro and VIP members']]"),

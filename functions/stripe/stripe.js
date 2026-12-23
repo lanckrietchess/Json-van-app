@@ -134,9 +134,9 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (licKey) await run1("UPDATE public.licenses SET expires_at = expires_at + interval '30 days' WHERE upper(license_key) = upper(?) AND coalesce(revoked, false) = false", licKey);
     return true;
   }
-  async function fixedCoupon(id, cents, name) {
+  async function fixedCoupon(id, cents, name, months) {
     try { await stripe('GET', 'coupons/' + encodeURIComponent(id)); return id; }
-    catch (e) { try { await stripe('POST', 'coupons', { id, amount_off: cents, currency: 'eur', duration: 'once', name }); return id; } catch (e2) { return ''; } }
+    catch (e) { try { await stripe('POST', 'coupons', months ? { id, amount_off: cents, currency: 'eur', duration: 'repeating', duration_in_months: months, name } : { id, amount_off: cents, currency: 'eur', duration: 'once', name }); return id; } catch (e2) { return ''; } }
   }
   /* LC73 routes: the 7-day trial (one per e-mail) and the rescue offer (after the first paid month of a trial) */
   /* LC90 (9.52.0): the owner's Day-7 pop-up settings (sql/20261116100000_lc89_lc90_inline_cms_founding_paywall.sql), read HERE on the server:
@@ -213,6 +213,39 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     const plan = body.plan === 'yearly' ? 'yearly' : 'monthly', c = consentOf(body, 'trial');
     if (!c) console.error('LC99: a trial checkout without the withdrawal waiver (an old app?) for ' + email.replace(/^(.).*@/, '$1…@'));
     return subscribe({ plan, tier: 2, email, ret: body.ret, device: body.device }, ip, { trial: true, trialDays: days, email, consent: c, meta: { trial: '1', trial_days: String(days), src: clean(body.src, 20) || undefined } });
+  }
+  /* ----- LC155 (9.122.0): the Pro entry price, once per account: LC155's std_cents a month until cancelled and, until ny_ends, the first month
+     at ny_cents. An account that never had the free trial gets those days first. The database decides everything (public._lc155_offer: on / off,
+     the prices, the end date, once per account, no member) and fails closed; public._lc155_open holds one checkout per account.
+     The first-month discount is a coupon: 'once' when the first payment is today, 'repeating' for 1 month after a trial, because a 'once'
+     coupon could be used up by the EUR 0 trial invoice; the second paid month falls after that month, so it is never discounted twice. ----- */
+  async function newyear(body, ip) {
+    if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
+    const email = await userEmail(body.token);
+    if (!email) return { status: 401, body: { ok: false, reason: 'sign_in' } };
+    const row = await q1('SELECT public._lc155_offer(?) AS o', email); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
+    if (!o || o.why !== 'ok') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
+    const std = Math.round(+o.std_cents), first = Math.round(+o.first_cents), days = Math.min(20, o.trial_ok === true ? await trialDays() : 0);
+    if (!(std >= 500 && std <= 10000 && first >= 100 && first <= std)) return { status: 409, body: { ok: false, reason: 'not_ready' } };
+    const c = consentOf(body, days ? 'trial' : 'monthly');
+    if (!c) return { status: 409, body: { ok: false, reason: 'consent' } };
+    /* what the page showed must be what we charge: the price may have changed (10 January passed) while the page was open */
+    if (Math.round(+body.first_cents) !== first || Math.round(+body.std_cents) !== std || (Number(body.trial_days) || 0) !== days) return { status: 409, body: { ok: false, reason: 'changed' } };
+    const hold = await q1('SELECT public._lc155_open(?, ?, ?, ?) AS h', email, first < std ? 'newyear' : 'entry', days, P34().holdMs / 1000); let h = hold && hold.h; if (typeof h === 'string') { try { h = JSON.parse(h); } catch (e) { h = null; } }
+    if (!h || h.ok !== true) return h && h.url && /^https:\/\/checkout\.stripe\.com\//.test(h.url) ? { status: 200, body: { ok: true, url: h.url, reused: true } } : { status: 409, body: { ok: false, reason: (h && h.reason) || 'not_ready' } };
+    const eur = (x) => 'EUR ' + (x / 100).toFixed(2), off = std - first;
+    let r = null;
+    try {
+      r = await subscribe({ plan: 'monthly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, cents: std, trial: days > 0, trialDays: days || undefined,
+        minus: off || undefined, coupon: off ? { id: 'LC-NY' + off + (days ? 'T' : ''), name: 'New Year price: your first month', months: days ? 1 : 0 } : undefined,
+        meta: Object.assign({ offer: 'lc155', first_cents: String(first) }, days ? { trial: '1', trial_days: String(days) } : {}),
+        submit: () => (days ? 'EUR 0 today. After ' + days + ' free days you pay ' + eur(first) + (off ? ' for your first month' : '') : 'Today: ' + eur(first) + ' for your first month') + (off || !days ? ', then ' + eur(std) + ' a month' : ' a month')
+          + ' until you cancel (Account > Manage subscription). Once per account. ' + (days ? 'Cancel before the free days end and nothing is charged. ' : '') + 'Withdraw within 14 days and you pay only for the paid days you used.' });
+    } finally {
+      if (r && r.status === 200) await run1('SELECT public._lc155_session(?, ?, ?)', email, r.body.session, r.body.url || '');
+      else await run1('SELECT public._lc155_release(?)', email);
+    }
+    return r.status === 200 ? { status: 200, body: { ok: true, url: r.body.url, session: r.body.session, first_cents: first, std_cents: std, trial_days: days } } : r;
   }
   /* LC106 (9.74.0): Pro or VIP, monthly or yearly, with the Sprint price on the first payment. Signed in, the ticked box (LC99), and the
      database must say the member reached the Sprint's XP goal (the price itself is added in subscribe, from the database). */
@@ -441,14 +474,14 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     const tier = Number(body.tier) === 3 ? 3 : 2, p = PT(tier), t0 = now(), tmp = 'tmp_' + rnd(), row = { id: tmp, email, plan, tier, device: clean(body.device, 64), created: t0, expires: t0 + p.holdMs };
     const opt = arguments[2] || {}, member = opt.email || await userEmail(body.token);
     if (member && !email) row.email = member;
-    let tranche = null, slot = null, amount = p.monthly;
+    let tranche = null, slot = null, amount = plan === 'monthly' && opt.cents ? opt.cents : p.monthly;   /* LC155: the entry price comes from the database */
     if (plan === 'yearly') {
       for (const t of [1, 2, 3]) { const s = await takeSlot(t, p.caps[t - 1], Object.assign({ amount: p.prices[t - 1] }, row)); if (s) { tranche = t; slot = s; amount = p.prices[t - 1]; break; } }
       if (!tranche) { tranche = 4; amount = p.base; await insertSale(Object.assign({ tranche: 4, amount }, row)); }
     } else await insertSale(Object.assign({ amount }, row));
     /* LC90: the owner's Stripe Price ID (Pro only: the yearly one for the Founding rate, the monthly one for every monthly Pro checkout) */
     let priceId = '';
-    if (tier === 2 && (plan === 'monthly' || tranche === 1)) {
+    if (tier === 2 && !opt.cents && (plan === 'monthly' || tranche === 1)) {
       const v = await paywallCfg(), pr = await checkedPrice(plan === 'yearly' ? v.stripe_price_yearly : v.stripe_price_monthly, plan === 'yearly' ? 'year' : 'month');
       if (pr) { priceId = pr.id; if (+pr.unit_amount !== amount) { amount = +pr.unit_amount; await DB.prepare('UPDATE arena.lc34_pro_sales SET amount_cents = ? WHERE session_id = ?').bind(amount, tmp).run(); } }
     }
@@ -470,7 +503,13 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       form.subscription_data.trial_settings = { end_behavior: { missing_payment_method: 'cancel' } };
       form.custom_text = { submit: { message: 'EUR 0 today. From day ' + (days + 1) + ' Pro costs EUR ' + (amount / 100).toFixed(2) + (plan === 'yearly' ? ' a year' : ' a month') + ' until you cancel. Cancel any time before the trial ends (Account > Manage subscription) and nothing is charged. Withdraw within 14 days of today and you pay only for the paid days you used (Withdraw from contract here, in the app).' } };
     }
-    if (opt.minus) {   /* LC73 rescue: a one-time EUR 39 off the first year; LC99: the one-time month's credit; renewals are at the normal yearly rate */
+    if (opt.cents) {   /* LC155: the entry price and the New Year price stand alone (no referral, Sprint or Kids discount on top) */
+      if (typeof opt.submit === 'function') form.custom_text = { submit: { message: opt.submit(amount) } };
+      const c = opt.minus ? await fixedCoupon(opt.coupon.id, opt.minus, opt.coupon.name, opt.coupon.months) : '';
+      if (opt.minus && !c) { await DB.prepare('DELETE FROM arena.lc34_pro_sales WHERE session_id = ?').bind(tmp).run(); return { status: 502, body: { ok: false, reason: 'stripe_error' } }; }   /* never a checkout at a higher price than the page showed */
+      if (c) form.discounts = [{ coupon: c }];
+      const cus = await customerOf(row.email); if (cus) { form.customer = cus; delete form.customer_email; }
+    } else if (opt.minus) {   /* LC73 rescue: a one-time EUR 39 off the first year; LC99: the one-time month's credit; renewals are at the normal yearly rate */
       const cp = opt.coupon || { id: 'LC-RESCUE39', name: 'Your first month counts toward the year' };
       const c = await fixedCoupon(cp.id, opt.minus, cp.name);
       if (typeof opt.submit === 'function') form.custom_text = { submit: { message: opt.submit(amount) } };
@@ -733,6 +772,11 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       await run1("INSERT INTO public.lc73_sub_events (kind, email, amount_cents, ref) VALUES ('rescue', ?, ?, ?) ON CONFLICT DO NOTHING", email, o.amount_total || 0, o.id);
       if (/^sub_[A-Za-z0-9]+$/.test(m.cancel_sub || '') && m.cancel_sub !== o.subscription) { try { await stripe('DELETE', 'subscriptions/' + m.cancel_sub); } catch (e) { console.error('LC73: could not cancel the monthly plan ' + m.cancel_sub); } }
     }
+    if (m.offer === 'lc155') {   /* LC155: claimed, once per account; the books count what was really paid today, not the later monthly price */
+      await run1('SELECT public._lc155_paid(?, ?)', email, o.id);
+      if (m.trial === '1') await run1('UPDATE public.lc73_trials SET rescue_used = true WHERE session_id = ?', o.id);   /* the rescue offer takes EUR 39 (a normal month) off the year; this member paid less, so it does not apply */
+      if (m.trial !== '1' && +o.amount_total > 0) await run1('UPDATE arena.lc34_pro_sales SET amount_cents = ? WHERE session_id = ?', Math.round(+o.amount_total), o.id);
+    }
     if (m.sprint === '1') await run1('SELECT public._lc106_used(?, ?)', email, o.id);   /* LC106: the Sprint price is used, once */
     if (m.kids_disc === '1') await run1('SELECT public._kids_reward_used(?, ?)', email, o.id);   /* LC125: the milestone price, once */
     if (m.annual25 === '1') {   /* LC99: the yearly plan with the one-time month's credit is paid: the credit is used, once */
@@ -768,7 +812,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       await run1('UPDATE public.lc73_trials SET cancelled = true WHERE subscription_id = ? AND converted_at IS NULL', o.id); await run1("INSERT INTO public.lc73_sub_events (kind, ref) VALUES ('trial_cancel', ?) ON CONFLICT DO NOTHING", o.id);
       if (tr97) await note97(String(tr97.email || '').toLowerCase(), 'trial_cancel', o.id);
       return false; }
-    if (ev.type === 'checkout.session.expired' && m.lc === 'pro') { await DB.prepare("UPDATE arena.lc34_pro_sales SET status = 'expired' WHERE session_id = ? AND status = 'open'").bind(o.id).run(); return true; }
+    if (ev.type === 'checkout.session.expired' && m.lc === 'pro') { if (m.offer === 'lc155') await run1('SELECT public._lc155_expired(?)', o.id); await DB.prepare("UPDATE arena.lc34_pro_sales SET status = 'expired' WHERE session_id = ? AND status = 'open'").bind(o.id).run(); return true; }
     if (ev.type === 'invoice.paid') {
       const subId = o.subscription || (o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription) || '';
       const sale = subId && await DB.prepare("SELECT * FROM arena.lc34_pro_sales WHERE subscription_id = ? AND status = 'paid'").bind(subId).first();
@@ -943,6 +987,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         else if (path === 'withdraw') r = await withdraw(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'kids') r = await kidsBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'vault') r = await vaultBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'newyear') r = await newyear(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'sprint') r = await sprintBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'downsell') r = await downsell(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'pricing') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign(await pricingState(2), { vip: await pricingState(3), downsell: { cents: DL().cents, anchor_cents: DL().anchor, days: DL().days }, packs: Object.keys(PACKS).map((k) => ({ id: k, cents: PACKS[k].cents, tokens: PACKS[k].tokens })), portal: /^https:\/\/[^\s]{4,300}$/.test(String(E.BILLING_PORTAL_URL || '')) ? String(E.BILLING_PORTAL_URL) : '' }) };

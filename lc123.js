@@ -15,7 +15,7 @@ const LC123=(()=>{
   const GROUPS=[
     ["Overview","gauge",[["Growth dashboard","#growth","1 reel a day, outreach, the DM funnel, 4 Pro a week, A/B, imports"],["Admin dashboard (Data Briefing)","#admin-lc30","Members, money, the growth summary"],["Funnel Command Center","#analytics","Landing → review → sign-in → paid"]]],
     ["Data Manager","database",[["Data management & backups","cms:data","Export, import, back up the content"],["Insights","cms:insights","What players do"],["Live data (GitHub)","cms:sync","The content feed"],["Export master JSON","cms:masterexport",""],["Publish","cms:publish","Make admin edits live"]]],
-    ["Link Manager","link",[["Short links, sources & partners","#analytics","LC73 links, ManyChat fill-in"],["Sources & lanes","#lanes","Copy a tracked link per source"],["DM Sales & Stripe Links","#dm-sales","/buy/pro, /buy/vip, /buy/ebook"]]],
+    ["Link Manager","link",[["All Links & Checkout Hub","fn:links","Onboarding, book, New Year, Pro, campaign and partner links"],["Short links, sources & partners","#analytics","LC73 links, ManyChat fill-in"],["Sources & lanes","#lanes","Copy a tracked link per source"],["DM Sales & Stripe Links","#dm-sales","/buy/pro, /buy/vip, /buy/ebook"]]],
     ["Walkthrough & landing","video",[["Walkthrough video link","fn:walk","The video on the landing page and in the app"],["Landing videos per Elo","#seg-videos","One YouTube video per rating"],["Landing page editor","url:/?edit=1","Edit the texts in place"],["Wall of Love","#wall-cms","People, screenshots, chats"]]],
     ["Users & Tiers","users",[["View the app as… (Free / Pro / VIP)","fn:viewas","POV or admin view"],["License keys","cms:licenses","Keys, payment status, end date"],["Levels and gating","cms:gating","What is free, what is Pro"],["Core view & Level 20","#features","Which features new players see"],["Trial & Downsell Simulator","#trial-lab",""],["Paywall & Founding Offer","#paywall-editor",""],["Withdrawals & consents","#consents",""],["Shared games","#contrib",""],["2-Week Rating Sprint","#sprint",""]]],
     ["Kids / Funnel","child",[["Kids: parents & progress","#kids-admin","Kids accounts, weekly mails, milestones"],["Kids landing page","url:/kids","The Christmas page for parents"],["Pop-up & Funnel Manager","cms:funnel51",""],["Day pop-ups (7-day loop)","cms:dayfunnel",""],["Popup Manager","cms:pophub",""]]],
@@ -59,6 +59,7 @@ const LC123=(()=>{
     if(what.charAt(0)==="#"){if(location.hash===what){try{window.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}}location.hash=what;return}
     if(what.indexOf("url:")===0){location.href=what.slice(4);return}
     if(what.indexOf("cms:")===0){cmsOpen(what.slice(4));return}
+    if(what==="fn:links"){try{localStorage.setItem("lc122-tab","automations")}catch(e){}if(/^#smm/.test(location.hash)){const t=Q('[data-lc122-tab="automations"]');if(t)t.click()}else location.hash="#smm";return}
     if(what==="fn:walk"){const b=D.createElement("button");b.type="button";b.setAttribute("data-lc39-video","");b.style.display="none";D.body.appendChild(b);b.click();setTimeout(()=>b.remove(),50);return}
     if(what==="fn:viewas"){try{const p=Q(".lc30-admin-pill")||Q("#lc49-float");if(typeof LC49!=="undefined"&&LC49.openMenu)LC49.openMenu(p);else if(typeof LC49!=="undefined")LC49.open()}catch(e){}return}
   }
