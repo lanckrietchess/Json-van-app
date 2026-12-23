@@ -6,11 +6,22 @@ _src = open(_os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__f
 exec(_src.split('\nwith sync_playwright() as p:')[0])
 _iso = lambda d: (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=d)).isoformat()
 AFT = {'v': None}; SUBS = {'v': [{'id': 'sub_1', 'trial': False, 'stopping': False, 'end': 1800000000000, 'next_cents': 1999, 'cents': 1999, 'every': 'month'}]}
+GWM = {'on': True, 'race': None, 'join': None}
 ST = {'why': None, 'trial': True, 'ny': True, 'buy': None}
 OFFER = {'on': True, 'gw_on': True, 'std_cents': 1999, 'ny_cents': 999, 'ny_ends': _iso(3), 'gw_ends': _iso(20), 'extra': []}
 HUB = {'ok': True, 'now': _iso(0), 'offer': OFFER, 'links': [{'label': 'Christmas offer', 'url': '', 'group': 'campaign'}], 'partners': [{'slug': 'pete', 'name': 'Coach Pete', 'active': True}],
   'dm': [{'tier': 'pro', 'label': 'Pro', 'url': 'https://buy.stripe.com/abc', 'cents': 19950, 'active': True}, {'tier': 'vip', 'label': 'VIP', 'url': '', 'cents': 29950, 'active': True}, {'tier': 'ebook', 'label': 'Book', 'url': 'https://buy.stripe.com/def', 'cents': 999, 'active': True}],
-  'claims': {'paid': 2, 'newyear': 1, 'open': 0}, 'entries': [{'email': 'a@b.be', 'mail': True, 'via': 'link', 'promo': '<img src=x onerror=alert(1)>', 'url': '', 'at': _iso(0), 'team': False}]}
+  'claims': {'paid': 2, 'newyear': 1, 'open': 0}, 'entries': [{'email': 'a@b.be', 'mail': True, 'via': 'link', 'promo': '<img src=x onerror=alert(1)>', 'url': '', 'at': _iso(0), 'team': False}, {'email': 'r1@b.be', 'mail': False, 'promo': '', 'url': '', 'at': _iso(-5), 'team': False, 'site': 'chesscom', 'name': 'slowone', 'race_at': _iso(-5)}, {'email': 'r2@b.be', 'mail': False, 'promo': '', 'url': '', 'at': _iso(-5), 'team': False, 'site': 'chesscom', 'name': 'Climber', 'race_at': _iso(-5)}]}
+CHESS = {'climber': (1000, 1130), 'slowone': (1200, 1210)}
+def chesscom(r):
+    u = r.request.url.lower(); n = u.split('/pub/player/')[1].split('/')[0]; now = _dt.datetime.now(_dt.timezone.utc)
+    if n not in CHESS: return r.fulfill(status=404, headers={'access-control-allow-origin': '*'}, body='{}')
+    H = {'access-control-allow-origin': '*', 'content-type': 'application/json'}; a, b = CHESS[n]
+    if u.endswith('/archives'): return r.fulfill(status=200, headers=H, body=_json.dumps({'archives': ['https://api.chess.com/pub/player/%s/games/%s' % (n, now.strftime('%Y/%m'))]}))
+    if u.endswith('/stats'): return r.fulfill(status=200, headers=H, body=_json.dumps({'chess_rapid': {'record': {'win': 60, 'loss': 50, 'draw': 2}}}))
+    g = lambda d, rt, tc='rapid', rated=True: {'rated': rated, 'rules': 'chess', 'time_class': tc, 'end_time': int((now + _dt.timedelta(days=d)).timestamp()), 'white': {'username': n.title(), 'rating': rt}, 'black': {'username': 'x', 'rating': 900}}
+    if '/games/' in u: return r.fulfill(status=200, headers=H, body=_json.dumps({'games': [g(-9, a - 5), g(-6, a), g(-3, a + 4), g(-1, b), g(-0.5, 2500, 'bullet'), g(-0.4, 2400, 'rapid', False)]}))
+    return r.fulfill(status=200, headers=H, body=_json.dumps({'username': n}))
 def sb4(r):
     u = r.request.url; body = r.request.post_data or ''
     try: args = _json.loads(body or '{}')
@@ -31,7 +42,10 @@ def sb4(r):
         CALLS.append([fn, args])
         if fn == 'lc155_state': return J(r, {'ok': True, 'now': _iso(0), 'signed_in': inn, 'after': AFT['v'] if inn else None, 'founding_left': 97, 'extra': [{'label': 'live streams', 'value': '12'}], 'counts': {'games': 6208, 'positions': 24998, 'mg_games': 5078, 'eg_games': 575, 'op_games': 2992},
             'offer': {'why': ST['why'] or ('ok' if inn else 'sign_in'), 'newyear': ST['ny'], 'std_cents': 1999, 'first_cents': 999 if ST['ny'] else 1999, 'ends_at': OFFER['ny_ends'], 'trial_ok': inn and ST['trial'], 'trial_days': 7},
-            'gw': {'on': True, 'ends_at': OFFER['gw_ends'], 'mail': False, 'promo': '', 'promo_url': ''}})
+            'gw': {'on': True, 'mail_on': GWM['on'], 'race': GWM['race'] if inn else None, 'ends_at': OFFER['gw_ends'], 'mail': False, 'promo': '', 'promo_url': ''}})
+        if fn == 'lc155_race_join':
+            if GWM['join']: return J(r, {'ok': False, 'reason': GWM['join']})
+            GWM['race'] = {'site': args['p_site'], 'name': args['p_name'], 'at': _iso(-5)}; return J(r, {'ok': True, 'at': _iso(-5)})
         if fn == 'lc155_admin': return J(r, HUB)
         if fn == 'lc155_save':
             if 'links' in args['p']: HUB['links'] = args['p']['links']
@@ -46,7 +60,7 @@ WS9 = '11111111-1111-1111-1111-111111111111'
 with sync_playwright() as p:
     br = p.chromium.launch()
     def pageX(tag, hash_, pre, w=1280, h=900, wait=2500):
-        c = mkctx(br, w, h, w < 600); pg = c.new_page(); watch(pg, 'r9122-' + tag); pg.route(SB + '/**', sb4)
+        c = mkctx(br, w, h, w < 600); pg = c.new_page(); watch(pg, 'r9122-' + tag); pg.route(SB + '/**', sb4); pg.route('https://api.chess.com/pub/player/**', chesscom)
         pg.route('https://checkout.stripe.com/**', lambda r: r.fulfill(status=200, body='stripe'))
         pg.goto(BASE + '/version.json'); pg.evaluate(OLD); pg.evaluate("localStorage.setItem('lc140-cfg', JSON.stringify({ at: Date.now() + 864e5, v: { on: false, entry: 'app', gate: 'off' } }))")
         if pre: pg.evaluate(pre)
@@ -75,6 +89,12 @@ with sync_playwright() as p:
     c, pg = pageX('mail', '?gw=mail#new-year', FREE); out('B1 the link from the e-mail [remembered, gone from the address, nothing ticked]', [_js(pg, "JSON.parse(localStorage.getItem('lc155')).mailLink"), 'gw=' not in pg.url, _js(pg, "!document.querySelector('[data-lc155-gwform] [name=mail]').checked")])
     CALLS.clear(); pg.check('[data-lc155-gwform] [name=mail]'); pg.fill('[data-lc155-gwform] [name=promo]', 'My reel'); pg.click('[data-lc155-gwform] button'); pg.wait_for_timeout(900)
     x = [k[1] for k in CALLS if k[0] == 'lc155_gw_join'][0]; out('B2 join [read, via the link, promo]', [x['p_mail'], x['p_via'], x['p_promo']]); c.close()
+    # the Elo race
+    GWM['on'] = False; c, pg = pageX('race', '#new-year', FREE); out('R1 only the Elo race while the e-mail prizes are off [headline, no e-mail form]', _js(pg, "[document.querySelector('[data-lc155-race] h2').innerText, !document.querySelector('[data-lc155-gwform]')]"))
+    pg.fill('[data-lc155-raceform] [name=name]', 'nobodyhere'); pg.click('[data-lc155-raceform] button'); pg.wait_for_timeout(900); out('R2 a name that does not exist is said, nothing saved', [_js(pg, "/can't find/.test(document.querySelector('[data-lc155-raceform] [data-lc155-err]').innerText)"), any(k[0] == 'lc155_race_join' for k in CALLS)])
+    CALLS.clear(); pg.fill('[data-lc155-raceform] [name=name]', 'https://www.chess.com/member/Climber'); pg.click('[data-lc155-raceform] button'); pg.wait_for_timeout(2500); x = [k[1] for k in CALLS if k[0] == 'lc155_race_join'][0]
+    out('R3 join with a profile link, the gain from the real games [site, name, text]', [x['p_site'], x['p_name'], _js(pg, "document.querySelector('[data-lc155-gain]').innerText")]); pg.locator('[data-lc155-race]').screenshot(path='/tmp/r9122_race.png'); c.close()
+    GWM['on'] = True; GWM['race'] = None
     # the cards
     c, pg = pageX('cards', '#upgrades', FREE, wait=4000); out('C1 the small cards on Upgrades [offer, giveaway]', _js(pg, "[...document.querySelectorAll('[data-lc155-cards] .lc155-mini')].map(a => a.getAttribute('href'))"))
     _js(pg, "location.hash = '#home'"); pg.wait_for_timeout(2000); n = _js(pg, "document.querySelectorAll('[data-lc155-cards] .lc155-mini').length"); _js(pg, "document.querySelector('[data-lc155-hide]').click()"); pg.wait_for_timeout(300)
@@ -86,7 +106,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     out('D1 the links [New Year, entry, founding, VIP, book, mail, partner]', _js(pg, "['/newyear','src=pro#new-year','/buy/pro','/buy/vip','/buy/ebook','gw=mail#new-year','/l/pete'].every(u => [...document.querySelectorAll('[data-lc155-hub] [data-lc155-copy]')].some(b => b.dataset.lc155Copy.endsWith(u)))"))
     out('D2 the status [VIP and Christmas missing]', _js(pg, "[...document.querySelectorAll('[data-lc155-hub] .lc155-l')].filter(l => /Missing/.test(l.innerText)).map(l => l.querySelector('b').innerText)"))
-    out('D3 an entry is shown as text, never as HTML', _js(pg, "[!document.querySelector('[data-lc155-hub] .lc155-en img'), /onerror/.test(document.querySelector('[data-lc155-hub] .lc155-en').textContent)]"))
+    out('D3 an entry is shown as text, never as HTML', _js(pg, "[!document.querySelector('[data-lc155-hub] .lc155-en img'), /onerror/.test(document.querySelector('[data-lc155-hub]').textContent)]"))
+    _js(pg, "(document.querySelector('[data-lc155-racelist]').closest('details').open = true, document.querySelector('[data-lc155-racecheck]').click())"); pg.wait_for_timeout(2500)
+    out('R4 the owner sees who gained the most', _js(pg, "[...document.querySelectorAll('[data-lc155-racelist] li b')].map(b => b.innerText)"))
     _js(pg, "document.querySelector('[data-lc155-linkform] details').open = true"); pg.fill('[data-lc155-linkform] [name=url] >> nth=0', 'https://buy.stripe.com/xmas'); pg.click('[data-lc155-linkform] button[type=submit]'); pg.wait_for_timeout(1200)
     out('D4 fill in a missing link', _js(pg, "[...document.querySelectorAll('[data-lc155-hub] [data-lc155-copy]')].some(b => b.dataset.lc155Copy === 'https://buy.stripe.com/xmas')"))
     out('D5 the onboarding links are still there', _js(pg, "[!!document.querySelector('[data-lc122-onbcard] [data-lc122-onbcopy=link]'), !!document.querySelector('[data-lc122-onbcard] [data-lc155-hub]')]")); pg.screenshot(path='/tmp/r9122_hub.png', full_page=True); c.close()
@@ -96,6 +118,7 @@ with sync_playwright() as p:
     # the DM texts
     c, pg = pageX('dm', '#new-year', FREE); T = _js(pg, "LC155._t.dmText(0)"); print('DM\n' + T)
     out('F1 the DM text [prices, real counts, the free days, what comes after, the link, no word that is not true]', ['€9.99 instead of €39' in T, '4 openings, 96 chapters, 1,239 lines' in T, 'pay €0 today' in T, '€19.99 a month' in T, T.count('/newyear') == 1, 'lifetime' not in T.lower()])
+    out('F3 the giveaway in the DM text only while it is on', _js(pg, "[/most Elo/.test(LC155._t.dmText(0)), LC155._t.gwHTML({ gw: { on: false } })]"))
     out('F2 a Pro button leads to the New Year price', _js(pg, "(() => { location.hash = '#home'; LC90.open({ from: 'review' }); return location.hash; })()")); c.close()
     # after the first month
     ST['why'] = 'used'; AFT['v'] = {'can_year': True, 'in_trial': False, 'due': True, 'month_ends': _iso(2), 'choice': None}
