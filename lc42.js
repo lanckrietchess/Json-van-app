@@ -18,37 +18,18 @@ const LC42=(()=>{
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   /* 9.59.0: a mate score is not "99.6 pawns". Engine.toCp turns a mate into +-(10000 - 10 per move): say what it means instead. */
   const MATE=9000,pw=x=>(Math.round(Math.abs(+x||0)/10)/10).toFixed(1);
-  const evalWords=cp=>{cp=+cp||0;return cp>=MATE?"winning by force (a checkmate was there)":cp<=-MATE?"getting checkmated":cp>=0?"about "+pw(cp)+" pawns better":"about "+pw(cp)+" pawns worse"};
-  /* 9.74.0: the first review in the same frame as Kyenzo's reels: "instinct versus MSPC". LC103's instinct ranking says what kind of move
-     the played one was (a recapture, a capture, a check, a quiet move ...) and where the better move sits on that list; nothing is
-     claimed that the ranking did not find. Without LC103 the block is left out. */
   /* 9.75.0: system words out of the first review (the explanations come from LC83, which also serves the trained player) */
   function plain(t){
     return String(t==null?"":t)
       .replace(/\b(?:a|the|your)?\s*CCA scan\b/gi,"a look at every check, capture and attack").replace(/\bCCAs?\b/g,"checks, captures and attacks")
       .replace(/\bAlarm Signals\b/gi,"warning signs").replace(/\bAlarm Signal\b/gi,"warning sign").replace(/\bWorking Points\b/gi,"habits").replace(/\bWorking Point\b/gi,"habit")
       .replace(/\bAction Step\b/gi,"next step").replace(/\s*\((?:the )?[MSPC] of MSPC\)/g,"").replace(/\bthe [MSPC] of MSPC\b/g,"this step").replace(/\bMSPC\b ?(?:check|scan|steps?)?/g,"the check before you move")
-      .replace(/\s{2,}/g," ").trim().replace(/(^|[.!?]\s+)([a-z])/g,(m,p,c)=>p+c.toUpperCase());
+      .replace(/\s{2,}/g," ").trim().replace(/(^|[.!?]\s+)([a-z])(?![1-8]|x[a-h])/g,(m,p,c)=>p+c.toUpperCase());   /* never "B5": that would be another move */
   }
   /* 9.75.0: the first review looks at the last LOST game first (a game that was won in two moves or played at 99 % has little to teach) */
   function gameOrder(gs){const l=(gs||[]).filter(g=>g&&g.pgn);return l.filter(g=>g.res==="loss").concat(l.filter(g=>g.res!=="loss"))}
-  function instinctHTML(fen,r,ps,bestSan){
-    try{
-      const inst=typeof LC103!=="undefined"?(LC103.instinct||LC103._t&&LC103._t.instinct):null;   /* LC103 keeps it under _t */
-      if(typeof inst!=="function")return"";
-      const list=inst(fen,null)||[],uci=x=>String(x||"").slice(0,4);
-      const pu=r.played&&(r.played.uci||((r.played.from||"")+(r.played.to||"")))||"",bu=String(r.bestUci||"");
-      const pi=list.findIndex(m=>uci(m.uci)===uci(pu)),bi=list.findIndex(m=>uci(m.uci)===uci(bu));
-      if(bi<0)return"";
-      const tag=pi>=0&&list[pi].tags&&list[pi].tags.length?list[pi].tags[0]:"";
-      const kind=tag&&tag!=="quiet"?" (a "+tag+")":"";
-      const rank=bi>=2?" It is number "+(bi+1)+" of "+list.length+" on the list of moves that come to mind first: instinct skips it, one calm check before you move finds it.":bi===1?" It was the second move that comes to mind: one look at their reply would have shown it.":" It was right there: the first move that comes to mind. The check before playing is what was missing.";
-      return'<h4>Your instinct versus the better move</h4><p><b>Your instinct played '+E(ps)+'</b>'+E(kind)+'. <b>The better move was '+E(bestSan)+'</b>.'+E(rank)+'</p>';
-    }catch(e){return""}
-  }
-  /* 9.111.0: the concrete punishment and the better move under the headline (LC145: from the board and Stockfish's line, no guessing) */
-  const punishHTML=r=>{try{if(typeof LC145==="undefined")return"";const c=LC145.concrete(r);if(!c||c.kind==="positional")return"";
-    return'<p class="lc145-open lc42-pun" data-lc42-pun><b>The punishment:</b> '+E(c.punish)+(c.best?' <b>Better:</b> '+E(c.best)+(c.bestWhy&&c.punish.indexOf(c.bestWhy)<0?" "+E(c.bestWhy):"")+".":"")+"</p>"}catch(e){return""}};
+  /* 9.125.0: one mistake, read by the verified coach (LC83.diagnose with both Stockfish lines and the numbers before and after) */
+  function diagOf(r,color){try{return LC83.diagnose(LC83.item(r,color))}catch(e){return null}}
   const costLine=(r,you)=>{const a=+r.after||0,b=+r.before||0,rs=String(r.replySan||"");
     if(a<=-MATE)return /#$/.test(rs)?"It allowed checkmate: "+rs+".":"It allowed a forced checkmate.";
     if(b>=MATE)return "It let a forced checkmate slip away.";
@@ -126,10 +107,7 @@ const LC42=(()=>{
     hist.forEach(m=>{b.move(m.san);fens.push(b.fen())});
     if(!(await Engine.load()))throw new Error("engine");
     const cap=Math.min(hist.length,90),w=g.color==="w",ev=[],best=[],uciOf=m=>m.from+m.to+(m.promotion||"");
-    /* 9.109.0: another job on the engine (the game import, a page) used to end the review with "superseded": now it waits and tries again */
-    const look=async(i,depth)=>{const fin=LC39._t.endScore(fens[i]);if(fin!==null)return{ev:fin,best:null};
-      let r=null;for(let k=0;;k++){try{r=await Engine.analyse(fens[i],{depth:depth,multipv:1});break}catch(e){if(/cancelled|superseded|busy/.test(String(e&&e.message))&&k<30&&alive()){await new Promise(z=>setTimeout(z,400));continue}throw e}}
-      const l=r&&r.lines&&r.lines[0];return{ev:l?Engine.toCp(l):0,best:r&&r.best||null}};
+    const look=(i,depth)=>lookAt(fens[i],{depth:depth},alive);
     for(let i=0;i<=cap;i++){
       if(!alive())return null;
       const x=await look(i,6);ev[i]=x.ev;best[i]=x.best;
@@ -153,12 +131,29 @@ const LC42=(()=>{
       if(A.best&&A.best===uciOf(pm))continue;
       const before=w?A.ev:-A.ev,after=w?B.ev:-B.ev,loss=before-after;
       if(!(loss>=150&&before>-500)||out&&out.loss>=loss)continue;
-      const bu=A.best||"",ol=p>0?hist[p-1]:null,ru=B.best||"";
-      let rcap=null;try{if(ru)rcap=(new Chess(fens[i]).move({from:ru.slice(0,2),to:ru.slice(2,4),promotion:ru[4]||"q"})||{}).captured||null}catch(e){}
-      out={ply:p,loss:loss,before:before,after:after,played:pm,fen:fens[p],bestUci:bu,bestSan:bu?(Engine.uciToSan(fens[p],bu)||bu):"",no:Math.floor(p/2)+1,
-        oppLast:ol?ol.san:"",replyUci:ru,replySan:ru?(Engine.uciToSan(fens[i],ru)||""):"",replyCap:rcap};
+      out=rowOf(fens,hist,p,w,A,B);
     }
+    if(out){const v=await verify(fens,hist,out.ply,w,alive);if(v)out=v}      /* 9.125.0: the first thing they read is checked deeper */
     return out||{none:true};
+  }
+  /* one position, with the line behind the evaluation. 9.109.0: another job on the engine (the game import, a page) used to end the
+     review with "superseded": now it waits and tries again */
+  async function lookAt(fen,opt,alive){
+    const fin=LC39._t.endScore(fen);if(fin!==null)return{ev:fin,best:null,pv:[]};
+    let r=null;for(let k=0;;k++){try{r=await Engine.analyse(fen,Object.assign({multipv:1},opt));break}catch(e){if(/cancelled|superseded|busy/.test(String(e&&e.message))&&k<30&&alive()){await new Promise(z=>setTimeout(z,400));continue}throw e}}
+    const l=r&&r.lines&&r.lines[0];return{ev:l?Engine.toCp(l):0,best:r&&r.best||null,pv:l&&l.pv?l.pv.slice(0,12):[],mate:l&&l.mate!=null?l.mate:null};
+  }
+  /* 9.125.0: a mistake is shown only after a deeper look (up to 0.7 s and depth 16 for both positions): the quick scan reads depth 6 to 10,
+     which is enough to find a mistake but not to explain it. null = the deeper look says it is no mistake. */
+  const DEEP={movetime:700,depthCap:16};
+  async function verify(fens,hist,p,w,alive){
+    const A=await lookAt(fens[p],DEEP,alive),B=await lookAt(fens[p+1],DEEP,alive),x=rowOf(fens,hist,p,w,A,B);
+    return A.best&&A.best!==uci(hist[p])&&x.loss>=120?x:null;
+  }
+  function rowOf(fens,hist,p,w,A,B){
+    const before=w?A.ev:-A.ev,after=w?B.ev:-B.ev,bu=A.best||"",ru=B.best||"",ol=p>0?hist[p-1]:null;
+    return{ply:p,loss:before-after,before:before,after:after,played:hist[p],fen:fens[p],bestUci:bu,bestSan:bu?(Engine.uciToSan(fens[p],bu)||bu):"",bestPv:A.pv||[],no:Math.floor(p/2)+1,
+      oppLast:ol?ol.san:"",replyUci:ru,replySan:ru?(Engine.uciToSan(fens[p+1],ru)||""):"",replyPv:B.pv||[],replyMate:B.mate==null?null:B.mate};
   }
   /* 9.103.0: the reason behind a review that did not finish (LC139: the Growth dashboard shows them) */
   const failWhy=(code,detail)=>{try{if(typeof LC139!=="undefined")LC139.reason("review",code,detail)}catch(e){}};
@@ -170,7 +165,6 @@ const LC42=(()=>{
     const d=Date.parse(date),ds=d?new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
     return(opp?"vs "+opp:"your game")+(ds?", "+ds:"")+(res?" ("+res+")":"")+(site==="kyenzo"?" (one of Kyenzo's own games)":site?" on "+(site==="lichess"?"Lichess":"Chess.com"):"");
   }
-  let cur=null;
   function quizEnd(){
     const s=st();if(s.quiz)return;
     put({quiz:true});
@@ -184,79 +178,6 @@ const LC42=(()=>{
     put({step:"first",g1:gg,base:{t:trimCount(),m:mistakeCount()},quiz:false,since:Date.now()});
     location.hash="#trim";
     autoReview();poll();
-  }
-  const PN={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"};
-  /* 9.75.0: the first review speaks plain chess, no system words (MSPC, Alarm Signals, Working Points come later, in the app) */
-  const THINKK={
-    M:"Start every move with your opponent's last move: what did it change, and what does it threaten?",
-    S:"Before you pick a plan, look at the whole board: which pieces are not protected, where is the tension, how safe are both kings?",
-    P:"Before you decide, list your checks, captures and attacks. The strongest move is very often one of them.",
-    C:"Look at their best reply to your move. If you only look at your own idea, you miss what they play next."};
-  const NEXTK={
-    M:"say out loud what your opponent's last move changed before you touch a piece.",
-    S:"before every move, ask which of your pieces is not protected and what their next move threatens.",
-    P:"write down your checks, captures and attacks first, then choose.",
-    C:"look one move further: what is their best reply?"};
-  /* what went wrong, in the app's own MSPC words (M / S / P / C) */
-  function why(r){
-    const bs=r.bestSan||"",ps=r.played.san,rs=r.replySan||"";
-    if(r.replyCap&&rs){
-      if(r.replyCap!=="p")return{k:"S",d:"After "+ps+", your "+(PN[r.replyCap]||"piece")+" was left loose and "+rs+" simply took it."};
-      return{k:"S",d:"After "+ps+", "+rs+" wins a pawn."};
-    }
-    if(/[x+#]/.test(ps)&&rs)return{k:"C",d:ps+" started a forcing line that does not work. "+rs+" was the reply you needed to calculate."};
-    if(/[x+#]/.test(bs))return{k:"P",d:bs+" was a "+(/[+#]/.test(bs)?"check":"capture")+" that gained more, and you played a quieter move first."};
-    if(r.oppLast)return{k:"M",d:"Your opponent's last move ("+r.oppLast+") changed the position. "+ps+" did not deal with it"+(rs?", and "+rs+" followed.":".")};
-    return{k:"S",d:ps+" did not fit what the position asked for."+(bs?" "+bs+" did.":"")};
-  }
-  function card(el,g,r){
-    const w=g.color==="w",fen=r.fen,best=r.bestUci||"",bestSan=r.bestSan||"the best move",ps=r.played.san,y=why(r);
-    el.innerHTML='<div class="lc52-card">'
-      +'<p class="lc52-kick">Your first quick win · move '+r.no+'</p>'
-      +'<h3 class="lc52-h">You played <b>'+E(ps)+'</b>. '+E(costLine(r,true))+'</h3>'
-      +'<p class="lc52-lead">What were you thinking here? Look at the position, then move a piece on the board to try a better move.'+(r.oppLast?' Your opponent had just played <b>'+E(r.oppLast)+'</b>.':'')+'</p>'
-      +'<div class="lc52-boardwrap"><div data-lc42-board class="lc25-pb lc52-board"></div></div>'
-      +'<p data-lc42-fb aria-live="polite" class="lc52-fb"></p>'
-      +'<div class="lc52-why" data-lc52-why hidden></div>'
-      +'<div class="btn-row lc52-act" data-lc42-act><button type="button" class="btn btn-primary" data-lc42-show>Show me the better move</button><button type="button" class="btn btn-ghost lc42-full" data-lc42-full>Analyze whole game</button></div>'
-      +'<p class="small muted lc52-bg">Your whole game is being imported and trimmed in the background. There is nothing to do for that.</p></div>';
-    const fb=t=>{const x=Q("[data-lc42-fb]",el);if(x)x.innerHTML=t};
-    const showWhy=()=>{
-      const box=Q("[data-lc52-why]",el);if(!box)return;
-      const bk=/#/.test(bestSan)?"gives checkmate":/\+/.test(bestSan)?"gives check":/x/.test(bestSan)?"is a capture":"is a quiet move";
-      /* 9.56.0: THIS mistake, read from the board and Stockfish (LC83.diagnose); the stock lines are only the fallback */
-      let dg=null;try{dg=LC83.diagnose({fen:fen,color:g.color,played:r.played,bestUci:r.bestUci,replyUci:r.replyUci})}catch(e){dg=null}
-      box.innerHTML=instinctHTML(fen,r,ps,bestSan)+'<h4>What went wrong</h4><p>'+E(plain(dg&&dg.error||y.d))+'</p>'
-        +'<h4>The better move: '+E(bestSan)+'</h4><p>'+E(bestSan)+' '+bk+'. Before your move you were '+E(evalWords(r.before))+'; after '+E(ps)+' you were '+E(evalWords(r.after))+'.</p>'
-        +'<h4>How you could have found it</h4><p>'+E(plain(dg&&dg.find||THINKK[y.k]))+'</p>'
-        +'<p class="lc52-next"><b>In your next game:</b> '+E(plain(dg?dg.action:NEXTK[y.k]))+'</p>';   /* 9.75.0: no LC61 tail (Alarm Signal / Working Point) in the first review */
-      box.hidden=false;
-    };
-    let board=null,tries=0,finished=false;
-    const fin=msg=>{
-      if(finished)return;finished=true;try{board.setInteractive(null)}catch(e){}
-      fb(msg);showWhy();
-      const sh=Q("[data-lc42-show]",el);if(sh){sh.disabled=true;sh.textContent="Better move shown"}
-    };
-    const arrowBest=()=>{try{board.setArrows([{from:best.slice(0,2),to:best.slice(2,4),kind:"best"}])}catch(e){}};
-    const reveal=()=>{arrowBest();fin("The better move was <b>"+E(bestSan)+"</b>. The explanation below shows why.")};
-    cur={reveal:reveal};
-    if(!best){fin("The engine preferred another move here. The explanation below shows what happened.");return}
-    try{
-      board=Board(Q("[data-lc42-board]",el),{fen:fen,orientation:w?"white":"black",onMove:m=>{
-        if(finished)return;
-        if((m.from+m.to).toLowerCase()===best.slice(0,4).toLowerCase()){try{board.setPosition(fen)}catch(e){}arrowBest();fin("<b>That is the move.</b> "+E(bestSan)+" is better than "+E(ps)+". Well found.");return}
-        let ok=null;try{ok=new Chess(fen).move({from:m.from,to:m.to,promotion:m.promotion||"q"})}catch(e){}
-        try{board.setPosition(fen)}catch(e){}
-        if(!ok)return;
-        tries++;try{board.shake&&board.shake()}catch(e){}
-        if(ok.san===ps){fb("That is the move you played. Try something else.");return}
-        if(tries>=3){reveal();return}
-        fb("<b>"+E(ok.san)+"</b> does not keep your advantage"+(r.oppLast?". Look at <b>"+E(r.oppLast)+"</b> first: what did it change on the board?":".")+" Try again ("+(3-tries)+" left) or press Show me the better move.");
-      }});
-      board.setInteractive(g.color);
-      try{board.setArrows([{from:r.played.from,to:r.played.to,kind:"bad"}])}catch(e){}      /* the move you played, in red */
-    }catch(e){reveal()}
   }
   /* 9.36.0: a live preview: the game is replayed on a small board while Stockfish looks for the first mistake */
   function preview(el){
@@ -333,8 +254,9 @@ const LC42=(()=>{
     const p=r.ply,h=G.hist[p],o=p>0?G.hist[p-1]:null;
     const x={ply:p,no:r.no||Math.floor(p/2)+1,loss:Math.round(+r.loss||0),before:Math.round(+r.before||0),after:Math.round(+r.after||0),fen:G.fens[p],
       played:{san:h.san,from:h.from,to:h.to,promotion:h.promotion||""},bestUci:r.bestUci||"",bestSan:r.bestSan||"",replyUci:r.replyUci||"",replySan:r.replySan||"",
+      bestPv:(r.bestPv||[]).slice(0,12),replyPv:(r.replyPv||[]).slice(0,12),replyMate:r.replyMate==null?null:r.replyMate,
       prevFen:p>0?G.fens[p-1]:"",oppUci:uci(o),oppSan:o?o.san:""};
-    try{x.k=LC83.explain(Object.assign({color:h.color},x)).k}catch(e){x.k=why(Object.assign({},x,{played:x.played,oppLast:x.oppSan})).k}
+    const d=diagOf(x,h.color);x.k=d?d.k:"S";
     return x;
   }
   async function scanMore(g,from,found,alive){
@@ -345,16 +267,16 @@ const LC42=(()=>{
       if(!alive())return null;
       const fin=LC39._t.endScore(fens[i]);
       if(fin!==null){ev[i]=fin;best[i]=null}
-      else{const r=await Engine.analyse(fens[i],{depth:10,multipv:1});const l=r&&r.lines&&r.lines[0];ev[i]=l?Engine.toCp(l):0;best[i]=r&&r.best||null}
+      else{const r=await lookAt(fens[i],{depth:10},alive);ev[i]=r.ev;best[i]=r.best}
       if(!alive())return null;
       const p=i-1;
       if(p>=from&&p>=6&&ev[p]!==undefined&&((p%2===0)===w)){
         const pm=hist[p],bu=best[p]||"";
         const before=w?ev[p]:-ev[p],after=w?ev[i]:-ev[i],loss=before-after;
         if(!/#$/.test(pm.san)&&bu&&bu!==uci(pm)&&loss>=150&&before>-500&&after<300){
-          const ru=best[i]||"";
-          const r={ply:p,loss:loss,before:before,after:after,bestUci:bu,bestSan:Engine.uciToSan(fens[p],bu)||bu,replyUci:ru,replySan:ru?(Engine.uciToSan(fens[i],ru)||""):"",no:Math.floor(p/2)+1};
-          if(found(enrich(r,G),i)==="max")return"max";
+          const r=await verify(fens,hist,p,w,alive);      /* 9.125.0: the same deeper look as the first card */
+          if(!alive())return null;
+          if(r&&found(enrich(r,G),i)==="max")return"max";
         }
       }
       if(i%6===0){const s=st();if(s.m)put({m:Object.assign({},s.m,{from:i+1>s.m.from?i:s.m.from,pct:Math.round(i/cap*100)})})}
@@ -414,26 +336,34 @@ const LC42=(()=>{
     }
     if(soft&&!MR.waiting){const st2=Q("[data-lc42-mstat]",el);if(st2)st2.textContent=m.fin?(m.idx+1>=n?"That was the last one in this game.":(n-m.idx-1)+" more after this one."):"Still going through the rest of your game…";const k=Q(".lc52-kick",el);if(k)k.textContent="Mistake "+(m.idx+1)+(m.fin?" of "+n:"")+" · move "+m.list[m.idx].no;return}
     MR.waiting=false;
-    const r=m.list[m.idx],w=g.color==="w";
-    let X=null;try{X=LC83.explain(Object.assign({color:g.color},r))}catch(e){}
-    if(!X){const y=why(Object.assign({},r,{oppLast:r.oppSan}));X={k:y.k,M:"",S:"",P:y.d,C:"",next:NEXTK[y.k]}}
-    const row=(k,txt)=>txt?'<li class="lc42-ml'+(X.k===k?" is-k":"")+'"><b>'+PLAIN[k]+'</b>'+(X.k===k?' <span class="lc42-here">this is where it went wrong</span>':"")+'<p>'+E(plain(txt))+'</p></li>':"";
+    const r=m.list[m.idx],w=g.color==="w",d=diagOf(r,g.color);
+    /* 9.125.0: the card reads like a coach who checked it: what happened, the better move, the question that finds it. The two lines can
+       be played on the board (LC158); the four steps stay one tap away with the one that went wrong marked. */
+    let X=null;try{X=LC83.explain(LC83.item(r,g.color))}catch(e){}
+    const k=d?d.k:r.k||"S",best=d&&d.best||r.bestSan||"";
+    const step=(q,txt)=>txt?'<li class="lc42-ml'+(k===q?" is-k":"")+'"><b>'+PLAIN[q]+'</b>'+(k===q?' <span class="lc42-here">this is where it went wrong</span>':"")+'<p>'+E(plain(txt))+'</p></li>':"";
+    const sec=(h,t,cls)=>t?'<div class="lc42-sec'+(cls||"")+'"><h4>'+h+"</h4><p>"+E(plain(t))+"</p></div>":"";
     el.innerHTML='<div class="lc42-m">'
       +'<p class="lc52-kick">Mistake '+(m.idx+1)+(m.fin?" of "+n:"")+' · move '+r.no+'</p>'
       +'<h3 class="lc52-h">You played <b>'+E(r.played.san)+'</b>. '+E(costLine(r))+'</h3>'
-      +punishHTML(r)
+      +(d&&d.state?'<p class="lc42-state">'+E(d.state)+"</p>":"")
       +'<div class="lc52-boardwrap"><div data-lc42-mb class="lc25-pb lc52-board"></div></div>'
       +'<p class="small muted lc42-leg"><span class="lc42-red">Red</span> your move · <span class="lc42-blue">Blue</span> the better move'+(r.oppSan?' · their last move '+E(r.oppSan)+' is highlighted':'')+'</p>'
-      +'<ol class="lc42-mspc">'+row("M",X.M)+row("S",X.S)+row("P",X.P)+row("C",X.C)+'</ol>'
-      +'<p class="lc52-next"><b>Your rule for the next game:</b> '+E(plain(X.next||NEXTK[X.k]))+'</p>'
+      +(d&&typeof LC158!=="undefined"?LC158.bar(d,{fen:r.fen,flip:!w,played:r.played}):"")
+      +(d?sec("What happened",d.what)+sec("Better: "+E(best),d.better||"Stockfish plays it here. Tap “See the better move” to play it out.")
+        +sec("How to see it next time",d.ask," is-key")+(d.blind?'<p class="small muted lc42-miss">Easy to miss: '+E(d.blind.text)+"</p>":"")
+        :sec("Better: "+E(best),"Stockfish plays it here."))
+      +(X?'<details class="lc42-four"><summary>The four questions on this position</summary><ol class="lc42-mspc">'+step("M",X.M)+step("S",X.S)+step("P",X.P)+step("C",X.C)+"</ol></details>":"")
+      +'<p class="lc52-next"><b>Your rule for the next game:</b> '+E(plain(d?d.wp.text:"Before I let go of the piece, I look at their best reply."))+'</p>'
       +'<div class="btn-row"><button type="button" class="btn btn-primary lc42-yes" data-lc42-next>Yes, I’ll apply this</button></div>'
       +'<p class="small muted" data-lc42-mstat>'+(m.fin?(m.idx+1>=n?"That was the last one in this game.":(n-m.idx-1)+" more after this one."):"Still going through the rest of your game…")+'</p></div>';
     try{
       const b=Board(Q("[data-lc42-mb]",el),{fen:r.fen,orientation:w?"white":"black"});
-      try{if(r.oppUci)b.setPosition(r.fen,{lastMove:{from:r.oppUci.slice(0,2),to:r.oppUci.slice(2,4)}})}catch(e){}
-      try{b.setInteractive(null)}catch(e){}
       const ar=[{from:r.played.from,to:r.played.to,kind:"bad"}];if(r.bestUci)ar.push({from:r.bestUci.slice(0,2),to:r.bestUci.slice(2,4),kind:"best"});
-      try{b.setArrows(ar)}catch(e){}
+      const home=()=>{try{b.setPosition(r.fen,{lastMove:r.oppUci?{from:r.oppUci.slice(0,2),to:r.oppUci.slice(2,4)}:null});b.setArrows(ar)}catch(e){}};
+      try{b.setInteractive(null)}catch(e){}
+      home();
+      if(typeof LC158!=="undefined")LC158.attach(el,{set:(fen,x)=>{if(!x){home();return}try{b.setArrows([]);b.setPosition(fen,{lastMove:{from:x.from,to:x.to}})}catch(e){}}});
     }catch(e){}
     try{el.closest(".sheet").scrollTop=0}catch(e){}
   }
@@ -670,7 +600,6 @@ const LC42=(()=>{
     if(t.closest("[data-lc42-mclaim]")){e.preventDefault();mClaim(t);return}
     if(t.closest("[data-lc42-msave]")){e.preventDefault();mSave(t);return}
     if(t.closest("[data-lc42-claim]")){e.preventDefault();put({claim:true});claimBar(false);if(st().step==="first")firstDone();return}
-    if(t.closest("[data-lc42-show]")){e.preventDefault();if(cur)cur.reveal();return}
     const go=t.closest("[data-lc42-go]");
     if(go){e.preventDefault();const to=go.getAttribute("data-lc42-go"),sh=go.closest(".sheet-wrap"),c=sh&&sh.querySelector("[data-close]");if(c)c.click();location.hash="#"+to;return}
     if(t.closest("[data-lc42-tease]")){e.preventDefault();teaser();return}
@@ -700,7 +629,7 @@ const LC42=(()=>{
     +'.lc42-ov{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.lc42-ov li{padding:8px 10px;border:1px solid rgba(148,163,184,.3);border-radius:10px}.lc42-ov small{display:block;opacity:.8}'
     +'.lc42-m{display:grid;gap:10px}.lc42-mspc{list-style:none;padding:0;margin:0;display:grid;gap:8px}.lc42-ml{padding:10px 12px;border-radius:12px;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.22)}'
     +'.lc42-ml p{margin:4px 0 0;line-height:1.5}.lc42-ml b{color:#e2e8f0}.lc42-ml.is-k{border-color:#fbbf24;background:rgba(251,191,36,.08)}.lc42-here{font-size:11px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:.04em}'
-    +'.lc42-leg{margin:0}.lc42-red{color:#f87171;font-weight:800}.lc42-blue{color:#38bdf8;font-weight:800}.lc42-yes{min-height:48px;font-size:16px;flex:1}.lc42-m .lc39-prog{height:8px;border-radius:99px;background:#1e293b;overflow:hidden}.lc42-m .lc39-prog span{display:block;height:100%;background:#38bdf8}';
+    +'.lc42-leg{margin:0}.lc42-state{margin:0 0 8px;color:#fde68a}.lc42-sec{margin:10px 0 0}.lc42-sec h4{margin:0 0 2px;font-size:15px;color:#e2e8f0}.lc42-sec p{margin:0;line-height:1.5}.lc42-sec.is-key{border-left:3px solid #38bdf8;padding-left:10px}.lc42-miss{margin:8px 0 0}.lc42-four{margin:10px 0}.lc42-four summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#94a3b8}.lc42-red{color:#f87171;font-weight:800}.lc42-blue{color:#38bdf8;font-weight:800}.lc42-yes{min-height:48px;font-size:16px;flex:1}.lc42-m .lc39-prog{height:8px;border-radius:99px;background:#1e293b;overflow:hidden}.lc42-m .lc39-prog span{display:block;height:100%;background:#38bdf8}';
     document.head.appendChild(s);
   }
   function init(){
@@ -716,6 +645,6 @@ const LC42=(()=>{
       }
     }catch(e){console.error("lc42",e)}
   }
-  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,_t:{plain:plain,gameOrder:gameOrder,instinctHTML:instinctHTML,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
+  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,_t:{plain:plain,gameOrder:gameOrder,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
 })();
 /*@@end lc42*/

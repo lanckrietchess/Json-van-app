@@ -74,7 +74,8 @@ const LC119=(()=>{
       if(it.cls==="blunder"||it.cls==="mistake"){
         const k=LETTERS[it.k]?it.k:"S";lk[k]+=it.cls==="blunder"?2:1;wl[k]+=Math.max(0,Math.min(100,+it.loss||0));   /* 9.94.0: the win chance given away, for LC126's Elo cost */
         const p=ph[it.phase]||ph.middlegame;if(it.cls==="blunder")p.bl++;else p.mi++;
-        worst.push({i:it.i,san:it.san,best:it.bestSan||"",k:k,cls:it.cls,ph:it.phase||"",loss:Math.round(+it.loss||0),fen:g&&g.fens?g.fens[it.i]:""});
+        worst.push({i:it.i,san:it.san,best:it.bestSan||"",k:k,cls:it.cls,ph:it.phase||"",loss:Math.round(+it.loss||0),fen:g&&g.fens?g.fens[it.i]:"",
+          t:it.diag&&it.diag.what?String(it.diag.what).slice(0,260):"",b:it.diag&&it.diag.better?String(it.diag.better).slice(0,160):"",l:it.diag&&it.diag.line?{u:(it.diag.line.refU||[]).slice(0,it.diag.line.refN||4),v:(it.diag.line.bestU||[]).slice(0,it.diag.line.bestN||4)}:null});
       }
     });
     worst.sort((a,b)=>b.loss-a.loss);

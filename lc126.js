@@ -214,7 +214,7 @@ const LC126=(()=>{
     };
     draw();
     return{g:g,draw:draw,
-      set:f=>{g.load(f);sel="";last=[];pre=null;draw()},
+      set:(f,l)=>{g.load(f);sel="";last=Array.isArray(l)?l:[];pre=null;draw()},
       move:m=>{const r=g.move(m,{sloppy:true});if(r)last=[r.from,r.to];draw();return r},
       premove:()=>pre,clearPre:()=>{pre=null;draw()},
       /* play the queued premove when it is legal now, else drop it */
@@ -235,7 +235,7 @@ const LC126=(()=>{
     }catch(e){}
   }
   function firstCard(){
-    try{const s=Store.get("lc42-onb",null)||{},b=bestOf(s.m&&s.m.list);if(b){let text="";try{const d=LC83.diagnose(Object.assign({color:b.fen.split(" ")[1]},b));text=d&&(d.error||d.why)||""}catch(e){}
+    try{const s=Store.get("lc42-onb",null)||{},b=bestOf(s.m&&s.m.list);if(b){let text="";try{const d=LC83.diagnose(LC83.item(b));text=d&&d.what||""}catch(e){}
       return cardOf(Object.assign({},b,{text:text}),b.fen.split(" ")[1])}}catch(e){}
     try{const p=Store.get("lc50-pre",null);if(p&&p.r&&p.r.fen)return cardOf(p.r,p.g&&p.g.color)}catch(e){}
     return null;

@@ -178,11 +178,13 @@ const LC138=(()=>{
       if(o.best){try{const c2=new Ch(o.fen);const b=c2.move(o.best,{sloppy:true});if(b&&norm(b.san)!==norm(mv.san)){best=b.san;bf=b.from;bt=b.to}}catch(e){}}
       seen[key]=1;
       out.push({fen:o.fen,san:mv.san,from:mv.from,to:mv.to,best:best,bfrom:bf,bto:bt,loss:Math.max(0,Math.round(+o.loss||0)),k:LETTER[o.k]&&o.k!=="T"?o.k:"S",
-        ph:o.ph||phaseOfFen(o.fen),no:+String(o.fen).split(" ")[5]||0,side:String(o.fen).split(" ")[1]==="b"?"b":"w",src:o.src,when:+o.when||0,op:o.op||""});
+        t:String(o.t||""),b:String(o.b||""),l:o.l||null,ph:o.ph||phaseOfFen(o.fen),no:+String(o.fen).split(" ")[5]||0,side:String(o.fen).split(" ")[1]==="b"?"b":"w",src:o.src,when:+o.when||0,op:o.op||""});
     };
-    (review||[]).forEach(x=>add({fen:x.fen,san:x.played&&(x.played.san||((x.played.from||"")+(x.played.to||""))),best:x.bestSan||x.bestUci,loss:x.loss,k:x.k,src:"review"}));
+    /* 9.125.0: every mistake says what happened (LC83.diagnose for the reviewed game, the sentence LC119 kept for the other games) */
+    const read=x=>{try{const d=LC83.diagnose(LC83.item(x));return d?{t:d.what,b:d.better,l:{u:d.line.refU.slice(0,d.line.refN),v:d.line.bestU.slice(0,d.line.bestN)}}:{}}catch(e){return{}}};
+    (review||[]).forEach(x=>add(Object.assign(read(x),{fen:x.fen,san:x.played&&(x.played.san||((x.played.from||"")+(x.played.to||""))),best:x.bestSan||x.bestUci,loss:x.loss,k:x.k,src:"review"})));
     (games||[]).filter(g=>g&&g.ana&&g.ana.v&&Array.isArray(g.ana.worst)).sort((a,b)=>(+b.t||0)-(+a.t||0)).slice(0,100)
-      .forEach(g=>g.ana.worst.forEach(x=>add({fen:x.fen,san:x.san,best:x.best,loss:x.loss,k:x.k,ph:x.ph,src:"games",when:g.t,op:g.ana.op})));
+      .forEach(g=>g.ana.worst.forEach(x=>add({fen:x.fen,san:x.san,best:x.best,loss:x.loss,k:x.k,ph:x.ph,t:x.t,b:x.b,l:x.l,src:"games",when:g.t,op:g.ana.op})));
     return out.sort((a,b)=>(a.src==="review"?0:1)-(b.src==="review"?0:1)||b.loss-a.loss).slice(0,8);
   }
   /* Working Points: LC119's points from the games, else the letters of the reviewed game */
@@ -290,12 +292,14 @@ const LC138=(()=>{
     return h;
   }
   function wpHTML(w){return'<div class="lc138-wp"><p><b>Working Point</b> <span>(the habit to fix)</span> '+E(w.wp)+'</p><p><b>Alarm Signal</b> <span>(when to switch it on)</span> '+E(w.alarm)+'</p><p><b>Active Thought</b> <span>(what you ask yourself)</span> '+E(w.thought)+"</p></div>"}
+  /* 9.125.0: play the mistake out (LC158), when its two lines are known */
+  function playBar(x){try{return x.l&&typeof LC158!=="undefined"?LC158.bar({id:"",better:x.b,line:{refU:x.l.u,refN:(x.l.u||[]).length,bestU:x.l.v,bestN:(x.l.v||[]).length}},{fen:x.fen,flip:x.side==="b",played:x.from+x.to}):""}catch(e){return""}}
   function mistHTML(M,forDoc){
     let h='<section class="lc138-sec"><h3>Your mistakes</h3>';
     if(!M.mistakes.length)h+='<p class="muted">No mistakes to show yet: they appear as soon as a game is reviewed or analysed. Nothing here is made up: every move comes from your own games.</p>';
     else h+='<p class="small muted">Only real positions from your games. Red = your move, green = the better move.</p><div class="lc138-ml">'+M.mistakes.map(x=>{const f=focusFor(x.k);
       return'<article class="lc138-m"><div class="lc138-mb">'+boardSvg(x.fen,{flip:x.side==="b",from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,size:forDoc?200:180})+"</div><div><p><b>"+E(moveLabel(x))+"</b>"+(x.loss?' <small class="lc138-loss">−'+(x.loss>=20?(x.loss/100).toFixed(1):x.loss)+"</small>":"")+' <small class="muted">'+E(x.ph)+(x.src==="review"?" · your reviewed game":x.op?" · "+E(x.op):"")+"</small>"+tag({k:x.k,ph:x.ph,rec:recOf(M.mistakes,x)},forDoc)+"</p>"
-        +(x.best?"<p>Better: <b>"+E(x.best)+"</b>.</p>":"")+"<p>"+E(LETTER[x.k])+": "+E(PLAIN[x.k])+".</p>"+wpHTML(f)+"</div></article>"}).join("")+"</div>";
+        +(x.t?"<p>"+E(x.t)+"</p>":"")+(x.best?"<p>Better: <b>"+E(x.best)+"</b>."+(x.b?" "+E(x.b):"")+"</p>":"")+(forDoc?"":playBar(x))+(x.t?"":"<p>"+E(LETTER[x.k])+": "+E(PLAIN[x.k])+".</p>")+wpHTML(f)+"</div></article>"}).join("")+"</div>";
     h+='</section><section class="lc138-sec"><h3>Your Working Points</h3>';
     h+=M.wps.length?M.wps.map((w,i)=>'<div class="lc138-wpc"><p><b>'+(i+1)+". "+E(w.letter)+"</b> · "+E(w.plain)+(w.elo?' <span class="lc138-elo">≈ '+w.elo+" Elo</span>":"")+(forDoc?tag({k:w.k,rec:w.k==="M"},forDoc):"")+"</p>"+(forDoc?"":leak({k:w.k,rec:w.k==="M",elo:w.elo}))+wpHTML(w)+"</div>").join(""):'<p class="muted">Your Working Points appear after the first analysed games.</p>';
     return h+"</section>";

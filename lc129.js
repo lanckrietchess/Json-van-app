@@ -58,19 +58,14 @@ const LC129=(()=>{
     const out=[];
     out.push((info.opening?"The game: "+info.opening+(info.result?", "+info.result:"")+". ":"")+"The moment that decided it: move "+mv+".");
     if(card.text)out.push(String(card.text).replace(/\s+/g," ").trim());
-    if(card.best){
-      let why="";
-      if(info.rank>=3)why=" It is not the move your instinct goes for: it ranks #"+info.rank+" of "+info.of+" on instinct"+(info.instinct?", and the natural "+info.instinct+" is the trap":"")+". That is exactly why it is worth training.";
-      else if(info.rank===2)why=" Your hand wanted "+(info.instinct||"another move")+", the better move was the second thing to look at.";
-      out.push("The better move was "+card.best+"."+why);
-    }
-    if(info.action)out.push(String(info.action).replace(/\s+/g," ").trim());
+    if(card.best)out.push("The better move was "+card.best+"."+(info.better?" "+String(info.better).replace(/\s+/g," ").trim():""));
+    if(info.ask)out.push("The question that finds it: "+String(info.ask).replace(/\s+/g," ").trim());
     if(info.others&&info.others.length)out.push("Other mistakes in this game: "+info.others.join(", ")+".");
     const f=FOCUS[info.k]||FOCUS.M;
     out.push("Your Working Point: "+f.wp+".\nAlarm signal: "+f.alarm+"\nActive thought for the next game: “"+f.thought+"”");
     return out.join("\n").slice(0,1300);
   }
-  /* the onboarding review's facts around the card: the game, the instinct rank, the MSPC letter */
+  /* the onboarding review's facts around the card: the game, what the better move does, the question that finds it, the MSPC letter */
   function infoFor(card){
     const o={};
     try{const s=Store.get("lc42-onb",null)||{},g=s.g1||{};
@@ -78,8 +73,7 @@ const LC129=(()=>{
       o.result=/lost|loss|resign|checkmated|timeout/.test(res)?"lost":res==="won"||res==="win"?"won":res==="draw"?"draw":o.lost?"lost":"";
       o.opening=String(g.opening||g.eco||"").slice(0,60);o.site=String(g.site||g.src||"").slice(0,12);o.when=String(g.date||g.end||"").slice(0,20);
       const b=(s.m&&s.m.list||[]).filter(x=>x&&x.fen===card.fen)[0];
-      if(b){try{const d=LC83.diagnose(Object.assign({color:card.side},b));if(d){o.k=d.k;o.action=d.action||""}}catch(e){}
-        try{const L=LC103._t.instinct(b.fen,b.prevFen)||[],i=L.findIndex(x=>x.uci===b.bestUci);if(i>=0){o.rank=i+1;o.of=L.length;o.instinct=L[0]&&L[0].san!==card.best?L[0].san:""}}catch(e){}
+      if(b){try{const d=LC83.diagnose(LC83.item(b,card.side));if(d){o.k=d.k;o.better=d.better||"";o.ask=d.ask||""}}catch(e){}
         if(!o.k)o.k=b.k||"";}
       o.others=othersOf(s.m&&s.m.list,card);
     }catch(e){}

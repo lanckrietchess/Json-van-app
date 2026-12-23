@@ -109,10 +109,8 @@ const LC135=(()=>{
   const CACHE={};
   function analyse(x){
     const key=x.fen+"|"+uciOf(x.played);if(CACHE[key])return CACHE[key];
-    const a={x:x,d:null,inst:null,rank:0,facts:{}};
-    try{if(typeof LC83!=="undefined")a.d=LC83.diagnose(Object.assign({color:side()},x,{played:uciOf(x.played)||x.played}))}catch(e){a.d=null}
-    try{if(typeof LC103!=="undefined"){const l=LC103._t.instinct(x.fen,x.prevFen)||[],pu=uciOf(x.played).slice(0,4),bu=String(x.bestUci).slice(0,4);
-      a.inst=l;a.rank=l.findIndex(m=>String(m.uci).slice(0,4)===pu)+1;a.brank=l.findIndex(m=>String(m.uci).slice(0,4)===bu)+1}}catch(e){}
+    const a={x:x,d:null,facts:{}};
+    try{if(typeof LC83!=="undefined")a.d=LC83.diagnose(LC83.item(x,side()))}catch(e){a.d=null}
     try{if(typeof LC93!=="undefined"){const lm=x.oppUci&&x.oppUci.length>=4?{from:x.oppUci.slice(0,2),to:x.oppUci.slice(2,4)}:null;
       a.facts.M=LC93.facts("M",{fen:x.fen,lastMove:lm,prevFen:x.prevFen})||[];a.facts.S=LC93.facts("S",{fen:x.fen})||[];
       a.facts.P=LC93.facts("P",{fen:x.fen,ucis:[x.bestUci]})||[];a.facts.C=LC93.facts("C",{fen:x.fen,ucis:[x.bestUci].concat(x.bestPv||[])})||[]}}catch(e){}
@@ -147,7 +145,8 @@ const LC135=(()=>{
       fix=(made?'<p class="small lc135-wpnew">'+ic("check")+" Added to your training schedule as a Working Point: <b>"+E(({M:"Move",S:"Specifics",P:"Priorities",C:"Calculation",T:"Clock"})[tk]||tk)+"</b>.</p>":"")
         +LC145.leakHTML({k:key,ph:x.ph||"",rec:false})}}catch(e){fix=""}
     try{if(typeof LC146!=="undefined"&&x.fen)ai=LC146.aiButton(a.d||{fen:x.fen,played:uciOf(x.played)||x.played,bestUci:x.bestUci,replyUci:x.replyUci},{fen:x.fen,color:side(),san:sanOf(x),num:+x.no||0})}catch(e){ai=""}
-    return'<div class="lc135-sec"><h4>What happened</h4>'+what+ai+"</div>"
+    let play="";try{if(typeof LC158!=="undefined"&&a.d)play=LC158.bar(a.d,{fen:x.fen,flip:side()==="b",played:x.played})}catch(e){play=""}   /* 9.125.0: both lines can be played on a board */
+    return'<div class="lc135-sec"><h4>What happened</h4>'+what+play+ai+"</div>"
       +'<div class="lc135-sec"><h4>What you should have thought</h4><ol class="lc135-mspc">'+mspc+"</ol></div>"
       +'<div class="lc135-sec lc135-wp"><h4>Working Point'+(f.wp?": "+E(f.wp):"")+'</h4><p class="small muted">'+E(WP_DEF)+'</p><p><b>Alarm Signal</b> <span>(when)</span> '+E((d.alarm&&d.alarm.say)||f.alarm)+'</p><p><b>Active Thought</b> <span>(what you think)</span> '+E(f.thought)+"</p>"+fix+"</div>";
   }
@@ -205,7 +204,7 @@ const LC135=(()=>{
     const o=D.createElement("div");o.id="lc135-ov";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","The board");
     o.innerHTML='<div class="lc135-ovbox"><header><b>'+E(moveNo(x)+sanOf(x))+'</b><span class="small muted">Find the better move</span><button type="button" class="lc135-x" data-lc135-close aria-label="Close the board">×</button></header>'
       +'<div class="lc135-ovb" data-lc135-ovb></div><p class="lc135-ovs" data-lc135-ovs role="status">Your turn: which move is better than '+E(sanOf(x))+"?</p>"
-      +'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="played">Show my move</button><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="best">Show the better move</button><button type="button" class="btn btn-quiet btn-sm" data-lc135-show="reset">Reset</button></div></div>';
+      +'<div data-lc135-play></div><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="played">Show my move</button><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="best">Show the better move</button><button type="button" class="btn btn-quiet btn-sm" data-lc135-show="reset">Reset</button></div></div>';
     D.body.appendChild(o);
     const host=Q("[data-lc135-ovb]",o),stat=Q("[data-lc135-ovs]",o),best=String(x.bestUci).slice(0,4);
     try{BO=LC126.board(host,x.fen,{flip:flip,onMove:(r)=>{const u=r.from+r.to;
@@ -213,6 +212,7 @@ const LC135=(()=>{
       else{stat.textContent="Not this one. Try again, or tap Show the better move.";stat.className="lc135-ovs is-bad";setTimeout(()=>{try{BO&&BO.set(x.fen)}catch(e){}},900)}
       return true}})}catch(e){host.innerHTML='<p class="small">The board could not load.</p>'}
     o.__x=x;const cb=Q("[data-lc135-close]",o);if(cb)cb.focus();
+    try{const d=analyse(x).d,pb=Q("[data-lc135-play]",o);if(d&&pb&&typeof LC158!=="undefined"){pb.innerHTML=LC158.bar(d,{fen:x.fen,flip:flip,played:x.played});LC158.attach(pb,{set:(fen,m)=>{if(BO)BO.set(fen,m?[m.from,m.to]:[])}})}}catch(e){}
   }
   function closeBoard(){const o=Q("#lc135-ov");if(o)o.remove();BO=null}
   function showMove(k){

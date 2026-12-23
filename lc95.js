@@ -79,7 +79,7 @@ const LC95=(()=>{
       return{title:p.kind==="brilliant"?"Brilliant":p.kind==="great"?"The only move":"Punished",
         text:"I played "+(p.played_san||line[0]||"it")+" in this game ("+E2(p.time_class)+", "+(p.my_rating||"?")+" Elo). "+(facts?facts+" ":"")+(line.length>1?"The line: "+numbered(p.fen,line)+".":"")};
     }
-    let why="";try{const pm=uciToMove(p.played);const d=pm?LC83.diagnose({fen:p.fen,color:side,played:{from:pm.from,to:pm.to,promotion:pm.promotion||"q"},bestUci:p.best,replyUci:(p.reply||[])[0],bestPv:p.line,replyPv:p.reply,prevFen:p.prev_fen,oppUci:p.prev}):null;why=d&&d.error?d.error:""}catch(e){}
+    let why="";try{const pm=uciToMove(p.played);const d=pm?LC83.diagnose({fen:p.fen,color:side,played:{from:pm.from,to:pm.to,promotion:pm.promotion||"q"},bestUci:p.best,replyUci:(p.reply||[])[0],bestPv:p.line,replyPv:p.reply,prevFen:p.prev_fen,oppUci:p.prev,evBefore:p.eval_before,evAfter:p.eval_after}):null;why=d&&d.error?d.what+(d.better?" "+d.better:""):""}catch(e){}
     return{title:"Better: "+(p.best_san||line[0]||""),
       text:"In the game I played "+(p.played_san||"another move")+" ("+evalWords(p.eval_before)+" before, "+evalWords(p.eval_after)+" after). "+(why?why+" ":"")+(facts&&!(why&&p.best_san&&why.indexOf(p.best_san)>=0)?"The better move: "+facts:"")};
   }

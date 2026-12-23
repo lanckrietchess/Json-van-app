@@ -257,7 +257,7 @@ const LC150=(()=>{
     const p=m.plan||{},w=p.wps||[],top=w[0],mi=m.mi,ms=(p.mistakes||[]).filter(x=>x&&x.fen);
     if(mi>=0&&ms[mi]){
       const x=ms[mi],f=focus(x.k),s=solOf(x.k,x.ph);
-      const side='<div class="s-side"><div class="s-card"><div class="s-mid"><span class="s-red">You played '+E(x.san)+"</span>"+(x.best?' · <span class="s-green">Better: '+E(x.best)+"</span>":"")+'</div><div class="s-small" style="margin-top:8px">Mistake '+(mi+1)+" of "+ms.length+(x.no?" · move "+int(x.no):"")+(x.ph?" · "+E(x.ph):"")+" · "+E(LETTERS[x.k]||"")+"</div>"+movesLine(m.board)+"</div>"
+      const side='<div class="s-side"><div class="s-card"><div class="s-mid"><span class="s-red">You played '+E(x.san)+"</span>"+(x.best?' · <span class="s-green">Better: '+E(x.best)+"</span>":"")+'</div><div class="s-small" style="margin-top:8px">Mistake '+(mi+1)+" of "+ms.length+(x.no?" · move "+int(x.no):"")+(x.ph?" · "+E(x.ph):"")+" · "+E(LETTERS[x.k]||"")+"</div>"+movesLine(m.board)+(x.t?'<div class="s-txt" style="margin-top:10px">'+E(x.t)+"</div>":"")+"</div>"
         +'<div class="s-card"><div class="s-k">Alarm Signal</div><div class="s-txt">Every time you see this: '+E(f.alarm)+'</div><div class="s-k" style="margin-top:16px">Active Thought</div><div class="s-txt">Force this thought before you move: <b>'+E(f.thought)+"</b></div></div>"
         +'<div class="s-card hot"><div class="s-k">Where it is fixed</div><div class="s-txt"><b>'+E(s.name)+" → "+E(s.tag)+"</b><br>"+E(s.promise)+"</div></div></div>";
       return frame(Object.assign({title:"MSPC diagnosis"},m),'<div class="s-sub">'+E(m.who)+(m.rating?" · "+E(elo(m.rating)):"")+"</div>"+'<div class="s-split'+(m.aspect==="11"?" wide":"")+'">'+boardHTML(m.board)+side+"</div>");
@@ -790,7 +790,7 @@ const LC150=(()=>{
       return{board:m.board,head:[T((m.who||"")+(m.rating?" · "+elo(m.rating):""),24,{w:700,c:CV.mut,max:1})],
         text:[SEG([{t:"You played "+x.san,c:CV.red}].concat(x.best?[{t:"  ·  ",c:CV.mut},{t:"Better: "+x.best,c:CV.green}]:[]),34),
           T("Mistake "+(m.mi+1)+" of "+ms.length+(x.no?" · move "+int(x.no):"")+(x.ph?" · "+x.ph:"")+" · "+(LETTERS[x.k]||""),19,{c:CV.mut,max:1}),
-          mv?T(mv,22,{c:"#cbd5e1",max:2}):null,
+          mv?T(mv,22,{c:"#cbd5e1",max:2}):null,x.t?T(x.t,23,{max:4}):null,
           CARD([KL("Alarm Signal"),T("Every time you see this: "+f.alarm,24,{max:3}),KL("Active Thought"),T("Force this thought before you move: "+f.thought,24,{w:700,max:3})]),
           CARD([KL("Where it is fixed"),T(s.name+" → "+s.tag,25,{w:800,max:2}),T(s.promise,21,{c:"#cbd5e1",max:3})],{hot:true})]};
     }
