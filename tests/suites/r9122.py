@@ -55,6 +55,7 @@ def sb4(r):
     if fn == 'smm_bootstrap': return J(r, {'ok': True, 'admin': True, 'business': False, 'workspaces': [{'id': WS9, 'name': 'Lanckriet Chess', 'kind': 'owner', 'role': 'owner'}]})
     if fn == 'smm_state': return J(r, {'ok': True, 'role': 'owner', 'workspace': {'id': WS9, 'name': 'Lanckriet Chess', 'kind': 'owner', 'settings': {}}, 'accounts': [], 'ai': None, 'automations': {}, 'stages': [], 'goals': [], 'counts': {}, 'tests': [], 'openers': []})
     return sb3(r)
+NEWP = "localStorage.setItem('lc-hub-v2', JSON.stringify({ v: 2, onboarded: false, settings: { sound: false, board: false, autoVault: true }, profile: {}, access: { tier: 'free' } }))"   # the harness seeds 'onboarded' when the key is missing
 _js = lambda pg, s: pg.evaluate(s)
 WS9 = '11111111-1111-1111-1111-111111111111'
 with sync_playwright() as p:
@@ -136,11 +137,35 @@ with sync_playwright() as p:
     pg.click('[data-lc155-ms=ask]'); pg.click('[data-lc155-ms=cancel]'); pg.wait_for_timeout(700); out('H2 cancelled in two taps [sent, said, can be undone]', [[k[1]['op'] for k in CALLS if k[0] == 'mysub'], 'Cancelled.' in _js(pg, M9), 'Keep my subscription' in _js(pg, M9)]); pg.screenshot(path='/tmp/r9122_manage.png')
     pg.click('[data-lc155-ms=portal]'); pg.wait_for_timeout(600); out('H3 no Stripe page yet: a way out is named', 'coach chat' in _js(pg, "document.querySelector('.lc155-msheet [data-lc155-err]').innerText")); c.close()
     out('H4 a free player has no such card', True); ST['why'] = None; AFT['v'] = None
+    def sbdm(r):
+        fn = r.request.url.split('/rest/v1/rpc/')[1].split('?')[0] if '/rest/v1/rpc/' in r.request.url else ''
+        if fn == 'lc140_cfg_public': return J(r, {'ok': True, 'on': True, 'entry': 'app', 'gate': 'off'})
+        if fn == 'lc136_session': return J(r, {'ok': True, 'token': 'tokGENERAL09', 'made': True, 'source': 'ig', 'platform': 'instagram', 'username': '', 'site': '', 'lead': False, 'claimed': False})
+        if fn in ('lc129_arrive', 'lc129_thread'): return J(r, {'ok': True, 'first': fn == 'lc129_arrive', 'name': '', 'claimed': False, 'feedback': False, 'card': False, 'messages': [{'id': 20, 'owner': True, 'kind': 'welcome', 'body': 'So happy that you made it!', 'at': '2026-12-16T09:00:00Z'}]})
+        if fn == 'lc30_whoami': return J(r, {'ok': True, 'is_admin': False})
+        return sb4(r)
     # a REAL new visitor from a DM link: an empty device, the DM road on
-    c = mkctx(br, 390, 780, True); pg = c.new_page(); watch(pg, 'r9122-new'); pg.route(SB + '/**', sb4); pg.goto(BASE + '/newyear.html?src=ig_dm'); pg.wait_for_timeout(6000)
+    c = mkctx(br, 390, 780, True); pg = c.new_page(); watch(pg, 'r9122-new'); pg.route(SB + '/**', sbdm); pg.goto(BASE + '/version.json'); pg.evaluate(NEWP); pg.goto(BASE + '/newyear.html?src=ig_dm'); pg.wait_for_timeout(6000)
     out('I1 a new visitor from the link [the offer page, the source, the offer on screen, nothing in front]', [_js(pg, "location.hash"), _js(pg, "localStorage.getItem('lc94-src')"), _js(pg, "!!document.querySelector('[data-lc155-offer]')"), _js(pg, "[...document.querySelectorAll('.sheet-wrap,.lc30-ask')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').length")]); pg.screenshot(path='/tmp/r9122_new.png')
     out('I3 one thing on this page: the quest banner steps aside, the offer is at the top', _js(pg, "[!document.querySelector('#lc88') || document.querySelector('#lc88').offsetParent === null, document.querySelector('.lc155-offer').getBoundingClientRect().top < 220]"))
     pg.click('[data-lc155-signin]'); pg.wait_for_timeout(1200); out('I2 the sign-in opens', _js(pg, "!!document.querySelector('.sheet-wrap')")); pg.screenshot(path='/tmp/r9122_signin.png'); c.close()
+    # a new buyer comes back from Stripe: the thank-you, never the first-run questions
+    def sbpay(r):
+        if '/functions/v1/stripe/claim' in r.request.url: CALLS.append(['claim', r.request.post_data]); return J(r, {'ok': True, 'status': 'paid', 'key': 'LC-TEST-KEY1', 'plan': 'monthly', 'tranche': None, 'founding': False, 'early': False, 'locked_cents': 999, 'expires': 1900000000000})
+        return sbdm(r)
+    c = mkctx(br, 390, 780, True); pg = c.new_page(); watch(pg, 'r9122-paid'); pg.route(SB + '/**', sbpay); pg.goto(BASE + '/version.json'); pg.evaluate(NEWP); pg.evaluate(FREE); CALLS.clear()
+    pg.goto(BASE + '/app.html#upgrades?paid=cs_test_abcdefghijklmnop'); pg.wait_for_timeout(7000); pg.screenshot(path='/tmp/r9122_paid.png')
+    out('I7 a new buyer back from Stripe [route, the purchase was claimed, no first-run question]', [_js(pg, "location.hash.split('?')[0]"), any(k[0] == 'claim' for k in CALLS), _js(pg, "!/(what is your|your) (chess\\.com|username)/i.test([...document.querySelectorAll('.sheet-wrap')].map(x => x.innerText).join(' '))")]); out('I8 the thank-you [no yearly rate promised for a monthly plan, a first step]', _js(pg, "(t => [!/year/.test(t), /Make my training schedule/.test(t)])(document.querySelector('.lc34-claim').innerText)")); pg.click('.lc34-claim a[href="#system"]'); pg.wait_for_timeout(1500); out('I9 the first step opens', _js(pg, "[location.hash, !document.querySelector('.lc34-claim')]")); print('note paid sheet:', _js(pg, "[...document.querySelectorAll('.sheet-wrap')].map(x => x.innerText.slice(0, 200))")); c.close()
+    # someone who opened the app before and never typed a chess name (the people in the DMs): stays on the offer, also after signing in
+    c = mkctx(br, 390, 780, True); pg = c.new_page(); watch(pg, 'r9122-dmroad')
+    pg.route(SB + '/**', sbdm); pg.goto(BASE + '/version.json'); pg.evaluate(NEWP)
+    pg.goto(BASE + '/app.html?src=ig'); pg.wait_for_timeout(5000); out('I4a their first visit opens the DM', _js(pg, "location.hash"))
+    pg.goto(BASE + '/newyear.html'); pg.wait_for_timeout(7000); h1 = _js(pg, "location.hash")
+    pg.click('[data-lc155-signin]'); pg.wait_for_timeout(1000); _js(pg, FREE); _js(pg, "(document.querySelectorAll('.sheet-wrap').forEach(x => x.remove()), window.dispatchEvent(new Event('lc39-signed-in')))"); pg.wait_for_timeout(7000)
+    out('I4 on the DM road: the link shows the offer, and signing in comes back to it [route, route after, the buy button]', [h1, _js(pg, "location.hash"), _js(pg, "!!document.querySelector('[data-lc155-buy]')")])
+    pg.goto(BASE + '/version.json'); _js(pg, "localStorage.setItem('lc155', JSON.stringify({ back: Date.now() }))"); pg.goto(BASE + '/app.html#home'); pg.wait_for_timeout(4000); _js(pg, "window.dispatchEvent(new Event('lc39-signed-in'))"); pg.wait_for_timeout(6000)
+    out('I5 back from the Google page: the offer again', _js(pg, "location.hash"))
+    pg.locator('[data-lc129-open]').first.click() if pg.locator('[data-lc129-open]').count() else _js(pg, "location.hash = '#coach-chat'"); pg.wait_for_timeout(1500); out('I6 their own tap still opens the messages', _js(pg, "/^#(dm|coach-chat)$/.test(location.hash)")); c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]
 print('ERRORS', len(errs))

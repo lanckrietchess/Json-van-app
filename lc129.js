@@ -142,6 +142,7 @@ const LC129=(()=>{
   }
   function openSheet(){
     if(Q(".lc129-sheet"))return;
+    if(W.__lcHoldDm&&W.__lcHoldDm())return;   /* 9.124.1: never off the New Year offer page by itself */
     if(typeof MOUNT!=="undefined"&&MOUNT[DMR]===mountDm){
       if(route()!==DMR){location.hash="#"+DMR;return}
       const v=Q("#view");if(v){v.innerHTML=sheetHTML(true);afterOpen()}return;   /* the page was taken away while on #dm: draw it again */

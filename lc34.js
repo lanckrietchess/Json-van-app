@@ -212,7 +212,7 @@ const LC34=(()=>{
     openSheet({title:"Confirming your payment",cls:"lc34-sheet lc34-claim",noFocus:true,locked:true,html:'<div data-lc34-claim><p class="lc34-lead"><b>One moment…</b></p><p class="small muted">We are switching your membership on.</p></div>',onMount(sh){sheet=sh}});
     const r=await claim(session,sheet&&sheet.el);
     const body=sheet&&Q("[data-lc34-claim]",sheet.el);if(!body)return;
-    const done=h=>{body.innerHTML=h+'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc34-close>Continue</button></div>';const b=Q("[data-lc34-close]",body);if(b)b.addEventListener("click",()=>{try{sheet.close()}catch(e){}})};
+    const done=h=>{body.innerHTML=h+'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc34-close>Continue</button></div>';body.querySelectorAll("[data-lc34-close]").forEach(b=>b.addEventListener("click",()=>{try{sheet.close()}catch(e){}}))};
     try{history.replaceState(null,"",location.pathname+location.search+"#upgrades")}catch(e){}
     if(r&&r.ok&&r.status==="paid"&&r.key){
       wr(K.pend,null);
@@ -222,9 +222,11 @@ const LC34=(()=>{
       const rate=r.locked_cents?eur(r.locked_cents)+"/year":"";
       done('<p class="lc34-lead"><b>'+(r.founding?"Welcome, Founding Member.":r.early?"Welcome, Early Adopter.":"Welcome to Pro.")+"</b></p>"+
         (r.founding||r.early?'<p class="lc34-pills">'+(r.founding?'<span class="lc34-pill is-founding">'+ic("crown")+" Founding Member</span> ":"")+'<span class="lc34-pill is-early">'+ic("rocket")+" Early Adopter</span></p>":"")+
-        (r.locked_cents&&r.tranche<3?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
+        (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
         (acc&&acc.ok?'<p class="small">Pro is switched on for this device.</p>':'<p class="small muted">Keep this key to switch Pro on on another device.</p>')+
-        '<p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p>');
+        '<p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p>'
+        /* 9.124.1: one clear first step after paying */
+        +'<p><b>Start here:</b> <a href="#system" data-lc34-close>Make my training schedule</a> · <a href="#openings" data-lc34-close>Open the full repertoire</a></p>');
       try{setTimeout(()=>{if(typeof rerender==="function")rerender()},400)}catch(e){}
       return;
     }

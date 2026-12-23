@@ -155,6 +155,7 @@ const LC140=(()=>{
   /* the DM flow is on and the name is still missing / the review is not there yet */
   const dmActive=()=>on()&&!!flowState()&&!reviewHas()&&!owner();
   function openDm(){
+    if(W.__lcHoldDm&&W.__lcHoldDm())return;   /* 9.124.1: someone on the New Year offer page stays there */
     if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}   /* 9.108.2: signed in = the real DM, never the pop-up */
     try{
       if(typeof LC129==="undefined")return;
@@ -609,7 +610,7 @@ const LC140=(()=>{
   }
   function oneDm(){   /* signed in, LC129's pop-up DM always hands over to the coach chat (the real DM) */
     if(typeof LC129==="undefined"||LC129.__lc140one)return;const o=LC129.open;LC129.__lc140one=true;
-    LC129.open=function(){if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
+    LC129.open=function(){if(W.__lcHoldDm&&W.__lcHoldDm())return;if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
   }
   /* the schedule card (#my-plan) always opens the MSPC System page; Level 2 is claimed by itself and the Pro offer is asked for */
   function planRoute(){
@@ -651,6 +652,7 @@ const LC140=(()=>{
   function afterSign(){
     if(!on()||owner()||!inv())return;
     document.querySelectorAll(".sheet-wrap").forEach(w=>{if(w.querySelector("[data-lc39-google]"))w.remove()});
+    if(W.__lcHoldDm&&W.__lcHoldDm())return;
     if(planWanted()&&!installed()){setTimeout(schedGate,400);return}
     if(reviewHas()&&typeof LC135!=="undefined"&&!LC135._t.reviewed()){put({dmBack:Date.now()});openDm();setTimeout(afterUnlock,1500)}
   }
