@@ -148,6 +148,7 @@ with sync_playwright() as p:
     c = mkctx(br, 390, 780, True); pg = c.new_page(); watch(pg, 'r9122-new'); pg.route(SB + '/**', sbdm); pg.goto(BASE + '/version.json'); pg.evaluate(NEWP); pg.goto(BASE + '/newyear.html?src=ig_dm'); pg.wait_for_timeout(6000)
     out('I1 a new visitor from the link [the offer page, the source, the offer on screen, nothing in front]', [_js(pg, "location.hash"), _js(pg, "localStorage.getItem('lc94-src')"), _js(pg, "!!document.querySelector('[data-lc155-offer]')"), _js(pg, "[...document.querySelectorAll('.sheet-wrap,.lc30-ask')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').length")]); pg.screenshot(path='/tmp/r9122_new.png')
     out('I3 one thing on this page: the quest banner steps aside, the offer is at the top', _js(pg, "[!document.querySelector('#lc88') || document.querySelector('#lc88').offsetParent === null, document.querySelector('.lc155-offer').getBoundingClientRect().top < 220]"))
+    out('I3b a guest sees the new account prices, and the tab has a name', [_js(pg, "[...document.querySelectorAll('.lc155-bill td b')].map(x => x.innerText)"), _js(pg, "document.title.startsWith('New Year offer')")])
     pg.click('[data-lc155-signin]'); pg.wait_for_timeout(1200); out('I2 the sign-in opens', _js(pg, "!!document.querySelector('.sheet-wrap')")); pg.screenshot(path='/tmp/r9122_signin.png'); c.close()
     # a new buyer comes back from Stripe: the thank-you, never the first-run questions
     def sbpay(r):

@@ -16,7 +16,7 @@ const LC155=(()=>{
         yearly launch price (openAfter; the stripe route newyear-year stops the monthly plan and keeps its paid days).
      6. Manage subscription (9.123.0): manage() on Account and Upgrades: what renews and when, Cancel in two taps, undo, card and invoices.
      4. hubHTML(): inside the Social Media Manager's onboarding card (lc122.js, Automations). Compact cards on #upgrades, Home, Community. */
-  const VERSION="9.124.1",W=window,D=document,PROD="https://lanckrietchesstrainerhub.vercel.app";
+  const VERSION="9.124.2",W=window,D=document,PROD="https://lanckrietchesstrainerhub.vercel.app";
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[...(r||D).querySelectorAll(s)];
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -68,8 +68,8 @@ const LC155=(()=>{
     if(p.days){L.push(["Today","€0","Your "+p.days+" free days start, with full Pro"]);L.push([date(p.pay1),eur(p.first),p.cut?"Your first paid month, New Year price":"Your first paid month"])}
     else L.push(["Today",eur(p.first),p.cut?"Your first month, New Year price":"Your first month"]);
     L.push([date(p.pay2),eur(p.std),"Every month from here, until you cancel"]);return L}
-  function billHTML(p){
-    return'<div class="lc155-bill"><h3>What you pay, and when</h3><table><tbody>'+linesOf(p).map(x=>"<tr><th>"+E(x[0])+"</th><td><b>"+E(x[1])+"</b></td><td>"+E(x[2])+"</td></tr>").join("")+"</tbody></table>"
+  function billHTML(p,guest){
+    return'<div class="lc155-bill"><h3>'+(guest?"What a new account pays, and when":"What you pay, and when")+'</h3><table><tbody>'+linesOf(p).map(x=>"<tr><th>"+E(x[0])+"</th><td><b>"+E(x[1])+"</b></td><td>"+E(x[2])+"</td></tr>").join("")+"</tbody></table>"+(guest&&p.days?'<p class="small muted">Free trial used before? Then your first month starts, and is paid, today.</p>':"")
       +'<ul class="lc155-rules"><li><b>Renews:</b> '+E(eur(p.std))+" a month, by itself, until you cancel in Account > Manage subscription.</li>"
       +"<li><b>Once per account:</b> "+(p.cut?"the "+E(eur(p.first))+" first month":"this entry price")+(p.days?", the "+p.days+" free days":"")+(p.cut?" and the "+E(eur(p.std))+" entry price":"")+". If you cancel and come back later, you pay the normal price of that moment.</li>"
       +"<li><b>Cancel any time.</b> "+(p.days?"Cancel before "+E(date(p.pay1))+" and you pay nothing.":"You keep Pro until the end of the month you paid.")+"</li></ul></div>"}
@@ -89,7 +89,7 @@ const LC155=(()=>{
     let h='<section class="lc155-card lc155-offer" data-lc155-offer>'+(prev?'<p class="lc155-prev">Preview: only you see this. Switch it on in All Links & Checkout Hub.</p>':"")
       +'<p class="lc155-k">'+ic(p.cut?"champagne-glasses":"bolt")+(p.cut?" New Year offer":" Pro entry price")+"</p><h2>"+(p.cut?"Start the year with full Pro for "+E(eur(p.first)):"Full Pro for "+E(eur(p.std))+" a month")+"</h2>"
       +priceHTML(o,p)+(p.cut?cdHTML(o.ends_at,"Ends "+lastDay(o.ends_at)+" at midnight:"):"")+statusHTML(o,p)
-      +(["ok","sign_in","off"].indexOf(o.why)>=0?billHTML(p):"");
+      +(["ok","sign_in","off"].indexOf(o.why)>=0?(o.why==="sign_in"?billHTML(plan(Object.assign({},o,{trial_ok:true}),nowMs()),true):billHTML(p)):"");
     if(o.why==="ok"||prev)h+='<label class="lc99-ok"><input type="checkbox" data-lc155-ok> <span data-lc155-words>'+E(words(p))+'</span></label><button type="button" class="btn btn-primary lc155-go" data-lc155-buy disabled>'+ic("lock")+" "+(p.days?"Start free, then "+E(eur(p.first)):"Get Pro for "+E(eur(p.first)))+'</button><p class="small muted">Stripe handles the payment. I never see your card.</p><p class="lc155-err" data-lc155-err role="alert"></p>';
     else if(o.why==="sign_in")h+='<button type="button" class="btn btn-primary lc155-go" data-lc155-signin>'+ic("user")+" Sign in and claim it</button>";
     return h+"</section>"}
@@ -378,7 +378,7 @@ const LC155=(()=>{
       +".lc155-dm{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:10px;font-size:14px;margin:8px 0}.lc155-af{display:grid;gap:12px}.lc155-af form{display:grid;gap:12px}.lc155-af label:not(.lc99-ok){display:grid;gap:4px}.lc155-af textarea{background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:10px;font-size:16px}.lc155-stars{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.lc155-stars legend{margin-bottom:6px}.lc155-stars label{display:block!important}.lc155-stars input{position:absolute;opacity:0}.lc155-stars span{display:grid;place-items:center;width:46px;height:46px;border-radius:10px;border:1px solid #475569;background:#0f172a;font-weight:700;cursor:pointer}.lc155-stars input:checked+span{background:#38bdf8;color:#0f172a}.lc155-stars input:focus-visible+span{outline:2px solid #fff}.lc155-quiet,.lc155-link{background:none;border:0;color:#94a3b8;text-decoration:underline;min-height:44px;cursor:pointer}.lc155-link{min-height:0;padding:0;color:#38bdf8}.lc155-sub{padding:12px 0;border-top:1px solid #334155}.lc155-sure{background:#0f172a;border-radius:10px;padding:12px;margin-top:10px}.lc155-mcard{display:grid;gap:6px;margin:0 0 14px}.lc155-hub h4{margin:16px 0 6px}.lc155-l{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:8px 0;border-top:1px solid #334155}.lc155-l>div{flex:1 1 260px;min-width:0}.lc155-l input{margin-top:4px;font-size:13px;padding:8px}.lc155-b{font-style:normal;font-size:12px;border-radius:999px;padding:1px 8px;background:#334155}.lc155-b.is-ok{background:#14532d;color:#bbf7d0}.lc155-b.is-bad{background:#7f1d1d;color:#fecaca}.lc155-b.is-mid{background:#713f12;color:#fde68a}.lc155-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.lc155-f>*{flex:1 1 140px}.lc155-en{margin:8px 0;padding-left:18px;overflow-wrap:anywhere}";
     D.head.appendChild(s)}
   function init(){
-    try{css();if(typeof MOUNT!=="undefined")MOUNT["new-year"]=v=>{mount(v);return()=>{}};
+    try{css();if(typeof MOUNT!=="undefined")MOUNT["new-year"]=v=>{mount(v);return()=>{}};if(typeof DOC_TITLES!=="undefined")DOC_TITLES["new-year"]="New Year offer";
       try{const lv=LC26.levels,o=lv.minLevel;lv.minLevel=r=>r==="new-year"?1:o(r)}catch(e){}
       /* every Pro feature opens during this offer's free days too (LC111 holds the deepest levels back in the plain trial) */
       try{const A=window.__lcAccess,h=A&&A.trialHold;if(h)A.trialHold=function(){return st().claimed||(S&&S.after)?false:h.apply(A,arguments)}}catch(e){}
