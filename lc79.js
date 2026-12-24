@@ -1776,7 +1776,7 @@
   function diagOf(g,it){
     try{if(typeof LC83==="undefined"||!LC83.diagnose)return null;const m=g.moves[it.i],pm=it.i>0?g.moves[it.i-1]:null;if(!m)return null;
       return LC83.diagnose({fen:g.fens[it.i],color:it.color,played:{from:m.from,to:m.to,promotion:m.promotion||"q",san:m.san},bestUci:it.best||"",replyUci:it.reply||"",bestPv:it.bestPv,replyPv:it.replyPv,replyMate:it.replyMate,evBefore:it.before!=null?it.before*(it.color==="b"?-1:1):null,evAfter:it.after!=null?it.after*(it.color==="b"?-1:1):null,
-        prevFen:it.i>0?g.fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||""})}catch(e){return null}
+        prevFen:it.i>0?g.fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||"",threatCp:it.threat&&it.threat.cp!=null?it.threat.cp*(it.color==="b"?-1:1):null})}catch(e){return null}
   }
   function makeCase(g,it){
     const fen=g.fens[it.i],color=it.color,good=isGood(it),dg=good?null:diagOf(g,it);

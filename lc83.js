@@ -649,6 +649,12 @@ const LC83=(()=>{
           hung=e>=2&&!inChk&&V!=="p"&&v0!==P.m.to&&B1[v0]&&B1[v0].c===me&&!(mo&&mo.ply===0&&/^(fork|skewer|discovered)$/.test(mo.id))?winnable(B0,me).filter(z=>z.sq===v0&&winnable(B1,me).some(w=>w.sq===v0))[0]||null:null;
         /* was the same shot already there before my move? then it is their threat that was ignored */
         let had=null;if(e>=2&&!inChk&&mo&&mo.ply===0){const s0=walk(withSide(fen,them),[R.m.from+R.m.to+(R.m.promotion||"")],1)[0];if(s0){const t0=tricksAt(s0,them,me).filter(t=>t.id===mo.id&&mo.targets.every(q=>t.targets.indexOf(q)>=0))[0];if(t0)had=s0}}
+        /* the line runs on and the loss comes later, but it starts with a double attack that was on the board already (or with the move the engine
+           names as their threat): that is what was missed, not the last link of the chain */
+        if(!had&&!hung&&e>=2&&!inChk&&!opens){const s0=walk(withSide(fen,them),[R.m.from+R.m.to+(R.m.promotion||"")],1)[0];if(s0&&s0.m.san===R.m.raw||s0&&s0.m.san===R.m.san){
+          const f=z=>tricksAt(z,them,me).filter(t=>t.id==="fork")[0],a=f(s0),b=f(R),tc=num(r.threatCp);
+          if(a&&b&&b.targets.filter(q=>a.targets.indexOf(q)>=0).length>=2){had=s0;c.motif=Object.assign({ply:0},b);had.by=b}
+          else if(r.threatUci&&String(r.threatUci).slice(0,4)===R.m.from+R.m.to&&tc!==null&&known&&(eb-tc)/100>=0.6*Math.min(9,sR.net)&&!/^(fork|skewer|discovered|trapped)$/.test(mo&&mo.ply===0?mo.id:"")){had=s0;had.by={text:""}}}}
         const setBy=opp&&Y.fresh!==false?opp.san:"";
         /* did their last move really start the attack on q? Not when the same piece already looked at it and your guards did not change (they were in check, say) */
         const newOn=(q,by)=>{if(!opp||!setBy)return false;try{const Bp=parse(r.prevFen);if(winnable(Bp,me).some(z=>z.sq===q))return false;
@@ -682,9 +688,9 @@ const LC83=(()=>{
           c.ask=(nw?"what does their last move attack? Your ":"which of my pieces can they take right now? Your ")+NAME[B1[v0].t]+" on "+v0}
         else if(ctr&&(!mo||mo.ply>=ctr-1)){c.id="counter";const a=ref[ctr];
           c.text=ps+" counts on "+ref[ctr-1].m.san+", but then "+a.m.san+" comes with check first. "+costTxt;c.label="Their in-between check";c.say=sanLine(ref,ctr)+" looks good, but "+a.m.san+" comes first.";c.ask="when I take, do they have a check first? "+a.m.san}
-        else if(had){c.id="ignoredThreat";
-          c.text=(setBy?opp.san+" made "+rs+" possible. ":rs+" was already possible before your move. ")+ps+" does not stop it: "+mo.text+" "+costTxt;x.at=null;
-          c.label=setBy?"Their last move made a threat":"A threat still on the board";c.say=mo.text;c.ask="what do they want to play next? "+rs}
+        else if(had){c.id="ignoredThreat";const ht=had.by?had.by.text:mo.text;
+          c.text=(setBy?opp.san+" made "+rs+" possible. ":rs+" was already possible before your move. ")+ps+" does not stop it"+(ht?": "+ht:". The line goes on "+sanLine(ref.slice(1),Math.max(1,nCut-1))+".")+" "+costTxt;x.at=null;
+          c.label=setBy?"Their last move made a threat":"A threat still on the board";c.say=ht||rs+" is their idea.";c.ask="what do they want to play next? "+rs}
         else if(path){c.id="blocker";const la=R.m.from,lb=R.m.to,ln=la[0]===lb[0]?"the "+la[0]+"-file":la[1]===lb[1]?"rank "+la[1]:"the diagonal from "+la+" to "+lb;
           c.text="Your "+mover+" on "+P.m.from+" was blocking "+ln+" for their "+NAME[R.m.piece]+" on "+la+". "+ps+" opens it: "+rs+(R.check?" comes with check":" comes in")+". "+costTxt;
           c.label="A piece that blocks a line";c.say="Your "+mover+" on "+P.m.from+" blocks "+ln+" for their "+NAME[R.m.piece]+" on "+la+".";c.ask="which line do I open when my "+mover+" leaves "+P.m.from+"? "+ln.replace(/^./,q=>q.toUpperCase())}

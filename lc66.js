@@ -167,7 +167,7 @@
       const pm=moves&&it.i>0?moves[it.i-1]:null,mm=moves&&moves[it.i];
       const tail=LC61.tail({fen:fen,color:color,k:it.k||"S",why:String(it.text||""),ps:it.san,diag:it.diag||null,
         played:it.from?{from:it.from,to:it.to,promotion:(mm&&mm.promotion)||"q",san:it.san}:null,bestUci:it.best||"",replyUci:it.reply||"",bestPv:it.bestPv,replyPv:it.replyPv,replyMate:it.replyMate,evBefore:it.before!=null?it.before*(it.color==="b"?-1:1):null,evAfter:it.after!=null?it.after*(it.color==="b"?-1:1):null,
-        prevFen:fens&&it.i>0?fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||""});
+        prevFen:fens&&it.i>0?fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||"",threatCp:it.threat&&it.threat.cp!=null?it.threat.cp*(it.color==="b"?-1:1):null});
       try{saveCase(fen,it,user,moves)}catch(e){}
       let dev=null;try{dev=deviation((moves||[]).map(m=>m.san),user)}catch(e){}
       let devHTML="";

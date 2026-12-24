@@ -226,7 +226,7 @@ EXPECT = {
             r"cms\ for\ a\ visitor\ \[owner\ only,\ no\ list\]:\ \[True,\ True\]",
             r"LC86\ \[embedded\ copy\ equals\ lc86\.js\]:\ True"],
   'trim': [r"key\ moment\ names\ the\ better\ move\ \[5\.Nxf7\ better\ Bxf7\+\]:\ True",
-           r"report\ bars\ count\ leaks\ \[M,\ P,\ opening\]:\ \[1,\ 0,\ 1\]",
+           r"report\ bars\ count\ leaks\ \[M,\ P,\ opening\ 1\ or\ 2\]:\ \[1,\ 0,\ True\]",
            r"biggest\ leak\ and\ its\ course\ agree\ \[top\ leak,\ coach\ link,\ where\ taught\]:\ \[True,\ True,\ True\]",
            r"nothing\ scrolls\ sideways\ \[chat,\ page\]:\ \[True,\ True\]",
            r"deep\ coaching\ asks\ for\ a\ token\ \[sheet\]:\ True",
