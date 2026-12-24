@@ -151,6 +151,9 @@ with sync_playwright() as p:
     pg.wait_for_function("(Store.get('lc53', {}) || {}).reviews >= 1", timeout=60000); pg.wait_for_timeout(2500)
     out('guest right after the review, on the lesson [email ask]', pg.evaluate("!!document.querySelector('.lc53-ask')"))
     _close(pg); pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(1500); _close(pg, '.lc53-ask')
+    for _i in range(20):   # a level-up or quest pop-up goes first: the person closes it, then the question comes
+        if pg.query_selector('.lc53-ask'): break
+        pg.wait_for_timeout(1500); _close(pg, '.lc53-ask')
     pg.wait_for_selector('.lc53-ask', timeout=30000)
     out('guest left the lesson [sheets open, ask text, Google, email form]', [len(_sheets(pg)), pg.evaluate("(document.querySelector('.lc53-ask .lc53-p') || {}).textContent"), pg.evaluate("!!document.querySelector('.lc53-ask [data-lc39-google]')"), pg.evaluate("!!document.querySelector('.lc53-ask form[data-lc39-mail]')")])
     pg.evaluate("Store.set('lc26-auth', { access_token: 'x', refresh_token: '', exp: Date.now() + 36e5, email: 'newplayer@example.com' }); window.dispatchEvent(new Event('lc39-signed-in'))")
