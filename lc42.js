@@ -147,7 +147,9 @@ const LC42=(()=>{
      which is enough to find a mistake but not to explain it. null = the deeper look says it is no mistake. */
   const DEEP={movetime:700,depthCap:16};
   async function verify(fens,hist,p,w,alive){
-    const A=await lookAt(fens[p],DEEP,alive),B=await lookAt(fens[p+1],DEEP,alive),x=rowOf(fens,hist,p,w,A,B);
+    const A=await lookAt(fens[p],DEEP,alive),B=await lookAt(fens[p+1],DEEP,alive);
+    if(Engine.goOn){A.pv=(await Engine.goOn(fens[p],A.pv,150)).slice(0,12);B.pv=(await Engine.goOn(fens[p+1],B.pv,150)).slice(0,12)}   /* a short line is played on: the explanation reads it */
+    const x=rowOf(fens,hist,p,w,A,B);
     return A.best&&A.best!==uci(hist[p])&&x.loss>=120?x:null;
   }
   function rowOf(fens,hist,p,w,A,B){

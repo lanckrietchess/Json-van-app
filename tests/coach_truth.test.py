@@ -257,7 +257,10 @@ def f(R,m,ctx):
 def f(R,m,ctx):
     c=R.me if m[1]=='Your' else not R.me; z=[z for z in R.ref+R.best if z[2].is_checkmate()][-1][2]; return all(z.color_at(s)==c for s in z.attacks(z.king(c)))
 @rule('(?:After '+S+', )?('+S+') leaves '+P_+' under attack without a safe square')
-def f(R,m,ctx): return any(is_winnable(z[2],own(R,m[2]),m[4]) and at(z[2],own(R,m[2]),m[3],m[4]) and nway(z[2],sq(m[4])) for z in R.cands(m[1]))
+def f(R,m,ctx):
+    # and the move named must have DONE it: the piece was not lost already before it (it was not under attack, or it still had a square)
+    def lost(b): n=b if b.turn!=own(R,m[2]) else flip(b); return at(b,own(R,m[2]),m[3],m[4]) and is_winnable(n,own(R,m[2]),m[4]) and nway(n,sq(m[4]))
+    return any(is_winnable(z[2],own(R,m[2]),m[4]) and at(z[2],own(R,m[2]),m[3],m[4]) and nway(z[2],sq(m[4])) and not lost(z[0]) for z in R.cands(m[1]))
 @rule('('+S+') puts your '+P+' on '+Q+', where their '+P+' on '+Q+' takes it: ('+S+')')
 def f(R,m,ctx): b,k,a,s=R.ref[0]; return m[1]==R.ps and at(R.b1,R.me,m[2],m[3]) and at(R.b1,not R.me,m[4],m[5]) and s==m[6] and k.from_square==sq(m[5]) and k.to_square==sq(m[3]) and R.mv.to_square==sq(m[3])
 @rule('Nothing takes back')
@@ -278,9 +281,16 @@ def f(R,m,ctx):
     if m[3]: return bool(R.prev) and R.prev[3]==m[3] and is_winnable(R.prev[0],R.me,m[2]) and R.nul.parse_san(m[4]).to_square==sq(m[2])
     return True
 @rule('('+S+') (attacked|put pressure on) your '+P+' on '+Q)
-def f(R,m,ctx): return bool(R.prev) and R.prev[3]==m[1] and at(R.b0,R.me,m[3],m[4]) and is_winnable(R.nul,R.me,m[4]) and not is_winnable(R.prev[0],R.me,m[4]) and (m[2]!='attacked' or sq(m[4]) in R.b0.attacks(R.prev[1].to_square))
+def f(R,m,ctx):
+    if not (bool(R.prev) and R.prev[3]==m[1] and at(R.b0,R.me,m[3],m[4]) and is_winnable(R.nul,R.me,m[4]) and not is_winnable(R.prev[0],R.me,m[4])): return False
+    q=sq(m[4]); a0,a1=R.prev[0].attackers(not R.me,q),R.b0.attackers(not R.me,q); g0,g1=R.prev[0].attackers(R.me,q),R.b0.attackers(R.me,q)
+    return q in R.b0.attacks(R.prev[1].to_square) if m[2]=='attacked' else set(a1)!=set(a0) or len(g1)<len(g0)   # something really changed on that square
 @rule('('+S+') does nothing about it, and ('+S+') takes it')
 def f(R,m,ctx): z=R.ref[0]; return m[1]==R.ps and z[3]==m[2] and z[0].is_capture(z[1]) and is_winnable(R.nul,R.me,chess.square_name(z[1].to_square))
+@rule('('+S+') does nothing about it$')
+def f(R,m,ctx):
+    w=re.search(r'your '+P+' on '+Q+r'\. |Your '+P+' on '+Q+' was already under attack',ctx); q=w and (w[2] or w[4])
+    return bool(q) and m[1]==R.ps and R.mv.from_square!=sq(q) and at(R.b1,R.me,w[1] or w[3],q) and is_winnable(R.nul,R.me,q) and is_winnable(R.b1,R.me,q)
 @rule('('+S+') takes an? '+P+', but their '+P+' on '+Q+' takes back')
 def f(R,m,ctx): b,k,a,s=R.ref[0]; return m[1]==R.ps and R.b0.piece_type_at(R.mv.to_square) in (TYPE[m[2]],None) and at(R.b1,not R.me,m[3],m[4]) and k.from_square==sq(m[4]) and k.to_square==R.mv.to_square
 @rule('After ('+S+'), ('+S+') takes your '+P+' on '+Q+'( and nothing takes back)?')
@@ -421,6 +431,26 @@ def f(R,m,ctx):
 def f(R,m,ctx): b,k,a,s=R.best[0]; return s==m[1] and k.to_square==R.mv.to_square and k.from_square!=R.mv.from_square and at(a,R.me,m[3],m[4])
 @rule('After ('+S+') they can take nothing of yours')
 def f(R,m,ctx): return R.best[0][3]==m[1] and not winnable(R.best[0][2],R.me)
+@rule('After ('+S+'), ('+S+') just loses the '+P)
+def f(R,m,ctx):
+    b,k,a,s=R.best[0]; r=R.ref[0][1]
+    if s!=m[1] or r not in a.legal_moves or a.san(r)!=m[2]: return False
+    v=V[a.piece_type_at(r.to_square)] if a.piece_at(r.to_square) else 0; n=a.copy(stack=False); n.push(r)
+    return n.piece_type_at(r.to_square)==TYPE[m[3]] and see(n,r.to_square)>v
+@rule('After ('+S+'), ('+S+') no longer wins your '+P+' on '+Q)
+def f(R,m,ctx):
+    b,k,a,s=R.best[0]; r=R.ref[0][1]
+    if s!=m[1] or r not in a.legal_moves or a.san(r)!=m[2]: return False
+    n=a.copy(stack=False); n.push(r); return at(n,R.me,m[3],m[4]) and not is_winnable(flip(n),R.me,m[4]) and is_winnable(flip(R.ref[0][2]),R.me,m[4])
+@rule('After ('+S+'), your '+P+' on '+Q+' has a safe square again when they play ('+S+')')
+def f(R,m,ctx):
+    b,k,a,s=R.best[0]; r=R.ref[0][1]
+    if s!=m[1] or r not in a.legal_moves or a.san(r)!=m[4]: return False
+    n=a.copy(stack=False); n.push(r); return at(n,R.me,m[2],m[3]) and not nway(n,sq(m[3])) and nway(R.ref[0][2],sq(m[3]))
+@rule('In Stockfish\'s line the ([a-h])-file opens: their (rook|queen) stands on '+Q+', your king on '+Q)
+def f(R,m,ctx):
+    f='abcdefgh'.index(m[1]); no=lambda b:not any(chess.square_file(q)==f for q in b.pieces(1,True)|b.pieces(1,False))
+    return any(chess.square_file(q)==f for q in R.b0.pieces(1,R.me)) and m[3][0]==m[1] and abs('abcdefgh'.index(m[4][0])-f)<=1 and any(no(z[2]) and at(z[2],not R.me,m[2],m[3]) and at(z[2],R.me,'king',m[4]) for z in R.ref[:7])
 @rule('('+S+') stops the mate')
 def f(R,m,ctx): return R.best[0][3]==m[1] and R.ev[0]>-9000
 @rule('('+S+') gives your '+P+' for a moment: (?:you get it back with '+LINE+'|after ('+S+'), (.*))')
@@ -437,6 +467,12 @@ def f(R,m,ctx): return any(z[2].is_checkmate() for z in R.best)
 def f(R,m,ctx): return R.best[0][3]==(m[1] or m[3]) and (R.ev[0]>=9000 or R.best[-1][2].is_checkmate())
 @rule('You had a winning chance: (?:'+LINE+'\\. )?(.*)')
 def f(R,m,ctx): return check(R,m[2],ctx)
+@rule('You had a winning line: '+LINE)
+def f(R,m,ctx): return on_line(R,m[1],R.best) and R.ev[0]>=300 and R.ev[0]-R.ev[1]>=200
+@rule('('+S+') starts a run of checks and captures')
+def f(R,m,ctx):
+    mine=[z for z in R.best if z[0].turn==R.me][:4]; force=lambda z:z[2].is_check() or z[0].is_capture(z[1])
+    return R.best[0][3]==m[1] and force(R.best[0]) and sum(1 for z in mine if force(z))>=2 and any(z[2].is_check() for z in mine)
 @rule('You had a winning chance: '+LINE)
 def f(R,m,ctx): return on_line(R,m[1],R.best)
 @rule('After ('+S+'), they play ('+S+')( with check| and take your '+P+'(?: on '+Q+')?| and (?:attack|uncover an attack on) (.*))?')

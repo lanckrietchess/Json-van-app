@@ -83,7 +83,7 @@ const LC118=(()=>{
   }
 
   /* ---------- 1. the free review ---------- */
-  const KINDS=[["brilliant","!!","Brilliant"],["great","!","Great"],["best","★","Best"],["good","✓","Good"],["missed","⟳","Missed win"],["inaccuracy","?!","Inaccuracy"],["mistake","?","Mistake"],["blunder","??","Blunder"]];
+  const KINDS=[["brilliant","!!","Brilliant"],["great","!","Great"],["best","★","Best"],["good","✓","Good"],["missed","⟳","Missed chance"],["inaccuracy","?!","Inaccuracy"],["mistake","?","Mistake"],["blunder","??","Blunder"]];
   function counts(items){
     const out={w:{},b:{},acc:{w:[],b:[]}};KINDS.forEach(k=>{out.w[k[0]]=0;out.b[k[0]]=0});
     (items||[]).forEach((it,i)=>{

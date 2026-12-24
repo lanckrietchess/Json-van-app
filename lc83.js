@@ -295,7 +295,8 @@ const LC83=(()=>{
     xray(B1,s).filter(t=>(t.by===m.to||(between(t.by,t.front)||[]).indexOf(m.from)>=0)&&(B1[t.front].t==="k"||(VAL[B1[t.front].t]>VAL[B1[t.behind].t]&&T.some(z=>z.sq===t.front&&z.gain>=2)))&&B1[t.behind].t!=="k"&&B1[t.behind].t!=="p")
       .forEach(t=>{if(B1[t.front].t==="k"&&!st.check)return;const N=without(B1,t.front);if(winnable(N,o).some(z=>z.sq===t.behind&&gainOf(N,t.by,t.behind)>=1))
         M.push({id:"skewer",label:"Skewer",targets:[t.behind],by:t.by,front:t.front,text:m.san+" skewers "+nm(B1,t.front,vic)+": when it moves, "+nm(B1,t.behind,vic)+" falls."})});
-    T.filter(x=>VAL[x.t]>=3&&noWay(B1,x.sq)).slice(0,1).forEach(x=>M.push({id:"trapped",label:"Trapped piece",targets:[x.sq],by:x.by,text:m.san+" leaves "+nm(B1,x.sq,vic)+" under attack without a safe square."}));
+    /* only when THIS move did it: the attack is new, or the last safe square just went (a piece that was lost already is no news) */
+    T.filter(x=>VAL[x.t]>=3&&noWay(B1,x.sq)&&!noWay(B0,x.sq)).slice(0,1).forEach(x=>M.push({id:"trapped",label:"Trapped piece",targets:[x.sq],by:x.by,text:m.san+" leaves "+nm(B1,x.sq,vic)+" under attack without a safe square."}));
     return M;
   }
   /* how a mate looks, only what can be read off the final position */
@@ -427,7 +428,13 @@ const LC83=(()=>{
     if(S.check&&!x.P.check)F.push(sub()+" comes with check"+(b1&&b1.m.piece==="k"&&rights(them)&&!/O-O/.test(b1.m.san)?", and their king loses the right to castle: "+b1.m.san+".":"."));
     /* the reply that hurt no longer works */
     if(F.length<2&&x.R&&!S.check){const q=playOn(S.after,x.R.m.from+x.R.m.to+(x.R.m.promotion||""));
-      if(!q)F.push(sub()+" stops "+x.R.m.san+".");else if(x.R.check&&!q.check)F.push("After "+bs+", "+q.m.san+" is no longer a check.")}
+      if(!q)F.push(sub()+" stops "+x.R.m.san+".");else if(x.R.check&&!q.check)F.push("After "+bs+", "+q.m.san+" is no longer a check.");
+      else if(!q.mate){
+        const N=parse(q.after),to=x.R.m.to,big=B=>winnable(B,me).filter(z=>VAL[z.t]>=3),lost=!checked(N,me)&&to!==x.P.m.to&&(q.m.captured||"")===(x.R.m.captured||"")&&winnable(N,them).filter(z=>z.sq===to&&z.gain>(q.m.captured?VAL[q.m.captured]:0))[0],
+          stuck=!x.R.check&&!q.check&&!x.R.m.captured&&big(x.R.B1).filter(z=>attacksFrom(x.R.B1,to).indexOf(z.sq)>=0&&noWay(x.R.B1,z.sq)&&z.sq!==x.P.m.to&&N[z.sq]&&N[z.sq].t===z.t&&!noWay(N,z.sq))[0],safe=!checked(N,me)&&!x.R.m.captured&&big(x.R.B1).filter(z=>z.sq!==x.P.m.to&&attacksFrom(x.R.B1,to).indexOf(z.sq)>=0&&N[z.sq]&&N[z.sq].t===z.t&&!winnable(N,me).some(w=>w.sq===z.sq))[0];
+        if(lost)F.push("After "+bs+", "+q.m.san+" just loses the "+NAME[q.m.promotion||q.m.piece]+".");   /* the same reply is a mistake now */
+        else if(safe)F.push("After "+bs+", "+q.m.san+" no longer wins your "+NAME[safe.t]+" on "+safe.sq+".");
+        else if(stuck)F.push("After "+bs+", your "+NAME[stuck.t]+" on "+stuck.sq+" has a safe square again when they play "+q.m.san+".")}}
     if(/O-O/.test(bs))F.push(sub()+" brings your king out of the centre.");
     else if(!F.filter(Boolean).length){
       const full=+String(x.fen).split(" ")[5]||1,home=me==="w"?"1":"8",major=Object.keys(B0).filter(q=>/[nbrq]/.test(B0[q].t)).reduce((t,q)=>t+VAL[B0[q].t],0);
@@ -468,6 +475,12 @@ const LC83=(()=>{
     if(mineR(rights)&&!mineR(after)&&!/O-O/.test(ps)&&queens)push("castle",ps+" gives up castling.","The king stays in the centre","In the opening I castle before I start anything else.","can I still castle after this move?");
     const ks=kingSq(B1,me),kf=FILES.indexOf(ks[0]);
     if(P.m.piece==="p"&&queens&&ks[1]===home&&(kf>=5||kf<=2)&&Math.abs(kf-FILES.indexOf(P.m.from[0]))<=1&&(me==="w"?+P.m.from[1]<=3:+P.m.from[1]>=6))push("shield",ps+" moves a pawn away from your own king.","A pawn in front of your king","I leave the pawns in front of my king alone unless I have to.","what does this pawn protect?");
+    /* a file without pawns, their rook or queen on it, my king on it or next to it: only when the line after the move opens it and the better line does not */
+    const fileHit=L=>{if(!queens)return null;for(let i=0;i<Math.min(7,L.length);i++){const B=L[i].B1,k=kingSq(B,me);if(checked(B,me)&&L[i].m.color===me)continue;
+      const q=Object.keys(B).filter(z=>B[z].c===them&&/[rq]/.test(B[z].t)&&Math.abs(FILES.indexOf(z[0])-FILES.indexOf(k[0]))<=1&&!Object.keys(B).some(w=>w[0]===z[0]&&B[w].t==="p")&&Object.keys(B0).some(w=>w[0]===z[0]&&B0[w].t==="p"&&B0[w].c===me)).sort((a,b)=>(b[0]===k[0])-(a[0]===k[0]))[0];
+      /* far enough to be a file and not a check from next door, not their first move with check, and the piece stays: a trade of queens is another story */
+      if(q&&Math.abs(+q[1]-+k[1])>=3&&!(i===0&&L[0].check)&&!L.slice(i+1).some(z=>z.m.color===me&&z.m.captured&&z.m.to===q)&&!(B[q].t==="q"&&L.slice(i+1).some(z=>z.m.color===them&&z.m.piece==="q"&&z.m.captured==="q")))return{f:q[0],q:q,t:B[q].t,k:k}}return null};
+    const fh=fileHit(x.ref);if(fh&&!fileHit(x.best))push("openfile","In Stockfish's line the "+fh.f+"-file opens: their "+NAME[fh.t]+" stands on "+fh.q+", your king on "+fh.k+".","A file opens to your king","Before a pawn near my king is traded, I ask whose rook gets the open file.","which file opens next to my king? The "+fh.f+"-file");
     const pf=(B,c)=>{const o={};Object.keys(B).forEach(q=>{if(B[q].t==="p"&&B[q].c===c)o[q[0]]=(o[q[0]]||0)+1});return o},p0=pf(B0,me),p1=pf(B1,me);
     const gone=R&&R.m.captured&&R.m.to===P.m.to;
     if(!gone)Object.keys(p1).forEach(f=>{const i=FILES.indexOf(f),iso=o=>!(o[FILES[i-1]]||o[FILES[i+1]]);
@@ -563,7 +576,7 @@ const LC83=(()=>{
     positional:["S","Quiet mistake","In quiet positions, I compare two candidate moves and their best answer before I play."]};
   /* an item of LC42's list (played {from,to}, before / after in centipawns from the mover's side) as the input of diagnose() */
   const item=(x,color)=>Object.assign({},x,{color:color||String(x&&x.fen||"").split(" ")[1]||"w",evBefore:x&&x.before!=null?x.before:null,evAfter:x&&x.after!=null?x.after:null});
-  const QTAG={castle:"King safety",shield:"King safety",kingout:"King safety",chased:"King safety",doubled:"Pawn structure",isolated:"Pawn structure",develop:"Development",earlyq:"Development",tempo:"Missed a threat",reply:"Their move with a point",passer:"Passed pawn",kingact:"King activity",rookpass:"Rook activity"};
+  const QTAG={castle:"King safety",openfile:"King safety",shield:"King safety",kingout:"King safety",chased:"King safety",doubled:"Pawn structure",isolated:"Pawn structure",develop:"Development",earlyq:"Development",tempo:"Missed a threat",reply:"Their move with a point",passer:"Passed pawn",kingact:"King activity",rookpass:"Rook activity"};
   function diagnose(r){
     try{
       const fen=r.fen,me=r.color||(String(fen).split(" ")[1]||"w"),them=other(me);
@@ -593,7 +606,17 @@ const LC83=(()=>{
       /* unless ONE thing at the start causes it: a fork, a trapped piece, two pieces under attack, or their check in between your capture */
       const clear=(L,s,z)=>{const E=L[z.ply],V=E&&(E.m.promotion?"q":E.m.captured);if(!V||V==="p"||z.ply>8)return false;const mo=motifFor(L,s,z.ply,me);return !!mo&&mo.ply<=2&&/^(fork|skewer|trapped|discovered|removal|twoThreats|pin)$/.test(mo.id)};
       const ctr=(()=>{for(let i=2;i<=sR.ply;i++){const a=ref[i],b=ref[i-1];if(a.m.color===them&&a.check&&b.m.color===me&&b.m.captured&&VAL[b.m.captured]>=3&&a.m.to!==b.m.to&&bal(b.B1,me)-b0>=1)return i}return 0})();
-      const okR=okR0&&(!deep(sR)||(ctr===2&&sR.ply<=8)||clear(ref,them,sR)),okB=okB0&&(!deep(sB)||clear(best,me,sB));
+      /* a new queen decides the game, however long the pawn walks */
+      const queens=(L,z,v)=>known&&v>=250&&z.ply<=10&&!!L[z.ply].m.promotion;
+      const okR=okR0&&(!deep(sR)||(ctr===2&&sR.ply<=8)||clear(ref,them,sR)||queens(ref,sR,-ea)),okB=okB0&&(!deep(sB)||clear(best,me,sB)||queens(best,sB,eb));
+      /* "they play Ka7 and four moves later you lose a pawn" teaches nothing: a cause needs a capture, a check, a new attack or a real trick at the
+         start of the line. Without one the quiet facts speak, and the loss is one sentence (it also made the verdict depend on a few milliseconds). */
+      const force=z=>!!z&&!!(z.check||z.m.captured||z.m.promotion),opens=!!R&&/[brq]/.test(R.m.piece)&&(between(R.m.from,R.m.to)||[]).indexOf(P.m.from)>=0;
+      const aims=z=>winnable(z.B1,other(z.m.color)).some(w=>!winnable(z.B0,other(z.m.color)).some(q=>q.sq===w.sq));
+      const useR=okR&&!(sR.ply>=2&&!ctr&&!opens&&!force(R)&&!aims(R)&&!motifFor(ref,them,sR.ply,me));
+      const useB=okB&&!(sB.ply>=2&&sB.net<3&&!force(Bm)&&!best[sB.ply].m.promotion&&!(q=>q&&q.ply===0)(motifFor(best,me,sB.ply,me)));
+      /* you were winning, Stockfish's line is a run of checks and captures, and nothing is won in it yet: that is no quiet moment */
+      const mineB=best.filter(z=>z.m.color===me).slice(0,4),storm=known&&eb>=300&&drop>=2&&force(Bm)&&mineB.length>=3&&mineB.filter(force).length>=2&&mineB.some(z=>z.check);
       if(theyMate&&R){
         /* ---- their mate ---- */
         c.id="allowedMate";const n=theyMate>0?theyMate:0;
@@ -615,15 +638,21 @@ const LC83=(()=>{
         const mk=best[best.length-1].mate?mateLook(best[best.length-1],me):null;c.motif=mk&&mk.id!=="mateNet"?mk:null;
         c.label="Their king has no way out";c.say=bs+(Bm.mate?" was mate.":Bm.check?" was one of your checks.":" was quiet: it threatens a mate they cannot stop.");
         c.ask="what are my checks? "+(Bm.check?bs+" is on that list":"And which quiet move threatens mate? "+bs);
-      }else if(okR&&(!okB||sR.net>=sB.net*0.8)){
+      }else if(useR&&(!useB||sR.net>=sB.net*0.8)){
         /* ---- their line wins something: how? ---- */
         const e=sR.ply,E=ref[e],v=E.m.to,V=E.m.captured,ownP=B1[P.m.to],bySq=E.m.from,byN="their "+NAME[E.m.piece]+" on "+bySq,back=takersOf(E.B1,v,me).length>0;
         const inChk=checked(B0,me),pre=inChk?null:winnable(B0,me).filter(z=>z.sq===v)[0]||null;
         const path=R&&/[brq]/.test(R.m.piece)&&(between(R.m.from,R.m.to)||[]).indexOf(P.m.from)>=0;
         const mo=e>=2?motifFor(ref,them,e,me):null;c.motif=mo;
+        /* the piece that falls was already under attack before my move, and still is after it: they can even wait a move */
+        const v0=(()=>{let q=v;for(let i=e-1;i>=0;i--){const m=ref[i].m;if(m.color===me&&m.to===q)q=m.from}return q})(),
+          hung=e>=2&&!inChk&&V!=="p"&&v0!==P.m.to&&B1[v0]&&B1[v0].c===me&&!(mo&&mo.ply===0&&/^(fork|skewer|discovered)$/.test(mo.id))?winnable(B0,me).filter(z=>z.sq===v0&&winnable(B1,me).some(w=>w.sq===v0))[0]||null:null;
         /* was the same shot already there before my move? then it is their threat that was ignored */
         let had=null;if(e>=2&&!inChk&&mo&&mo.ply===0){const s0=walk(withSide(fen,them),[R.m.from+R.m.to+(R.m.promotion||"")],1)[0];if(s0){const t0=tricksAt(s0,them,me).filter(t=>t.id===mo.id&&mo.targets.every(q=>t.targets.indexOf(q)>=0))[0];if(t0)had=s0}}
         const setBy=opp&&Y.fresh!==false?opp.san:"";
+        /* did their last move really start the attack on q? Not when the same piece already looked at it and your guards did not change (they were in check, say) */
+        const newOn=(q,by)=>{if(!opp||!setBy)return false;try{const Bp=parse(r.prevFen);if(winnable(Bp,me).some(z=>z.sq===q))return false;
+          const g=B=>B[q]?attackers(B,q,me).length:0;return !(Bp[by]&&Bp[by].c===them&&attacksFrom(Bp,by).indexOf(q)>=0&&g(Bp)<=g(B0)&&attackers(Bp,q,them).length>=attackers(B0,q,them).length)}catch(z){return false}};
         if(e===0&&!V&&E.m.promotion){c.id="promotion";c.text="After "+ps+", the pawn gets through: "+rs+".";c.label="A pawn that gets through";c.say="Nothing stops the pawn on "+bySq+" any more.";c.ask="who stops their passed pawn after "+ps+"? Nobody"}
         else if(e===0&&v===P.m.to&&P.m.captured){c.id="badTrade";
           c.text=ps+" takes a "+NAME[P.m.captured]+", but "+byN+" takes back. "+costTxt;
@@ -633,7 +662,7 @@ const LC83=(()=>{
           c.label="A square they control";c.say="Their "+NAME[E.m.piece]+" on "+bySq+" covers "+v+(back?", and it is worth less than your "+mover+".":".");if(back&&VAL[E.m.piece]>=VAL[P.m.piece])c.say="Their "+NAME[E.m.piece]+" on "+bySq+" covers "+v+".";
           c.ask="which of their pieces can take on "+v+"? "+byN.replace(/^their/,"The")+" can"}
         else if(e===0&&V&&B1[v]&&pre){c.id="ignoredThreat";x.at={sq:v,by:pre.by};
-          const made=opp&&setBy&&!(()=>{try{return winnable(parse(r.prevFen),me).some(z=>z.sq===v)}catch(q){return true}})();
+          const made=newOn(v,pre.by);
           c.text=(made?opp.san+(opp.to===pre.by?" attacked":" put pressure on")+" your "+NAME[V]+" on "+v+". ":"Your "+NAME[V]+" on "+v+" was already under attack. ")+ps+" does nothing about it, and "+rs+" takes it. "+(back||lost.won.length||lost.lost.length!==1?costTxt:"");
           c.label=made?"Their last move made a threat":"A threat still on the board";c.say="Their "+NAME[B0[pre.by].t]+" on "+pre.by+" attacks your "+NAME[V]+" on "+v+".";
           c.ask=(made?"what does their last move attack? Your ":"which of my pieces can they take right now? Your ")+NAME[V]+" on "+v}
@@ -647,6 +676,10 @@ const LC83=(()=>{
           c.text="After "+ps+", "+rs+" takes your "+NAME[V]+" on "+v+(back?".":" and nothing takes back.")+" "+(back||lost.won.length||lost.lost.length!==1?costTxt:"");
           c.label="A piece nothing guards";c.say="After "+ps+" your "+NAME[V]+" on "+v+" can be taken.";c.ask="which of my pieces can they take after "+ps+"? Your "+NAME[V]+" on "+v}
         else if(e===0){c.id="opened";c.text="After "+ps+", "+rs+" wins material. "+costTxt;c.label="A capture they have";c.say=rs+" is possible after "+ps+".";c.ask="which captures do they have after "+ps+"? "+rs+" is one"}
+        else if(hung){c.id="ignoredThreat";x.at={sq:v0,by:hung.by};const nw=newOn(v0,hung.by);
+          c.text=(nw?opp.san+(opp.to===hung.by?" attacked":" put pressure on")+" your "+NAME[B1[v0].t]+" on "+v0+". ":"Your "+NAME[B1[v0].t]+" on "+v0+" was already under attack. ")+ps+" does nothing about it. "+costTxt;
+          c.label=nw?"Their last move made a threat":"A threat still on the board";c.say="Their "+NAME[B0[hung.by].t]+" on "+hung.by+" attacks your "+NAME[B1[v0].t]+" on "+v0+".";
+          c.ask=(nw?"what does their last move attack? Your ":"which of my pieces can they take right now? Your ")+NAME[B1[v0].t]+" on "+v0}
         else if(ctr&&(!mo||mo.ply>=ctr-1)){c.id="counter";const a=ref[ctr];
           c.text=ps+" counts on "+ref[ctr-1].m.san+", but then "+a.m.san+" comes with check first. "+costTxt;c.label="Their in-between check";c.say=sanLine(ref,ctr)+" looks good, but "+a.m.san+" comes first.";c.ask="when I take, do they have a check first? "+a.m.san}
         else if(had){c.id="ignoredThreat";
@@ -659,7 +692,7 @@ const LC83=(()=>{
           c.label=mo.label;c.say=mo.text;c.ask=mo.ply===0?"what is their most annoying reply to "+ps+"? "+rs:"what is their best reply to "+ps+", and what do they want after that? It starts with "+rs}
         else{c.id="forced";const aim=R.check?[]:winnable(R.B1,me).filter(z=>!winnable(B1,me).some(q=>q.sq===z.sq)).sort((a,b)=>VAL[b.t]-VAL[a.t]).slice(0,2);
           c.text="After "+ps+", they play "+rs+(R.check?" with check":R.m.captured?" and take your "+NAME[R.m.captured]+(B1[R.m.to]?" on "+R.m.to:""):aim.length?hitText(R,them,aim,"your").replace(/^ (attack|uncover)s /," and $1 ").replace(/^ leaves .*/,""):"")+". The line goes on "+sanLine(ref.slice(1),Math.max(1,nCut-1))+". "+costTxt;c.label="A forced line";c.say=line1+".";c.ask="what happens after "+rs+"? Play it out one move further"}
-      }else if(okB){
+      }else if(useB){
         /* ---- my line wins something ---- */
         c.id="missedTactic";const e=sB.ply,E=best[e],v=E.m.to,V=E.m.captured,d=deal(best.slice(0,(sB.cut>=0?sB.cut:e)+1),me),w=forWhat(d.won,d.lost),mo=e>=2?motifFor(best,me,e,me):null;c.ply=e;c.motif=mo;
         if(e===0&&V&&B0[v]){
@@ -673,9 +706,10 @@ const LC83=(()=>{
       }else{
         /* ---- nothing is won or lost by force: only what really changed ---- */
         c.id="positional";c.ply=-1;c.late=okR0;const f=quietOf(x);c.facts=f;const a=f[0],b=f.filter(q=>a&&q.k!==a.k)[0];
-        if(a){c.text=a.t+(b?" "+b.t:"");c.label=a.label;c.say=a.t;c.ask=a.ask;c.wp=a.wp;c.quiet=a.k}
+        if(storm){c.id="missedTactic";c.text="You had a winning line: "+sanLine(best,Math.min(best.length,7))+".";c.label="A run of checks and captures";c.say=bs+" starts a run of checks and captures.";c.ask="what are my checks and captures? "+bs+" is on that list. Look one move further"}
+        else if(a){c.text=a.t+(b?" "+b.t:"");c.label=a.label;c.say=a.t;c.ask=a.ask;c.wp=a.wp;c.quiet=a.k}
         else{c.text=known&&drop>=2&&ref.length>=3?"No single move punishes this. Stockfish needs a few moves to show it.":"Nothing is lost by force here. "+(rs?"Stockfish answers "+ps+" with "+rs+".":"");c.label="A quiet moment";c.say="No capture or check decides this position: compare moves.";c.ask="what is their best answer to "+ps+"?"+(rs?" Stockfish says "+rs:"")}
-        if(okR0&&costTxt)c.text+=" "+costTxt.replace("That costs you","A few moves later it costs you");
+        if(okR0&&costTxt&&c.id==="positional")c.text+=" "+costTxt.replace("That costs you","A few moves later it costs you");
       }
       /* ---- put together ---- */
       x.cause=c.id;x.known=known&&eb>-9000;x.eb=eb;x.okB=okB;const K=CAUSE[c.id]||CAUSE.positional,better=purposeOf(x),state=known?stateOf(eb,ea):"",clean=t=>String(t||"").replace(/\s+/g," ").replace(/\s+([.,:])/g,"$1").replace(/\.\.+(?=\s|$)/g,".").trim();
@@ -683,7 +717,7 @@ const LC83=(()=>{
       const lineTxt=c.id==="positional"?((c.late||known&&drop>=2)&&ref.length>=3?" Stockfish's line: "+sanLine(ref,c.late?Math.max(6,nCut):6)+".":best.length>=2&&bs?" Stockfish's line: "+sanLine(best,5)+".":""):long?(c.id==="forced"?"":" Stockfish's line: "+sanLine(ref,Math.min(ref.length,Math.max(nCut,3)))+"."):c.id==="missedTactic"&&best.length>=2&&c.ply>0?" Stockfish's line: "+sanLine(best,Math.min(best.length,Math.max(3,(sB.cut>=0?sB.cut:c.ply)+1)))+".":"";
       const LT=ref.own||best.own?lineTxt.replace("Stockfish's line:","For example:"):lineTxt;
       const miss=missOf(x,c),upper=t=>/^[a-h](x[a-h])?[1-8]/.test(t)?t:t.replace(/^./,q=>q.toUpperCase());
-      const out={id:c.id,k:c.k||K[0],tag:c.id==="positional"&&QTAG[c.quiet]||K[1],why:Y.text,played:ps,best:bs,reply:R?R.m.raw||rs:"",state:state,better:clean(better),
+      const out={id:c.id,k:c.k||K[0],tag:c.id==="positional"&&QTAG[c.quiet]||(c.id==="missedTactic"&&sB.net<3&&!storm&&!(known&&eb>=250&&ea<150)?"Missed chance":K[1]),why:Y.text,played:ps,best:bs,reply:R?R.m.raw||rs:"",state:state,better:clean(better),
         what:clean(c.text),error:clean(c.text)+LT,alarm:{label:c.label,say:clean(c.say)},wp:{k:c.k||K[0],text:c.k==="M"&&K[0]!=="M"?CAUSE.ignoredThreat[2]:c.wp||K[2]},
         ask:upper(clean(c.ask).replace(/\?\s+([^?]*)$/,(q,z)=>"? "+upper(z)).replace(/([^.?!])$/,"$1.")),
         refute:rs?(R.mate?rs+" is checkmate.":"After "+ps+", "+rs+" is their best answer."):"",quiet:c.quiet||"",blind:miss,

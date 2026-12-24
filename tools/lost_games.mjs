@@ -25,7 +25,7 @@ export const GROUPS = {
   threat: { l: "I did not see what their last move threatened", q: "What does their last move threaten?", t: ["Ignored their threat", "Missed a threat"] },
   mate: { l: "I allowed a forced mate", q: "Which checks do they have after my move?", t: ["Allowed mate"] },
   two: { l: "One move of theirs hit two things at once", q: "What is their most annoying reply?", t: ["Allowed fork", "Two threats at once", "Allowed pin", "Allowed skewer", "Discovered attack", "Check with a point", "In-between check", "Opened a line"] },
-  win: { l: "I had a win on the board and missed it", q: "Checks, captures, attacks: did I look at all of them?", t: ["Missed win", "Missed mate", "Missed free piece", "Missed fork"] },
+  win: { l: "I had a win on the board and missed it", q: "Checks, captures, attacks: did I look at all of them?", t: ["Missed win", "Missed chance", "Missed mate", "Missed free piece", "Missed fork"] },
   line: { l: "A longer line I did not calculate to the end", q: "What happens after their best reply, and after that?", t: ["Forced line", "Pawn gets through"] },
   quiet: { l: "A quiet mistake: structure, king safety, a plan", q: "What does this position ask for?", t: ["Their move with a point", "Quiet mistake", "King safety", "Pawn structure", "Development", "Passed pawn", "King activity", "Rook activity"] }
 };
