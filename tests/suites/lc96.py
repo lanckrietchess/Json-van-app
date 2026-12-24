@@ -47,8 +47,11 @@ with sync_playwright() as p:
     out('old trainer gone [#think mounts the MSPC trainer of my games]', pg.evaluate("MOUNT.think === MOUNT.kgames"))
     pg.evaluate("location.hash = '#learn-mspc'"); pg.wait_for_timeout(2500)
     out('learn page [title, four steps, step names from the app]', pg.evaluate("[document.querySelector('.lc96 h1').childNodes[0].textContent, [...document.querySelectorAll('.lc96-step .lc96-k')].map(x => x.textContent).join(''), [...document.querySelectorAll('.lc96-step h2')].map(x => x.textContent).length]"))
+    fell = sorted(set(x[0] for x in CALLS if x[0] in ('mg_examples', 'mg_puzzles')))
+    # the two good positions of the fixture are won already (no example in the fallback): from here on mg_examples answers, as it does live
+    ST['examples'] = True; pg.reload(); pg.wait_for_selector('[data-lc96-open]', timeout=20000); pg.wait_for_timeout(600)
     out('learn page [no empty how-to sections for players, no edit button, examples from my games]', pg.evaluate("[document.querySelectorAll('.lc96-sec').length, !document.querySelector('[data-lc96=\"edit\"]'), document.querySelectorAll('[data-lc96-open]').length > 0]"))
-    out('learn page [fell back to mg_puzzles while mg_examples is missing]', sorted(set(x[0] for x in CALLS if x[0] in ('mg_examples', 'mg_puzzles'))))
+    out('learn page [fell back to mg_puzzles while mg_examples is missing]', fell)
     pg.evaluate("document.querySelector('[data-lc96-open]').click()"); pg.wait_for_timeout(1500)
     ex = pg.evaluate('LC96._t.ex().p')
     out('example [board, side to move named, Walk me through it]', [pg.evaluate("!!document.querySelector('[data-lc96-board] .lc-board')"), pg.evaluate("document.querySelector('.lc96-vh h2').textContent").endswith('Find my move.'), pg.evaluate("document.querySelector('[data-lc96=\"next\"]').textContent.trim()")])

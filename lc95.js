@@ -92,17 +92,20 @@ const LC95=(()=>{
   const C={tiers:null,openings:null,state:""};
   async function loadTiers(){if(C.tiers)return C.tiers;const r=await rpc("mg_tiers",{});if(missing(r)){C.state="nosql";return null}C.tiers=Array.isArray(r.data)?r.data:[];return C.tiers}
   async function loadOpenings(){if(C.openings)return C.openings;const r=await rpc("mg_openings",{p_color:null,p_min:5});if(missing(r)){C.state="nosql";return null}C.openings=Array.isArray(r.data)?r.data:[];return C.openings}
+  /* 9.125.0: no answer (offline, the server is busy) is not "today's 3 are done" */
+  const rows=r=>{C.fail=!(r&&Array.isArray(r.data));return C.fail?[]:r.data};
   async function loadList(tab,tier,eco){
+    C.fail=false;
     /* 9.65.0 (LC100): a set of positions by id (the Hall of Fame, the Theory examples) or one phase (the Middlegame / Endgame cards);
        a free player plays them inside the same 3 a day */
     /* 9.86.0: a list (a Gem, a course card, the Lab's key moments) is played in ITS order, the one clicked first, to the end */
-    if(S.ids&&S.ids.length){const r=await rpc("mg_by_ids",{p_ids:S.ids});if(missing(r)){C.state="nosql";return[]}const l=(Array.isArray(r.data)?r.data:[]).slice().sort((a,b)=>S.ids.indexOf(String(a.id))-S.ids.indexOf(String(b.id)));return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
-    if(S.phase){const r=await rpc("mg_puzzles",{p_kinds:GOOD,p_tier:null,p_phase:S.phase,p_eco:null,p_limit:pro()?40:FREE_N,p_offset:0,p_seed:today()+"ph"+S.phase});if(missing(r)){C.state="nosql";return[]}const l=Array.isArray(r.data)?r.data:[];return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
-    if(!pro()){if(tab!=="find")return[];const r=await rpc("mg_daily",{p_n:FREE_N});return Array.isArray(r.data)?r.data:[]}
+    if(S.ids&&S.ids.length){const r=await rpc("mg_by_ids",{p_ids:S.ids});if(missing(r)){C.state="nosql";return[]}const l=rows(r).slice().sort((a,b)=>S.ids.indexOf(String(a.id))-S.ids.indexOf(String(b.id)));return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
+    if(S.phase){const r=await rpc("mg_puzzles",{p_kinds:GOOD,p_tier:null,p_phase:S.phase,p_eco:null,p_limit:pro()?40:FREE_N,p_offset:0,p_seed:today()+"ph"+S.phase});if(missing(r)){C.state="nosql";return[]}const l=rows(r);return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
+    if(!pro()){if(tab!=="find")return[];return rows(await rpc("mg_daily",{p_n:FREE_N}))}
     const kinds=tab==="mist"?BAD:tab==="open"?GOOD.concat(BAD):GOOD;
     const r=await rpc("mg_puzzles",{p_kinds:kinds,p_tier:tier||null,p_phase:null,p_eco:eco||null,p_limit:40,p_offset:0,p_seed:today()+tab+(tier||"")+(eco||"")});
     if(missing(r)){C.state="nosql";return[]}
-    return Array.isArray(r.data)?r.data:[];
+    return rows(r);
   }
 
   /* ---------- page ---------- */
@@ -136,6 +139,7 @@ const LC95=(()=>{
     b.innerHTML='<p class="small muted">Loading…</p>';
     S.list=await loadList(S.tab,S.tab==="find"?"":S.tier,S.tab==="open"?S.eco:"");S.i=0;
     if(C.state==="nosql"){b.innerHTML='<div class="panel pad"><p>'+(owner()?"Run sql/20261118150000_lc95_master_games.sql in Supabase, then Sync now.":"My games are being prepared. Check back soon.")+"</p></div>";return}
+    if(C.fail){b.innerHTML='<div class="panel pad"><p>The positions could not be loaded. Check your connection and try again.</p><button type="button" class="btn btn-primary" data-lc95="retry">Try again</button></div>';return}
     if(!pro()){const done=store.get("lc95-free",{});const ids=done.day===today()?done.done||[]:[];S.list=S.list.filter(p=>ids.indexOf(p.id)<0);if(!S.list.length){b.innerHTML=lockCard("done");return}}
     if(!S.list.length){b.innerHTML='<div class="panel pad"><p>No positions here yet.'+(S.tab==="mist"&&S.tier?" Try another level.":"")+"</p>"+(S.tab==="mist"?tierPicker():"")+(S.eco?'<button type="button" class="btn btn-ghost" data-lc95="openings">All openings</button>':"")+"</div>";return}
     b.innerHTML=(S.ids.length||S.phase?'<p class="lc95-eco">'+E(S.label||(S.ids.length?"Picked from Kyenzo’s Gems":"My "+S.phase+" positions"))+' <button type="button" class="btn btn-quiet btn-sm" data-lc95-tab="find">All positions</button></p>':"")+(S.tab==="mist"?tierPicker():"")+(S.eco?'<p class="lc95-eco">'+E(S.eco)+" · "+E(S.list[0].opening||"")+' <button type="button" class="btn btn-quiet btn-sm" data-lc95="openings">All openings</button></p>':"")
@@ -249,6 +253,7 @@ const LC95=(()=>{
     if(a==="show"){S.misses=2;solved(false);return}
     if(a==="pro"){try{LC90.open({from:"kgames"})}catch(x){location.hash="#upgrades"}return}
     if(a==="openings"){S.eco="";S.tab="open";body();return}
+    if(a==="retry"){body();return}
     if(a==="sync")return sync();
     if(a==="hide")return curate(true);
     if(a==="feature")return curate(false);

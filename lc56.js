@@ -71,7 +71,12 @@ const LC56=(()=>{
   #theory-root{display:flex;flex-direction:column}
   #theory-root>[id^="metrics-"]{order:40}
   #theory-root>.lc56-instant-wrap{order:-10}
+  #view:has(#theory-root .back-bar)>#lc88{display:none}
+  /* Ranked MSPC is a round on one board: the board starts in the first screen */
+  #view:has([data-lc120])>#lc88,[data-lc120]>.page-head p{display:none}
 }
+/* 9.125.0: a line, a drill or a lesson is open: the cards of the overview step aside. They stood between "All chapters" and the board (up to 1,900 px on a phone) */
+#view:has(#theory-root .back-bar) :is([data-lc104],[data-lc105-card],[data-lc108-card],[data-lc124],.lc56-instant-wrap){display:none!important}
 `;
   let on=false,mo=null,t=0,shOpen=false,busy=false;
 
@@ -235,6 +240,12 @@ const LC56=(()=>{
     }catch(e){}
   }
   function soon(){clearTimeout(t);t=setTimeout(paint,90)}
+  /* 9.125.0: a link on another page that opens a line ("Learn the right move", a review, a lesson) ends with the board on the screen. A tap in the menu still opens the page at its top. */
+  let tap={t:0,nav:true};
+  function arrive(){
+    if(route()!=="openings"||tap.nav||Date.now()-tap.t>4000)return;
+    try{if((App.ui.op||{}).screen==="train")bringBoard(5000)}catch(e){}
+  }
   function onClick(e){
     const el=e.target.closest&&e.target.closest("[data-lc56]");if(!el)return;
     const a=el.getAttribute("data-lc56");
@@ -246,8 +257,9 @@ const LC56=(()=>{
   function init(){
     if(on)return;on=true;
     try{const st=document.createElement("style");st.id="lc56-css";st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}catch(e){}
+    document.addEventListener("click",e=>{const x=e.target&&e.target.closest?e.target:null;tap={t:Date.now(),nav:!x||!!x.closest("#tabs,#n5-panel,#topbar")}},true);
     document.addEventListener("click",onClick,true);
-    window.addEventListener("hashchange",soon);
+    window.addEventListener("hashchange",()=>{soon();arrive()});
     try{
       const v=Q("#view");
       if(v&&typeof MutationObserver==="function"){mo=new MutationObserver(soon);mo.observe(v,{childList:true,subtree:true})}
