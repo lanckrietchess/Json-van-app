@@ -99,7 +99,7 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'landing', BASE + '/', wait=2500, old=False)
     out('Q1 landing (9.105.0): no username box any more, one Download button [quick start, input, button]', [pg.evaluate("!!document.querySelector('#lc94-qs')"), pg.evaluate("!!document.querySelector('#lc140-dl input')"),
         pg.evaluate("(document.querySelector('#lc140-dl [data-install]') || {}).textContent || ''")])
-    out('Q2 landing footer: clubs and kids', pg.evaluate("[...document.querySelectorAll('.lc-legal a')].map(a => a.getAttribute('href')).filter(h => /clubs|kids/.test(h))"))
+    out('Q2 landing footer: clubs and kids', pg.evaluate("[...document.querySelectorAll('footer a')].map(a => a.getAttribute('href')).filter(h => /clubs|kids/.test(h)).sort()"))
     c.close()
     # ---------- the first review leaves its reason ----------
     for tag, stub, code in [('nogames', "LC39._t.games = async () => []", 'no_games'), ('down', "LC39._t.games = async () => { throw new Error('net') }", 'site_unreachable'),
