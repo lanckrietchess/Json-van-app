@@ -996,7 +996,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       const row = await q1('SELECT public._lc155_offer(?) AS o', em); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
       const td = await trialDays(), runs = [['trial', () => newyearFor(em, Object.assign({ first_cents: o && o.first_cents, std_cents: o && o.std_cents, trial_days: td }, cons), 'ops', { trial: true })],
         ['today', () => newyearFor(em, Object.assign({ first_cents: o && o.first_cents, std_cents: o && o.std_cents, trial_days: 0 }, cons), 'ops', { trial: false })],
-        ['year', () => subscribe({ plan: 'yearly', tier: 2, email: em }, 'ops', { email: em, test: true, consent: consentOf(cons, 'yearly'), meta: { src: 'selftest' } })]];
+        ['year', () => subscribe({ plan: 'yearly', tier: 2, email: em }, 'ops', { email: em, test: true, consent: consentOf(cons, 'yearly'), meta: { src: 'selftest' } })],
+        ['gift-month', () => gift({ plan: 'month', email: em }, 'ops-gift')], ['gift-year', () => gift({ plan: 'year', email: em }, 'ops-gift')]];
       for (const [name, f] of runs) {
         const x = { name };
         try {
@@ -1006,7 +1007,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
             const e = await stripe('POST', 'checkout/sessions/' + r.body.session + '/expire', {}); x.closed = e.status === 'expired';
           }
         } catch (e) { x.ok = false; x.error = String((e && e.message) || e).slice(0, 300); }
-        await run1('DELETE FROM public.lc155_claims WHERE email = ? AND status = \'open\'', em);
+        await run1('DELETE FROM public.lc155_claims WHERE email = ? AND status = \'open\'', em); if (/^gift/.test(name)) await run1("DELETE FROM public.lc171_gifts WHERE from_email = ? AND status = 'new'", em);
         out.push(x);
       }
       return { status: 200, body: { ok: out.every((x) => x.ok && x.closed), yearly_cents: yr, runs: out } };

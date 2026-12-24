@@ -49555,7 +49555,8 @@ const LC171=(()=>{
       ERR={month_once:"You already had a gift month on this account. The card still works for somebody else, so give it to a friend.",opened:"This gift was started on another account already.",gone:"This card does not work any more. Ask the person who gave it to you.",unknown:"I do not know this code. Look at the card once more.",rate_limited:"Too many tries. Wait an hour and try again."}[x]||"No connection. Your gift is safe: try again in a moment."}
     paint();
   }
-  const next=p=>'<h3>Start here</h3><div class="btn-row"><a class="btn btn-primary" href="#system">'+ic("calendar-check")+' Make my training schedule</a><a class="btn btn-ghost" href="#openings">'+ic("book-open")+" See the courses</a></div>";
+  const alone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
+  const next=p=>'<h3>Start here</h3><div class="btn-row"><a class="btn btn-primary" href="#system">'+ic("calendar-check")+' Make my training schedule</a><a class="btn btn-ghost" href="#openings">'+ic("book-open")+" See the courses</a>"+(alone()?"":'<button type="button" class="btn btn-ghost" data-lc107="install">'+ic("download")+" Install the app</button>")+"</div>";
   function html(){
     const who=g=>g&&g.from_name?E(g.from_name):"",wrap=h=>'<div class="lc171-page"><section class="panel pad lc171-card">'+h+"</section></div>";
     if(DONE){const p=what(DONE.plan),f=who(DONE);return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>Your "+p+" of Pro has started</h2><p>It runs until <b>"+E(day(DONE.until))+"</b> and stops by itself. No card, nothing renews."+(DONE.later?" You already had Pro, so this "+p+" comes after the time you had.":"")+"</p>"
