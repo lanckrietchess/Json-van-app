@@ -135,7 +135,7 @@ with sync_playwright() as p:
     pg.locator('#lc39-lib [data-lc53-act="trim"]').first.click()
     pg.wait_for_function("(Store.get('lc53', {}) || {}).reviews >= 2", timeout=90000); pg.wait_for_timeout(2000)
     seen.append(pg.evaluate("document.body.innerText"))
-    out('Trim Game [reviewed without a click, onboarded, result scrolled into view]', pg.evaluate("[(Store.get('lc53', {}) || {}).reviews, App.onboarded, (r => !!r && r.getBoundingClientRect().top < window.innerHeight * 0.6)(document.getElementById('an-report'))]"))
+    out('Trim Game [reviewed without a click, onboarded, result scrolled into view]', pg.evaluate("[(Store.get('lc53', {}) || {}).reviews, App.onboarded, (r => !!r && r.getBoundingClientRect().top < window.innerHeight)(document.querySelector('section[data-lc162] h2'))]"))   # 9.125.0: the result stands right under the board (LC162)
     _close(pg)
     pg.evaluate("(() => { const m = [...document.querySelectorAll('#an-moves .mv')].filter(x => x.querySelector('.v6-k'))[3]; window.__mv = m ? m.textContent : ''; if (m) m.click(); })()"); pg.wait_for_timeout(700)
     out('review badge [one badge on the board, its kind matches the move]', pg.evaluate("(() => { const b = [...document.querySelectorAll('#an-board .lc53-badge')]; const now = document.querySelector('#an-moves .mv.is-now .v6-k'); return [b.length, !!(b[0] && now && b[0].className.indexOf((now.className.match(/v6-k-([a-z]+)/) || [])[1]) > 0)]; })()"))

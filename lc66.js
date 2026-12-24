@@ -171,8 +171,14 @@
       try{saveCase(fen,it,user,moves)}catch(e){}
       let dev=null;try{dev=deviation((moves||[]).map(m=>m.san),user)}catch(e){}
       let devHTML="";
-      if(dev&&dev.mine){try{flag(dev.line.id)}catch(e){}devHTML='<p class="lc66-dev"><b>★ Opening deviation.</b> In “'+esc(dev.line.title||"your repertoire")+'” you played '+esc(dev.played)+' at move '+dev.no+' where the line continues with '+esc(dev.expected)+'. This line now comes first in “Train My Repertoire”.</p>'}
-      else if(dev){devHTML='<p class="lc66-dev"><b>Your opponent left the book</b> at move '+dev.no+' with '+esc(dev.played)+' (the line has '+esc(dev.expected)+'). Think about what that move changed.</p>'}
+      /* 9.125.0: only next to the moment itself (a mistake on move 17 has nothing to do with move 3), and "your repertoire" only when this line was
+         trained; "left the book" was not true either: 3...Bf5 against the Caro-Kann Advance is the main line, it is only not in this course */
+      const near=dev&&it.i>=dev.ply-1&&it.i<=dev.ply+3,trained=dev&&!!((App.progress||{})[dev.line.id]||{}).last;
+      if(dev&&dev.mine&&trained)try{flag(dev.line.id)}catch(e){}
+      if(!near)dev=null;
+      if(dev&&dev.mine&&!trained)devHTML='<p class="lc66-dev"><b>Opening.</b> At move '+dev.no+' Kyenzo’s course plays '+esc(dev.expected)+'; you played '+esc(dev.played)+'. <a href="#openings">See the line</a></p>';
+      else if(dev&&dev.mine){devHTML='<p class="lc66-dev"><b>★ Opening deviation.</b> In “'+esc(dev.line.title||"your repertoire")+'” you played '+esc(dev.played)+' at move '+dev.no+' where the line continues with '+esc(dev.expected)+'. This line now comes first in “Train My Repertoire”.</p>'}
+      else if(dev){devHTML='<p class="lc66-dev"><b>Your opponent left the course</b> at move '+dev.no+' with '+esc(dev.played)+' (the course line has '+esc(dev.expected)+'). Ask what that move changed.</p>'}
       let pic="";try{pic=LC61.coachImg(["thinking","focused","calm","happy"],44)}catch(e){}
       c.innerHTML='<div class="lc66-head">'+pic+'<b>Coach Lanckriet · '+(isPro()?'Pro coach':'Free coach')+'</b></div>'+devHTML+tail
         +(isPro()?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc66="ask">Ask Coach Lanckriet about this game</button></div>'
