@@ -2163,7 +2163,7 @@ EXPECT['r9130'] = [
     re.escape("A5 the thank-you goes to the giver: ['Thank you Anna!', 'LC-GIFTKEY1', True]"),
     re.escape("A6 the first step: the schedule, not a page in between: ['#system', 0]"),
     re.escape('A7 a member: nothing starts without the tap, the account is named; a second gift month is refused in words: [0, True, True]'),
-    re.escape('A8 a year after the time they had, a giver without a name: Your year of Pro has started💬 It runs until 1 February 2028 and stops by itself. No card, nothing renews. You already had Pro, so this year comes after the time you had. Start here Make my training schedule See the courses'),
+    re.escape('A8 a year after the time they had, a giver without a name: Your year of Pro has started💬 It runs until 1 February 2028 and stops by itself. No card, nothing renews. You already had Pro, so this year comes after the time you had. Is your Pro a subscription? Stop it under Account, so you do not pay while your gift runs. Start here Make my training schedule See the courses'),
     re.escape("A9 without a link: type the code: [True, 'K7PMX2QD9RTA', True]"),
     re.escape("A10 a gift waits for this address: one note, asked once a day: [['Somebody has something for you. It is still wrapped. Unwrap it', '/g/K7PMX2QD9RTA'], 1, 1]"),
     re.escape("A11 Account: the gifts I gave, each with its page, asked once: [['Tom · 1 month Looked at, not started yet', '/gift?k=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'], ['<i>Bo</i> · 1 year Opened. Runs until 25 December 2027', '/gift?k=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'], 1]"),
