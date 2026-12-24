@@ -1,7 +1,7 @@
 /*@@module lc87*/
 (function(){
   "use strict";
-  /* LC87 (build 9.47.0, soft since 9.58.0, 9.59.0: no Google button in an in-app browser): the in-app browser helper. Instagram, TikTok, Facebook, Messenger, Snapchat, X, LinkedIn, Pinterest
+  /* LC87 (build 9.47.0, soft since 9.58.0, 9.126.0: a Google button opens the real browser): the in-app browser helper. Instagram, TikTok, Facebook, Messenger, Snapchat, X, LinkedIn, Pinterest
      and LINE open links in their own browser, and those browsers cannot install a web app. This script runs first, in the <head> of BOTH the
      landing page (index.html) and the app (app.html), with the same text.
      9.58.0, value first: nothing is blocked any more. In such a browser the landing page and the app work as normal (window.__lcIab = "soft",
@@ -9,7 +9,8 @@
      when it helps:
        - on the landing page, a tap on an Install button: "Open in Chrome" (Android intent) / "Open in Safari" (iOS 17+, x-safari-https) /
          "Copy the link", plus "Review my last game here" (the app in this same browser) and a close button
-       - LC87.out(url): opens url in the real browser (the app's "Keep this review" step, LC94); where no app link exists it shows the copy screen
+       - LC87.out(url): opens url in the real browser (the app's "Keep this review" step, LC94; every Google button, LC39 googleStart); where no
+         app link exists, or when nothing opened within 2.5 seconds (9.126.0), it shows the screen with the link and the two taps
        - Android Instagram and Facebook still try Chrome once by themselves (they hand intent links to Chrome); if that does not happen the page simply works here.
      Not used in an installed app (standalone) or in a normal browser. ?lc_iab=0 switches it off for this tab (owner testing only).
      9.49.0, the install state (every browser, also when the helper is off): this script runs before anything else, so it catches Chrome's
@@ -18,7 +19,7 @@
      as soon as Chrome offers its prompt again, which Chrome only does when the app is NOT installed; it also runs out after 60 days without a launch). Android and desktop Chrome share
      that storage between the browser and the installed app, so the landing page can say "Open the app" instead of a dead Install button.
      LC87.installed(), LC87.bip(), LC87.standalone(), LC87.gate(), LC87.out(url). */
-  var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.59.0";
+  var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.126.0";
   var RE=/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|TikTok|musical_ly|BytedanceWebview|Bytedance|trill_|Snapchat|Twitter|LinkedInApp|Pinterest|Line\//i;
   function isIab(ua){return RE.test(String(ua||""))}
   function appOf(ua){ua=String(ua||"");return/Instagram/i.test(ua)?"Instagram":/TikTok|musical_ly|Bytedance|trill_/i.test(ua)?"TikTok":/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(ua)?"Facebook":/Snapchat/i.test(ua)?"Snapchat":/Twitter/i.test(ua)?"X":/LinkedIn/i.test(ua)?"LinkedIn":/Pinterest/i.test(ua)?"Pinterest":/Line\//i.test(ua)?"LINE":"this app"}
@@ -48,8 +49,10 @@
   if(!on)return;
   W.__lcIab="soft";
   var H=D.documentElement;H.classList.add("lc-iab");
-  /* 9.59.0: Google refuses sign-in inside in-app browsers ("disallowed_useragent"), so its button is hidden here; the e-mail code works */
-  var css="html.lc-iab [data-lc39-google],html.lc-iab .lc39-or{display:none!important}"
+  /* Google refuses a sign-in inside in-app browsers ("disallowed_useragent"). 9.59.0 hid its button here, which left only the e-mail, and that
+     mail does not reach everybody. 9.126.0: the button stays and says that it opens Chrome / Safari, where the sign-in goes on (?signin=1). */
+  try{H.style.setProperty("--lc-out",android?'"Chrome"':(ios&&iosV>=17)?'"Safari"':'"your browser"')}catch(e){}
+  var css="html.lc-iab [data-lc39-google]{flex-wrap:wrap;height:auto;row-gap:2px;padding-top:9px;padding-bottom:9px}html.lc-iab [data-lc39-google]::after{content:\"(opens \" var(--lc-out) \")\";white-space:nowrap;font-weight:600}"
     +"#lc87{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));background:rgba(15,23,42,.96);color:#e2e8f0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;overflow-y:auto}"
     +"#lc87[hidden]{display:none}"
     +"#lc87 .b{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px;border-radius:20px;background:radial-gradient(120% 80% at 50% 0%,#14304a 0%,#0f172a 60%);border:1px solid rgba(148,163,184,.22);box-sizing:border-box}"
@@ -75,7 +78,7 @@
     var here=o.here?'<a class="cp" id="lc87-here" href="'+esc(o.hereUrl)+'">Use the app here</a>':"";
     return'<div class="b" role="dialog" aria-modal="true" aria-labelledby="lc87-h"><button type="button" class="x" data-lc87-x aria-label="Close">×</button><img src="/icons/icon-192.png" alt="Lanckriet Chess" width="64" height="64">'
       +'<h1 id="lc87-h">'+(o.here?"Install from Chrome or Safari":"Open in Chrome or Safari")+'</h1>'
-      +'<p><b>The built-in browser of '+esc(app)+' cannot install apps.</b> '+(o.here?"Open this page in Chrome or Safari to install it, or try it right here first.":"Open the app in Chrome or Safari: your game comes along.")+'</p>'
+      +'<p><b>The built-in browser of '+esc(app)+' cannot '+(o.here?"install apps":"sign you in with Google or install apps")+'.</b> '+(o.here?"Open this page in Chrome or Safari to install it, or try it right here first.":"Open the app in Chrome or Safari: your game comes along.")+'</p>'
       +big+(android||(ios&&iosV>=17)?'<button type="button" class="cp" data-lc87-copy>Copy the link</button>':"")+here
       +'<p class="ok" id="lc87-ok" role="status" aria-live="polite"></p>'
       +'<ol>'+steps+"</ol></div>";
@@ -104,8 +107,16 @@
     try{var g=D.getElementById("lc87-go");setTimeout(function(){try{g.focus()}catch(e){}},50)}catch(e){}
   }
   /* open an address in the real browser: Chrome (Android intent), Safari (iOS 17+), otherwise the copy screen */
-  function out(x){var u=x||location.href;if(android)return nav(intentUrl(u));if(ios&&iosV>=17)return nav(safariUrl(u));gate({url:u})}
-  W.LC87.gate=gate;W.LC87.out=out;W.LC87.close=close;
+  function out(x){
+    var u=x||location.href,left=false,see=function(){if(D.hidden)left=true},gone=function(){left=true};
+    if(!android&&!(ios&&iosV>=17))return gate({url:u});
+    D.addEventListener("visibilitychange",see);W.addEventListener("pagehide",gone);W.addEventListener("blur",gone);
+    nav(android?intentUrl(u):safariUrl(u));
+    /* 9.126.0: some versions of these apps swallow the link and nothing happens: then the screen with the link and the two taps */
+    setTimeout(function(){D.removeEventListener("visibilitychange",see);W.removeEventListener("pagehide",gone);W.removeEventListener("blur",gone);
+      if(!left&&!D.hidden)gate({url:u})},2500);
+  }
+  W.LC87.gate=gate;W.LC87.out=out;W.LC87.close=close;W.LC87.where=android?"Chrome":(ios&&iosV>=17)?"Safari":"";
   /* the landing page: an Install button opens the screen (with "Review my last game here") instead of steps that cannot work in this browser */
   if(landing)D.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-install]");if(!a)return;e.preventDefault();e.stopImmediatePropagation();gate({here:true})},true);
   /* Android, Instagram and Facebook: try Chrome once by itself (they hand intent links to Chrome); when nothing happens, the page works here */

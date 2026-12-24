@@ -1,0 +1,330 @@
+{
+"note": "Functions that are live in the database (checked on 24 December 2026) but were made before sql/ kept every file: name -> the parameters of each version",
+"functions": {
+"lc19_golden_redeem": [
+[
+"p_code",
+"p_device"
+]
+],
+"lc19_rival_list": [
+[
+"p_id",
+"p_token"
+]
+],
+"lc19_group_list": [
+[
+"p_id",
+"p_token"
+]
+],
+"lc19_rival_add": [
+[
+"p_id",
+"p_ref",
+"p_token"
+]
+],
+"lc19_rival_remove": [
+[
+"p_id",
+"p_ref",
+"p_token"
+]
+],
+"lc19_group_create": [
+[
+"p_id",
+"p_kind",
+"p_name",
+"p_token"
+]
+],
+"lc19_group_join": [
+[
+"p_code",
+"p_id",
+"p_token"
+]
+],
+"lc19_group_leave": [
+[
+"p_group",
+"p_id",
+"p_token"
+]
+],
+"lc19_group_members": [
+[
+"p_group",
+"p_id",
+"p_token"
+]
+],
+"activity_sync": [
+[
+"p_days",
+"p_games",
+"p_name",
+"p_pid",
+"p_secret",
+"p_share",
+"p_today"
+]
+],
+"activity_forget": [
+[
+"p_pid",
+"p_secret"
+]
+],
+"activity_board": [
+[
+"p_pid",
+"p_pids",
+"p_secret",
+"p_today"
+]
+],
+"lc7_admin_claim_owner": [
+[
+"p_id",
+"p_token"
+]
+],
+"lc7_sponsor_banner": [
+[]
+],
+"lc7_register": [
+[
+"p_device",
+"p_name",
+"p_ref"
+]
+],
+"lc7_approved_partners": [
+[]
+],
+"lc7_top_creators": [
+[
+"p_limit"
+]
+],
+"lc7_top_referrers": [
+[
+"p_limit"
+]
+],
+"lc7_hall_of_fame": [
+[
+"p_limit"
+]
+],
+"lc7_shop_catalog": [
+[]
+],
+"lc7_admin_record_purchase": [
+[
+"p_amount_cents",
+"p_discount_code",
+"p_email",
+"p_member_id",
+"p_product",
+"p_ref",
+"p_source",
+"p_support_code"
+]
+],
+"lc7_admin_set_sponsor_banner": [
+[
+"p_active",
+"p_icon",
+"p_name",
+"p_text",
+"p_url"
+]
+],
+"lc7_admin_create_event": [
+[
+"p_hours",
+"p_multiplier",
+"p_partner_id",
+"p_popup",
+"p_starts_at",
+"p_title"
+]
+],
+"lc14_catalog": [
+[
+"p_id",
+"p_token"
+]
+],
+"lc14_course_content": [
+[
+"p_course",
+"p_id",
+"p_token"
+]
+],
+"lc14_redeem_course_key": [
+[
+"p_id",
+"p_key",
+"p_token"
+]
+],
+"lc14_request_business_key": [
+[
+"p_id",
+"p_token"
+]
+],
+"lc14_partner_overview": [
+[
+"p_id",
+"p_token"
+]
+],
+"lc14_submit_course": [
+[
+"p_content",
+"p_id",
+"p_price_cents",
+"p_slug",
+"p_summary",
+"p_title",
+"p_token"
+]
+],
+"lc79_sparring_upsert": [
+[
+"p_chess_com",
+"p_elo",
+"p_id",
+"p_lichess",
+"p_listed",
+"p_name",
+"p_secret"
+]
+],
+"lc79_sparring_forget": [
+[
+"p_id",
+"p_secret"
+]
+],
+"lc79_sparring_list": [
+[
+"p_limit"
+]
+],
+"lc26_profile_get": [
+[]
+],
+"lc26_profile_put": [
+[
+"p_base_rev",
+"p_state"
+]
+],
+"lc30_whoami": [
+[]
+],
+"lc30_hero_get": [
+[]
+],
+"lc30_overlay_get": [
+[]
+],
+"lc30_attribution_set": [
+[
+"p_creator",
+"p_detail",
+"p_device",
+"p_source"
+]
+],
+"lc30_submit": [
+[
+"p_device",
+"p_email",
+"p_kind",
+"p_message",
+"p_meta"
+]
+],
+"lc30_hero_admin": [
+[]
+],
+"lc30_submissions_admin": [
+[
+"p_month"
+]
+],
+"lc30_attribution_stats": [
+[]
+],
+"lc30_hero_set": [
+[
+"p_banners",
+"p_live",
+"p_live_hours",
+"p_live_url",
+"p_play_url"
+]
+],
+"lc30_overlay_add": [
+[
+"p_level",
+"p_moves",
+"p_note",
+"p_path",
+"p_source",
+"p_tree"
+]
+],
+"lc30_submission_set": [
+[
+"p_id",
+"p_status"
+]
+],
+"lc30_award": [
+[
+"p_days",
+"p_id"
+]
+],
+"lc30_overlay_remove": [
+[
+"p_id"
+]
+],
+"lc36_my_perks": [
+[]
+],
+"lc43_account_exists": [
+[
+"p_email"
+]
+],
+"lc50_data_briefing": [
+[
+"p_exclude_test",
+"p_from",
+"p_to"
+]
+],
+"lc50_admin_settings_get": [
+[]
+],
+"lc50_admin_reset": [
+[
+"p_confirm",
+"p_mode"
+]
+]
+}
+}

@@ -77,7 +77,8 @@ const LC139=(()=>{
   }
   /* the Growth extra: plain tables (pure, from the server's JSON) */
   const pct=(a,b)=>b>0?Math.round(a/b*100)+"%":"–";
-  const CODES={no_games:"No finished rated game found",site_unreachable:"Chess.com / Lichess did not answer",engine:"Stockfish did not start",clean_games:"Clean games (no big mistake)",closed_early:"Closed before the result"};
+  const CODES={no_games:"No finished rated game found",site_unreachable:"Chess.com / Lichess did not answer",engine:"Stockfish did not start",clean_games:"Clean games (no big mistake)",closed_early:"Closed before the result",
+    mail_not_sent:"The sign-in e-mail was refused: set your own mail server in Supabase (Authentication > Emails > SMTP)",mail_limit:"The sign-in e-mail limit was reached: set your own mail server in Supabase (Authentication > Emails > SMTP)"};
   function codeName(kind,code){if(CODES[code])return CODES[code];if(/^closed_step_/.test(code))return"First-run sheet closed (step "+code.slice(12)+")";if(/^ended_at_/.test(code))return"Tour ended at “"+code.slice(9)+"”";return code.replace(/_/g," ")}
   function growthHTML(x,cfg){
     if(!x||x.ok===false)return"";

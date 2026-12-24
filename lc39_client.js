@@ -73,17 +73,39 @@ const LC39=(()=>{
     return'<section class="panel pad lc39-gate"><span class="eyebrow">Social</span><h2>Connect your email to unlock Social</h2>'
       +'<p>Friends, the community, live streams and referrals need an account, so nobody can post under your name and your progress stays safe. It takes about 20 seconds.</p>'
       +'<button type="button" class="btn btn-primary lc39-google" data-lc39-google>Continue with Google</button>'
-      +'<p class="small muted lc39-or">or get a 6-digit code by email</p>'
-      +'<form data-lc39-mail class="lc39-row"><input class="input" name="email" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address"><button type="submit" class="btn btn-ghost">Send me a code</button></form>'
-      +'<form data-lc39-code class="lc39-row" hidden><input class="input" name="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="6-digit code" aria-label="Code from your email"><button type="submit" class="btn btn-primary">Confirm</button></form>'
-      +'<p class="form-msg" data-lc39-gmsg aria-live="polite"></p></section>';
+      +'<p class="small muted lc39-or">or get a sign-in link by email</p>'
+      +'<form data-lc39-mail class="lc39-row"><input class="input" name="email" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address"><button type="submit" class="btn btn-ghost">Email me a sign-in link</button></form>'
+      +LC26.sync.codeForm("lc39")+'<p class="form-msg" data-lc39-gmsg aria-live="polite"></p></section>';
   }
   function gate(route,view){
     try{if(sess()||admin())return false}catch(e){return false}
     view.innerHTML=gateHTML();return true;
   }
+  /* 9.126.0: Google refuses a sign-in inside Instagram, TikTok and Facebook. The button was hidden there and only the e-mail was left. Now it
+     opens this page in Chrome / Safari (LC87.out) with ?signin=1, where goOn() takes them straight to Google. The DM thread, the chess name
+     and the source come along (LC140.resumeUrl); a page someone came for (the New Year offer, a book) stays the page. */
+  const KEEP=/^(new-year|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors)$/;
+  function outsideUrl(){
+    let u="";try{if(typeof LC140!=="undefined")u=LC140._t.resumeUrl()}catch(e){}
+    const x=new URL(u||"/app.html",location.href),r=hashNow();
+    x.searchParams.set("signin","1");x.hash=KEEP.test(r)?r:"";return x.href;
+  }
+  function readSignin(){
+    try{
+      const u=new URL(location.href);if(u.searchParams.get("signin")!=="1")return;
+      u.searchParams.delete("signin");history.replaceState(history.state,"",u.pathname+u.search+u.hash);
+      if(!sess()&&window.__lcIab!=="soft")window.__lcSignIn=Date.now();      /* LC140 waits with the review: one step at a time */
+    }catch(e){}
+  }
+  /* called by boot() when every module kept what the link brought */
+  function goOn(){
+    if(!window.__lcSignIn)return;
+    try{if(hashNow()==="new-year"&&typeof LC155!=="undefined")LC155.comeBack()}catch(e){}
+    googleStart();setTimeout(()=>{window.__lcSignIn=0},5000);                  /* no Google page (offline, refused): the app goes on by itself */
+  }
   function googleStart(){
     try{
+      if(window.__lcIab==="soft"&&window.LC87&&LC87.out){LC87.out(outsideUrl());return}
       const c=LC26.sync.cfg();if(!c.url){say("Google sign-in is not connected yet.","bad");return}
       location.href=c.url+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(location.origin+location.pathname);
     }catch(e){say("Google sign-in is not available right now.","bad")}
@@ -99,15 +121,15 @@ const LC39=(()=>{
     let h="";try{h=sessionStorage.getItem("lc39-oauth")||"";sessionStorage.removeItem("lc39-oauth")}catch(e){}
     if(!h)return;
     const p=new URLSearchParams(h.replace(/^#/,""));
-    if(p.get("error_description")){say("Google sign-in did not finish. Try again or use an email code.","bad");return}
+    if(p.get("error_description")){say(p.get("error_code")==="otp_expired"?"That sign-in link has expired or was already used. Ask for a new one.":"Sign-in did not finish. Try again, or ask for a new sign-in link.","bad");return}
     const at=p.get("access_token");if(!at)return;
     try{
       const r=await LC26.sync.http("/auth/v1/user",{method:"GET",headers:{Authorization:"Bearer "+at}});
       const em=r&&r.status===200&&r.data&&r.data.email?String(r.data.email).toLowerCase():"";
-      if(!em){say("Google sign-in did not finish. Try again or use an email code.","bad");return}
+      if(!em){say("Sign-in did not finish. Try again, or ask for a new sign-in link.","bad");return}
       wr("lc26-auth",{access_token:at,refresh_token:p.get("refresh_token")||"",exp:Date.now()+(+p.get("expires_in")||3600)*1e3,email:em});
       await afterSignIn(em);
-    }catch(e){say("Google sign-in did not finish. Try again or use an email code.","bad")}
+    }catch(e){say("Sign-in did not finish. Try again, or ask for a new sign-in link.","bad")}
   }
 
   /* ================= 4. "May we email you about events?" (explicit, two buttons, stored by the server) ================= */
@@ -121,13 +143,14 @@ const LC39=(()=>{
     try{
       if(!sess()||typeof openSheet!=="function"||Q(".lc39-mailsheet"))return;
       if(!force&&(rd(MK,null)||rd("lc36-consent",0)))return;
-      openSheet({title:"Email updates?",cls:"lc39-sheet lc39-mailsheet",noFocus:true,html:'<p>May we use your email to send you invitations to live events, new lessons and Hub news? You can change this at any time in your account.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc39-mail-yes data-close>Yes, keep me posted</button><button type="button" class="btn btn-ghost" data-lc39-mail-no data-close>No thanks</button></div><p class="form-msg" data-lc39-mmsg aria-live="polite"></p>'});
+      try{if(typeof LC57!=="undefined"&&LC57.openIncentive())return}catch(e){}
+       openSheet({title:"Email updates?",cls:"lc39-sheet lc39-mailsheet",noFocus:true,html:'<p>May we use your email to send you invitations to live events, new lessons and Hub news? You can change this at any time in your account.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc39-mail-yes data-close>Yes, keep me posted</button><button type="button" class="btn btn-ghost" data-lc39-mail-no data-close>No thanks</button></div><p class="form-msg" data-lc39-mmsg aria-live="polite"></p>'});
     }catch(e){}
   }
   function paintAccount(view){
     const f=Q("form[data-lc26-mail]",view);
-    if(f&&!Q("[data-lc39-google]",view)){const b=document.createElement("div");b.className="lc39-accg";b.innerHTML='<button type="button" class="btn btn-primary lc39-google" data-lc39-google>Continue with Google</button><p class="small muted lc39-or">or use an email code</p>';f.parentNode.insertBefore(b,f)}
-    if(sess()&&!Q(".lc39-mailcard",view)){
+    if(f&&!Q("[data-lc39-google]",view)){const b=document.createElement("div");b.className="lc39-accg";b.innerHTML='<button type="button" class="btn btn-primary lc39-google" data-lc39-google>Continue with Google</button><p class="small muted lc39-or">or get a sign-in link by email</p>';f.parentNode.insertBefore(b,f)}
+    if(sess()&&!Q(".lc39-mailcard",view)&&/^(account|profile)$/.test(hashNow())){   /* 9.125.0: a late timer put this card on the page that was opened next */
       const m=rd(MK,null),c=document.createElement("section");c.className="panel pad lc39-mailcard";
       c.innerHTML='<h3>Email updates</h3><p class="small muted">Events, new lessons and Hub news. '+(m?(m.v?"You said yes.":"You said no."):"You have not answered yet.")+'</p><div class="btn-row"><button type="button" class="btn '+(m&&m.v?"btn-primary":"btn-ghost")+'" data-lc39-mail-yes aria-pressed="'+!!(m&&m.v)+'">Yes, email me</button><button type="button" class="btn '+(m&&m.v===false?"btn-primary":"btn-ghost")+'" data-lc39-mail-no aria-pressed="'+!!(m&&m.v===false)+'">No emails</button></div><p class="form-msg" data-lc39-mmsg aria-live="polite"></p>';
       view.insertBefore(c,view.children[1]||null);
@@ -141,7 +164,7 @@ const LC39=(()=>{
     const base="https://api.chess.com/pub/player/"+encodeURIComponent(String(u).toLowerCase());
     const a=await(await fetch(base+"/games/archives")).json();let out=[];
     const urls=(a.archives||[]).slice(-3).reverse();
-    for(const url of urls){const g=await(await fetch(url)).json();(g.games||[]).slice().reverse().forEach(x=>out.push(x));if(out.length>=n)break}
+    for(const url of urls){const g=await(await fetch(url)).json();(g.games||[]).slice().reverse().forEach(x=>{if(x&&(!x.rules||x.rules==="chess"))out.push(x)});if(out.length>=n)break}
     return out.slice(0,n).map(x=>{
       const white=String(x.white&&x.white.username||"").toLowerCase()===String(u).toLowerCase(),me=white?x.white:x.black,op=white?x.black:x.white;
       const draw=["agreed","repetition","stalemate","insufficient","50move","timevsinsufficient"].indexOf(me.result)>=0;
@@ -149,10 +172,11 @@ const LC39=(()=>{
     }).filter(g=>g.pgn);
   }
   async function liGames(u,n){
-    const r=await fetch("https://lichess.org/api/games/user/"+encodeURIComponent(u)+"?max="+n+"&pgnInJson=true&clocks=false&opening=false",{headers:{Accept:"application/x-ndjson"}});
+    /* 9.94.0: the same games as on Chess.com: finished games of standard chess only (no variants, no game still running) */
+    const r=await fetch("https://lichess.org/api/games/user/"+encodeURIComponent(u)+"?max="+n+"&pgnInJson=true&clocks=false&opening=false&finished=true&ongoing=false&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence",{headers:{Accept:"application/x-ndjson"}});
     const txt=await r.text();const out=[];
     txt.split("\n").forEach(l=>{l=l.trim();if(!l)return;try{
-      const x=JSON.parse(l),w=x.players&&x.players.white,b=x.players&&x.players.black;
+      const x=JSON.parse(l),w=x.players&&x.players.white,b=x.players&&x.players.black;if(x.variant&&x.variant!=="standard")return;
       const white=String(w&&w.user&&w.user.name||"").toLowerCase()===String(u).toLowerCase(),op=white?b:w;
       const res=!x.winner?"draw":((x.winner==="white")===white?"win":"loss");
       if(x.pgn)out.push({site:"lichess",pgn:x.pgn,color:white?"w":"b",opp:op&&op.user&&op.user.name||"Anonymous",oppR:op&&op.rating,res:res,tc:x.speed,t:x.createdAt||0});
@@ -165,9 +189,9 @@ const LC39=(()=>{
     const g=site==="lichess"?await liGames(user,n):await ccGames(user,n);
     libCache[k]={t:Date.now(),g:g};return g;
   }
-  const acct=site=>{try{return Elo.acct(site)}catch(e){return null}};
+  const acct=site=>{let a=null;try{a=Elo.acct(site)}catch(e){}if(a&&a.user)return a;try{const p=App.profile||{},u=site==="lichess"?p.lichess_username:p.chess_com_username;if(u)return{user:String(u),site:site}}catch(e){}return a};   /* 9.25.0: the name from the first-run questions counts too */
   function libRows(list){
-    return list.map((g,i)=>'<button type="button" class="lc39-g is-'+g.res+'" data-lc39-game="'+i+'"><span class="lc39-gr">'+(g.res==="win"?"W":g.res==="draw"?"D":"L")+'</span><span class="lc39-gm"><b>vs '+E(g.opp)+(g.oppR?' ('+E(g.oppR)+')':'')+'</b><small>'+(g.color==="w"?"White":"Black")+' · '+E(g.tc||"")+' · '+new Date(g.t).toLocaleDateString()+'</small></span><span class="lc39-gt">Trim</span></button>').join("");
+    return list.map((g,i)=>'<button type="button" class="lc39-g is-'+g.res+'" data-lc39-game="'+i+'"><span class="lc39-gr">'+(g.res==="win"?"W":g.res==="draw"?"D":"L")+'</span><span class="lc39-gm"><b>vs '+E(g.opp)+(g.oppR?' ('+E(g.oppR)+')':'')+'</b><small>'+(g.color==="w"?"White":"Black")+' · '+E(g.tc||"")+' · '+new Date(g.t).toLocaleDateString()+'</small></span><span class="lc52-spark" data-lc52-spark></span><span class="lc39-gt">Trim</span></button>').join("");
   }
   function paintLibrary(route,view){
     if(route!=="trim")return;
@@ -184,7 +208,7 @@ const LC39=(()=>{
         const paint=async force=>{
           const a=acct(cur),box=Q("[data-lc39-list]",card);if(!a||!box)return;
           box.innerHTML='<p class="muted small">Loading your latest games…</p>';
-          try{if(force)delete libCache[cur+":"+String(a.user).toLowerCase()+":20"];list=await games(cur,a.user,20);box.innerHTML=list.length?libRows(list):'<p class="muted">No games found for '+E(a.user)+' yet.</p>';if(!force)autoTrim(view,list)}
+          try{if(force)delete libCache[cur+":"+String(a.user).toLowerCase()+":20"];list=await games(cur,a.user,20);window.__lc52list=list;box.innerHTML=list.length?libRows(list):'<p class="muted">No games found for '+E(a.user)+' yet.</p>';if(!force)autoTrim(view,list)}
           catch(e){box.innerHTML='<p class="form-msg is-bad">Could not load your games right now. Check your connection and try again.</p>'}
         };
         card.innerHTML='<div class="lc39-libhead"><h2 class="lc39-hl">Trim your library</h2><div class="seg" role="group" aria-label="Game source">'+sites.map(s=>'<button type="button" data-lc39-site="'+s+'" aria-pressed="'+(s===cur)+'">'+nameOf(s)+'</button>').join("")+'</div></div><p class="muted small">Pick a game. Your Hub loads it into the review below.</p><div data-lc39-list></div><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc39-refresh>Refresh</button></div>';
@@ -202,14 +226,28 @@ const LC39=(()=>{
      left, or reviews are unlimited, the review starts by itself. Never on the first-time road (it picks its own games), never over a game
      that is already loaded, never with a bought token. Once per visit. */
   let autoVisit=false;
+  const movesKey=view=>QA("#an-moves .mv",view).map(x=>String(x.textContent||"").replace(/[^A-Za-z0-9+#=-]/g,"")).join(" ").slice(0,600);
+  function runAuto(view,n0){
+    let n=0;const iv=setInterval(()=>{
+      if(++n>40||hashNow()!=="trim"||!view.isConnected){clearInterval(iv);return}
+      const rv=Q('[data-act="review"]',view),m=Q("#an-moves .mv",view),bar=Q("#an-review-bar",view);
+      if(rv&&!rv.disabled&&m&&!(bar&&!bar.hidden)){clearInterval(iv);wr("lc39-autog",{k:movesKey(view),n:n0||1,at:Date.now()});rv.click()}
+    },400);
+  }
+  /* 9.125.0: the review that runs by itself was cut off (another page, a reload): it starts again when the person comes back to that game, twice at most */
+  function resumeAuto(view){
+    const au=rd("lc39-autog",null),rep=Q("#an-report",view);
+    if(!au||!au.k||+au.n>2||Date.now()-(+au.at||0)>36e5||!Q("#an-moves .mv",view)||rep&&String(rep.textContent||"").trim()||movesKey(view)!==au.k)return false;
+    runAuto(view,+au.n+1);return true;
+  }
   function autoTrim(view,list){
     try{
-      if(!list||!list.length||autoVisit||hashNow()!=="trim")return;autoVisit=true;
+      if(!list||!list.length||hashNow()!=="trim")return;if(resumeAuto(view)||autoVisit)return;autoVisit=true;
       if(CONFIG.lc39&&CONFIG.lc39.autoTrim===false)return;
       try{if(typeof LC42!=="undefined"&&LC42.owns())return}catch(e){}
       if(rd("lc39-jump",null))return;
       const mv=Q("#an-moves",view),ta=Q("#an-pgn",view);
-      if(mv&&mv.children.length||ta&&String(ta.value||"").trim())return;
+      if(mv&&mv.querySelector(".mv")||ta&&String(ta.value||"").trim())return;   /* 9.125.0: "No game loaded yet" is not a game: this never ran */
       const seen=rd("lc39-auto",{})||{},sig=g=>String(g.site||"")+":"+String(g.t||"")+":"+String(g.opp||"");
       const g=list.filter(x=>!seen[sig(x)])[0];if(!g)return;
       seen[sig(g)]=Date.now();const ks=Object.keys(seen);if(ks.length>80)ks.sort((a,b)=>seen[a]-seen[b]).slice(0,ks.length-80).forEach(k=>{delete seen[k]});wr("lc39-auto",seen);
@@ -217,11 +255,7 @@ const LC39=(()=>{
       let free=true;/* 9.87.0: the engine review is free and unlimited; deep coaching takes the token (LC118) */
       say(free?"Your newest game is on the board. The Trim review runs by itself.":"Your newest game is on the board. Tap Run the Trim review when you are ready.","good");
       if(!free)return;
-      let n=0;const iv=setInterval(()=>{
-        if(++n>40||hashNow()!=="trim"){clearInterval(iv);return}
-        const rv=Q('[data-act="review"]',view),m=Q("#an-moves",view),bar=Q("#an-review-bar",view);
-        if(rv&&!rv.disabled&&m&&m.children.length&&!(bar&&!bar.hidden)){clearInterval(iv);rv.click()}
-      },400);
+      runAuto(view,1);
     }catch(e){}
   }
   function loadIntoTrim(view,g,steps){
@@ -246,6 +280,7 @@ const LC39=(()=>{
     return'<div class="lc39-bd" role="img" aria-label="Position before your blunder">'+out+"</div>";
   }
   const evTxt=cp=>Math.abs(cp)>=9000?(cp>0?"+M":"-M"):((cp>0?"+":"")+(cp/100).toFixed(1));
+  function endScore(fen){try{const c=new Chess(fen);if(!c.game_over())return null;return c.in_checkmate()?(c.turn()==="w"?-1e4:1e4):0}catch(e){return null}}
   async function findBlunder(g,onProg,alive){
     const ch=new Chess();if(!ch.load_pgn(g.pgn))return null;
     const hist=ch.history({verbose:true}),b=new Chess(),fens=[b.fen()];
@@ -253,17 +288,32 @@ const LC39=(()=>{
     const cap=Math.min(hist.length,90),ev=[],best=[];
     for(let i=0;i<=cap;i++){
       if(!alive())return null;
+      /* a finished game gives the engine no line: that used to read as 0.0 and turned a delivered mate into a "blunder". Keep the terminal score (white's point of view, like the engine lines). */
+      const fin=endScore(fens[i]);
+      if(fin!==null){ev[i]=fin;best[i]=null;onProg(i/cap);continue}
       const r=await Engine.analyse(fens[i],{depth:10,multipv:1});
       const l=r&&r.lines&&r.lines[0];ev[i]=l?Engine.toCp(l):0;best[i]=r&&r.best||null;onProg(i/cap);
     }
     const w=g.color==="w";let top=null;
     for(let i=w?0:1;i<cap;i+=2){
+      const pm=hist[i];
+      if(/#$/.test(pm.san))continue;                                   /* checkmate delivered: a won game, never a turning point */
+      if(best[i]&&best[i]===pm.from+pm.to+(pm.promotion||""))continue; /* the engine's own choice: there is no "stronger move" to show */
       const before=w?ev[i]:-ev[i],after=w?ev[i+1]:-ev[i+1],loss=before-after;
       if(i>=6&&loss>=150&&before>-500&&(!top||loss>top.loss))top={ply:i,loss:loss,before:before,after:after,played:hist[i],fen:fens[i],bestUci:best[i]};
     }
     if(!top)return{none:true};
     top.bestSan=top.bestUci?(Engine.uciToSan(top.fen,top.bestUci)||top.bestUci):"";
     top.no=Math.floor(top.ply/2)+1;return top;
+  }
+  /* the turning-point card. A delivered checkmate is a success, never a mistake: no "better move" button. */
+  function turnHTML(r,flip){
+    const mv=r.played,mate=/#$/.test(mv.san||"");
+    if(mate)return'<p class="lc39-qwh">You delivered checkmate!</p><p><b>You played '+E(mv.san)+'.</b> That ends the game in your favour. Nothing to fix in this move.</p><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button><button type="button" class="btn btn-ghost" data-close>Continue</button></div>';
+    const can=!!r.bestSan&&r.bestSan!==mv.san;
+    return'<p class="lc39-qwh">Your biggest turning point: move '+r.no+'.</p>'+boardHTML(r.fen,[mv.from],flip)+'<p><b>You played '+E(mv.san)+'</b> and the evaluation fell from '+E(evTxt(r.before))+' to '+E(evTxt(r.after))+'.</p><p class="lc39-hint">Hint: before you moved, what was your opponent threatening, and what changed on the board? That is the M in MSPC.</p>'
+      +(can?'<p data-lc39-ans hidden><b>A stronger move was '+E(r.bestSan)+'.</b> Try to see why before you explore it.</p>':"")
+      +'<div class="btn-row">'+(can?'<button type="button" class="btn btn-ghost" data-lc39-show>Show me the better move</button>':"")+'<button type="button" class="btn btn-ghost" data-lc39-fix>Explore the fix</button></div><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button></div>';
   }
   async function quickWin(site,user,done){
     let alive=true,sh=null;
@@ -275,14 +325,16 @@ const LC39=(()=>{
       if(rd(key,"")===g.pgn.length+":"+g.t){end();return}
       sh=openSheet({title:"Your quick win",cls:"lc39-sheet lc39-qw",noFocus:true,html:'<p>Reading your latest game with Stockfish on this device…</p><div class="lc39-prog"><span data-lc39-prog></span></div><p class="small muted" data-lc39-qwmsg></p>',onClose:()=>{alive=false}});
       const el=sh&&sh.el;
+      if(el)el.addEventListener("click",e=>{if(!e.target.closest("[data-lc42-full]"))return;e.stopPropagation();e.preventDefault();alive=false;try{sh.close()}catch(x){}try{if(!LC42.startFirst({pgn:g.pgn,color:g.color,site:site,user:user}))end()}catch(x){end()}},true);
       const r=await findBlunder(g,p=>{const s=el&&Q("[data-lc39-prog]",el);if(s)s.style.width=Math.round(p*100)+"%"},()=>alive&&!!(el&&el.isConnected));
       if(!alive||!el||!el.isConnected){end();return}
       wr(key,g.pgn.length+":"+g.t);
-      if(!r||r.none){el.innerHTML='<p><b>Clean game.</b> No big blunder in your latest game. Nice work. Your Hub will now look for patterns across more games.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-close>Continue</button></div>';el.addEventListener("click",e=>{if(e.target.closest("[data-close]")){try{sh.close()}catch(x){}end()}});return}
+      if(!r||r.none){el.innerHTML='<p><b>Clean game.</b> No big blunder in your latest game. Nice work. Your Hub will now look for patterns across more games.</p><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button><button type="button" class="btn btn-ghost" data-close>Continue</button></div>';el.addEventListener("click",e=>{if(e.target.closest("[data-close]")){try{sh.close()}catch(x){}end()}});return}
       const mv=r.played;let shown=false;
-      el.innerHTML='<p class="lc39-qwh">Your biggest turning point: move '+r.no+'.</p>'+boardHTML(r.fen,[mv.from],g.color==="b")+'<p><b>You played '+E(mv.san)+'</b> and the evaluation fell from '+E(evTxt(r.before))+' to '+E(evTxt(r.after))+'.</p><p class="lc39-hint">Hint: before you moved, what was your opponent threatening, and what changed on the board? That is the M in MSPC.</p><p data-lc39-ans hidden><b>A stronger move was '+E(r.bestSan)+'.</b> Try to see why before you explore it.</p><div class="btn-row"><button type="button" class="btn btn-ghost" data-lc39-show>Show me the better move</button><button type="button" class="btn btn-primary" data-lc39-fix>Explore the fix</button></div>';
+      el.innerHTML=turnHTML(r,g.color==="b");
       el.addEventListener("click",e=>{
         if(e.target.closest("[data-lc39-show]")&&!shown){shown=true;const a=Q("[data-lc39-ans]",el);if(a)a.hidden=false;e.target.closest("[data-lc39-show]").hidden=true}
+        if(e.target.closest("[data-close]")&&!e.target.closest("[data-lc39-fix]")){try{sh.close()}catch(x){}end();return}
         if(e.target.closest("[data-lc39-fix]")){wr("lc39-jump",{pgn:g.pgn,color:g.color,ply:r.ply});try{sh.close()}catch(x){}end();location.hash="#trim"}
       });
     }catch(e){try{sh&&sh.close()}catch(x){}end()}
@@ -294,6 +346,7 @@ const LC39=(()=>{
       LC36.micro.offer=function(site,user){
         const self=this,args=arguments;
         if(!user)return o.apply(self,args);
+        try{if(typeof LC42!=="undefined"&&LC42.owns())return}catch(e){}
         try{quickWin(site,user,()=>setTimeout(()=>{try{o.apply(self,args)}catch(e){}},400))}catch(e){return o.apply(self,args)}
       };
       LC36.micro.__lc39=true;
@@ -364,7 +417,7 @@ const LC39=(()=>{
     const p=Q("#pm-panel");if(!p||p.hidden||Q(".lc39-pmav",p))return;
     const head=Q(".lc30-pmhead",p);
     if(head){let nm="";try{nm=(App.profile&&App.profile.name)||""}catch(e){}
-      const av=document.createElement("div");av.className="lc39-pmav";av.innerHTML='<span class="lc39-bubble" aria-hidden="true">'+E((nm||"Y").slice(0,1).toUpperCase())+'</span><span class="lc39-pmlv">Level '+lvlNow()+'</span>';
+      const av=document.createElement("div");av.className="lc39-pmav";av.innerHTML='<span class="lc39-bubble" aria-hidden="true">'+E((nm||"Y").slice(0,1).toUpperCase())+'</span><span class="lc39-pmlv">'+(()=>{try{return getUserLevel().long}catch(e){return"Level "+lvlNow()}})()+'</span>';
       head.insertBefore(av,head.firstChild)}
     if(admin()&&!Q("[data-lc39-video]",p)){const b=document.createElement("button");b.type="button";b.setAttribute("role","menuitem");b.className="pm-item";b.setAttribute("data-lc39-video","");b.innerHTML=ic("video")+"<span>Walkthrough video link (admin)</span>";p.appendChild(b)}
     const items=QA("a.pm-item",p).filter(a=>!a.hasAttribute("data-lc39-keep"));
@@ -376,8 +429,8 @@ const LC39=(()=>{
   }
 
   /* --- Skool-style community --- */
-  const CATS=[["","All"],["general","General"],["wins","Wins"],["questions","Questions"],["games","Games to review"],["announcements","Announcements"]];
-  const CATN={general:"General",wins:"Wins",questions:"Questions",games:"Games to review",announcements:"Announcements"};
+  const CATS=(window.LC68CATS=[["","All"],["general","General"],["wins","Wins"],["questions","Questions"],["games","Games to review"],["announcements","Announcements"]]);
+  const CATN=(window.LC68CATN={general:"General",wins:"Wins",questions:"Questions",games:"Games to review",announcements:"Announcements"});
   function refCode(){const a=rd("lc-v71-ref","")||rd("lc36-ref","");return String(a||"").toLowerCase()}
   function postCard(p){
     return'<article class="lc39-post'+(p.pinned?" is-pin":"")+'"><div class="lc39-pr"><span class="lc39-av">'+E((p.name||"?").slice(0,1).toUpperCase())+'<i class="lc39-lv" title="Level '+p.level+'">'+p.level+'</i></span><div><b>'+E(p.name)+'</b><small> · '+ago(p.created)+' · '+E(CATN[p.category]||p.category)+(p.pinned?" · 📌 Pinned":"")+'</small></div></div>'
@@ -403,7 +456,7 @@ const LC39=(()=>{
       if(S.busy)return;S.busy=true;if(reset){S.page=0;S.posts=[]}
       const r=await api("c39_feed",{community:S.comm||"main",category:S.cat,page:S.page});S.busy=false;if(!alive())return;
       if(r&&r.ok===true){S.posts=S.posts.concat(r.posts||[]);S.more=!!r.more;S.thread=null;body().innerHTML=feedHTML()}
-      else body().innerHTML='<p class="form-msg is-bad">'+E(why(r))+'</p>';
+      else{try{LC45.commError(body(),r,()=>loadFeed(true))}catch(e){body().innerHTML='<p class="form-msg is-bad">'+E(why(r))+'</p>'}}
     }
     async function openThread(id){
       const r=await api("c39_post_get",{id:id});if(!alive())return;
@@ -414,10 +467,10 @@ const LC39=(()=>{
         +'<div class="lc39-cform"><textarea class="input" data-c-ctext rows="3" maxlength="1500" placeholder="Write a comment…" aria-label="Your comment"></textarea><div class="btn-row"><button type="button" class="btn btn-primary" data-c-csend="'+p.id+'">Comment</button></div><p class="form-msg" data-c-msg aria-live="polite"></p></div>';
     }
     async function board(){
-      const r=await api("c39_board",{community:S.comm||"main"});
+      const r=await api("c39_board",{community:S.comm||"main",name:(()=>{try{return String(App.profile.name||"").trim().split(/\s+/)[0]||""}catch(e){return""}})()});
       if(!(r&&r.ok===true)){say(why(r),"bad");return}
       const m=r.me,need=m.next?(m.next-m.pts)+" more points to Level "+(m.level+1):"Top level reached";
-      try{openSheet({title:"Leaderboard",cls:"lc39-sheet",html:'<p><b>You: Level '+m.level+'</b> · '+m.pts+' points<br><small class="muted">'+E(need)+'. Members like your posts and comments: each like is 1 point.</small></p><ol class="lc39-bd-list">'+(r.board.length?r.board.map((b,i)=>'<li><span>'+(i+1)+'</span><b>'+E(b.name)+'</b><i>Lv '+b.level+'</i><em>'+b.pts+'</em></li>').join(""):'<li class="muted">No points yet. Post something and earn the first ones.</li>')+'</ol>'})}catch(e){}
+      try{openSheet({title:"Leaderboard",cls:"lc39-sheet",html:'<p><b>You: Level '+m.level+'</b> · '+m.pts+' points<br><small class="muted">'+E(need)+'. Members like your posts and comments: each like is 1 point.</small></p><ol class="lc39-bd-list">'+(r.board.length?r.board.map((b,i)=>'<li'+(b.coach?' class="is-coach"':b.you?' class="is-you"':'')+'><span>'+(b.coach?"👑":(b.rank!=null?b.rank:i+1))+'</span><b>'+E(b.name)+(b.coach?' <small>Coach</small>':'')+(b.you?' <small>you</small>':'')+'</b><i>Lv '+b.level+'</i><em>'+b.pts+'</em></li>').join(""):'<li class="muted">No points yet. Post something and earn the first ones.</li>')+'</ol>'})}catch(e){}
     }
     view.addEventListener("change",e=>{const sw=e.target.closest("[data-c-sw]");if(sw){S.comm=sw.value;wr("lc39-comm",S.comm);S.cat="";loadFeed(true)}});
     view.addEventListener("click",async e=>{
@@ -455,7 +508,7 @@ const LC39=(()=>{
         const ref=refCode(),mine=S.comms.filter(c=>c.code!=="main"&&ref&&(String(c.code).toLowerCase()===ref||String(c.partner||"").toLowerCase()===ref))[0];
         if(!S.comm||!S.comms.some(c=>c.code===S.comm))S.comm=mine?mine.code:"main";
         paintSwitch();loadFeed(true);
-      }else body().innerHTML='<p class="form-msg is-bad">'+E(why(r))+'</p>';
+      }else{try{LC45.commError(body(),r,()=>{try{rerender()}catch(e){}})}catch(e){body().innerHTML='<p class="form-msg is-bad">'+E(why(r))+'</p>'}}
     })();
     return()=>{};
   }
@@ -485,8 +538,8 @@ const LC39=(()=>{
     if(!fm&&!fc)return;e.preventDefault();e.stopPropagation();
     const box=(fm||fc).closest(".lc39-gate"),msg=Q("[data-lc39-gmsg]",box);const say2=t=>{if(msg)msg.textContent=t||""};
     try{
-      if(fm){const em=String(fm.elements.email.value||"").trim().toLowerCase();say2("Sending…");const r=await LC26.sync.otp(em);say2(r.ok?"Check your email for the 6-digit code.":r.error);if(r.ok){box.dataset.mail=em;const c=Q("[data-lc39-code]",box);if(c){c.hidden=false;c.elements.code.focus()}}}
-      else{say2("Signing in…");const em=box.dataset.mail||"",r=await LC26.sync.verify(em,String(fc.elements.code.value||"").trim());if(r.ok){say2("");afterSignIn(em)}else say2(r.error)}
+      if(fm){const em=String(fm.elements.email.value||"").trim().toLowerCase();say2("Sending…");const r=await LC26.sync.otp(em);say2(r.ok?LC26.sync.sentMsg():r.error);if(r.ok){box.dataset.mail=em;LC26.sync.afterSend(box,em)}}
+      else{say2("Signing in…");const em=String((fc.elements.email&&fc.elements.email.value)||box.dataset.mail||"").trim().toLowerCase(),r=await LC26.sync.verify(em,String(fc.elements.code.value||"").trim());if(r.ok){say2("");afterSignIn(em)}else say2(r.error)}
     }catch(x){say2("Something went wrong. Try again.")}
   }
   function wrapMount(){
@@ -553,10 +606,10 @@ const LC39=(()=>{
     try{
       css();routeGuard();window.addEventListener("hashchange",routeGuard);
       document.addEventListener("click",onClick,true);document.addEventListener("submit",onSubmit,true);
-      wrapMount();wrapMicro();loadVideo();captureOauth();
+      wrapMount();wrapMicro();loadVideo();captureOauth();readSignin();
       setInterval(()=>{try{if(document.visibilityState!=="visible"||!drip())return;const v=Q("#view"),d=doneMap(),st=qst();const nx=nextQuest();const on=Q("#lc39-q");if(v&&(!on&&nx.q&&!NOSTRIP.test(hashNow())||on&&nx.q&&st.id&&st.id!==nx.q.id))paintStrip(hashNow(),v)}catch(e){}},2500);
     }catch(e){console.error("lc39",e)}
   }
-  return{init:init,afterRender:afterRender,gate:gate,drip:drip,openVideo:openVideo,mountCommunity:mountCommunity,_t:{paintLibrary:paintLibrary,autoTrim:autoTrim,embed:embed,https:https,nextQuest:nextQuest,findBlunder:findBlunder,quickWin:quickWin,boardHTML:boardHTML,libRows:libRows,videoUrl:videoUrl,applyVideo:applyVideo,saveVideo:saveVideo,paintStrip:paintStrip}};
+  return{init:init,afterRender:afterRender,gate:gate,drip:drip,openVideo:openVideo,mountCommunity:mountCommunity,goOn:goOn,_t:{outsideUrl:outsideUrl,games:games,turnHTML:turnHTML,endScore:endScore,paintLibrary:paintLibrary,autoTrim:autoTrim,embed:embed,https:https,nextQuest:nextQuest,findBlunder:findBlunder,quickWin:quickWin,boardHTML:boardHTML,libRows:libRows,videoUrl:videoUrl,applyVideo:applyVideo,saveVideo:saveVideo,paintStrip:paintStrip}};
 })();
 /*@@end lc39*/

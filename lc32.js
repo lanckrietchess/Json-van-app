@@ -60,9 +60,11 @@ const LC32=(()=>{
     measure(){
       const root=document.documentElement,top=layout.top();
       root.style.setProperty("--lc32-top",top+"px");
-      const bc=Q(".trainer>.board-col");
+      const bc=Q(".trainer>.board-col"),bar=Q("#lc25-bar");
+      const barH=bar&&mobile()?Math.round(bar.getBoundingClientRect().height)+4:0;
+      root.style.setProperty("--lc32-bar",barH+"px");
       const bh=bc&&mobile()?Math.round(bc.getBoundingClientRect().height):0;
-      root.style.setProperty("--lc32-sticky",(top+bh+10)+"px");
+      root.style.setProperty("--lc32-sticky",(top+barH+bh+10)+"px");
       const ab=Q(".an-main>.board-shell");root.style.setProperty("--lc32-an-board",ab&&mobile()?Math.round(ab.getBoundingClientRect().height)+"px":"0px");
     },
     init(){
@@ -71,8 +73,11 @@ const LC32=(()=>{
       const view=Q("#view");
       if(view&&window.MutationObserver)new MutationObserver(go).observe(view,{childList:true,subtree:true});
       if(window.ResizeObserver){
-        const ro=new ResizeObserver(go);let seen=null;
-        setInterval(()=>{const bc=Q(".trainer>.board-col");if(bc!==seen){if(seen)ro.unobserve(seen);seen=bc;if(bc)ro.observe(bc)}},700);
+        const ro=new ResizeObserver(go);let seen=null,seenBar=null;
+        setInterval(()=>{
+          const bc=Q(".trainer>.board-col");if(bc!==seen){if(seen)ro.unobserve(seen);seen=bc;if(bc)ro.observe(bc)}
+          const br=Q("#lc25-bar");if(br!==seenBar){if(seenBar)ro.unobserve(seenBar);seenBar=br;if(br)ro.observe(br)}
+        },500);
       }
       go();
     },
@@ -209,7 +214,7 @@ const LC32=(()=>{
   function cleanProject(o){
     const d=newProject();if(!o||typeof o!=="object"||!Array.isArray(o.slides)||!o.slides.length)return d;
     const P={v:1,title:String(o.title||"").slice(0,120),size:SIZES[o.size]?o.size:"4:5",brand:brandOf(o.brand).id,secPer:clampN(+o.secPer||4,2,12),
-      audio:{mode:["none","music","voice"].indexOf(o.audio&&o.audio.mode)>=0?o.audio.mode:"none",musicUrl:"",musicName:String(o.audio&&o.audio.musicName||"").slice(0,80),vol:clampN(+(o.audio&&o.audio.vol)||.25,0,1)},slides:[]};
+      audio:{mode:["none","music"].indexOf(o.audio&&o.audio.mode)>=0?o.audio.mode:"none",musicUrl:"",musicName:String(o.audio&&o.audio.musicName||"").slice(0,80),vol:clampN(+(o.audio&&o.audio.vol)||.25,0,1)},slides:[]};
     o.slides.slice(0,30).forEach(s=>{
       if(!s||typeof s!=="object")return;
       const t=s.stage==="hook"||s.stage==="cta"?s.stage:"content";
@@ -699,7 +704,8 @@ const LC32=(()=>{
     function audioPanel(p){
       const A=P.audio;
       const radios=el("div",{class:"seg",role:"group","aria-label":"Audio"});
-      [["none","No audio"],["music","Background music"],["voice","AI voice-over"]].forEach(x=>radios.append(el("button",{type:"button","data-audio":x[0],"aria-pressed":String(A.mode===x[0]),text:x[1],onclick:()=>{A.mode=x[0];save();refresh(true)}})));
+      [["none","No audio"],["music","Background music"]].forEach(   /* 9.126.0: "AI voice-over" is gone: it needs the owner's ElevenLabs account (no AI on the owner's bill) and the live server never had it */
+        x=>radios.append(el("button",{type:"button","data-audio":x[0],"aria-pressed":String(A.mode===x[0]),text:x[1],onclick:()=>{A.mode=x[0];save();refresh(true)}})));
       p.append(el("h4",{class:"lc32-h",text:"Audio for this carousel"}),radios);
       p.append(field("Seconds per slide (video)",el("input",{type:"range",id:"lc32-sec",min:"2",max:"12",step:"1",value:String(P.secPer),oninput:e=>{P.secPer=+e.target.value;save();const o=Qh("#lc32-sec-o");if(o)o.textContent=P.secPer+" s"}}),"lc32-sec"),el("span",{class:"small muted",id:"lc32-sec-o",text:P.secPer+" s"}));
       if(A.mode==="music"){

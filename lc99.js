@@ -21,7 +21,7 @@ const LC99=(()=>{
      The withdrawal function (Consumer Rights Directive art. 11a): "Withdraw from contract here" on #withdraw (Account, Upgrades, the
      landing footer): name, contract, e-mail, one confirmation tap; the stripe function stores the statement with date and time and
      e-mails the acknowledgement; the owner sees every statement on #consents with the refund deadline. */
-  const VERSION="9.66.0",CONSENT_V="w2-2026-11-23",SQLF="sql/20261122100000_lc99_withdrawal_consent_annual25.sql",SQLW="sql/20261123100000_lc100_withdraw_games_community.sql";
+  const VERSION="9.126.0",CONSENT_V="w2-2026-11-23",SQLF="sql/20261122100000_lc99_withdrawal_consent_annual25.sql",SQLW="sql/20261123100000_lc100_withdraw_games_community.sql";
   const KEEP14="I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back.";
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -120,9 +120,9 @@ const LC99=(()=>{
   /* ---------- the owner's log ---------- */
   async function mountLog(view){
     if(!owner()){view.innerHTML='<section class="panel pad"><h1>Withdrawal waivers</h1><p class="muted">This page is for the owner.</p></section>';return null}
-    view.innerHTML='<section class="lc99-log"><p class="lc99-kick">Owner · evidence</p><h1>Withdrawals &amp; consents</h1><p class="muted">Withdrawal statements first (refund each one within 14 days: keep the paid days used, refund the rest in Stripe), then every time a member asked for Pro to start right away before a payment, with the exact words they saw. Wording w1 (until 22 Nov 2026) said the right was given up; w2 keeps it: the member pays only for the days used. Server rows come from the payment function with the Stripe session; app rows right before a Payment Link (app_guest = not signed in, the e-mail they typed).</p><div data-lc99-wd><p class="small muted">Loading the statements…</p></div><h2 class="lc99-h2">Consents</h2>'
+    view.innerHTML='<section class="lc99-log"><p class="lc99-kick">Owner · evidence</p><h1>Withdrawals &amp; consents</h1><p class="muted">Withdrawal statements first (refund each one within 14 days: keep the paid days used, refund the rest in Stripe), then the people who asked to be deleted, then every time a member asked for Pro to start right away before a payment, with the exact words they saw. Wording w1 (until 22 Nov 2026) said the right was given up; w2 keeps it: the member pays only for the days used. Server rows come from the payment function with the Stripe session; app rows right before a Payment Link (app_guest = not signed in, the e-mail they typed).</p><div data-lc99-wd><p class="small muted">Loading the statements…</p></div><div data-lc99-dl></div><h2 class="lc99-h2">Consents</h2>'
       +'<div class="lc99-row"><input class="input" type="email" data-lc99-em placeholder="e-mail (empty = everyone)"><button type="button" class="btn btn-primary" data-lc99s="look">Show</button></div><div data-lc99-out><p class="small muted">Loading…</p></div></section>';
-    look(view,"");wdList(view);return null;
+    look(view,"");wdList(view);dlList(view);return null;
   }
   async function look(view,em){
     const out=Q("[data-lc99-out]",view);if(!out)return;out.innerHTML='<p class="small muted">Loading…</p>';
@@ -155,6 +155,37 @@ const LC99=(()=>{
     const id=+li.getAttribute("data-wid"),st=(Q("[data-wst]",li)||{}).value,nt=(Q("[data-wnote]",li)||{}).value||"";
     const r=await rpc("lc100_admin_withdrawal_set",{p_id:id,p_status:st,p_note:nt});
     say(r&&r.data&&r.data.ok?"Saved.":"Could not save (HTTP "+(r&&r.status)+").",r&&r.data&&r.data.ok?"good":"bad");
+  }
+
+  /* ---------- the owner: people who asked to be deleted on /delete-account.html (9.126.0: until now the requests were stored, but nothing showed them) ---------- */
+  async function requests(){const r=await rpc("lc36_admin_deletion_requests",{});return r&&r.status===200&&r.data&&r.data.ok?r.data.rows||[]:null}
+  async function dlList(view){
+    const out=Q("[data-lc99-dl]",view);if(!out)return;const l=await requests();if(!l){out.innerHTML="";return}
+    out.innerHTML='<h2 class="lc99-h2">Deletion requests'+(l.length?' <span class="lc99-badge">'+l.length+" to handle</span>":"")+"</h2>"
+      +(l.length?'<p class="small muted">Asked on the web page, to be done within 30 days. “Delete everything” removes the login and all data of that e-mail; payment records stay. It does not stop a subscription: do that in Stripe first.</p><ul class="lc99-list">'
+        +l.map(x=>{const by=+new Date(x.created_at)+30*864e5;return'<li data-dmail="'+E(x.email)+'"><div><b>'+E(x.email)+"</b>"+(x.has_login?"":" · no login with this e-mail")+"</div><small>Asked "+E(new Date(x.created_at).toLocaleString("en-GB"))+" · do it by <b"+(Date.now()>by?' class="lc99-late"':"")+">"+E(day(by))+"</b>"+(x.note?" · “"+E(x.note)+"”":"")+'</small><div class="lc99-row"><button type="button" class="btn btn-ghost btn-sm" data-lc99s="del">Delete everything</button></div></li>'}).join("")+"</ul>"
+        :'<p class="small muted">Nobody asked to be deleted.</p>');
+  }
+  async function dlGo(b){
+    const li=b.closest("[data-dmail]"),m=li&&li.getAttribute("data-dmail");if(!m)return;
+    if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Tap again: delete "+m+" for good";return}
+    b.disabled=true;b.textContent="Deleting…";
+    const r=await rpc("lc36_admin_delete_by_email",{p_email:m}),d=r&&r.data;
+    if(d&&d.ok){say("Deleted: "+m+".","good",6000);dlList(Q("#view"));return}
+    b.disabled=false;b.removeAttribute("data-sure");b.textContent="Delete everything";
+    say(d&&d.error==="owner"?"That is your own account.":"Not everything could be deleted (HTTP "+(r&&r.status)+"). Try again.","bad",7000);
+  }
+  /* twice a day at most: a withdrawal must be refunded within 14 days and a deletion done within 30, so the owner hears about it in the app */
+  async function ownerWatch(){
+    try{
+      if(!owner()||!sess()||window.__lcSim||Date.now()-(+localStorage.getItem("lc99-watch")||0)<432e5)return;
+      const w=await rpc("lc100_admin_withdrawals",{p_limit:200}),a=(w&&w.status===200&&w.data&&w.data.rows||[]).filter(x=>x.status==="received").length,d=((await requests())||[]).length;
+      const g=await rpc("lc139_growth_extra",{p_days:30}),c=(g&&g.status===200&&g.data&&g.data.clubs||[]).filter(x=>!x.handled).length;      /* a club or a coach who asked for an offer on /clubs */
+      localStorage.setItem("lc99-watch",String(Date.now()));if(!a&&!d&&!c)return;
+      const t=[a?a+(a===1?" withdrawal to refund":" withdrawals to refund"):"",d?d+(d===1?" person asked to be deleted":" people asked to be deleted"):""].filter(Boolean).join(", ");
+      const all=[t?t+" (owner menu, Withdrawals & consents)":"",c?c+(c===1?" club asks":" clubs ask")+" for an offer (Growth dashboard, Clubs and coaches)":""].filter(Boolean).join(". ")+".";
+      say("Waiting for you: "+all,"",9000);try{Quiet.push("rank","Waiting for you",all)}catch(e){}
+    }catch(e){}
   }
 
   /* ---------- the consent step before a Payment Link (Pro / VIP plans and token packs) ---------- */
@@ -264,7 +295,7 @@ const LC99=(()=>{
     const m=Q("#lc49-menu");if(!m||Q("[data-lc99-own]",m)||!owner())return;
     const ref=Q("[data-lc97-own]",m)||Q("[data-lc90-own]",m);if(!ref)return;
     const b=document.createElement("a");b.href="#consents";b.className="lc49-mi lc49-tool";b.setAttribute("data-lc99-own","");
-    b.innerHTML="<span><b>Withdrawals &amp; consents</b><small>Withdrawal statements to refund, and who asked for Pro to start at once before paying</small></span>";
+    b.innerHTML="<span><b>Withdrawals &amp; consents</b><small>Statements to refund, people who asked to be deleted, and who asked for Pro to start at once</small></span>";
     b.addEventListener("click",()=>{try{const mm=Q("#lc49-menu");if(mm)mm.remove()}catch(x){}});
     ref.insertAdjacentElement("afterend",b);
   }
@@ -272,6 +303,7 @@ const LC99=(()=>{
     if(e.target.closest&&e.target.closest("[data-lc99-open]")){e.preventDefault();open();return}
     const b=e.target.closest&&e.target.closest("[data-lc99s]");if(!b||!owner())return;e.preventDefault();
     if(b.getAttribute("data-lc99s")==="wsave"){const li=b.closest("[data-wid]");if(li)wdSave(li);return}
+    if(b.getAttribute("data-lc99s")==="del"){dlGo(b);return}
     const v=Q("#view");look(v,String((Q("[data-lc99-em]",v)||{}).value||"").trim().toLowerCase());
   }
   function css(){
@@ -295,11 +327,11 @@ const LC99=(()=>{
       css();
       if(typeof MOUNT!=="undefined"){MOUNT.consents=mountLog;MOUNT.withdraw=mountWithdraw;try{DOC_TITLES.consents="Withdrawals & consents";ROUTE_TITLES.consents="the withdrawals";DOC_TITLES.withdraw="Withdraw from contract here";ROUTE_TITLES.withdraw="the withdrawal page"}catch(e){}}
       try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc99){lv.__lc99=1;lv.minLevel=r=>r==="consents"||r==="withdraw"?1:o(r)}}catch(e){}
-      document.addEventListener("click",onClick);
+      document.addEventListener("click",onClick);setTimeout(ownerWatch,25000);
       /* 9.65.0: a throttle, not a debounce: the page never stops changing, so a reset timer never fired and the owner menu missed its rows */
       let d2=0;new MutationObserver(()=>{if(d2)return;d2=setTimeout(()=>{d2=0;ownerRows()},250)}).observe(document.body,{childList:true,subtree:true});
     }catch(e){console.error("lc99",e)}
   }
   return{init:init,afterRender:afterRender,version:VERSION,open:open,preview:()=>open({preview:true}),state:state,paint:paint,confirm:confirm,mountWithdraw:mountWithdraw,
-    _t:{numbers:numbers,wording:wording,terms:terms,sheetHTML:sheetHTML,WHY:WHY,CONSENT_V:CONSENT_V,KEEP14:KEEP14,confirmWords:confirmWords,confirmTerms:confirmTerms,CONTRACT:CONTRACT,reset(){MEM=null;memAt=0}}};
+    _t:{numbers:numbers,wording:wording,terms:terms,sheetHTML:sheetHTML,WHY:WHY,CONSENT_V:CONSENT_V,KEEP14:KEEP14,confirmWords:confirmWords,confirmTerms:confirmTerms,CONTRACT:CONTRACT,ownerWatch:ownerWatch,reset(){MEM=null;memAt=0}}};
 })(); /*@@end lc99*/
