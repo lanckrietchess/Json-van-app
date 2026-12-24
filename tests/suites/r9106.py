@@ -100,8 +100,25 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const f = document.querySelector('[data-lc141-form]'); f.elements.praise.value = 'The review card is great'; f.elements.content.value = 'Rook endgames'; f.querySelector('input[name=rating][value=\\'5\\']').checked = true; f.requestSubmit(); })()"); pg.wait_for_timeout(1200)
     a = last('lc141_feedback_add') or {}
     out('F3 sent [answers, rating, thank you]', [a.get('p', {}).get('praise'), a.get('p', {}).get('content'), a.get('p', {}).get('rating'), pg.evaluate(HAS('.lc141-done'))])
-    out('F4 phone [overflow-x]', pg.evaluate(OVER))
+    out('F5 one question after the feedback [the card, three answers, nothing sent before a tap]', [pg.evaluate(TXT('[data-lc141-ask] h3')), pg.evaluate("Array.from(document.querySelectorAll('[data-lc141-ask] [data-lc141-yes]')).map(b => b.innerText)"), 'feedback' in ((last('lc141_consent_set') or {}).get('p', {}).get('said') or {})])
+    out('F4 phone [overflow-x]', pg.evaluate(OVER)); pg.locator('.lc141-page').screenshot(path='/tmp/r9106_ask.png')
+    click(pg, '[data-lc141-ask] [data-lc141-yes=anon]', 700); a = (last('lc141_consent_set') or {}).get('p', {})
+    out('F6 yes without the name [sent, the name stays off, the card says so]', [a.get('said'), a.get('feedback'), a.get('dm_name'), pg.evaluate(TXT('.lc141-askd')).strip()])
+    click(pg, '[data-lc141-more]', 400); out('F7 Settings tells what they said', [x for x in pg.evaluate("Array.from(document.querySelectorAll('.lc141-set .lc141-parts .lc141-sw')).map(l => l.innerText.replace(/\\n/g, ' | ').trim())") if 'conversation' in x or 'feedback' in x])
+    pg.evaluate("(() => { const i = document.querySelector('.lc141-set [data-lc141-k=feedback]'); i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); })()"); pg.wait_for_timeout(500)
+    a = (last('lc141_consent_set') or {}).get('p', {}); out('F8 taken back [said, switch]', [a.get('said'), a.get('feedback')])
     c.close()
+    # the chat: once, from the second day, only when they wrote something themselves
+    for tag, h, mine in (('first', 2, True), ('silent', 40, False), ('second', 40, True)):
+        CALLS.clear(); STATE['messages'] = list(WELCOME) + ([{'id': 31, 'owner': False, 'kind': 'chat', 'body': 'How do I stop hanging pieces?', 'at': '2026-12-13T10:05:00Z'}] if mine else [])
+        c, pg = fresh(br, 'chat-' + tag, APP + '#dm', "localStorage.setItem('lc126-inv', JSON.stringify({ t: 'tokGENERAL06', at: Date.now() - %d * 36e5, arrived: Date.now() - %d * 36e5, via: 'general' }))" % (h, h), 390, 844, 5000)
+        if tag != 'second': out('A1 no question about the chat yet (%s)' % tag, not pg.evaluate(HAS('[data-lc141-ask]')))
+        else:
+            out('A2 the second day, after they wrote [the question]', pg.evaluate(TXT('[data-lc141-ask] h3'))); pg.screenshot(path='/tmp/r9106_chat.png')
+            click(pg, '[data-lc141-ask] [data-lc141-yes=no]', 700); a = (last('lc141_consent_set') or {}).get('p', {})
+            out('A3 keep it private [sent, the card is gone, never asked again]', [a.get('said'), a.get('conversation'), pg.evaluate(HAS('[data-lc141-ask]'))])
+        c.close()
+    STATE['messages'] = list(WELCOME) + [THANKS]
     c, pg = fresh(br, 'owner', APP + '#dm-funnel', OWNER, 1280, 900, 5000)
     out('W1 owner #dm-funnel [the card, totals, feedback, who allows what, no consent bar for the owner]', [pg.evaluate(HAS('[data-lc141-own][data-loaded]')),
         '4 people' in pg.evaluate(TXT('[data-lc141-own]')), pg.evaluate("document.querySelectorAll('[data-lc141-own] .lc141-fbl li').length"), pg.evaluate("document.querySelectorAll('[data-lc141-own] table tr').length"),

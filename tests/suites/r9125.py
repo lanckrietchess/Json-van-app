@@ -75,7 +75,7 @@ with sync_playwright() as p:
     h1 = _js(pg, "document.documentElement.scrollHeight"); pg.evaluate("[...document.querySelectorAll('.lc160-fold')].filter(b => !b.hidden)[0].click()"); pg.wait_for_timeout(300)
     out('U2 a fold opens [longer page, overflow]', [_js(pg, "document.documentElement.scrollHeight") > h1, _js(pg, OVER)])
     out('U3 choices [offer open, offer used + trial, nothing left]', _js(pg, """(() => { const f = LC160._t.choices, P = { ok: true, monthly: 3900, tranche: 1, yearly: [19950], base: 39900 };
-      const o = { why: 'ok', newyear: true, std_cents: 1999, first_cents: 999, trial_ok: true, trial_days: 7, ends_at: '2027-01-11T00:00:00+01:00' };
+      const o = { why: 'ok', newyear: true, std_cents: 3900, month_cents: 1999, first_cents: 999, trial_ok: true, trial_days: 7, ends_at: '2027-01-11T00:00:00+01:00' };
       return [f(o, P, true).map(x => x.id).join(), f({ why: 'used' }, P, true).map(x => x.id).join(), f({ why: 'used' }, P, false).map(x => x.id).join()] })()"""))
     pg.evaluate("location.hash = '#vip'"); pg.wait_for_timeout(2500); out('U4 the VIP page opens with VIP, nothing else on top', _js(pg, "[document.documentElement.classList.contains('lc160-money'), getComputedStyle(document.querySelector('#lc88') || document.body).display === 'none' || !document.querySelector('#lc88')]"))
     pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(2500)

@@ -2,6 +2,8 @@
 #  N. A link to a page opens that page: for a brand-new visitor (before: moved to the review page with "How did you find this app?"), for
 #     somebody whose DM is not finished yet, and after the Google sign-in; the DM is one tap away and still the start for a link without a page.
 #  Q. The onboarding quest never locks what somebody paid for, was asked to do (feedback) or came for; it still guides a free player.
+#  T. The top of the app on a phone is one row (71 px, before 153); two rows when they do not fit or while a stream is live; computers unchanged.
+#  R. One button per game in the library: "Review this game".
 #  S. The app starts on the community for a DM player from the second day; a signed-in newcomer gets one question: the chess account.
 exec(open(TESTS + '/suites/r9126.py', encoding='utf-8').read().split('\nwith sync_playwright() as p:')[0])
 LV = lambda k: "localStorage.setItem('lc19-sw', JSON.stringify({ on: true, level: %d, base: 0, t0: Date.now() }))" % k
@@ -29,7 +31,8 @@ with sync_playwright() as p:
         for r_ in ('blueprint30', 'vip', 'withdraw', 'kids'):
             c, pg = ctx(br, 'dm-' + r_); start(pg, [OLD, CFG140(True), flow(1), LV(1)] + pre, APP + '#' + r_, 3600); got.append(pg.evaluate(HASH))
             if r_ == 'vip':
-                pg.evaluate("(document.querySelector('[data-lc129-open]') || { click() { location.hash = '#coach-chat' } }).click()"); pg.wait_for_timeout(1200); tap = pg.evaluate(HASH)
+                b_ = pg.locator('[data-lc129-open]:visible')
+                b_.first.click() if b_.count() else pg.evaluate("location.hash = '#coach-chat'"); pg.wait_for_timeout(1500); tap = pg.evaluate(HASH)
             c.close()
         out('N3 the DM is not finished, ' + who + ' [the pages, the messages are one tap away]', [got, tap])
     # the Google sign-in comes back to the page it started on
@@ -54,6 +57,17 @@ with sync_playwright() as p:
     pg.evaluate("location.hash = '#quests'"); pg.wait_for_timeout(900); b = pg.evaluate("document.querySelector('#view').innerText")
     out('Q4 the quest board for a member [the first step, nothing about unlocking, no blurred list]', ['Analyse my first game' in b, 'This unlocks the rest' in b, pg.evaluate(HAS('.lc19-next'))])
     c.close()
+
+    # ---- T. the top bar
+    BAR = "(() => { const t = [...document.querySelectorAll('#tabs > *')].map(x => Math.round(x.getBoundingClientRect().top)), b = document.querySelector('#brand-btn').getBoundingClientRect(), c = document.querySelector('#profile-chip').getBoundingClientRect(), h = document.querySelector('#topbar').getBoundingClientRect(); return { h: Math.round(h.height), one: new Set(t).size === 1 && t[0] < b.bottom && t[0] < c.bottom, pad: parseInt(getComputedStyle(document.querySelector('#view')).paddingTop), fb: [...document.querySelectorAll('#top-actions .ta-btn')].some(x => x.getClientRects().length), side: Math.max(0, document.documentElement.scrollWidth - innerWidth) } })()"
+    c, pg = ctx(br, 'bar'); start(pg, [OLD, CFG140(False), SESS('newtok', 'player@example.com'), "localStorage.setItem('lc19-sw', JSON.stringify({ on: false, level: 5 }))"], APP + '#account', 4500)
+    b = pg.evaluate(BAR); out('T1 phone [one row, height, the page starts under it, no button row, no sideways scroll]', [b['one'], b['h'] <= 72, b['h'] <= b['pad'] <= b['h'] + 30, b['fb'], b['side']])
+    pg.locator('[data-n5=learn]').click(); pg.wait_for_timeout(500); out('T2 a menu opens right under the bar', pg.evaluate("(() => { const p = document.querySelector('#n5-panel').getBoundingClientRect(), h = document.querySelector('#topbar').getBoundingClientRect(); return p.height > 100 && p.top >= 40 && p.top <= h.bottom + 2 })()")); pg.locator('[data-n5=learn]').click(); pg.wait_for_timeout(200)
+    pg.locator('#profile-chip').click(); pg.wait_for_timeout(700); out('T3 the feedback is in the account menu', pg.evaluate("[...document.querySelectorAll('.pm-item[data-feedback-open]')].length")); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.evaluate("(() => { const s = document.createElement('span'); s.id = 'tst'; s.style.cssText = 'display:inline-block;width:110px;height:36px;flex:none'; document.querySelector('.topbar-right').prepend(s); })()"); pg.wait_for_timeout(500)
+    b = pg.evaluate(BAR); out('T4 with the Admin button: two rows, still lower than before [one row, height, the page under it]', [b['one'], b['h'] < 125, b['h'] <= b['pad'] <= b['h'] + 30])
+    pg.evaluate("document.querySelector('#tst').remove(); document.documentElement.classList.add('has-live'); LC165.fit()"); pg.wait_for_timeout(400); out('T5 a live stream keeps its button [two rows, the button shown]', [pg.evaluate("document.documentElement.classList.contains('lc165-one')"), pg.evaluate("(e => !e || getComputedStyle(e).display !== 'none')(document.querySelector('#lc30-hero'))")]); c.close()
+    c, pg = ctx(br, 'bar-pc', None, 1280, 800); start(pg, [OLD, CFG140(False)], APP + '#account', 3500); out('T6 a computer is unchanged [class, the feedback button]', [pg.evaluate("document.documentElement.classList.contains('lc165')"), pg.evaluate("[...document.querySelectorAll('#top-actions .ta-btn')].some(x => x.getClientRects().length)")]); c.close()
 
     # ---- S. where the app starts
     c, pg = ctx(br, 'day1'); start(pg, [OLD, CFG140(True), REVIEW, flow(2, True), LV(2), SESS('newtok', 'player@example.com')], APP, 3800); d1 = pg.evaluate(HASH); c.close()

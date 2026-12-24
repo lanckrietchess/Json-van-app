@@ -85,6 +85,9 @@ const LC39=(()=>{
      opens this page in Chrome / Safari (LC87.out) with ?signin=1, where goOn() takes them straight to Google. The DM thread, the chess name
      and the source come along (LC140.resumeUrl); a page someone came for (the New Year offer, a book) stays the page. */
   const KEEP=/^(new-year|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors)$/;
+  /* 9.126.0: Google comes back to the page where the sign-in started (a parent in Kids mode, a reader of a book page), not to Home.
+     The pages of the DM road (the review, the messages, the schedule) are not in here: LC140 decides there. */
+  const BACK=/^(new-year|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|friends|refer|feedback|withdraw|giveaway|account|kgames|think|learn-mspc|openings|middlegame|endgame|eg-lab|mg-lab|ranked|progress|partner-hub|biz-courses|content-studio)$/;
   function outsideUrl(){
     let u="";try{if(typeof LC140!=="undefined")u=LC140._t.resumeUrl()}catch(e){}
     const x=new URL(u||"/app.html",location.href),r=hashNow();
@@ -107,6 +110,7 @@ const LC39=(()=>{
     try{
       if(window.__lcIab==="soft"&&window.LC87&&LC87.out){LC87.out(outsideUrl());return}
       const c=LC26.sync.cfg();if(!c.url){say("Google sign-in is not connected yet.","bad");return}
+      try{const r=hashNow();if(BACK.test(r))localStorage.setItem("lc39-from",r+"|"+Date.now());else localStorage.removeItem("lc39-from")}catch(e){}
       location.href=c.url+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(location.origin+location.pathname);
     }catch(e){say("Google sign-in is not available right now.","bad")}
   }
@@ -255,7 +259,7 @@ const LC39=(()=>{
       const done=()=>{autoVisit=true;seen[sig(g)]=Date.now();const ks=Object.keys(seen);if(ks.length>80)ks.sort((a,b)=>seen[a]-seen[b]).slice(0,ks.length-80).forEach(k=>{delete seen[k]});wr("lc39-auto",seen)};
       loadIntoTrim(view,g);
       let free=true;/* 9.87.0: the engine review is free and unlimited; deep coaching takes the token (LC118) */
-      if(!autoSaid){autoSaid=true;say(free?"Your newest game is on the board. The Trim review runs by itself.":"Your newest game is on the board. Tap Run the Trim review when you are ready.","good")}
+      if(!autoSaid){autoSaid=true;say(free?"Your newest game is on the board. The Trim review runs by itself.":"Your newest game is on the board. Tap Review this game when you are ready.","good")}
       if(!free)return done();
       runAuto(view,1,done);
     }catch(e){}

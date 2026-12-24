@@ -49,7 +49,7 @@ def sb(r):
         if fn == 'lc30_whoami': return J(r, {'ok': True, 'is_admin': own, 'email': 'owner@example.com' if own else 'player@example.com'})
         if fn == 'lc140_cfg_public': return J(r, {'ok': True, 'on': True, 'entry': 'app', 'gate': 'off'})
         if fn == 'lc155_state': return J(r, {'ok': True, 'now': '2026-12-24T09:30:00Z', 'signed_in': tok == 'newtok', 'after': None, 'founding_left': 100, 'extra': [], 'counts': {},
-            'offer': {'why': 'ok' if tok == 'newtok' else 'sign_in', 'newyear': True, 'std_cents': 1999, 'first_cents': 999, 'ends_at': '2027-01-10T23:00:00Z', 'trial_ok': True, 'trial_days': 7}, 'gw': {'on': False}})
+            'offer': {'why': 'ok' if tok == 'newtok' else 'sign_in', 'newyear': True, 'std_cents': 3900, 'month_cents': 1999, 'first_cents': 999, 'ends_at': '2027-01-10T23:00:00Z', 'trial_ok': True, 'trial_days': 7}, 'gw': {'on': False}})
         if fn == 'lc136_session': return J(r, {'ok': True, 'token': args.get('p_token') or 'tokGENERAL26', 'made': True, 'source': args.get('p_source'), 'platform': '', 'username': args.get('p_username') or '', 'site': args.get('p_site') or '', 'lead': False, 'claimed': False})
         if fn == 'lc126_invite_open': return J(r, {'ok': True, 'name': 'Student', 'username': 'student_one', 'msgs': 4})
         if fn in ('lc129_arrive', 'lc129_thread'): return J(r, {'ok': True, 'first': fn == 'lc129_arrive', 'name': '', 'claimed': False, 'feedback': False, 'card': False, 'messages': WELCOME})

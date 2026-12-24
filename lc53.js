@@ -8,7 +8,9 @@ const LC53=(()=>{
         sign-in). Not now: asked again after a later review, at most 3 times. No sign-in hint anywhere before the first review (LC40).
      3. After sign-in: "Awesome, your progress is saved!" -> MSPC Framework & Working Points, tap the ? (Coach Lanckriet), then back to the
         Game Library. On the first-time road (LC42) its own Level 3 sheet does that last step.
-     4. Game Library: every game has two buttons. Analyze Game: the game on the board with the engine, no Trim. Trim Game: the whole Trim runs at
+     4. Game Library: every game has ONE button, "Review this game" (9.126.0; before: Analyze Game and Trim Game, and nobody new knew the
+        difference). The review is free and unlimited; only Deep coaching inside it costs a token. Tapping the row itself only opens the game on
+        the board. The button runs the whole Trim at
         once (no "Run the Trim review" click), the page scrolls to the result and the review counts like any other.
      5. Review feel: a sound and a Chess.com-style badge (!!, !, ★, ✓, ?!, ?, ??) on the board for every reviewed move you step to, and a fanfare
         when a review is done. Uses the app's sound setting.
@@ -112,11 +114,11 @@ const LC53=(()=>{
     put({stage:""});
     QA(".lc53-pulse").forEach(x=>x.classList.remove("lc53-pulse"));
     if(road())return;                                                   /* the first-time road shows its own Level 3 and opens the Library */
-    say("Your MSPC is set. Now your Game Library: pick a game and press Trim Game.","good");
+    say("Your MSPC is set. Now your Game Library: pick a game and tap Review this game.","good");
     setTimeout(()=>{location.hash="#trim";setTimeout(()=>{const l=Q("#lc39-lib");if(l)try{l.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}},900)},1200);
   }
 
-  /* ======================= 4. Game Library: Analyze Game and Trim Game ======================= */
+  /* ======================= 4. Game Library: Review this game ======================= */
   /* the Library card is built once per page: when the account was connected while it already showed "Connect my account", build it again */
   let libFix=0;
   function refreshLib(){
@@ -128,8 +130,8 @@ const LC53=(()=>{
     QA("#lc39-lib [data-lc39-list] button.lc39-g[data-lc39-game]").forEach(b=>{
       const d=document.createElement("div");
       d.className=b.className+" lc53-row";d.setAttribute("data-lc39-game",b.getAttribute("data-lc39-game"));
-      const info=b.cloneNode(true);QA(".lc39-gt",info).forEach(x=>x.remove());   /* the old one-word "Trim" label: the two buttons replace it */
-      d.innerHTML='<div class="lc53-info">'+info.innerHTML+'</div><div class="lc53-acts"><button type="button" class="btn btn-ghost btn-sm" data-lc53-act="analyze" aria-label="Analyze this game on the board">Analyze Game</button><button type="button" class="btn btn-primary btn-sm" data-lc53-act="trim" aria-label="Trim this game now">Trim Game</button></div>';
+      const info=b.cloneNode(true);QA(".lc39-gt",info).forEach(x=>x.remove());   /* the old one-word "Trim" label: the button replaces it */
+      d.innerHTML='<div class="lc53-info">'+info.innerHTML+'</div><div class="lc53-acts"><button type="button" class="btn btn-primary btn-sm" data-lc53-act="trim" aria-label="Review this game, free">Review this game</button></div>';
       b.replaceWith(d);
     });
   }

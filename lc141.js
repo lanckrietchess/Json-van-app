@@ -7,6 +7,10 @@
       Kept on the device (localStorage lc141) and on the server per device (lc141_consent_set; the account when signed in).
    2. #feedback: what to improve, what content they want, where they want more help in the app, what they like, a 1-5 rating
       (lc141_feedback_add, 5 a day per device). The server's thank-you message (lc141_tick, after the sale step) links here.
+   4. (9.126.0, asked by Kyenzo on 24 Dec 2026) His games stay on by default, shown without a name. To show somebody's WORDS (the chat, the
+      feedback) one card asks for a yes in one tap: right after the feedback is sent, and once in the DM from the second day. A switch that is
+      on by default is not a valid yes for words in the EU, so the server keeps the answer itself (`said`,
+      sql/20261224600000_lc141_said_yes.sql) and the Content Studio only lists feedback with such a yes.
    3. Owner (#dm-funnel): the thank-you text, label and link, on / off, who allows what, and every piece of feedback
       (lc141_admin, lc141_cfg_save). Suites: python tests/run.py r9106, python3 tests/lc141_sql.test.py. */
 const LC141=(()=>{
@@ -30,46 +34,70 @@ const LC141=(()=>{
 
   /* ================= the consent ================= */
   const DEF={master:true,username:false,dm_name:false,game:true,conversation:true,feedback:true};
-  const PARTS=[["username","Use my chess username"],["dm_name","Use my DM name"],["game","Use my games"],["conversation","Use our conversation"],["feedback","Use my feedback"]];
+  const PARTS=[["username","Use my chess username"],["dm_name","Use my DM name"],["game","Use my games"],["conversation","Use our conversation","I ask you before I show anything."],["feedback","Use my feedback","I ask you before I show anything."]];
+  const SAID={name:"You said yes, with your name.",anon:"You said yes, without your name.",no:"You said no."};
   let OPEN=false,SYNCED=false;
   const st=()=>{const s=ls.get(K,{});return s&&typeof s==="object"?s:{}};
   const consent=()=>Object.assign({},DEF,st().c||{});
   async function save(c,changed){
     ls.set(K,Object.assign(st(),{c:c,changed:st().changed||!!changed,at:Date.now()}));
-    const r=await call("lc141_consent_set",{p_device:dev(),p_token:tok()||null,p:Object.assign({},c,{changed:!!changed})});
+    const r=await call("lc141_consent_set",{p_device:dev(),p_token:tok()||null,p:Object.assign({},c,{changed:!!changed,said:st().ask||{}})});
     return !!(r&&r.ok);
   }
   async function sync(){   /* once a session: the server's choice wins (another device, a reinstall); a first visit stores the defaults */
     if(SYNCED||!dev())return;SYNCED=true;
     const r=await call("lc141_consent_get",{p_device:dev()});
-    if(r&&r.ok&&r.saved){const c={};Object.keys(DEF).forEach(k=>{c[k]=r[k]!==false&&r[k]!==true?DEF[k]:r[k]});ls.set(K,Object.assign(st(),{c:c,changed:!!r.changed}));repaint()}
+    if(r&&r.ok&&r.saved){const c={};Object.keys(DEF).forEach(k=>{c[k]=r[k]!==false&&r[k]!==true?DEF[k]:r[k]});const mine=st().ask||{},theirs=r.said&&typeof r.said==="object"?r.said:{};
+      ls.set(K,Object.assign(st(),{c:c,changed:!!r.changed,ask:Object.assign({},theirs,mine)}));if(Object.keys(mine).some(k=>theirs[k]!==mine[k]))save(c,true);repaint()}
     else if(r&&r.ok)save(consent(),false);
+  }
+  /* ---------- one tap: "May I show your words?" ---------- */
+  const ASK={feedback:{t:"May I show your words to other players?",s:"In a video or on my page. It helps somebody who is stuck where you were."},
+    conversation:{t:"May I show a piece of our chat in a video?",s:"Only the chess part. It helps somebody who has the same question."}};
+  const asked=k=>!!(st().ask||{})[k];
+  function askHTML(k){const a=ASK[k];
+    return'<div class="lc141-ask" data-lc141-ask="'+k+'"><p class="lc141-askk"><i class="fa-solid fa-gem" aria-hidden="true"></i> One question from Kyenzo</p><h3>'+E(a.t)+"</h3><p>"+E(a.s)+'</p><div class="lc141-askb">'
+      +'<button type="button" class="btn btn-gold" data-lc141-yes="name">Yes, with my name</button><button type="button" class="btn btn-ghost" data-lc141-yes="anon">Yes, without my name</button><button type="button" class="lc141-quiet" data-lc141-yes="no">Keep it private</button></div>'
+      +'<p class="lc141-note">You can change this any time under Settings.</p></div>'}
+  async function answer(k,v,box){
+    const c=consent();c[k]=v!=="no";if(v!=="no")c.master=true;if(v==="name")c.dm_name=true;
+    ls.set(K,Object.assign(st(),{ask:Object.assign({},st().ask||{},{[k]:v})}));
+    const ok=await save(c,true);if(box)box.outerHTML='<p class="lc141-askd"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> '+(v==="no"?"Noted. It stays between us.":"Thank you. That helps the next player. "+(v==="name"?"Your name is switched on under Settings.":"Your name stays out of it."))+"</p>";
+    if(!ok)say("Saved on this device. It reaches Kyenzo when you are online.");repaint();
+  }
+  /* in the DM: once, from the second day, and only when they wrote something themselves */
+  function askChat(){
+    if(asked("conversation")||owner())return false;const v=ls.get(K_INV,null),at=+(v&&(v.arrived||v.at))||0;
+    return at>0&&Date.now()-at>20*36e5&&!!Q(".lc129-m.is-me,.lc72-msg.is-me,.lc129-m.is-mine,.lc72-msg.is-mine");
   }
   const sw=(name,on,label,sub)=>'<label class="lc141-sw"><input type="checkbox" data-lc141-k="'+name+'"'+(on?" checked":"")+'><span class="lc141-tg" aria-hidden="true"></span><span><b>'+E(label)+"</b>"+(sub?'<small>'+E(sub)+"</small>":"")+"</span></label>";
   function barHTML(){
     if(owner())return"";
     const c=consent();
     return'<div class="lc141-bar" data-lc141 data-lc117-skip>'
-      +sw("master",c.master,"Kyenzo can use my games in his content","So more players learn from real mistakes.")
+      +sw("master",c.master,"Kyenzo can use my games in his content","Shown without your name. One player's mistake is another player's lesson.")
       +'<button type="button" class="lc141-more" data-lc141-more aria-expanded="'+(OPEN?"true":"false")+'">'+(OPEN?"Hide settings":"Settings")+"</button>"
       +(/^#coach-chat/.test(location.hash)?'<a class="lc141-more" href="#feedback" data-lc141-fb>Feedback</a>':"")   /* 9.110.0: the Feedback button Kyenzo's message points at (the #dm page has it in its header) */
-      +(OPEN?'<div class="lc141-parts'+(c.master?"":" is-off")+'">'+PARTS.map(p=>sw(p[0],c.master&&c[p[0]],p[1])).join("")
-        +'<p class="lc141-note">Your username and name stay hidden unless you switch them on. You can change this any time.</p>'
+      +(OPEN?'<div class="lc141-parts'+(c.master?"":" is-off")+'">'+PARTS.map(p=>sw(p[0],c.master&&c[p[0]],p[1],p[2]?(c.master&&c[p[0]]?SAID[(st().ask||{})[p[0]]]||p[2]:"Off: I never use it."):"")).join("")
+        +'<p class="lc141-note">Your username and name stay hidden unless you switch them on. Before I show your words, I ask you. You can change this any time.</p>'
         +'<a href="#feedback" class="lc141-fb">Give Kyenzo feedback →</a></div>':"")
-      +"</div>";
+      +"</div>"+(/^(dm|coach-chat)$/.test(route())&&askChat()?askHTML("conversation"):"");
   }
-  function repaint(){D.querySelectorAll("[data-lc141]").forEach(el=>{const t=D.createElement("div");t.innerHTML=barHTML();const n=t.firstChild;if(n)el.replaceWith(n);else el.remove()})}
+  function repaint(){D.querySelectorAll("[data-lc141]").forEach(el=>{const t=D.createElement("div");t.innerHTML=barHTML();const n=t.firstChild;if(n)el.replaceWith(n);else el.remove()});if(asked("conversation"))D.querySelectorAll('[data-lc141-ask="conversation"]').forEach(x=>x.remove())}
   function onChange(ev){
     const i=ev.target&&ev.target.closest&&ev.target.closest("[data-lc141-k]");if(!i)return;
     const c=consent(),k=i.getAttribute("data-lc141-k");
     if(k==="master"){c.master=i.checked}
-    else{c[k]=i.checked;if(i.checked)c.master=true}
+    else{c[k]=i.checked;if(i.checked)c.master=true;
+      if(/^(conversation|feedback)$/.test(k))ls.set(K,Object.assign(st(),{ask:Object.assign({},st().ask||{},{[k]:i.checked?"anon":"no"})}))}   /* their own tap is an answer too */
     save(c,true).then(ok=>{if(!ok)say("Saved on this device. It reaches Kyenzo when you are online.")});
     repaint();
   }
   function onClick(ev){
     const b=ev.target&&ev.target.closest&&ev.target.closest("[data-lc141-more]");
     if(b){ev.preventDefault();OPEN=!OPEN;repaint();return}
+    const y=ev.target&&ev.target.closest&&ev.target.closest("[data-lc141-yes]");
+    if(y){ev.preventDefault();const box=y.closest("[data-lc141-ask]");if(box)answer(box.getAttribute("data-lc141-ask"),y.getAttribute("data-lc141-yes"),box);return}
     const own=ev.target&&ev.target.closest&&ev.target.closest("[data-lc141-ownsave]");
     if(own){ev.preventDefault();ownerSave()}
   }
@@ -79,14 +107,14 @@ const LC141=(()=>{
     const c=consent();
     return'<section class="lc141-page"><h2>Help Kyenzo make the app better</h2>'
       +'<p class="muted">Use the app as much as you can, then tell me honestly what works and what does not. Every answer is read by me. I may do giveaways for the best results, the best feedback and the kindest words about the app.</p>'
-      +(done?'<div class="lc141-done"><b>Thank you, that means the world to me.</b><p>Keep training and send more whenever something comes up.</p><button type="button" class="btn btn-ghost btn-sm" data-lc141-again>Send more feedback</button></div>'
+      +(done?'<div class="lc141-done"><b>Thank you, that means the world to me.</b><p>Keep training and send more whenever something comes up.</p>'+(asked("feedback")?"":askHTML("feedback"))+'<button type="button" class="btn btn-ghost btn-sm" data-lc141-again>Send more feedback</button></div>'
       :'<form data-lc141-form class="lc141-form">'
         +'<label>How much does the app help you so far?<span class="lc141-stars">'+[1,2,3,4,5].map(n=>'<label><input type="radio" name="rating" value="'+n+'"><span>'+n+"</span></label>").join("")+"</span></label>"
         +'<label>What should I improve or change in the app?<textarea name="improve" maxlength="2000" rows="3" placeholder="Anything that is confusing, slow or missing"></textarea></label>'
         +'<label>What do you want content on?<textarea name="content" maxlength="2000" rows="3" placeholder="An opening, a type of mistake, an endgame…"></textarea></label>'
         +'<label>Where do you want more help in the app?<textarea name="help" maxlength="2000" rows="3"></textarea></label>'
         +'<label>Which features or resources do you like?<textarea name="praise" maxlength="2000" rows="3" placeholder="What helped you, what you would tell a friend"></textarea></label>'
-        +'<p class="lc141-note">'+(c.master&&c.feedback?"Kyenzo may quote your feedback in his content, without your name unless you allow it.":"Your feedback stays private: you switched off its use in content.")+' <a href="#feedback" data-lc141-showset>Settings</a></p>'
+        +'<p class="lc141-note">'+(asked("feedback")?(c.master&&c.feedback?"I may show your words to other players"+(c.dm_name?".":", without your name."):"Your feedback stays between us."):"Your feedback goes to me only. Before I show your words to anyone, I ask you.")+' <a href="#feedback" data-lc141-showset>Settings</a></p>'
         +'<button type="submit" class="btn btn-gold">Send my feedback</button></form>')
       +'<div class="lc141-set">'+barHTML()+"</div></section>";
   }
@@ -111,7 +139,7 @@ const LC141=(()=>{
     const c=AD.cfg||{},t=AD.totals||{},pct=k=>t.people?Math.round(100*(t[k]||0)/t.people)+"%":"0%";
     const fb=(AD.feedback||[]).map(f=>'<li><b>'+E(f.who||"")+"</b> · "+E(new Date(f.at).toLocaleDateString("en-GB"))+(f.rating?" · "+E(f.rating)+"/5":"")+(f.praise_ok?' <span class="lc141-ok">may quote</span>':' <span class="lc141-no">private</span>')
       +[["improve","Improve"],["content","Content"],["help","More help"],["praise","Likes"]].map(x=>f[x[0]]?"<p><i>"+x[1]+":</i> "+E(f[x[0]])+"</p>":"").join("")+"</li>").join("");
-    const pp=(AD.people||[]).slice(0,60).map(p=>"<tr><td>"+E(p.who)+(p.chess?" <small>("+E(p.chess)+")</small>":"")+"</td>"+["master","username","dm_name","game","conversation","feedback"].map(k=>"<td>"+(p.master&&(k==="master"||p[k])?"✓":"–")+"</td>").join("")+"</tr>").join("");
+    const pp=(AD.people||[]).slice(0,60).map(p=>"<tr><td>"+E(p.who)+(p.chess?" <small>("+E(p.chess)+")</small>":"")+"</td>"+["master","username","dm_name","game","conversation","feedback"].map(k=>"<td>"+(!(p.master&&(k==="master"||p[k]))?"–":/^(conversation|feedback)$/.test(k)&&!/^(name|anon)$/.test((p.said||{})[k]||"")?'<span title="Default, not asked yet">ask</span>':"✓")+"</td>").join("")+"</tr>").join("");
     return'<div class="card lc141-own" data-lc141-own data-loaded="1"><h3>Content permission & feedback</h3>'
       +'<p class="small">'+E(t.people||0)+" people · content on "+pct("master")+" · games "+pct("game")+" · conversation "+pct("conversation")+" · feedback "+pct("feedback")+" · username "+pct("username")+" · DM name "+pct("dm_name")+" · thank-you messages sent (30 days): "+E(AD.thanks_sent||0)+"</p>"
       +'<details><summary>The thank-you message after the sale step</summary><form data-lc141-ownform class="lc141-form">'
@@ -121,7 +149,7 @@ const LC141=(()=>{
         +'<label>Link<input name="thanks_href" maxlength="300" value="'+E(c.thanks_href||"")+'"></label>'
         +'<button type="button" class="btn btn-gold btn-sm" data-lc141-ownsave>Save</button></form></details>'
       +"<details><summary>Feedback ("+E((AD.feedback||[]).length)+")</summary><ul class=\"lc141-fbl\">"+(fb||"<li class=\"muted\">No feedback yet.</li>")+"</ul></details>"
-      +'<details><summary>Who allows what</summary><div class="lc141-tw"><table><tr><th>Person</th><th>Content</th><th>Username</th><th>DM name</th><th>Games</th><th>Chat</th><th>Feedback</th></tr>'+pp+"</table></div></details></div>";
+      +'<details><summary>Who allows what</summary><p class="small muted">Games: fine to use without a name. Chat and feedback: ✓ = said yes, “ask” = not asked yet. Ask first before you show those words.</p><div class="lc141-tw"><table><tr><th>Person</th><th>Content</th><th>Username</th><th>DM name</th><th>Games</th><th>Chat</th><th>Feedback</th></tr>'+pp+"</table></div></details></div>";
   }
   async function ownerLoad(){
     if(!owner())return;
@@ -146,7 +174,8 @@ const LC141=(()=>{
   }
   function css(){
     if(Q("#lc141-css"))return;const s=D.createElement("style");s.id="lc141-css";
-    s.textContent=".lc141-bar{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}"
+    s.textContent=".lc141-ask{position:relative;margin:0 0 10px;padding:16px;border-radius:16px;border:1px solid rgba(251,191,36,.45);background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(56,189,248,.08) 60%),#1e293b;box-shadow:0 10px 30px rgba(0,0,0,.25)}.lc141-ask h3{margin:0 0 4px;font-size:1.1rem;line-height:1.3}.lc141-ask p{margin:0 0 10px;color:#cbd5e1;font-size:.92rem}.lc141-ask .lc141-askk{color:#fbbf24;font-weight:700;font-size:.8rem;margin:0 0 6px}.lc141-askb{display:flex;flex-wrap:wrap;gap:8px}.lc141-askb .btn{min-height:44px;flex:1 1 150px}.lc141-quiet{background:none;border:0;color:#94a3b8;min-height:44px;padding:0 8px;font-size:.88rem;text-decoration:underline;flex:1 1 100%}.lc141-askd{margin:0 0 10px;padding:12px 14px;border-radius:12px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.35);color:#bbf7d0;font-size:.92rem}"
+      +".lc141-bar{background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid rgba(56,189,248,.35);border-radius:14px;padding:10px 12px;margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}"
       +".lc141-sw{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1 1 220px;min-width:0}.lc141-sw input{position:absolute;opacity:0;width:1px;height:1px}"
       +".lc141-tg{flex:none;width:38px;height:22px;border-radius:11px;background:#475569;position:relative;transition:background .15s}.lc141-tg:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}"
       +".lc141-sw input:checked+.lc141-tg{background:#38bdf8}.lc141-sw input:checked+.lc141-tg:after{left:19px}.lc141-sw input:focus-visible+.lc141-tg{outline:2px solid #38bdf8;outline-offset:2px}"
