@@ -2,7 +2,8 @@
    POST /cron  header x-lc170-key = the vault secret lc170_cron_key (pg_cron, every 10 minutes): "Your chess week" to everybody who asked for it (a switch
                he sets himself, never on by default): the first one right away, then every Monday morning, 30 a call. The games come from the public Chess.com / Lichess APIs, the leak and the
                position from the training schedule the app stored last. No games that week = no mail. It also tells the database whether a mail server is
-               set, so the app only offers the mail when it can be sent.
+               set, so the app only offers the mail when it can be sent. First of all it sends what waits in public.lc170_out: single messages of other
+               features (LC171: "your gift is ready", "Tom opened your gift"), never a list, so without an unsubscribe link.
    POST /send  the same header: {to, subject, html, text} for the other functions.
    POST /off?t=<token>  out of the list without signing in: the "Unsubscribe" button of the mail program (RFC 8058) and the page mail-off.html on the
                site (Supabase does not serve web pages from a function). A GET never does it: scanners open links by themselves.
@@ -100,7 +101,18 @@ export function weekMail(w, plan, token, base) {
   return { subject, text, html, off };
 }
 
+/* one message of another feature: the text, one button, my name */
+export function plainMail(m) {
+  const href = /^https:\/\//.test(m.href || "") ? m.href : APP + (/^\//.test(m.href || "") ? m.href : "/app.html" + (/^#/.test(m.href || "") ? m.href : "")), label = String(m.label || "Open the app"), body = String(m.body || "");
+  const text = body + "\n\n" + label + ": " + href + "\n\nKyenzo\n\n--\nKyenzo Lanckriet, Middelkerke, Belgium";
+  const html = '<!doctype html><html lang="en"><body style="margin:0;background:#eef2f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden">'
+    + '<tr><td style="background:#0f172a;padding:24px 28px"><p style="margin:0;color:#38bdf8;font-size:14px;font-weight:700">Lanckriet Chess</p><h1 style="margin:6px 0 0;color:#f8fafc;font-size:24px;line-height:1.2">' + E(m.subject) + "</h1></td></tr>"
+    + '<tr><td style="padding:26px 28px 10px"><p style="margin:0 0 22px;font-size:16px;line-height:1.55;color:#334155">' + E(body).replace(/\n/g, "<br>") + '</p><p style="margin:0 0 26px"><a href="' + E(href) + '" style="display:inline-block;background:#38bdf8;color:#0f172a;font-weight:700;font-size:16px;text-decoration:none;padding:14px 24px;border-radius:12px">' + E(label) + '</a></p><p style="margin:0 0 18px;font-size:16px;color:#334155">Kyenzo</p></td></tr>'
+    + '<tr><td style="padding:16px 28px 24px;border-top:1px solid #e2e8f0;font-size:13px;line-height:1.5;color:#64748b">Kyenzo Lanckriet, Middelkerke, Belgium</td></tr></table></td></tr></table></body></html>';
+  return { to: m.to_email, subject: m.subject, text, html };
+}
 /* ---------- the job ---------- */
+const errOf = (e) => { const t = String((e && e.message) || e).slice(0, 200); return { t, gone: /\b5\.1\.\d/.test(t) || t === "address", full: !e.code || e.code === 421 || (e.code >= 530 && e.code < 550) || /\b[45]\.4\.5/.test(t) }; };
 const UA = { "User-Agent": "LanckrietChessTrainingHub/1.0 (+" + APP + ")" };
 async function gamesOf(ctx, site, name, now) {
   const f = ctx.fetch || fetch;
@@ -112,8 +124,14 @@ async function gamesOf(ctx, site, name, now) {
 export async function run(ctx) {
   const { sql, env } = ctx, now = ctx.now || Date.now(), how = ready(env), out = { how, sent: 0, quiet: 0, failed: 0, later: 0 }, base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   await sql`update public.lc170_cfg set ready = ${!!how}, how = ${how}, at = now()`; if (!how) return out;
-  const L = await sql`select * from public._lc170_due(${ctx.max || 30}, ${new Date(now)}::timestamptz)`; if (!L.length) return out; const box = await post(ctx);
+  let W = []; try { W = await sql`select * from public._lc170_out_due(20)`; } catch (e) { W = []; }                                   // before 9.128.0 there is no such list
+  const L = await sql`select * from public._lc170_due(${ctx.max || 30}, ${new Date(now)}::timestamptz)`; if (!L.length && !W.length) return out; const box = await post(ctx);
   try {
+    for (const m of W) {
+      try { await box.send(plainMail(m)); out.sent++; await sql`update public.lc170_out set sent_at = now(), error = null where id = ${m.id}`; }
+      catch (e) { const x = errOf(e); out.failed++; console.error("mail", x.t); await sql`update public.lc170_out set error = ${x.t}, tries = ${x.gone ? 99 : x.full ? m.tries : m.tries + 1}, next_at = now() + interval '1 hour' where id = ${m.id}`; if (x.full && !x.gone) return out; }
+      if (ctx.pause !== 0) await new Promise((r) => setTimeout(r, ctx.pause || 700));
+    }
     for (const s of L) {
       let g = null; try { g = s.username ? await gamesOf(ctx, s.site, s.username, now) : []; } catch (e) { g = null; }
       if (g === null) { out.later++; await sql`update public.lc170_mail set next_at = now() + interval '30 minutes', tries = tries + 1 where user_id = ${s.user_id}`; continue; }
@@ -121,7 +139,7 @@ export async function run(ctx) {
       const m = weekMail(w, s.plan, s.token, base);
       try { await box.send(Object.assign({ to: s.email }, m)); out.sent++; await sql`update public.lc170_mail set last_week = ${new Date(now)}, last_sent = now(), sent = sent + 1, tries = 0, error = null where user_id = ${s.user_id}`; }
       catch (e) {
-        const t = String((e && e.message) || e).slice(0, 200), gone = /\b5\.1\.\d/.test(t) || t === "address", full = !e.code || e.code === 421 || (e.code >= 530 && e.code < 550) || /\b[45]\.4\.5/.test(t); out.failed++; console.error("mail", t);
+        const { t, gone, full } = errOf(e); out.failed++; console.error("mail", t);
         if (gone) await sql`update public.lc170_mail set error = ${t}, tries = 99 where user_id = ${s.user_id}`;                     // nobody lives there: not again until he switches it on with a new address
         else await sql`update public.lc170_mail set error = ${t}, tries = tries + ${full ? 0 : 1}, next_at = now() + interval '2 hours' where user_id = ${s.user_id}`;
         if (full) break;                                                                                                            // the server itself says no (sign-in, today's limit): the rest later

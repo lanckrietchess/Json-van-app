@@ -269,7 +269,7 @@ const LC135=(()=>{
   function title(){const t=Math.max(0,KN)+Math.max(0,FN);const base=D.title.replace(/^\(\d+\)\s*/,"");D.title=t>0?"("+t+") "+base:base;
     try{if(navigator.setAppBadge){t>0?navigator.setAppBadge(t):navigator.clearAppBadge&&navigator.clearAppBadge()}}catch(e){}}
   function note(kind,label){
-    if(tourOn()||route()==="new-year"){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
+    if(tourOn()||/^(new-year|my-gift)$/.test(route())){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
     if(kind==="kyenzo"&&Q(".lc129-sheet"))return;          /* the DM is open: the message is on screen already */
     const old=Q("#lc135-note");if(old)old.remove();
     const n=D.createElement("div");n.id="lc135-note";n.className="lc135-note-pop";n.setAttribute("role","status");n.setAttribute("aria-live","polite");
@@ -360,7 +360,7 @@ const LC135=(()=>{
     D.head.appendChild(s);
   }
   function afterRender(){
-    if(QUEUE.length&&!tourOn()&&route()!=="new-year")setTimeout(flush,900);
+    if(QUEUE.length&&!tourOn()&&!/^(new-year|my-gift)$/.test(route()))setTimeout(flush,900);
     if(route()==="coach-chat"){/* the coach chat paints itself; its top is built by chatTop() */}
     if(!FPOLL&&sess()){FPOLL=setInterval(pollFriends,60000);setTimeout(pollFriends,4000)}
   }

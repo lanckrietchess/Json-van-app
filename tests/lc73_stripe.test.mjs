@@ -11,6 +11,7 @@ const fakeSql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
     else if (/FROM public\.lc73_trials WHERE email = \$1 AND rescue_until/.test(q)) r = state.rescue ? [state.rescue] : [];
     else if (/FROM public\.lc73_trials WHERE email/.test(q)) r = state.trialUsed ? [{ ok: 1 }] : [];
     else if (/FROM public\.licenses WHERE lower\(email\)/.test(q)) r = state.member ? [{ ok: 1 }] : [];
+    else if (/_lc171_new/.test(q)) r = [{ g: { ok: true, id: 3, key: 'b'.repeat(40) } }];
     else if (/lc73_discount_for/.test(q)) r = [{ k: state.disc || null }];
     else if (/FROM public\.lc73_customers/.test(q)) r = [{ customer_id: 'cus_ABC123' }];
     else if (/SELECT \* FROM arena\.lc34_pro_sales WHERE session_id/.test(q)) r = [{ session_id: 'cs_trial_1234567890', tier: 2, plan: 'monthly', email: 'a@b.co', amount_cents: 3900, tranche: null }];
@@ -38,7 +39,8 @@ t('signed-in Founding member keeps their own 199.50 for a gift', j.amount === 19
 j = await call('gift_quote', { token: 'bad.token.abcdefghijklmnopqrstuvwxyz' });
 t('a wrong token gets the live rate', j.amount === 29925);
 j = await call('gift', { to: 'friend@x.be', token: TOK, from_name: 'Anna', note: 'Train hard!' }); const gf = forms.pop();
-t('gift carries the giver name and note (shown to the friend)', gf.get('metadata[from_name]') === 'Anna' && gf.get('metadata[note]') === 'Train hard!');
+const gn = (() => { const a = seen.filter(([q]) => /_lc171_new/.test(q)).pop()[1][0]; return typeof a === 'string' ? JSON.parse(a) : a; })();
+t('the gift keeps the giver name and note (shown when it is opened), not at Stripe', gn.from_name === 'Anna' && gn.note === 'Train hard!' && gn.to_email === 'friend@x.be' && !gf.get('metadata[note]'));
 t('gift checkout charges the member rate', j.ok && gf.get('line_items[0][price_data][unit_amount]') === '19950');
 j = await call('pricing', {});
 t('pricing shows the live launch rate for gifts', j.gift === 29925);

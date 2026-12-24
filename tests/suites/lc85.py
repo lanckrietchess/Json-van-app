@@ -3,7 +3,7 @@
 # after scrolling; Scene 1 (full camera), Scene 2 split / bubble with the board, the live landing page and the app as the input block; crop,
 # zoom and pan for the camera and the input; the board as input keeps its squares (size and place only); Classic brings the old layout back.
 # Funnel: the 💬 button next to the ?, the feedback sheet (permission unticked), the grace period, the soft and the full upgrade sheet,
-# Stripe from the sheet, LC36.support.open stays in the app, the old /#gift link, the token wall with packs, V5Doc keeps v5.lc85.
+# Stripe from the sheet, LC36.support.open stays in the app, the old /#gift link (to /gift), the token wall with packs, V5Doc keeps v5.lc85.
 # Landing: no checkout, no social links in the footer, old price links and Stripe returns go to the app's Upgrades page.
 APP='http://127.0.0.1:8765/app.html';LAND='http://127.0.0.1:8765/index.html'
 SR="(() => { const h = [...document.querySelectorAll('*')].find(e => e.shadowRoot && e.shadowRoot.getElementById('stage')); return h ? h.shadowRoot : null; })()"
@@ -82,7 +82,9 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())");pg.wait_for_timeout(500)
     print('LC36.support.open(pricing) stays in the app [upgrade sheet, no new window]:',pg.evaluate("(()=>{let w=0;const o=window.open;window.open=()=>{w++};LC36.support.open('pricing');window.open=o;return new Promise(r=>setTimeout(()=>r([!!document.querySelector('.lc85-upsheet'),w]),2200))})()"))
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())");pg.wait_for_timeout(500)
-    print('old /#gift link opens the in-app gift sheet:',pg.evaluate("(()=>{document.body.insertAdjacentHTML('beforeend','<a id=\"gx\" href=\"/#gift\">g</a>');document.getElementById('gx').click();return new Promise(r=>setTimeout(()=>r([!!document.querySelector('.lc85-giftsheet'),location.pathname]),600))})()"))
+    G=[];pg.route('**/gift',lambda r:(G.append(1),r.fulfill(status=204)))      # 9.128.0: the gift has its own page (204 = the test stays here)
+    pg.evaluate("(()=>{document.body.insertAdjacentHTML('beforeend','<a id=\"gx\" href=\"/#gift\">g</a>');document.getElementById('gx').click()})()");pg.wait_for_timeout(900)
+    print('old /#gift link opens the gift page:',[len(G),pg.evaluate("location.pathname")])
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())");pg.wait_for_timeout(500)
     print('token wall [shown, packs inside]:',pg.evaluate("(()=>{Credits.balance=()=>0;const r=LC81.tokens.wall();return new Promise(res=>setTimeout(()=>res([r,document.querySelectorAll('.lc81-tok .lc85-pack').length]),300))})()"))
     pg.evaluate("document.querySelector('.lc81-tok .lc85-pack').click()");pg.wait_for_timeout(600)

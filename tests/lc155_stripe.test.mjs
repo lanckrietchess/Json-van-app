@@ -10,6 +10,7 @@ const sql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
     if (/lc_ops_tokens/.test(q)) r = a[0] === 'tok_live_abcdefghijklmnopqrstuvwxyz' ? [{ ok: 1 }] : [];
     else if (/_lc155_offer/.test(q)) { if (S.offer === 'throw') throw new Error('missing'); r = [{ o: S.offer }]; }
     else if (/_lc155_open/.test(q)) r = [{ h: S.hold }];
+    else if (/_lc171_new/.test(q)) r = [{ g: { ok: true, id: 9, key: 'c'.repeat(40) } }];
     else if (/_lc155_year/.test(q)) r = [{ y: S.year }];
     else if (/SELECT subscription_id AS id FROM arena/.test(q)) r = (S.mine || []).map((id) => ({ id }));
     else if (/SELECT \* FROM arena\.lc34_pro_sales WHERE session_id/.test(q)) r = S.sale ? [S.sale] : [];
@@ -56,7 +57,7 @@ fresh(); failOn = 'checkout'; j = await call(B()); t('Stripe down: refused and r
 { fresh(); reset(); const op = async (token) => (await h(new Request('https://x.supabase.co/functions/v1/stripe/ops', { method: 'POST', body: JSON.stringify({ token, op: 'selftest' }) }))).json();
   t('the self-test needs the one-time token', (await op('tok_wrong_abcdefghijklmnopqrstuvwxyz')).reason === 'forbidden' && !co());
   const r = await op('tok_live_abcdefghijklmnopqrstuvwxyz'), made = forms.filter((x) => x[0] === 'checkout/sessions');
-  t('it makes the three checkouts and expires each one', r.runs.map((x) => x.name).join() === 'trial,today,year' && made.length === 3 && made[0][1].get('subscription_data[trial_period_days]') === '7' && !made[1][1].get('subscription_data[trial_period_days]') && made[2][1].get('line_items[0][price_data][recurring][interval]') === 'year' && forms.filter((x) => /\/expire$/.test(x[0])).length === 3);
+  t('it makes the three checkouts and the two gifts and expires each one', r.runs.map((x) => x.name).join() === 'trial,today,year,gift-month,gift-year' && made.length === 5 && made[3][1].get('mode') === 'payment' && made[3][1].get('line_items[0][price_data][unit_amount]') === '999' && ran(/DELETE FROM public\.lc171_gifts/) && made[0][1].get('subscription_data[trial_period_days]') === '7' && !made[1][1].get('subscription_data[trial_period_days]') && made[2][1].get('line_items[0][price_data][recurring][interval]') === 'year' && forms.filter((x) => /\/expire$/.test(x[0])).length === 5);
   t('it stores no consent', !ran(/_lc99_consent/)); }
 const hook = async (ev) => { const raw = JSON.stringify(ev), ts = Math.floor(Date.now() / 1000); return h(new Request('https://x.supabase.co/functions/v1/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': 't=' + ts + ',v1=' + createHmac('sha256', env.STRIPE_WEBHOOK_SECRET).update(ts + '.' + raw).digest('hex') }, body: raw })); };
 fresh(); S.sale = { session_id: 'cs_test_ny', email: 'a@b.co', plan: 'monthly', tier: 2, amount_cents: 3900, device: '' };

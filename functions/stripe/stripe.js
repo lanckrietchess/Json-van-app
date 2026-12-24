@@ -702,7 +702,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     try { await stripe('GET', 'coupons/' + encodeURIComponent(id)); return id; }
     catch (e) { try { await stripe('POST', 'coupons', { id, percent_off: pct, duration: 'once', name: 'Kids 500 Elo milestone: ' + pct + '% off' }); return id; } catch (e2) { return ''; } }
   }
-  /* ----- LC36: Gift a friend. One year of Pro, paid once, for another email address. No renewal. The recipient signs in with that address. ----- */
+  /* ----- LC36: Gift a friend: Pro for somebody else, paid once, no renewal. Since 9.128.0 a card with a secret link (LC171, below). ----- */
   const giftCents = () => num(E.GIFT_PRO_YEAR_CENTS, P34().base);
   /* LC73 (9.37.0): a gift costs the yearly Pro rate that is live NOW (Founding / Early Adopter / launch), or the member's OWN locked yearly rate when that is lower.
      The member is identified by their Supabase token (never by a typed e-mail, so nobody can borrow somebody else's Founding rate). A gift takes no launch spot. */
@@ -718,30 +718,56 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     }
     return { amount, why, tranche, signed_in: !!email };
   }
+  /* LC171 (9.128.0, asked by Kyenzo on 24 Dec 2026): a gift is a surprise. The giver pays once and gets a card with a secret link; the receiver hears nothing
+     from us, unwraps it, signs in with any address, and only then the licence is made and the time starts (public.lc171_open). One month costs what a first
+     month costs now (public._lc155_offer: the New Year / test month price), one year the live yearly rate (giftRate). No renewal, for nobody. */
+  async function giftMonth() {
+    let o = null;
+    try { const r = await q1("SELECT public._lc155_offer('') AS o"); o = r && r.o; if (typeof o === 'string') o = JSON.parse(o); } catch (e) { o = null; }
+    if (o && o.why !== 'off' && +o.first_cents >= 100) return { amount: +o.first_cents, why: o.newyear === true ? 'newyear' : 'entry' };
+    return { amount: (await pricingState(2)).monthly, why: 'standard' };
+  }
+  const giftPage = (key) => String(E.APP_URL).replace(/\/app\.html.*$/, '').replace(/\/+$/, '') + '/gift?k=' + key;
   async function gift(body, ip) {
     if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
-    const to = clean(body.to, 130).toLowerCase(), from = clean(body.email, 130).toLowerCase();
-    if (!EMAIL34.test(to)) return { status: 400, body: { ok: false, reason: 'bad_recipient' } };
+    const to = clean(body.to, 130).toLowerCase(), from = clean(body.email, 130).toLowerCase(), plan = body.plan === 'month' ? 'month' : 'year';
+    if (to && !EMAIL34.test(to)) return { status: 400, body: { ok: false, reason: 'bad_recipient' } };
     if (from && !EMAIL34.test(from)) return { status: 400, body: { ok: false, reason: 'bad_email' } };
-    const rate = await giftRate(body), amount = rate.amount, urls = returnUrls(body.ret), tax = String(E.STRIPE_TAX || '') === 'inclusive', meta = { lc: 'gift', to, plan: 'yearly', from_name: clean(body.from_name, 40).replace(/[<>]/g, ''), note: clean(body.note, 300).replace(/[<>]/g, '') };   /* 9.38.1: shown to the friend in the app */
-    const form = { mode: 'payment', customer_email: from || undefined, metadata: meta, payment_intent_data: { metadata: meta }, success_url: urls.ok, cancel_url: urls.no,
-      automatic_tax: tax ? { enabled: true } : undefined,
+    const rate = plan === 'month' ? await giftMonth() : await giftRate(body), amount = rate.amount;
+    if (body.cents != null && Math.round(+body.cents) !== amount) return { status: 409, body: { ok: false, reason: 'changed', amount_cents: amount } };   /* the page showed another price: never charge more than it said */
+    const me = await userEmail(body.token);   /* a member's gift belongs to his account, also when the receipt goes to another address */
+    let g = null;
+    try { const r = await q1('SELECT public._lc171_new(?::jsonb) AS g', { plan, cents: amount, account: me || '', from_name: clean(body.from_name, 40), to_name: clean(body.to_name, 40), note: clean(body.note, 300), from_email: from, to_email: to }); g = r && r.g; if (typeof g === 'string') g = JSON.parse(g); }
+    catch (e) { console.error('LC171: ' + ((e && e.message) || e)); }
+    if (!g || g.ok !== true || !g.key) return { status: 503, body: { ok: false, reason: (g && g.reason) || 'unavailable' } };
+    const page = giftPage(g.key), label = plan === 'month' ? '1 month' : '1 year', name = clean(body.to_name, 40).replace(/[<>]/g, ''), tax = String(E.STRIPE_TAX || '') === 'inclusive', meta = { lc: 'gift', gift: String(g.id), plan };
+    const form = { mode: 'payment', customer_email: from || undefined, metadata: meta, payment_intent_data: { metadata: meta, receipt_email: from || undefined, description: 'Gift: Lanckriet Chess Pro, ' + label + '. Your card and its secret link: ' + page },
+      success_url: page + '&ok=1', cancel_url: page.replace(/\?.*$/, '?cancel=1'), automatic_tax: tax ? { enabled: true } : undefined,
+      custom_text: { submit: { message: 'One payment of EUR ' + (amount / 100).toFixed(2) + '. It never renews, for you or for them. Their ' + (plan === 'month' ? 'month' : 'year') + ' starts when they open the gift. Changed your mind? In the first 14 days you get all your money back.' } },
       line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: tax ? 'inclusive' : undefined,
-        product_data: { name: 'Gift: Lanckriet Chess Pro, 1 year' + (rate.why === 'yours' ? ' (your own rate)' : rate.why === 'launch' ? ' (launch rate)' : ''), description: 'One year of Pro for ' + to + '. They sign in with this email address to switch it on. It does not renew.' } } }] };
+        product_data: { name: 'Gift: Lanckriet Chess Pro, ' + label, description: (name ? 'For ' + name + '. ' : '') + 'You get a card with a secret link. We send them nothing: it stays your surprise.' } } }] };
     const sess = await stripe('POST', 'checkout/sessions', form);
-    return { status: 200, body: { ok: true, url: sess.url, session: sess.id, amount_cents: amount, why: rate.why } };
+    await run1("UPDATE public.lc171_gifts SET session_id = ? WHERE id = ? AND status = 'new'", sess.id, g.id);
+    return { status: 200, body: { ok: true, url: sess.url, session: sess.id, amount_cents: amount, why: rate.why, key: g.key } };
   }
   async function giftPaid(o) {
-    const m = o.metadata || {}, to = clean(m.to, 130).toLowerCase();
-    if (!EMAIL34.test(to)) { console.error('LC36: gift without a valid recipient ' + o.id); return; }
-    const have = await DB.prepare("SELECT 1 AS ok FROM public.licenses WHERE flags->>'session' = ?").bind(o.id).first();
-    if (have) return;   /* Stripe sent the event twice: one gift, one licence */
-    const until = now() + 365 * 864e5, from = clean((o.customer_details && o.customer_details.email) || o.customer_email, 130).toLowerCase();
-    const flags = { source: 'gift', plan: 'yearly', session: o.id, from, from_name: clean(m.from_name, 40), note: clean(m.note, 300) };
+    const m = o.metadata || {}, from = clean((o.customer_details && o.customer_details.email) || o.customer_email, 130).toLowerCase();
+    if (!/^\d{1,18}$/.test(String(m.gift || ''))) { console.error('LC171: a gift payment without its gift ' + o.id); return false; }
     if (from) await afterPaid(o, from);
-    const lic = await DB.prepare('SELECT license_key FROM public._lc_create_license(?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)')
-      .bind(to, 'gift', 'Pro gift (1 year)', 2, false, new Date(until).toISOString(), P34().dailyTokens, flags, 3).first();
-    if (!lic || !lic.license_key) throw new Error('gift licence not created');   /* throwing makes Stripe retry the webhook */
+    const r = await q1('SELECT public._lc171_paid(?, ?, ?, ?, ?) AS g', m.gift, o.id, String(o.payment_intent || ''), from, Math.round(+o.amount_total) || 0); let g = r && r.g; if (typeof g === 'string') g = JSON.parse(g);
+    if (!g || g.ok !== true) throw new Error('gift not marked as paid');   /* throwing makes Stripe retry the webhook */
+    return true;
+  }
+  /* back from the checkout before the webhook came: ask Stripe about THIS gift's own session */
+  async function giftCheck(body, ip) {
+    if (readLimited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
+    const key = clean(body.key, 60); if (!/^[0-9a-f]{40}$/.test(key)) return { status: 400, body: { ok: false, reason: 'bad_input' } };
+    const row = await q1('SELECT status, session_id FROM public.lc171_gifts WHERE gkey = ?', key);
+    if (!row) return { status: 404, body: { ok: false, reason: 'unknown' } };
+    if (row.status !== 'new' || !row.session_id) return { status: 200, body: { ok: true, paid: row.status !== 'new' } };
+    const o = await stripe('GET', 'checkout/sessions/' + encodeURIComponent(row.session_id));
+    if (o.mode !== 'payment' || o.payment_status !== 'paid' || !o.metadata || o.metadata.lc !== 'gift') return { status: 200, body: { ok: true, paid: false } };
+    await giftPaid(o); return { status: 200, body: { ok: true, paid: true } };
   }
   /* ----- LC36: token packs. Paid once, filed under the buyer's email, moved into the wallet when that member signs in (Arena: tokens_claim_email). ----- */
   async function tokensBuy(body, ip) {
@@ -862,10 +888,11 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (ev.type === 'checkout.session.expired' && m.lc === 'downsell') { await run1("UPDATE public.lc97_downsell SET status = 'expired' WHERE session_id = ? AND status = 'open'", o.id); return true; }
     if (ev.type === 'checkout.session.completed' && m.lc === 'vault') { if (o.mode === 'payment' && o.payment_status === 'paid') await vaultPaid(o); return true; }
     if (ev.type === 'charge.refunded' && await vaultRefund(o)) return true;
+    if (ev.type === 'charge.refunded' && o.refunded === true && o.payment_intent) { const g = await q1('SELECT public._lc171_refund(?) AS ok', String(o.payment_intent)); if (g && g.ok === true) return true; }   /* LC171: a gift; false = this payment was something else */
     if (ev.type === 'checkout.session.completed' && m.lc === 'kids') { if (o.mode === 'subscription' && o.payment_status === 'paid') await kidsPaid(o); return true; }
     if (ev.type === 'checkout.session.expired' && m.lc === 'kids') { await run1("UPDATE public.kids_subs SET status = 'expired' WHERE session_id = ? AND status = 'open'", o.id); return true; }
     if ((ev.type === 'invoice.paid' || ev.type === 'customer.subscription.deleted' || ev.type === 'charge.refunded') && await kidsEvent(ev, o)) return true;
-    if (ev.type === 'checkout.session.completed' && m.lc === 'gift') { if (o.mode === 'payment' && o.payment_status === 'paid') await giftPaid(o); return true; }
+    if ((ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') && m.lc === 'gift') { if (o.mode === 'payment' && o.payment_status === 'paid') await giftPaid(o); return true; }
     if (ev.type === 'checkout.session.completed' && m.lc === 'pro') { if (o.mode === 'subscription' && (o.payment_status === 'paid' || (m.trial === '1' && o.payment_status === 'no_payment_required'))) await proPaid(o); return true; }
     if (ev.type === 'customer.subscription.deleted' && o.id) { if (await q1('SELECT 1 AS ok FROM public.lc73_trials WHERE subscription_id = ? AND converted_at IS NULL', o.id)) await run1("UPDATE arena.lc34_pro_sales SET status = 'expired', slot = NULL WHERE subscription_id = ? AND status = 'paid'", o.id);   /* LC90: an unconverted trial frees its Founding place */
       /* LC97 (9.62.0): an unconverted trial's Pro ends when the trial ends (before, the licence ran one day plus the grace days longer),
@@ -969,7 +996,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       const row = await q1('SELECT public._lc155_offer(?) AS o', em); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
       const td = await trialDays(), runs = [['trial', () => newyearFor(em, Object.assign({ first_cents: o && o.first_cents, std_cents: o && o.std_cents, trial_days: td }, cons), 'ops', { trial: true })],
         ['today', () => newyearFor(em, Object.assign({ first_cents: o && o.first_cents, std_cents: o && o.std_cents, trial_days: 0 }, cons), 'ops', { trial: false })],
-        ['year', () => subscribe({ plan: 'yearly', tier: 2, email: em }, 'ops', { email: em, test: true, consent: consentOf(cons, 'yearly'), meta: { src: 'selftest' } })]];
+        ['year', () => subscribe({ plan: 'yearly', tier: 2, email: em }, 'ops', { email: em, test: true, consent: consentOf(cons, 'yearly'), meta: { src: 'selftest' } })],
+        ['gift-month', () => gift({ plan: 'month', email: em }, 'ops-gift')], ['gift-year', () => gift({ plan: 'year', email: em }, 'ops-gift')]];
       for (const [name, f] of runs) {
         const x = { name };
         try {
@@ -979,7 +1007,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
             const e = await stripe('POST', 'checkout/sessions/' + r.body.session + '/expire', {}); x.closed = e.status === 'expired';
           }
         } catch (e) { x.ok = false; x.error = String((e && e.message) || e).slice(0, 300); }
-        await run1('DELETE FROM public.lc155_claims WHERE email = ? AND status = \'open\'', em);
+        await run1('DELETE FROM public.lc155_claims WHERE email = ? AND status = \'open\'', em); if (/^gift/.test(name)) await run1("DELETE FROM public.lc171_gifts WHERE from_email = ? AND status = 'new'", em);
         out.push(x);
       }
       return { status: 200, body: { ok: out.every((x) => x.ok && x.closed), yearly_cents: yr, runs: out } };
@@ -1005,7 +1033,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       const old = clean(body.disable, 60);
       const url = String(E.SUPABASE_URL || '').replace(/\/+$/, '') + '/functions/v1/stripe/webhook';
       if (!/^https:\/\//.test(url)) return { status: 500, body: { ok: false, reason: 'no_supabase_url' } };
-      const evs = ['checkout.session.completed', 'checkout.session.expired', 'invoice.paid', 'customer.subscription.deleted', 'charge.refunded'];
+      const evs = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired', 'invoice.paid', 'customer.subscription.deleted', 'charge.refunded'];
       const form = { url, description: 'Lanckriet Chess app (stripe function), 9.92.2', api_version: clean(body.api, 40) || '2026-09-30.endive' };
       evs.forEach((x, i) => { form['enabled_events[' + i + ']'] = x; });
       const ep = await stripe('POST', 'webhook_endpoints', form);
@@ -1064,8 +1092,9 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         if (path === 'checkout') r = await checkout(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'subscribe') r = await subscribe(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'tokens') r = await tokensBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'gift_check') r = await giftCheck(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'gift') r = await gift(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
-        else if (path === 'gift_quote') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign({ ok: true }, await giftRate(body)) };
+        else if (path === 'gift_quote') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign({ ok: true }, await giftRate(body), await (async () => ({ month_cents: (await giftMonth()).amount, month_std_cents: (await pricingState(2)).monthly }))()) };
         else if (path === 'trial') r = await trial(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'rescue') r = await rescue(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'annual25') r = await annual25(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());

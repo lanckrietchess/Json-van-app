@@ -170,10 +170,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lanckrietchesstrainerhub.vercel.app/">
 <meta name="robots" content="index,follow">
-<link rel="icon" href="/icons/icon-192.png?v=9.127.0" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.127.0">
+<link rel="icon" href="/icons/icon-192.png?v=9.128.0" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.128.0">
 <!-- 9.33.0: the app's manifest, so Chrome, Edge and Samsung Internet can offer their own one-click install prompt on this page (start_url and scope: /app.html) -->
-<link rel="manifest" href="/manifest.webmanifest?v=9.127.0">
+<link rel="manifest" href="/manifest.webmanifest?v=9.128.0">
 <!-- the three public connections of this page: the Stripe function, and the Supabase project (the URL and anon key are public: the app has them too) -->
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <meta name="lc-arena" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/arena">
@@ -743,9 +743,9 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <!-- 9.65.0: the EU withdrawal function (CRD art. 11a), outside the CMS so it can never be hidden -->
     <p class="lc-withdraw"><a href="/app.html#withdraw">Withdraw from contract here</a> <span class="mute">(within 14 days of a purchase)</span></p>
     <!-- 9.84.0: the legal links outside the CMS too, so they are always visible on the website (Meta / TikTok app review ask for that) -->
-    <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a></p>
+    <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a> · <a href="/gift">Give Pro as a gift</a></p>
   </div>
-<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.127.0</p></footer>
+<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.128.0</p></footer>
 <button type="button" class="lc72-edit" id="lc89-edit" hidden>✎ Edit this page</button>
 <script>
 /* 9.125.0: the example review: both lines play on the board, one plain sentence per move (texts and moves: tools/landing_example.mjs) */
@@ -1241,7 +1241,8 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     var q=location.search,h=location.hash,standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
     var keep=/^#(install|proof|love|how|faq|price-contrast|main)?$/.test(h),pd=new URLSearchParams(q).get("paid");
     /* 9.45.0: no checkout on this page any more. Old price links (#pricing, #tokens, #gift, ?plans=1) and Stripe returns (?paid=) go to the app's Upgrades page. */
-    if(!/[?&]preview=/.test(q)&&(/^#(pricing|tokens|gift)$/.test(h)||/[?&]plans=/.test(q)||pd)){location.replace("/app.html#upgrades"+(pd&&/^(cancel|cs_[A-Za-z0-9_]{8,200})$/.test(pd)?"?paid="+pd:""));return}
+    if(!/[?&]preview=/.test(q)&&h==="#gift"){location.replace("/gift");return}   /* 9.128.0: a gift has its own page */
+    if(!/[?&]preview=/.test(q)&&(/^#(pricing|tokens)$/.test(h)||/[?&]plans=/.test(q)||pd)){location.replace("/app.html#upgrades"+(pd&&/^(cancel|cs_[A-Za-z0-9_]{8,200})$/.test(pd)?"?paid="+pd:""));return}
     if(!/[?&]preview=/.test(q)&&(standalone||/[?&]ref=/.test(q)||(h&&h.length>1&&!keep))){location.replace("/app.html"+q+h);return}
   }catch(e){}
   var meta=function(n){var m=document.querySelector('meta[name="'+n+'"]');return m?m.getAttribute("content"):""};
@@ -1396,7 +1397,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   syncLabels();
 
   /* the same service worker as the app (same address, so one registration): Chrome's install prompt wants one on the page */
-  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.127.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.128.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
 
   /* 3. prices and checkout */
   function post0(path,body,hdr){
