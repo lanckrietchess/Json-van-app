@@ -91,7 +91,7 @@ const LC147=(()=>{
       wps:(M.wps||[]).slice(0,3).map(w=>({k:w.k,letter:w.letter,elo:w.elo||null,share:w.share||0})),
       phases:(M.phases||[]).map(p=>({k:p.k,label:p.label,verdict:p.verdict,worst:!!p.worst,perGame:p.perGame!=null?+p.perGame:null,src:p.src||""})),
       lost:M.lost&&M.lost.games?{games:+M.lost.games,lost:+M.lost.lost,won:+M.lost.won,drawn:+M.lost.drawn,by:Object.assign({},M.lost.by),most:M.lost.most||""}:null,letters:M.letters||null,
-      mistakes:(M.mistakes||[]).slice(0,4).map(x=>({fen:x.fen,san:x.san,from:x.from,to:x.to,best:x.best||"",bfrom:x.bfrom||"",bto:x.bto||"",loss:x.loss||0,k:x.k,ph:x.ph,side:x.side,no:x.no||0})),
+      mistakes:(M.mistakes||[]).slice(0,4).map(x=>({fen:x.fen,san:x.san,from:x.from,to:x.to,best:x.best||"",bfrom:x.bfrom||"",bto:x.bto||"",loss:x.loss||0,k:x.k,ph:x.ph,side:x.side,no:x.no||0,t:String(x.t||"").slice(0,260),b:String(x.b||"").slice(0,160)})),
       weak:String(M.weak||"").slice(0,120),seg:M.seg||"",at:Date.now()};
   }
   async function putPlan(M){
@@ -109,7 +109,7 @@ const LC147=(()=>{
       leaks:(p.wps||[]).map(w=>{let s=null;try{s=LC145.solFor({k:w.k,rec:w.k==="M"})}catch(e){}return{letter:w.k,name:LET[w.k]||w.k,elo:w.elo,pain:s?s.pain:"",tag:s?s.tag:"Fully covered in Pro"}})});
     (p.mistakes||[]).slice(0,3).forEach((x,i)=>{let c=null;try{c=LC145.concrete({fen:x.fen,no:x.no,played:{san:x.san,from:x.from,to:x.to},bestSan:x.best,loss:x.loss,k:x.k})}catch(e){c=null}
       out.push({kind:"mistake",title:"Mistake "+(i+1)+": "+(x.no?x.no+(x.side==="b"?"...":". "):"")+x.san,fen:x.fen,from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,flip:x.side==="b",
-        lines:[c&&c.punish||"",x.best?"Better: "+x.best+".":"",c&&c.fix||""].filter(Boolean)})});
+        lines:[x.t||c&&c.punish||"",x.best?"Better: "+x.best+"."+(x.b?" "+x.b:""):"",c&&c.fix||""].filter(Boolean)})});
     out.push({kind:"pro",title:"How we fix this together",lines:["Think: think correctly with less chaos (the MSPC trainer on my games).","Theory: my whole repertoire and my courses, to convert what you get.","Trim: every game becomes a lesson (10 deep reviews a day).","Pro: less than €4 a week, billed yearly."]});
     return out;
   }

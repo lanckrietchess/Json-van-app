@@ -51,7 +51,11 @@ const LC82=(()=>{
   /* 9.65.0: the end date comes from the giveaway row (ends_at); "9 December" (the release giveaway) until it is loaded */
   const until=g=>{const x=g||G();if(x&&x.ends_at){try{return new Date(x.ends_at).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"})}catch(e){}}return"9 December"};
   /* one line for the script prompts (LC79 Bullet Points mode, LC64 Content Trim) */
+  /* 9.125.0: the release giveaway ended on 9 December 2026: the scripts, the menu and #giveaway name the giveaway that runs now (LC155), if any */
+  const over=()=>{const g=G();return g&&g.ends_at?!!g.ended||Date.now()>+new Date(g.ends_at):Date.now()>Date.UTC(2026,11,9,23)};
+  const race=()=>{try{const r=LC155.race();return r&&r.on?r:null}catch(e){return null}};
   function giveawayLine(){
+    if(over()){const r=race();return r?r.line:"No giveaway runs right now. One call to action: open the Lanckriet Chess app (link in bio), type your Chess.com or Lichess name and see the biggest mistake of your last lost game, explained move by move."}
     const g=G(),n=g&&g.winners||5,prize=g&&g.prize||"1 month of Pro";
     return"Release Giveaway: an ELO-gain challenge in the Lanckriet Chess app, running until "+until()+". Link your Chess.com or Lichess account, the app reads your public Rapid rating, and the top "+n+" ELO gainers win "+prize+"."
       +(g&&g.ends_at&&!g.ended?" It ends on "+day(g.ends_at)+".":"");
@@ -85,6 +89,11 @@ const LC82=(()=>{
     if(ST&&ST.entry)wr("lc82-me",{gain:ST.entry.gain,rank:ST.entry.rank,id:(ST.giveaway||{}).id,at:Date.now()});
   }
   async function mountPage(view){
+    /* 9.125.0: an old link to the ended giveaway shows the one that runs now first */
+    if(over()){const n=()=>{const r=race();return r?'<div class="panel pad"><p class="lc82-step">Running now</p><h2>Most Elo gained wins 3 extra months of Pro</h2><p>The New Year Elo race runs until '+esc(r.last)+'. Your rated rapid or blitz games count from the moment you join. Free.</p><div class="btn-row"><a class="btn btn-primary" href="#new-year">Join the Elo race</a></div></div>':""};
+      view.innerHTML='<div class="lc82 lc82-page"><h1>The Release Giveaway has ended</h1><p class="lead">It ran until '+esc(until())+'. Thank you to everyone who joined.</p><div data-lc82-race>'+n()+'</div><div data-lc82-body><p class="small muted">Loading…</p></div></div>';
+      try{LC155.load().then(()=>{const h=Q("[data-lc82-race]");if(h)h.innerHTML=n()}).catch(()=>{})}catch(e){}
+      await load();paint();return}
     view.innerHTML='<div class="lc82 lc82-page"><p class="lc82-tag">Release Giveaway</p><h1>Gain the most ELO by '+esc(until())+'</h1><p class="lead">Play your normal games and train the way you train. Your verified Rapid rating on Chess.com or Lichess does the talking. The top 5 ELO gainers win 1 month of Pro.</p><div data-lc82-body><p class="small muted">Loading…</p></div></div>';
     await load();paint();
   }
@@ -93,6 +102,7 @@ const LC82=(()=>{
     if(ST&&ST.missing){host.innerHTML='<div class="panel pad"><p>'+(owner()?esc(NOSQL):"The Release Giveaway opens soon. Check back later.")+'</p></div>';return}
     const g=ST&&ST.giveaway,p=rd("lc82-proof",null);
     let h=proofHTML(p&&p.d);
+    if(over()&&!(g&&ST.entry)){host.innerHTML=h;return}
     if(!g){host.innerHTML=h+'<div class="panel pad"><p>There is no giveaway running right now. Check back soon.</p></div>';return}
     h+='<div class="lc82-when"><b>'+esc(g.title||"Release Giveaway")+'</b> · '+esc(day(g.starts_at))+' to '+esc(day(g.ends_at))+' · <span class="lc82-left">'+esc(left(g))+'</span> · Prize: '+esc(g.prize||"1 month of Pro")+' for the top '+(+g.winners||5)+'</div>';
     h+='<div class="panel pad lc82-card">'+stepHTML(g)+'</div>';

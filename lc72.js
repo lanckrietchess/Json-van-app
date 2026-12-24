@@ -147,7 +147,7 @@ const LC72=(()=>{
   async function leadOpen(it){
     if(!sess()){sheet("Open “"+it.title+"”",'<p>Sign in with your account and it opens at once. No card, no tokens.</p><div class="btn-row"><a class="btn btn-primary" href="#account" data-close>Sign in</a></div>');return}
     const r=await rpc("lc72_lead_claim",{p_id:it.id});const d=r.data||{};
-    if(!d.ok){say(missing(r)?"This opens once the 9.37.0 SQL file has run.":"Could not open it. Try again.","bad");return}
+    if(!d.ok){say(missing(r)?"This is not open yet. Try again later.":"Could not open it. Try again.","bad");return}
     say("“"+it.title+"” is in your library.","good");try{LC70.repaint(true)}catch(e){}setTimeout(()=>{try{const x=itemOfAny(it.id);LC70.openItem(Object.assign({},x||it,{access:"owned"}))}catch(e){}},600);
   }
   function unlock(id){
@@ -240,7 +240,7 @@ const LC72=(()=>{
   async function paintChat(quiet){
     const host=Q("[data-lc72-chat]");if(!host)return;
     if(!sess()){host.innerHTML='<div class="panel pad"><h1>Coach Kyenzo</h1><p>Sign in first: your messages with Kyenzo are tied to your account.</p><a class="btn btn-primary" href="#account">Sign in</a></div>';return}
-    const m=await me(true);if(!m){host.innerHTML='<div class="panel pad"><p>'+esc("The chat could not load. Run the 9.37.0 SQL file, or try again.")+"</p></div>";return}
+    const m=await me(true);if(!m){host.innerHTML='<div class="panel pad"><p>'+esc("The chat could not load. Check your connection and open this page again.")+"</p></div>";return}
     if(m.owner)return paintInbox(host,quiet);
     const r=await rpc("lc72_chat_get",{});const d=r.data||{};
     const head='<header class="lc72-ch"><span class="lc69-face">'+face(["calm","neutral"],48)+'</span><div><h1>Coach Kyenzo</h1><p class="small muted">'+(m.title?'<span class="lc72-mine is-'+m.code+'">'+esc(m.title)+"</span> ":"")+"Direct messages with Kyenzo. He reads every message himself.</p></div></header>";

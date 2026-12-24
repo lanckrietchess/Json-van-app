@@ -154,9 +154,9 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'review', APP + '#home', '', 360, 740)
     sheet(pg); pg.wait_for_timeout(800)
     rv = pg.evaluate(TXT('.lc129-sheet [data-lc135-rev]'))
-    out('R1 the review card [headings, the three numbered lines, a tag]', [pg.evaluate("Array.from(document.querySelectorAll('.lc129-sheet [data-lc135-rev] .lc135-sec h4')).map(h => h.innerText.split(':')[0])"),
+    out('R1 the review card [headings, the four numbered lines, a tag]', [pg.evaluate("Array.from(document.querySelectorAll('.lc129-sheet [data-lc135-rev] .lc135-sec h4')).map(h => h.innerText.split(':')[0])"),
         pg.evaluate("document.querySelectorAll('.lc129-sheet .lc145-fx .lc145-n').length"), pg.evaluate("document.querySelectorAll('.lc129-sheet .lc145-chip').length") >= 1])
-    out('R2 the biggest mistake in plain chess [missed mate named, the better move, MSPC step marked, no guessing words]', ['Qxf7# was checkmate' in rv, 'Better: 4. Qxf7#' in rv, pg.evaluate(HAS('.lc129-sheet .lc135-mspc li.is-here')), 'thinks went on in your head' not in rv])
+    out('R2 the biggest mistake in plain chess [missed mate named, the better move, MSPC step marked, no guessing words]', ['You had checkmate: Qxf7#' in rv, 'Better: 4. Qxf7#' in rv, pg.evaluate(HAS('.lc129-sheet .lc135-mspc li.is-here')), 'thinks went on in your head' not in rv])
     out('R3 phone [overflow, chip height]', [pg.evaluate(OVER), pg.evaluate("Math.round(document.querySelector('.lc129-sheet .lc135-chip').getBoundingClientRect().height) >= 44")])
     c.close()
     # ---------- 5. the tour: one voice, numbers as words ----------

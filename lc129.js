@@ -58,19 +58,14 @@ const LC129=(()=>{
     const out=[];
     out.push((info.opening?"The game: "+info.opening+(info.result?", "+info.result:"")+". ":"")+"The moment that decided it: move "+mv+".");
     if(card.text)out.push(String(card.text).replace(/\s+/g," ").trim());
-    if(card.best){
-      let why="";
-      if(info.rank>=3)why=" It is not the move your instinct goes for: it ranks #"+info.rank+" of "+info.of+" on instinct"+(info.instinct?", and the natural "+info.instinct+" is the trap":"")+". That is exactly why it is worth training.";
-      else if(info.rank===2)why=" Your hand wanted "+(info.instinct||"another move")+", the better move was the second thing to look at.";
-      out.push("The better move was "+card.best+"."+why);
-    }
-    if(info.action)out.push(String(info.action).replace(/\s+/g," ").trim());
+    if(card.best)out.push("The better move was "+card.best+"."+(info.better?" "+String(info.better).replace(/\s+/g," ").trim():""));
+    if(info.ask)out.push("The question that finds it: "+String(info.ask).replace(/\s+/g," ").trim());
     if(info.others&&info.others.length)out.push("Other mistakes in this game: "+info.others.join(", ")+".");
     const f=FOCUS[info.k]||FOCUS.M;
     out.push("Your Working Point: "+f.wp+".\nAlarm signal: "+f.alarm+"\nActive thought for the next game: “"+f.thought+"”");
     return out.join("\n").slice(0,1300);
   }
-  /* the onboarding review's facts around the card: the game, the instinct rank, the MSPC letter */
+  /* the onboarding review's facts around the card: the game, what the better move does, the question that finds it, the MSPC letter */
   function infoFor(card){
     const o={};
     try{const s=Store.get("lc42-onb",null)||{},g=s.g1||{};
@@ -78,8 +73,7 @@ const LC129=(()=>{
       o.result=/lost|loss|resign|checkmated|timeout/.test(res)?"lost":res==="won"||res==="win"?"won":res==="draw"?"draw":o.lost?"lost":"";
       o.opening=String(g.opening||g.eco||"").slice(0,60);o.site=String(g.site||g.src||"").slice(0,12);o.when=String(g.date||g.end||"").slice(0,20);
       const b=(s.m&&s.m.list||[]).filter(x=>x&&x.fen===card.fen)[0];
-      if(b){try{const d=LC83.diagnose(Object.assign({color:card.side},b));if(d){o.k=d.k;o.action=d.action||""}}catch(e){}
-        try{const L=LC103._t.instinct(b.fen,b.prevFen)||[],i=L.findIndex(x=>x.uci===b.bestUci);if(i>=0){o.rank=i+1;o.of=L.length;o.instinct=L[0]&&L[0].san!==card.best?L[0].san:""}}catch(e){}
+      if(b){try{const d=LC83.diagnose(LC83.item(b,card.side));if(d){o.k=d.k;o.better=d.better||"";o.ask=d.ask||""}}catch(e){}
         if(!o.k)o.k=b.k||"";}
       o.others=othersOf(s.m&&s.m.list,card);
     }catch(e){}
@@ -93,7 +87,20 @@ const LC129=(()=>{
     const v=inv();if(!v||!fresh(v)||owner())return;
     if(v.done&&v.result==="ok")return;            /* signed in: the coach chat has it all */
     const r=await anon("lc129_arrive",{p_token:v.t,p_device:dev()});
+    if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}
     if(r&&r.ok){TH=r;v.arrived=v.arrived||Date.now();ls.set(K_INV,v);chip();if(r.first)setTimeout(()=>{if(!(typeof LC132!=="undefined"&&LC132.running())&&!(typeof LC140!=="undefined"&&LC140.holdDm()))openSheet()},1400)}
+  }
+  /* 9.125.1: this device still holds the code of a conversation that is gone on the server (a tester's thread is wiped after 6 hours, somebody
+     had his data deleted). Before, the DM then stayed empty for good: no welcome, no answer. Forget the code and start a new one, once per visit. */
+  let lost=false;
+  function gone(t){
+    if(lost)return;lost=true;TH=null;
+    try{
+      const v=inv();if(v&&v.t===t)ls.set(K_INV,null);
+      const s=ls.get("lc136-start",null)||{v:1,platform:"",source:"direct",via:"lc129"};
+      if(!s.token||s.token===t||s.lead===t){Object.assign(s,{at:Date.now(),done:0,token:"",lead:"",ok:false,kind:"general",named:"",limited:0});ls.set("lc136-start",s)}
+      setTimeout(()=>{try{if(typeof LC136!=="undefined")LC136.run("again")}catch(e){}},0);
+    }catch(e){}
   }
   async function sendCard(){
     const v=inv();if(!v||v.cardSent||!v.arrived||!fresh(v))return false;
@@ -105,7 +112,7 @@ const LC129=(()=>{
   }
   async function refresh(){
     const v=inv();if(!v||busy)return;busy=true;
-    try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet()}}finally{busy=false}
+    try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet(true)}}finally{busy=false}
   }
   const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
   function chip(){
@@ -128,20 +135,23 @@ const LC129=(()=>{
   /* 9.110.0: the DM is a real page (#dm), never a pop-up. The page uses the same markup with .lc129-page, so every module that
      looks for .lc129-sheet (LC135, LC138, LC140, LC141) works on it unchanged. */
   const DMR="dm";
+  /* 9.125.0: his face next to his name (LC48: the small photo, 6 KB), the comments icon until the list of photos is known */
+  const face=()=>{try{return LC48.coach.img("happy",10,44,"lc129-face")||ic("comments")}catch(e){return ic("comments")}};
   function sheetHTML(page){
     if(page===undefined){const o=Q(".lc129-sheet");page=o?o.classList.contains("lc129-page"):route()===DMR}
     const v=inv(),m=(TH&&TH.messages)||[],claimed=!!(TH&&TH.claimed);
-    return(page?'<div class="lc129-sheet lc129-page" role="region" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><b>'+ic("comments")+' Kyenzo <small class="lc129-sub">Coach · usually answers within a day</small></b><a class="btn btn-ghost btn-sm" href="#feedback" data-lc129-fb>'+ic("star")+" Feedback</a></header>"
-      :'<div class="lc129-sheet" role="dialog" aria-modal="true" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><b>'+ic("comments")+" Kyenzo</b><button type=\"button\" class=\"btn btn-quiet btn-sm\" data-lc129-close aria-label=\"Close\">×</button></header>")
+    return(page?'<div class="lc129-sheet lc129-page" role="region" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+'<b>Kyenzo <small class="lc129-sub">Coach · usually answers within a day</small></b></span><a class="btn btn-ghost btn-sm" href="#feedback" data-lc129-fb>'+ic("star")+" Feedback</a></header>"
+      :'<div class="lc129-sheet" role="dialog" aria-modal="true" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+"<b>Kyenzo</b></span><button type=\"button\" class=\"btn btn-quiet btn-sm\" data-lc129-close aria-label=\"Close\">×</button></header>")
       +(typeof LC135!=="undefined"?LC135.topHTML():"")
       +'<div class="lc129-list" data-lc129-list>'+(typeof LC135!=="undefined"?LC135.listTop():"")+(m.length?m.map(bubble).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+(typeof LC140!=="undefined"?LC140.dmBottom():"")+"</div>"
       +(claimed?'<p class="small">Your chat is in the coach chat now. <a href="#coach-chat" data-lc129-close>Open it</a></p>'
-        :'<form class="lc129-form" data-lc129-say><input name="t" maxlength="1000" autocomplete="off" placeholder="Write to Kyenzo… (try PRO or LIST)" aria-label="Your message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
+        :'<form class="lc129-form" data-lc129-say><input name="t" maxlength="1000" autocomplete="off" placeholder="Write to Kyenzo…" aria-label="Your message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
         +(sess()?"":'<p class="small muted">Tip: sign in (Account) to keep this chat with your progress.</p>'))
       +"</div></div>";
   }
   function openSheet(){
     if(Q(".lc129-sheet"))return;
+    if(W.__lcHoldDm&&W.__lcHoldDm())return;   /* 9.124.1: never off the New Year offer page by itself */
     if(typeof MOUNT!=="undefined"&&MOUNT[DMR]===mountDm){
       if(route()!==DMR){location.hash="#"+DMR;return}
       const v=Q("#view");if(v){v.innerHTML=sheetHTML(true);afterOpen()}return;   /* the page was taken away while on #dm: draw it again */
@@ -164,8 +174,12 @@ const LC129=(()=>{
     const rv=Q(".lc129-sheet [data-lc135-rev]");if(rv&&!ls.get("lc129-revseen",0)){ls.set("lc129-revseen",1);const l=Q("[data-lc129-list]");if(l)l.scrollTop=0}else scrollEnd();
     refresh().catch(()=>{});
   }
-  function paintSheet(){const s=Q(".lc129-sheet");if(!s)return;const f=Q("[data-lc129-say] input",s),typed=f?f.value:"",l0=Q("[data-lc129-list]",s),y=l0?l0.scrollTop:0,end=!l0||l0.scrollTop+l0.clientHeight>=l0.scrollHeight-40;
-    s.outerHTML=sheetHTML(s.classList.contains("lc129-page"));fitPage();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
+  /* the poll (soft) draws again only when something changed, and a line that is playing on a board (LC158) goes on after it */
+  let DRAWN="";
+  function paintSheet(soft){const s=Q(".lc129-sheet");if(!s)return;const h=sheetHTML(s.classList.contains("lc129-page"));if(soft===true&&h===DRAWN){seen();return}DRAWN=h;
+    let back=null;try{back=typeof LC158!=="undefined"?LC158.hold(s):null}catch(e){back=null}
+    const f=Q("[data-lc129-say] input",s),typed=f?f.value:"",l0=Q("[data-lc129-list]",s),y=l0?l0.scrollTop:0,end=!l0||l0.scrollTop+l0.clientHeight>=l0.scrollHeight-40;
+    s.outerHTML=h;if(back)try{back(Q(".lc129-sheet"))}catch(e){}fitPage();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
   function seen(){const m=(TH&&TH.messages)||[];if(m.length&&Q(".lc129-sheet")){ls.set(K_SEEN,Math.max(...m.map(x=>+x.id||0)));chip()}}
   function scrollEnd(){const l=Q("[data-lc129-list]");if(l)l.scrollTop=l.scrollHeight}
   function closeSheet(){const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()}
@@ -283,7 +297,8 @@ const LC129=(()=>{
       +"#lc129-chip .lc129-n{background:#38bdf8;color:#0f172a;border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;padding:0 5px}"
       +".lc129-sheet{position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center}.lc129-box{width:min(560px,100%);height:min(88vh,880px);max-height:88vh;background:#1e293b;border:1px solid #334155;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:12px;gap:8px}"
       +".lc129-page{position:static;inset:auto;z-index:auto;background:none;display:block;padding:0}.lc129-page .lc129-box{width:min(760px,100%);margin:0 auto;height:calc(100dvh - 140px);min-height:440px;max-height:none;border-radius:16px}"
-      +".lc129-page header b{display:flex;flex-direction:column;gap:1px}.lc129-sub{font-weight:400;color:#94a3b8;font-size:12px}html.lc129-dmr #lc88,html.lc129-dmr #lc129-chip{display:none!important}"
+      +".lc129-page header b{display:flex;flex-direction:column;gap:1px}.lc129-sub{font-weight:400;color:#94a3b8;font-size:12px}html.lc129-dmr #lc88,html.lc129-dmr #lc129-chip{display:none!important}.lc129-who{display:flex;align-items:center;gap:10px;min-width:0}.lc129-face{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}"
+      +"@media(max-width:560px){html.lc129-dmr .top-actions{display:none!important}:root.lc129-dmr{--head:98px}}"   /* the DM has its own Feedback button: the chat gets that row */
       +".lc129-box header{display:flex;justify-content:space-between;align-items:center}.lc129-list{overflow:auto;display:grid;align-content:start;gap:8px;padding:4px 2px;min-height:80px;flex:1 1 auto}@media (min-width:700px){.lc129-sheet{align-items:center}.lc129-box{border-radius:16px}}"
       +".lc129-m{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px 10px;max-width:92%;min-width:0}.lc129-m p{margin:0 0 4px;overflow-wrap:anywhere}.lc129-m small{color:#94a3b8;font-size:11px;display:block}.lc129-m.is-me{justify-self:end;background:#0c4a6e;border-color:#0369a1}"
       +".lc129-m.is-draft{border-style:dashed;border-color:#fbbf24;max-width:100%}.lc129-m textarea,.lc129 textarea,.lc129 input,.lc129 select{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px;font:inherit}"

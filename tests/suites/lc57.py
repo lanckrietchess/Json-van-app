@@ -62,13 +62,12 @@ with sync_playwright() as p:
     out('a second use is refused with its own message', [again[0], 'already used' in (again[1] or '')])
     pg.click('.lc39-mailcard [data-lc57=unsub]'); pg.wait_for_timeout(1000)
     out('unsubscribe [consent off on the server, the card says so]', [S['consent'], 'not getting marketing emails' in pg.evaluate("document.querySelector('.lc39-mailcard').innerText")]); c.close()
-    # ---- C. mail service not set up: the key is shown, redeem works from the sheet
+    # ---- C. mail service not set up: the key is used at once (9.125.0: nobody has to copy it from the screen)
     c, pg, S = _open(br, mail_ok=False)
     pg.evaluate("LC36.licence.askConsent()"); pg.wait_for_selector('.lc57-sheet'); pg.check('.lc57-sheet [data-lc57=tick]'); pg.click('.lc57-sheet [data-lc57=accept]')
-    pg.wait_for_function("document.querySelector('.lc57-sheet').innerText.includes('could not send the email')", timeout=6000)
-    out('mail not configured [honest message, the key is on screen, no claim that a mail was sent]', [KEY in pg.evaluate("document.querySelector('.lc57-sheet').innerText"), 'Check your inbox' not in pg.evaluate("document.querySelector('.lc57-sheet').innerText"), S['mail_calls']])
-    pg.click('.lc57-sheet [data-lc57=redeem]'); pg.wait_for_function("document.querySelector('.lc57-sheet').innerText.includes('All set')", timeout=6000)
-    out('mail not configured, Redeem now [token credited once, wallet claimed]', [S['redeemed'], pg.evaluate('window.__claims') >= 1]); c.close()
+    pg.wait_for_function("document.querySelector('.lc57-sheet').innerText.includes('All set')", timeout=6000)
+    out('mail not configured [no claim that a mail was sent, no key to copy]', ['Check your inbox' not in pg.evaluate("document.querySelector('.lc57-sheet').innerText"), KEY not in pg.evaluate("document.querySelector('.lc57-sheet').innerText"), S['mail_calls']])
+    out('mail not configured [token credited once, wallet claimed]', [S['redeemed'], pg.evaluate('window.__claims') >= 1]); c.close()
     # ---- D. No thanks
     c, pg, S = _open(br)
     pg.evaluate("LC36.licence.askConsent()"); pg.wait_for_selector('.lc57-sheet'); pg.click('.lc57-sheet [data-lc57=no]'); pg.wait_for_timeout(900)

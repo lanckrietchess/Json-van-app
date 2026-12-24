@@ -257,7 +257,7 @@ const LC150=(()=>{
     const p=m.plan||{},w=p.wps||[],top=w[0],mi=m.mi,ms=(p.mistakes||[]).filter(x=>x&&x.fen);
     if(mi>=0&&ms[mi]){
       const x=ms[mi],f=focus(x.k),s=solOf(x.k,x.ph);
-      const side='<div class="s-side"><div class="s-card"><div class="s-mid"><span class="s-red">You played '+E(x.san)+"</span>"+(x.best?' · <span class="s-green">Better: '+E(x.best)+"</span>":"")+'</div><div class="s-small" style="margin-top:8px">Mistake '+(mi+1)+" of "+ms.length+(x.no?" · move "+int(x.no):"")+(x.ph?" · "+E(x.ph):"")+" · "+E(LETTERS[x.k]||"")+"</div>"+movesLine(m.board)+"</div>"
+      const side='<div class="s-side"><div class="s-card"><div class="s-mid"><span class="s-red">You played '+E(x.san)+"</span>"+(x.best?' · <span class="s-green">Better: '+E(x.best)+"</span>":"")+'</div><div class="s-small" style="margin-top:8px">Mistake '+(mi+1)+" of "+ms.length+(x.no?" · move "+int(x.no):"")+(x.ph?" · "+E(x.ph):"")+" · "+E(LETTERS[x.k]||"")+"</div>"+movesLine(m.board)+(x.t?'<div class="s-txt" style="margin-top:10px">'+E(x.t)+"</div>":"")+"</div>"
         +'<div class="s-card"><div class="s-k">Alarm Signal</div><div class="s-txt">Every time you see this: '+E(f.alarm)+'</div><div class="s-k" style="margin-top:16px">Active Thought</div><div class="s-txt">Force this thought before you move: <b>'+E(f.thought)+"</b></div></div>"
         +'<div class="s-card hot"><div class="s-k">Where it is fixed</div><div class="s-txt"><b>'+E(s.name)+" → "+E(s.tag)+"</b><br>"+E(s.promise)+"</div></div></div>";
       return frame(Object.assign({title:"MSPC diagnosis"},m),'<div class="s-sub">'+E(m.who)+(m.rating?" · "+E(elo(m.rating)):"")+"</div>"+'<div class="s-split'+(m.aspect==="11"?" wide":"")+'">'+boardHTML(m.board)+side+"</div>");
@@ -790,7 +790,7 @@ const LC150=(()=>{
       return{board:m.board,head:[T((m.who||"")+(m.rating?" · "+elo(m.rating):""),24,{w:700,c:CV.mut,max:1})],
         text:[SEG([{t:"You played "+x.san,c:CV.red}].concat(x.best?[{t:"  ·  ",c:CV.mut},{t:"Better: "+x.best,c:CV.green}]:[]),34),
           T("Mistake "+(m.mi+1)+" of "+ms.length+(x.no?" · move "+int(x.no):"")+(x.ph?" · "+x.ph:"")+" · "+(LETTERS[x.k]||""),19,{c:CV.mut,max:1}),
-          mv?T(mv,22,{c:"#cbd5e1",max:2}):null,
+          mv?T(mv,22,{c:"#cbd5e1",max:2}):null,x.t?T(x.t,23,{max:4}):null,
           CARD([KL("Alarm Signal"),T("Every time you see this: "+f.alarm,24,{max:3}),KL("Active Thought"),T("Force this thought before you move: "+f.thought,24,{w:700,max:3})]),
           CARD([KL("Where it is fixed"),T(s.name+" → "+s.tag,25,{w:800,max:2}),T(s.promise,21,{c:"#cbd5e1",max:3})],{hot:true})]};
     }
@@ -1060,7 +1060,7 @@ const LC150=(()=>{
 #lc150-strip.min{width:auto;max-height:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
 #lc150-strip .lc150-b{justify-content:center}#lc150-strip .lc150-b:disabled{opacity:.4;cursor:not-allowed}#lc150-strip .lc150-sel{background:#0f172a;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:0 .4rem;width:100%}
 #lc150-strip .row2{display:flex;gap:6px;align-items:center}#lc150-strip .row2>*{flex:1}
-@media(max-width:760px){#lc150-strip{left:6px;right:6px;width:auto;top:auto;bottom:8px;transform:none;max-height:38vh}}`;
+@media(max-width:760px){#lc150-strip{left:6px;right:6px;width:auto;top:auto;bottom:160px;transform:none;max-height:38vh}#lc150-strip.min{left:auto;right:8px}}`;
   function studioCss(){if(Q("#lc150-scss"))return;const s=D.createElement("style");s.id="lc150-scss";s.textContent=STUDIO_CSS;D.head.appendChild(s)}
   function openPicker(){
     if(!canUse()){toast2("The Content Studio is for Kyenzo and his business partners.","info");return}
@@ -1097,11 +1097,13 @@ const LC150=(()=>{
     h+='<select class="lc150-sel" data-lc150-nav aria-label="Go to a page in the app" style="min-height:30px;font-size:.76rem"><option value="">Go to in the app…</option>'+NAV.map(x=>'<option value="'+x[0]+'">'+E(x[1])+"</option>").join("")+"</select>";
     return h;
   }
+  /* 9.125.0: on a phone the strip starts folded and sits above the record bar: it used to cover the Record button */
+  const minNow=()=>ls.get("lc150-strip-min",typeof window!=="undefined"&&window.innerWidth<=760);
   function paintStrip(){
     let el=Q("#lc150-strip");const show=route()==="studio"&&canUse()&&!filming();
     if(!show){if(el)el.remove();return}
     studioCss();if(!el){el=D.createElement("div");el.id="lc150-strip";el.setAttribute("role","toolbar");el.setAttribute("aria-label","Content, drawing and the app");D.body.appendChild(el)}
-    const u=ui(),air=ON&&!appOn(),it=cur(kindOf(u.mode))||{},nm=u.mode==="board"?(B&&B.who||"Board"):nameOf(it,u),ms=mistakes(cur("schedules")).length,min=ls.get("lc150-strip-min",false);
+    const u=ui(),air=ON&&!appOn(),it=cur(kindOf(u.mode))||{},nm=u.mode==="board"?(B&&B.who||"Board"):nameOf(it,u),ms=mistakes(cur("schedules")).length,min=minNow();
     let h;
     if(!ON){h='<span class="lab idle">CREATOR TOOLS</span><span class="full"><button type="button" class="lc150-b sm" data-lc150-pickopen>🎬 Content</button> '+toolsHTML("strip")+"</span>"}
     else{h='<span class="lab">● '+(appOn()?"THE APP":"ON THE BOARD")+'</span><span class="who">'+E(nm)+"</span>"
@@ -1146,7 +1148,7 @@ const LC150=(()=>{
     if(a("data-lc150-off")){offAir();closePicker();return}
     if(a("data-lc150-pclose")){closePicker();return}
     if(a("data-lc150-pickopen")){openPicker();return}
-    if(a("data-lc150-smin")){ls.set("lc150-strip-min",!ls.get("lc150-strip-min",false));paintStrip();return}
+    if(a("data-lc150-smin")){ls.set("lc150-strip-min",!minNow());paintStrip();return}
     if(a("data-lc150-smode")){setMode(v("data-lc150-smode"));return}
     if(a("data-lc150-smi")){selectMistake(+v("data-lc150-smi"));saveUI();publish();paintStrip();return}
     if(a("data-lc150-skey")){key(v("data-lc150-skey"));paintStrip();return}

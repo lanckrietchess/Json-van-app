@@ -278,8 +278,8 @@
   function caseOf(g,it,gi){
     const fen=g.fens[it.i],color=it.color==="b"?"b":"w";
     /* 9.56.0: THIS mistake, read from the board and Stockfish (LC83.diagnose); the board-wide alarm guess is only the fallback */
-    let d=null;try{const m=g.moves[it.i],pm=it.i>0?g.moves[it.i-1]:null;d=LC83.diagnose({fen:fen,color:color,played:{from:m.from,to:m.to,promotion:m.promotion||"q",san:m.san},bestUci:it.best||"",replyUci:it.reply||"",bestPv:it.bestPv,replyPv:it.replyPv,replyMate:it.replyMate,
-      prevFen:it.i>0?g.fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||""})}catch(e){d=null}
+    let d=null;try{const m=g.moves[it.i],pm=it.i>0?g.moves[it.i-1]:null;d=LC83.diagnose({fen:fen,color:color,played:{from:m.from,to:m.to,promotion:m.promotion||"q",san:m.san},bestUci:it.best||"",replyUci:it.reply||"",bestPv:it.bestPv,replyPv:it.replyPv,replyMate:it.replyMate,evBefore:it.before!=null?it.before*(it.color==="b"?-1:1):null,evAfter:it.after!=null?it.after*(it.color==="b"?-1:1):null,
+      prevFen:it.i>0?g.fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||"",threatCp:it.threat&&it.threat.cp!=null?it.threat.cp*(it.color==="b"?-1:1):null})}catch(e){d=null}
     if(d&&d.error)return{no:Math.ceil((it.i+1)/2),san:it.san,best:it.bestSan||"",loss:Math.round(it.loss),cls:it.cls,fen:fen,color:color,letter:d.k,
       alarm:{id:d.id,label:d.alarm.label,say:d.alarm.say},wp:d.wp.text,action:d.action,theme:themeFor(d.id,d.k),reply:it.replySan||"",error:d.error,why:d.why,find:d.find};
     const letter=it.k&&LNAME[it.k]?it.k:(it.cls==="blunder"?"M":"S");
@@ -361,16 +361,16 @@
   /* 9.42.0: Bullet Points mode: the same facts and mistake, a freestyle 5-part skeleton instead of a written script (LC79.BCLOSE when present) */
   function bulletPrompt(c,game){
     const full=buildPrompt(c,game).split("\n"),a=full.indexOf("STRUCTURE:");
-    let gl="Release Giveaway: an ELO-gain challenge in the Lanckriet Chess app, running until 9 December. Link your Chess.com or Lichess account, the app reads your public Rapid rating, and the top 5 ELO gainers win 1 month of Pro.";
+    let gl="One call to action: open the Lanckriet Chess app (link in bio), type your Chess.com or Lichess name and see the biggest mistake of your last lost game, explained move by move.";
     try{if(typeof LC82!=="undefined"&&LC82.giveawayLine)gl=LC82.giveawayLine()}catch(e){}
     let pc=[];try{if(typeof LC79!=="undefined"&&LC79.pawnCheck)pc=LC79.pawnCheck(c.fen)}catch(e){}
     let close="";try{if(typeof LC79!=="undefined"&&LC79.BCLOSE)close=LC79.BCLOSE}catch(e){}
-    if(!close)close="Do NOT write a full script. Give me a freestyle bullet-point skeleton in 5 parts: 1. THE HOOK (exact opening sentence), 2. CORE POINTS (2 to 3 anchor points incl. the pawn check), 3. AHA MOMENT (the Lichess puzzle in one line), 4. BRIDGE / RE-HOOK (triangle) to the app, 5. CTA: the Release Giveaway. No guaranteed results, no rating promises, never free or cheap, never lifetime or forever.";
+    if(!close)close="Do NOT write a full script. Give me a freestyle bullet-point skeleton in 5 parts: 1. THE HOOK (exact opening sentence), 2. CORE POINTS (2 to 3 anchor points incl. the pawn check), 3. AHA MOMENT (the Lichess puzzle in one line), 4. BRIDGE / RE-HOOK (triangle) to the app, 5. CTA (use THE CTA block). No guaranteed results, no rating promises, never free or cheap, never lifetime or forever.";
     return["You are my Shorts & Reels scriptwriter for Lanckriet Chess (Bullet Points mode)."].concat(full.slice(1,a<0?full.length:a)).concat([
 "PAWN CHECK (undefended pieces and pawns before the move, kings left out):",
 "- "+(pc.join(" | ")||"not available"),
 "",
-"RELEASE GIVEAWAY (the CTA):",
+"THE CTA:",
 "- "+gl,
 "",
 close]).join("\n");

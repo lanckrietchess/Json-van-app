@@ -149,17 +149,20 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lanckriet Chess">
 <meta property="og:type" content="website">
-<meta property="og:title" content="A 2100+ ELO personal chess coach in your pocket">
-<meta property="og:description" content="MSPC and Triple-T: the methods behind a 2105 peak in 2 years and 10 months. Scan your last 10 games and see what to fix first.">
-<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.124.0">
+<meta property="og:site_name" content="Lanckriet Chess">
+<meta property="og:title" content="The move that lost your last game, explained">
+<meta property="og:description" content="A 2105 coach in your pocket: a free review of your last lost game, a training schedule from your own mistakes, and the courses behind 304 to 2105 Elo.">
+<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/assets/og/review.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:url" content="https://lanckrietchesstrainerhub.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lanckrietchesstrainerhub.vercel.app/">
-<meta name="twitter:card" content="summary">
 <meta name="robots" content="index,follow">
-<link rel="icon" href="/icons/icon-192.png?v=9.124.0" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.124.0">
+<link rel="icon" href="/icons/icon-192.png?v=9.125.1" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.125.1">
 <!-- 9.33.0: the app's manifest, so Chrome, Edge and Samsung Internet can offer their own one-click install prompt on this page (start_url and scope: /app.html) -->
-<link rel="manifest" href="/manifest.webmanifest?v=9.124.0">
+<link rel="manifest" href="/manifest.webmanifest?v=9.125.1">
 <!-- the three public connections of this page: the Stripe function, and the Supabase project (the URL and anon key are public: the app has them too) -->
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <meta name="lc-arena" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/arena">
@@ -320,7 +323,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
 .qs .qs-sw{background:none;border:0;padding:6px 0;min-height:36px;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .qs .qs-msg{margin:6px 0 0;color:#fda4af;font-size:.9rem;min-height:0}
 @media (max-width:420px){.qs .qs-row{flex-direction:column}.qs .qs-row .btn{width:100%}}
-@media (max-width:760px){.mission-band h1.mission{order:1}.mission-band .qs{order:2}.mission-band .mcount{order:3}}
+@media (max-width:760px){.mission-band .mission-h{order:1}.mission-band .qs{order:2}.mission-band .mcount{order:3}}
 .hero .hook{font-size:clamp(1.5rem,4.6vw,2.4rem);margin:0 0 .4rem}
 .tt-flow{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:16px;margin-top:22px}
 @media (max-width:900px){.tt-flow{grid-template-columns:1fr}}
@@ -388,10 +391,22 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
 .iab{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:90;max-width:560px;margin:0 auto;padding:12px 14px;border-radius:16px;background:#1e293b;border:1px solid var(--blue,#38bdf8);box-shadow:0 14px 40px rgba(0,0,0,.55);font-size:.92rem;line-height:1.4}
 .iab p{margin:0 0 8px}.iab .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.iab .btn{min-height:44px}.iab .x{margin-left:auto;width:44px;height:44px;border:0;background:transparent;color:#94a3b8;font-size:22px;cursor:pointer}
 @media (pointer:coarse){input,select,textarea{font-size:max(16px,1em)}button,a,.btn{touch-action:manipulation}}
+/* 9.125.0: the example review (tools/landing_example.mjs) */
+.ex-grid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:30px;align-items:start;margin-top:22px}@media (max-width:880px){.ex-grid{grid-template-columns:minmax(0,1fr);gap:18px}}
+.ex-b{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.45)}.ex-s{position:absolute;inset:0;width:100%;height:100%;display:block}.ex-a{pointer-events:none}
+.ex-p{position:absolute;width:12.5%;height:12.5%;transition:left .45s ease,top .45s ease,opacity .25s ease .2s}.ex-p svg{width:100%;height:100%;display:block}.ex-p.out{opacity:0}.ex-p.go{z-index:2}
+.ex-cap{min-height:3.1em;margin:12px 0 4px;font-weight:600}.ex-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ex-bar .btn{padding:10px 8px;font-size:.98rem}.ex-bad{border-color:#ef4444}.ex-good{border-color:#22c55e}.ex-bar .is-on{background:rgba(148,163,184,.16)}
+.ex-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ex-steps li{background:var(--card);border:1px solid var(--line);border-left:4px solid #ef4444;border-radius:12px;padding:12px 14px;display:grid;gap:3px}.ex-steps li:last-child{border-left-color:var(--gold)}.ex-steps .is-good{border-left-color:#22c55e}.ex-steps .is-ask{border-left-color:var(--blue)}
+.ex-steps b{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.ex-steps small{color:var(--mute);white-space:nowrap}
+.seg-bar.lost-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 16px}.lost-bar .seg-b.seg-b{grid-column:auto}@media (max-width:760px){.seg-bar.lost-bar{grid-template-columns:1fr 1fr}}.lost-p[hidden]{display:none}.lost-big{display:flex;gap:16px;align-items:center;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}.lost-big b{font-size:clamp(2.2rem,8vw,3.2rem);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}.lost-big span strong{color:#fff}
+.lost-l{list-style:none;margin:0;padding:0;display:grid;gap:14px}.lost-t{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.lost-t em{font-style:normal;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums}.lost-l i{display:block;height:8px;border-radius:6px;background:linear-gradient(90deg,var(--blue2),var(--blue));margin:5px 0 4px}.lost-l small{color:var(--mute)}
+.ny{background:linear-gradient(90deg,#fbbf24,#fcd34d);color:#241a00;font-weight:600;font-size:.95rem;line-height:1.4}.ny a{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center;justify-content:center;color:inherit;text-decoration:none;padding:10px 18px;min-height:44px}.ny u{font-weight:800}.ny.hide{display:none}@media (max-width:760px){.ny{font-size:.88rem}.ny a{padding:8px 18px}.ny-gw{display:none}}
+.mission-k{display:block;margin:0 0 .5rem}.mcount.few .bar,.mcount.few b{display:none}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<div id="ny-bar" class="ny hide" role="region" aria-label="New Year offer"></div>
 
 <header class="top">
   <div class="wrap">
@@ -406,7 +421,8 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
 <main id="main">
 <section data-cms-sec="mission" class="mission-band" aria-labelledby="h-hero">
   <div class="wrap mb-in">
-    <h1 data-cms="mission.1" id="h-hero" class="mission" data-lc-key="hero_title">My goal is to save <span style="color:var(--blue)">20,000 people</span> out of the lies and chaos by the end of 2027.</h1>
+    <div class="mission-h"><p data-cms="mission.2" class="eyebrow mission-k">The chess coaching app for players from 0 to 2000 Elo</p>
+    <h1 data-cms="mission.1" id="h-hero" class="mission" data-lc-key="hero_title">My goal is to save <span style="color:var(--blue)">20,000 people</span> out of the lies and chaos by the end of 2027.</h1></div>
     <div class="mcount" id="mcount" role="status" aria-live="polite"><div class="mc-top"><b id="mc-n">…</b><span id="mc-t">of 20,000 players have started</span></div><div class="bar" aria-hidden="true"><i id="mc-bar" style="width:1%"></i></div></div>
     <div class="qs lc140-dl" id="lc140-dl" data-cms-box="dl">
       <p data-cms="dl.1" class="qs-h">Your free game review and your personal training schedule are waiting for you in my DM, inside the app.</p>
@@ -415,6 +431,36 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     </div>
   </div>
 </section>
+<!--@@example (tools/landing_example.mjs)-->
+<section data-cms-sec="example" id="example" class="alt" aria-labelledby="h-example">
+  <div class="wrap">
+    <span data-cms="example.1" class="eyebrow">This is what you get first</span>
+    <h2 data-cms="example.2" id="h-example">The move that lost your game, explained so you see it next time.</h2>
+    <p data-cms="example.3" class="lead">Your free review opens your last lost game at your biggest mistake. This one is mine: I was rated 680, I was winning, and one move later I was losing.</p>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ex-bR" viewBox="0 0 45 45"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g></symbol><symbol id="ex-bK" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></symbol><symbol id="ex-bB" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zm6-4c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z" fill="#000" stroke-linecap="butt"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g></symbol><symbol id="ex-bP" viewBox="0 0 45 45"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></symbol><symbol id="ex-wP" viewBox="0 0 45 45"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></symbol><symbol id="ex-bN" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#000000; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#000000; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#ececec; stroke:#ececec;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#ececec; stroke:#ececec;"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z " style="fill:#ececec; stroke:none;"/></g></symbol><symbol id="ex-wB" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></symbol><symbol id="ex-wN" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#ffffff; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#ffffff; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#000000; stroke:#000000;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#000000; stroke:#000000;"/></g></symbol><symbol id="ex-bQ" viewBox="0 0 45 45"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g></symbol><symbol id="ex-wQ" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></symbol><symbol id="ex-wR" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></symbol><symbol id="ex-wK" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></symbol></defs></svg>
+    <div class="ex-grid">
+      <div class="ex-l">
+        <div class="ex-b" id="ex-b" role="img" aria-label="White to move. The knight on c3 went to a4, where the bishop on d7 takes it. The rook from f1 to b1 traps the queen on b2.">
+          <svg class="ex-s" viewBox="0 0 8 8" aria-hidden="true"><path fill="#e2e8f0" d="M0 0h8v8H0z"/><path fill="#64748b" d="M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1z"/></svg><i class="ex-p" data-o="a8" data-q="a8" style="left:0%;top:0%"><svg viewBox="0 0 45 45"><use href="#ex-bR"/></svg></i><i class="ex-p" data-o="e8" data-q="e8" style="left:50%;top:0%"><svg viewBox="0 0 45 45"><use href="#ex-bK"/></svg></i><i class="ex-p" data-o="f8" data-q="f8" style="left:62.5%;top:0%"><svg viewBox="0 0 45 45"><use href="#ex-bB"/></svg></i><i class="ex-p" data-o="h8" data-q="h8" style="left:87.5%;top:0%"><svg viewBox="0 0 45 45"><use href="#ex-bR"/></svg></i><i class="ex-p" data-o="b7" data-q="b7" style="left:12.5%;top:12.5%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="d7" data-q="d7" style="left:37.5%;top:12.5%"><svg viewBox="0 0 45 45"><use href="#ex-bB"/></svg></i><i class="ex-p" data-o="f7" data-q="f7" style="left:62.5%;top:12.5%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="g7" data-q="g7" style="left:75%;top:12.5%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="h7" data-q="h7" style="left:87.5%;top:12.5%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="a6" data-q="a6" style="left:0%;top:25%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="e6" data-q="e6" style="left:50%;top:25%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="c5" data-q="c5" style="left:25%;top:37.5%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="d5" data-q="d5" style="left:37.5%;top:37.5%"><svg viewBox="0 0 45 45"><use href="#ex-bP"/></svg></i><i class="ex-p" data-o="e5" data-q="e5" style="left:50%;top:37.5%"><svg viewBox="0 0 45 45"><use href="#ex-wP"/></svg></i><i class="ex-p" data-o="f5" data-q="f5" style="left:62.5%;top:37.5%"><svg viewBox="0 0 45 45"><use href="#ex-bN"/></svg></i><i class="ex-p" data-o="g5" data-q="g5" style="left:75%;top:37.5%"><svg viewBox="0 0 45 45"><use href="#ex-wB"/></svg></i><i class="ex-p" data-o="d4" data-q="d4" style="left:37.5%;top:50%"><svg viewBox="0 0 45 45"><use href="#ex-wP"/></svg></i><i class="ex-p" data-o="a3" data-q="a3" style="left:0%;top:62.5%"><svg viewBox="0 0 45 45"><use href="#ex-wP"/></svg></i><i class="ex-p" data-o="c3" data-q="c3" style="left:25%;top:62.5%"><svg viewBox="0 0 45 45"><use href="#ex-wN"/></svg></i><i class="ex-p" data-o="f3" data-q="f3" style="left:62.5%;top:62.5%"><svg viewBox="0 0 45 45"><use href="#ex-wN"/></svg></i><i class="ex-p" data-o="b2" data-q="b2" style="left:12.5%;top:75%"><svg viewBox="0 0 45 45"><use href="#ex-bQ"/></svg></i><i class="ex-p" data-o="c2" data-q="c2" style="left:25%;top:75%"><svg viewBox="0 0 45 45"><use href="#ex-wP"/></svg></i><i class="ex-p" data-o="d2" data-q="d2" style="left:37.5%;top:75%"><svg viewBox="0 0 45 45"><use href="#ex-wQ"/></svg></i><i class="ex-p" data-o="f2" data-q="f2" style="left:62.5%;top:75%"><svg viewBox="0 0 45 45"><use href="#ex-wP"/></svg></i><i class="ex-p" data-o="g2" data-q="g2" style="left:75%;top:75%"><svg viewBox="0 0 45 45"><use href="#ex-wP"/></svg></i><i class="ex-p" data-o="h2" data-q="h2" style="left:87.5%;top:75%"><svg viewBox="0 0 45 45"><use href="#ex-wP"/></svg></i><i class="ex-p" data-o="a1" data-q="a1" style="left:0%;top:87.5%"><svg viewBox="0 0 45 45"><use href="#ex-wR"/></svg></i><i class="ex-p" data-o="f1" data-q="f1" style="left:62.5%;top:87.5%"><svg viewBox="0 0 45 45"><use href="#ex-wR"/></svg></i><i class="ex-p" data-o="g1" data-q="g1" style="left:75%;top:87.5%"><svg viewBox="0 0 45 45"><use href="#ex-wK"/></svg></i>
+          <svg class="ex-s ex-a" viewBox="0 0 8 8" aria-hidden="true"><g data-ex-ar="bad"><path d="M2.50 5.50L0.79 4.64" stroke="#ef4444" stroke-width=".15" stroke-linecap="round" opacity=".85"/><path d="M0.50 4.50L0.98 4.52L0.80 4.88Z" fill="#ef4444"/></g><g data-ex-ar="good" style="display:none"><path d="M5.50 7.50L1.82 7.50" stroke="#22c55e" stroke-width=".15" stroke-linecap="round" opacity=".85"/><path d="M1.50 7.50L1.94 7.30L1.94 7.70Z" fill="#22c55e"/></g></svg>
+        </div>
+        <p class="ex-cap" id="ex-cap" role="status" aria-live="polite">White to move. I played the red arrow.</p>
+        <div class="ex-bar"><button type="button" class="btn ex-bad" data-ex="bad">▶ What happens</button><button type="button" class="btn ex-good" data-ex="good">▶ The better move</button></div>
+      </div>
+      <ol class="ex-steps">
+        <li><b>You played</b><span>12.Na4. You were winning; after this move you are losing. <small>Stockfish: +4.2 → −3.8</small></span></li>
+        <li><b>What happens</b><span>Na4 puts your knight on a4, where their bishop on d7 takes it: Bxa4. Nothing takes back.</span></li>
+        <li class="is-good"><b>Better</b><span>Rfb1 leaves their queen on b2 under attack without a safe square. It wins a queen for a rook: 12.Rfb1 Qxb1+ 13.Rxb1.</span></li>
+        <li class="is-ask"><b>Ask yourself</b><span>Which of their pieces can take on a4? The bishop on d7 can.</span></li>
+        <li><b>Your Working Point</b><span>Before I put a piece on a square, I check which of their pieces can take there.</span></li>
+      </ol>
+    </div>
+    <div class="cta-row"><a data-cms="example.4" class="btn primary big" data-app data-install href="/app.html?install=1">Get mine: download the app</a></div>
+    <p data-cms="example.5" class="small mute">Free. In the app you type your Chess.com or Lichess username, and your own review opens. The coach only says what it can prove on the board.</p>
+    <script type="application/json" id="ex-data">{"bad":[{"m":"c3a4","s":"12.Na4?? It attacks the queen on b2. But look who sees a4."},{"m":"d7a4","s":"12...Bxa4. Their bishop takes the knight, and nothing takes back."}],"good":[{"m":"f1b1","s":"12.Rfb1! The rook attacks the queen, and she has no safe square."},{"m":"b2b1","s":"12...Qxb1+. The most they can get for her is a rook."},{"m":"a1b1","s":"13.Rxb1. A whole queen for one rook."}]}</script>
+  </div>
+</section>
+<!--@@end example-->
 <section data-cms-sec="story" class="hero" aria-labelledby="h-story">
   <div class="wrap grid">
     <div class="hero-main">
@@ -461,6 +507,34 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   </div>
 </section>
 
+<!--@@lost (tools/lost_games.mjs)-->
+<section data-cms-sec="lost" id="lost" aria-labelledby="h-lost">
+  <div class="wrap">
+    <span data-cms="lost.1" class="eyebrow">My own numbers</span>
+    <h2 data-cms="lost.2" id="h-lost">I lost 2,370 rated games. This is what lost them.</h2>
+    <p data-cms="lost.3" class="lead">Stockfish checked every move of my own games on Chess.com, and the coach in the app named the biggest mistake of each lost one. Pick your rating: these are the leaks to close first.</p>
+    <div class="seg-bar lost-bar" role="tablist" aria-label="Rating"><button type="button" role="tab" class="seg-b" id="lost-t-0-800" data-lost="0-800" aria-controls="lost-p-0-800" aria-selected="false">0 - 800 Elo</button><button type="button" role="tab" class="seg-b" id="lost-t-800-1200" data-lost="800-1200" aria-controls="lost-p-800-1200" aria-selected="true">800 - 1200 Elo</button><button type="button" role="tab" class="seg-b" id="lost-t-1200-1600" data-lost="1200-1600" aria-controls="lost-p-1200-1600" aria-selected="false">1200 - 1600 Elo</button><button type="button" role="tab" class="seg-b" id="lost-t-1600-2000" data-lost="1600-2000" aria-controls="lost-p-1600-2000" aria-selected="false">1600 - 2000 Elo</button></div>
+    <div class="lost-ps"><div class="lost-p" id="lost-p-0-800" role="tabpanel" aria-labelledby="lost-t-0-800" hidden>
+        <p class="lost-big"><b>65%</b><span>of the 425 games I lost at this rating: my biggest mistake could be seen <strong>one move ahead</strong>.</span></p>
+        <ol class="lost-l"><li><span class="lost-t"><b>I put or left a piece where they could win it</b><em>30%</em></span><i style="width:100%"></i><small>The question that finds it: Which of their pieces can take there?</small></li><li><span class="lost-t"><b>I did not see what their last move threatened</b><em>21%</em></span><i style="width:69%"></i><small>The question that finds it: What does their last move threaten?</small></li><li><span class="lost-t"><b>I allowed a forced mate</b><em>17%</em></span><i style="width:57%"></i><small>The question that finds it: Which checks do they have after my move?</small></li><li><span class="lost-t"><b>I had a win on the board and missed it</b><em>14%</em></span><i style="width:45%"></i><small>The question that finds it: Checks, captures, attacks: did I look at all of them?</small></li><li><span class="lost-t"><b>One move of theirs hit two things at once</b><em>8%</em></span><i style="width:27%"></i><small>The question that finds it: What is their most annoying reply?</small></li></ol>
+      </div>
+      <div class="lost-p" id="lost-p-800-1200" role="tabpanel" aria-labelledby="lost-t-800-1200">
+        <p class="lost-big"><b>49%</b><span>of the 189 games I lost at this rating: my biggest mistake could be seen <strong>one move ahead</strong>.</span></p>
+        <ol class="lost-l"><li><span class="lost-t"><b>I did not see what their last move threatened</b><em>24%</em></span><i style="width:100%"></i><small>The question that finds it: What does their last move threaten?</small></li><li><span class="lost-t"><b>I put or left a piece where they could win it</b><em>19%</em></span><i style="width:80%"></i><small>The question that finds it: Which of their pieces can take there?</small></li><li><span class="lost-t"><b>I allowed a forced mate</b><em>17%</em></span><i style="width:73%"></i><small>The question that finds it: Which checks do they have after my move?</small></li><li><span class="lost-t"><b>A quiet mistake: structure, king safety, a plan</b><em>15%</em></span><i style="width:62%"></i><small>The question that finds it: What does this position ask for?</small></li><li><span class="lost-t"><b>One move of theirs hit two things at once</b><em>12%</em></span><i style="width:51%"></i><small>The question that finds it: What is their most annoying reply?</small></li></ol>
+      </div>
+      <div class="lost-p" id="lost-p-1200-1600" role="tabpanel" aria-labelledby="lost-t-1200-1600" hidden>
+        <p class="lost-big"><b>42%</b><span>of the 801 games I lost at this rating: my biggest mistake could be seen <strong>one move ahead</strong>.</span></p>
+        <ol class="lost-l"><li><span class="lost-t"><b>I put or left a piece where they could win it</b><em>25%</em></span><i style="width:100%"></i><small>The question that finds it: Which of their pieces can take there?</small></li><li><span class="lost-t"><b>I did not see what their last move threatened</b><em>20%</em></span><i style="width:80%"></i><small>The question that finds it: What does their last move threaten?</small></li><li><span class="lost-t"><b>A quiet mistake: structure, king safety, a plan</b><em>18%</em></span><i style="width:73%"></i><small>The question that finds it: What does this position ask for?</small></li><li><span class="lost-t"><b>I allowed a forced mate</b><em>12%</em></span><i style="width:50%"></i><small>The question that finds it: Which checks do they have after my move?</small></li><li><span class="lost-t"><b>One move of theirs hit two things at once</b><em>11%</em></span><i style="width:47%"></i><small>The question that finds it: What is their most annoying reply?</small></li></ol>
+      </div>
+      <div class="lost-p" id="lost-p-1600-2000" role="tabpanel" aria-labelledby="lost-t-1600-2000" hidden>
+        <p class="lost-big"><b>37%</b><span>of the 897 games I lost at this rating: my biggest mistake could be seen <strong>one move ahead</strong>.</span></p>
+        <ol class="lost-l"><li><span class="lost-t"><b>A quiet mistake: structure, king safety, a plan</b><em>23%</em></span><i style="width:100%"></i><small>The question that finds it: What does this position ask for?</small></li><li><span class="lost-t"><b>I put or left a piece where they could win it</b><em>22%</em></span><i style="width:94%"></i><small>The question that finds it: Which of their pieces can take there?</small></li><li><span class="lost-t"><b>I did not see what their last move threatened</b><em>16%</em></span><i style="width:69%"></i><small>The question that finds it: What does their last move threaten?</small></li><li><span class="lost-t"><b>One move of theirs hit two things at once</b><em>14%</em></span><i style="width:60%"></i><small>The question that finds it: What is their most annoying reply?</small></li><li><span class="lost-t"><b>I allowed a forced mate</b><em>11%</em></span><i style="width:46%"></i><small>The question that finds it: Which checks do they have after my move?</small></li></ol>
+      </div></div>
+    <div class="cta-row"><a data-cms="lost.4" class="btn primary" data-app data-install href="/app.html?install=1">Find out what loses yours</a></div>
+    <p data-cms="lost.5" class="small mute">Counted on 24 December 2026: 5,239 rated rapid and blitz games on my account, 2,340 of the lost ones with a clear mistake on record. The five biggest causes per rating are shown.</p>
+  </div>
+</section>
+<!--@@end lost-->
 <section data-cms-sec="walk" class="alt hide" id="walkthrough" aria-labelledby="h-walk"><div class="wrap"><span data-cms="walk.1" class="eyebrow">See it in action</span><h2 data-cms="walk.2" id="h-walk">Watch the walkthrough</h2><p data-cms="walk.3" class="lead">Three minutes: how the Hub finds the mistakes that cost you rating.</p><div class="walk" id="walk-sec" style="max-width:820px;margin-top:18px"></div></div></section>
 
 <section data-cms-sec="heroes" id="heroes" class="hide" aria-labelledby="h-heroes">
@@ -568,7 +642,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
       <div class="vs-col vs-us">
         <p data-cms="contrast.39" class="vs-label is-good">The Lanckriet way</p>
         <article class="card hl vs-main">
-          <h3 data-cms="contrast.40">Lanckriet Chess</h3><p class="big-num" id="vs-price">€16.63<small> per month (billed yearly)</small></p><p class="micro" id="vs-micro">Only €0.55 a day</p><p class="vs-badge" id="vs-badge" hidden></p>
+          <h3 data-cms="contrast.40">Lanckriet Chess</h3><p class="big-num" id="vs-price">€16.63<small> a month · €199.50 once a year</small></p><p class="micro" id="vs-micro">Only €0.55 a day</p><p class="vs-badge" id="vs-badge" hidden></p>
           <h4 data-cms="contrast.41" class="vs-h4">What changes for you</h4>
           <ul><li data-cms="contrast.42" class="yes">You think the same way on every move, so the blunder gets caught <b>before</b> you play it.</li>
           <li data-cms="contrast.43" class="yes">You know which habit costs you the most rating, from your own games, and you fix that one first.</li>
@@ -578,15 +652,15 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
           <li data-cms="contrast.47" class="yes">You train every day with a coach that answers at 2 a.m., not once a week.</li>
           <li class="yes" id="vs-hours">A whole year costs about as much as three hours of private coaching.</li></ul>
           <p data-cms="contrast.48" class="small mute">The method and every trainer in one app on your phone. Results differ per person: nothing here is a promise of a rating.</p>
-          <div class="vs-urgency" id="vs-urgency" hidden><p data-cms="contrast.49">🔒 Lock in your rate: your price stays the same for as long as you keep your subscription active</p><p data-cms="contrast.50">⚡ Limited spots remaining for the current cohort</p><p data-cms="contrast.51" class="small mute">This is the yearly launch rate. Monthly plans have no launch discount.</p></div>
+          <div class="vs-urgency" id="vs-urgency" hidden><p data-cms="contrast.49">🔒 Lock in your rate: your price stays the same for as long as you keep your subscription active</p><p data-cms="contrast.50">⚡ Each launch price is for 100 members. After that it goes up one step.</p><p data-cms="contrast.51" class="small mute">This is the yearly launch rate. Monthly plans have no launch discount.</p></div>
         </article>
       </div>
     </div>
-    <p id="ds-founding" class="hide" style="margin-top:14px"><b>Founding Member rate: <span data-micro="month">€16.63 per month</span> (billed yearly)</b>, <span data-micro="day">only €0.55 a day</span>, for everything above. Your launch price stays the same for as long as your subscription stays active.</p>
+    <p id="ds-founding" class="hide" style="margin-top:14px"><b>Founding Member rate: <span data-micro="month">€16.63 per month</span>, billed once a year (<span data-micro="year">€199.50 a year</span>)</b>, <span data-micro="day">only €0.55 a day</span>, for everything above. Your launch price stays the same for as long as your subscription stays active.</p>
     <aside id="fm-hero" class="fm-hero hide" role="status" aria-live="polite">
   <div class="fm-in">
     <div class="fm-l"><span class="fm-tag" id="fm-tag">Founding Member rate</span><span class="fm-pct" id="fm-pct">50% off</span></div>
-    <div class="fm-m"><s class="fm-old" id="fm-old">€33.25</s><span class="fm-new" id="fm-new">€16.63</span><span class="fm-per">per month (billed yearly)</span></div>
+    <div class="fm-m"><s class="fm-old" id="fm-old">€33.25</s><span class="fm-new" id="fm-new">€16.63</span><span class="fm-per" id="fm-per">a month · €199.50 once a year</span></div>
     <div class="fm-r"><p class="fm-spots hide" id="fm-leftwrap"><b id="fm-left"></b> <span id="fm-left-t"></span></p><div class="bar fm-barw hide" id="fm-barwrap" aria-hidden="true"><i id="fm-bar" style="width:0"></i></div><a class="btn gold" data-app data-install href="/app.html?install=1">Start free, upgrade in the app</a></div>
   </div>
   <p class="fm-copy"><b>The first 100 Founding Members</b> lock in 50% off the yearly Pro or VIP plan. <span id="fm-sub"></span> <b>The Free plan is always available</b>: start with level 1 of everything, no card needed. When you want more, you upgrade inside the app, in two taps.</p>
@@ -630,7 +704,8 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   <div class="wrap">
     <h2 data-cms="faq.1" id="h-faq">Questions</h2>
     <details data-cms-box="faq.q1"><summary data-cms="faq.2">Which devices does it work on?</summary><p data-cms="faq.3">Android, iPhone and iPad, Windows and Mac. Any modern browser (Chrome, Edge, Safari, Firefox) can run it. Installing is available in Chrome, Edge, Safari and most Android browsers.</p></details>
-    <details open data-cms-box="faq.q2"><summary data-cms="faq.4">What is the difference between Pro and VIP?</summary><p data-cms="faq.5"><b>Pro</b> gives you the whole library (every repertoire, the Masterclass and the Opening Vault), the MSPC drills, the full Trim report and the 24/7 AI coach. You get <b>10 tokens a day</b>, about 300 a month. Tokens refresh every day, so unused ones are lost.</p><p data-cms="faq.6"><b>VIP</b> is everything in Pro, with your tokens credited upfront: <b>500 tokens at once each month</b> on the monthly plan, or <b>7,000 tokens at once</b> on the yearly plan, so you can analyse 20 games one day and 5 the next. VIP also gives you a blue profile banner, the <b>Lanckriet Chess Student</b> title, and priority in live streams and the community.</p></details>
+    <details open data-cms-box="faq.q6"><summary data-cms="faq.13">How does the review know what went wrong?</summary><p data-cms="faq.14">Stockfish, the strongest chess engine, finds the best move and the best reply. Then my coach reads the board and only writes what it can prove there: which piece lost its guard, what was forked, what their last move threatened. No guessing and no made-up advice. You play both lines on the board and see it for yourself.</p></details>
+    <details data-cms-box="faq.q2"><summary data-cms="faq.4">What is the difference between Pro and VIP?</summary><p data-cms="faq.5"><b>Pro</b> gives you the whole library (every repertoire, the Masterclass and the Opening Vault), the MSPC drills and the full Trim report of every game. You get <b>10 tokens a day</b> for deep coaching, about 300 a month. Tokens refresh every day, so unused ones are lost.</p><p data-cms="faq.6"><b>VIP</b> is everything in Pro, with your tokens credited upfront: <b>500 tokens at once each month</b> on the monthly plan, or <b>7,000 tokens at once</b> on the yearly plan, so you can have 20 games deeply coached one day and 5 the next. VIP also gives you a blue profile banner, the <b>Lanckriet Chess Student</b> title, and priority in live streams and the community.</p></details>
     <details data-cms-box="faq.q3"><summary data-cms="faq.7">How do I upgrade or cancel?</summary><p data-cms="faq.8">Everything happens inside the app: open <b>Account → Membership &amp; upgrades</b> to upgrade, buy tokens, gift a friend or manage and cancel your subscription. A subscription stays active until the end of the period you paid for.</p></details>
     <details data-cms-box="faq.q4"><summary data-cms="faq.9">Do I need to pay to start?</summary><p data-cms="faq.10">No. Install the app and start free: no card, no account needed for your first game review. If you want Pro or VIP later, you upgrade in the app and it switches on right away.</p></details>
     <details data-cms-box="faq.q5"><summary data-cms="faq.11">What happens to my data?</summary><p data-cms="faq.12">You can delete your account and the data linked to it any time: in the app under Account, or on the <a href="/delete-account.html">account deletion page</a>.</p></details>
@@ -641,14 +716,51 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
 <footer>
   <div class="wrap">
     <p data-cms="foot.1"><b style="color:var(--text)">Lanckriet Chess</b> by Kyenzo Lanckriet. Peak 2105 on Chess.com.</p>
-    <p data-cms="foot.2"><a href="/privacy.html">Privacy</a> · <a href="/delete-account.html">Delete my account</a></p>
+    <p data-cms="foot.2"><a href="/kids">Chess for kids</a> · <a href="/seniors">Calm mode for later life</a> · <a href="/clubs">Clubs &amp; coaches</a></p>
     <!-- 9.65.0: the EU withdrawal function (CRD art. 11a), outside the CMS so it can never be hidden -->
     <p class="lc-withdraw"><a href="/app.html#withdraw">Withdraw from contract here</a> <span class="mute">(within 14 days of a purchase)</span></p>
     <!-- 9.84.0: the legal links outside the CMS too, so they are always visible on the website (Meta / TikTok app review ask for that) -->
-    <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a> · <a href="/clubs">Clubs &amp; coaches</a> · <a href="/kids">Kids</a></p>
+    <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a></p>
   </div>
-<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.124.0</p></footer>
+<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.125.1</p></footer>
 <button type="button" class="lc72-edit" id="lc89-edit" hidden>✎ Edit this page</button>
+<script>
+/* 9.125.0: the example review: both lines play on the board, one plain sentence per move (texts and moves: tools/landing_example.mjs) */
+(function(){
+  var b=document.getElementById("ex-b"),x=document.getElementById("ex-data"),cap=document.getElementById("ex-cap");if(!b||!x||!cap)return;
+  var D;try{D=JSON.parse(x.textContent)}catch(e){return}
+  var T=[],used=false,calm=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches,S=+window.__exSpeed||1;
+  var all=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+  function put(p,q){p.setAttribute("data-q",q);p.style.left="abcdefgh".indexOf(q.charAt(0))*12.5+"%";p.style.top=(8-q.charAt(1))*12.5+"%"}
+  function at(q){return b.querySelector('.ex-p[data-q="'+q+'"]:not(.out)')}
+  function reset(){T.forEach(clearTimeout);T=[];all(".ex-p",b).forEach(function(p){p.classList.remove("out","go");put(p,p.getAttribute("data-o"))})}
+  function move(m){var c=at(m.m.slice(2,4)),p=at(m.m.slice(0,2));if(c)c.classList.add("out");if(p){all(".ex-p.go",b).forEach(function(y){y.classList.remove("go")});p.classList.add("go");put(p,m.m.slice(2,4))}cap.textContent=m.s}
+  function play(k,user){
+    if(user)used=true;reset();
+    all("[data-ex-ar]",b).forEach(function(a){a.style.display=a.getAttribute("data-ex-ar")===k?"":"none"});
+    all("[data-ex]").forEach(function(y){y.classList.toggle("is-on",y.getAttribute("data-ex")===k)});
+    D[k].forEach(function(m,i){T.push(setTimeout(function(){move(m)},(calm?300:600)*S+i*2100*S))});
+  }
+  document.addEventListener("click",function(e){var y=e.target.closest&&e.target.closest("[data-ex]");if(y)play(y.getAttribute("data-ex"),true)});
+  /* the New Year sale and the Elo race on top of the page, only while the server says that they run (LC155; the full price is always in the line) */
+  (function(){
+    var g=function(n){var e=document.querySelector('meta[name="'+n+'"]');return e?e.getAttribute("content")||"":""},u=g("lc-sb-url").replace(/\/+$/,""),k=g("lc-sb-key"),bar=document.getElementById("ny-bar");if(!u||!k||!bar||/[?&](edit|admin)=1/.test(location.search))return;
+    var eur=function(c){return"€"+(c/100).toFixed(2).replace(/\.00$/,"")},day=function(d){return new Date(Date.parse(d)-1000).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"})};
+    fetch(u+"/rest/v1/rpc/lc155_state",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:k,Authorization:"Bearer "+k},body:"{}"}).then(function(r){return r.ok?r.json():null}).then(function(s){
+      var o=s&&s.ok&&s.offer,w=s&&s.ok&&s.gw,t=[];if(!o)return;
+      if(o.newyear===true&&(o.why==="sign_in"||o.why==="ok"||o.why==="used"||o.why==="already_member")&&+o.first_cents>0&&o.ends_at)t.push("<span>🎉 <b>New Year sale until "+day(o.ends_at)+":</b> first month of Pro "+eur(+o.first_cents)+", then "+eur(+o.std_cents)+" a month until you cancel. <u>See it →</u></span>");
+      if(w&&w.on===true&&w.ends_at)t.push('<span'+(t.length?' class="ny-gw"':"")+">🏆 <b>Giveaway:</b> the most Elo gained until "+day(w.ends_at)+" wins 3 extra months of Pro."+(t.length?"":" <u>See it →</u>")+"</span>");
+      if(!t.length)return;bar.innerHTML='<a href="/app.html?src=landing#new-year">'+t.join("")+"</a>";bar.className="ny"}).catch(function(){})
+  })();
+  /* "I lost N rated games": the tab follows the rating picked for the videos, and the other way round */
+  function lost(id){if(!document.getElementById("lost-p-"+id))return;all("[data-lost]").forEach(function(t){var on=t.getAttribute("data-lost")===id;t.setAttribute("aria-selected",on?"true":"false");t.tabIndex=on?0:-1});all(".lost-p").forEach(function(p){p.hidden=p.id!=="lost-p-"+id})}
+  document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-lost],[data-seg]");if(t)lost(t.getAttribute("data-lost")||t.getAttribute("data-seg"))});
+  document.addEventListener("keydown",function(e){var t=e.target.closest&&e.target.closest("[data-lost]");if(!t||!/^Arrow(Left|Right)$/.test(e.key))return;var L=all("[data-lost]"),n=L[(L.indexOf(t)+(e.key==="ArrowRight"?1:-1)+L.length)%L.length];e.preventDefault();n.focus();lost(n.getAttribute("data-lost"))});
+  try{var sg=localStorage.getItem("lc98-seg");if(sg)lost(sg)}catch(e){}
+  /* it plays by itself once, when the board is on screen */
+  if(!calm&&"IntersectionObserver"in window){var io=new IntersectionObserver(function(l){if(l.some(function(z){return z.isIntersecting})){io.disconnect();setTimeout(function(){if(!used)play("bad")},900*S)}},{threshold:.75});io.observe(b)}
+})();
+</script>
 <script>
 /*@@module lc89*/
 /* LC89 (build 9.52.0): the inline editor ON the landing page (index.html). The readable source of the script between the lc89 markers in index.html.
@@ -1259,7 +1371,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   syncLabels();
 
   /* the same service worker as the app (same address, so one registration): Chrome's install prompt wants one on the page */
-  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.124.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.125.1",{updateViaCache:"none"}).catch(function(){})}catch(e){}
 
   /* 3. prices and checkout */
   function post0(path,body,hdr){
@@ -1311,7 +1423,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     vip:{tranche:1,base:59900,monthly:5900,yearly:[29950,44925,53910,59900],discountPct:[50,25,10],caps:[100,100,100],left:null}};
   function paintPrices(p){
     var t=p.tranche||4,py=p.yearly[t-1]||p.base;
-    $("vs-price").innerHTML=esc(eur(Math.ceil(py/12)))+'<small> per month (billed yearly)</small>';
+    $("vs-price").innerHTML=esc(eur(Math.ceil(py/12)))+'<small> a month · '+esc(eur(py))+' once a year</small>';
     var vm=$("vs-micro");if(vm)vm.textContent="Only "+eur(Math.ceil(py/365))+" a day";
     $("vs-hours").textContent="A whole year costs about as much as "+Math.max(1,Math.ceil(py/8000))+" hours of private coaching.";
   }
@@ -1332,9 +1444,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     var cap=(p.caps&&p.caps[t-1])||100,left=p.left&&p.left[t-1],price=p.yearly[t-1],pct=(p.discountPct&&p.discountPct[t-1])||Math.round((1-price/p.base)*100);
     if(left!=null&&left<=0){box.className="fm-hero hide";return}
     $("fm-tag").textContent=FMN[t-1]||"Launch rate";$("fm-pct").textContent=pct+"% off";
-    $("fm-old").textContent=eur(Math.ceil(p.base/12));$("fm-new").textContent=eur(Math.ceil(price/12));
+    $("fm-old").textContent=eur(Math.ceil(p.base/12));$("fm-new").textContent=eur(Math.ceil(price/12));$("fm-per").textContent="a month · "+eur(price)+" once a year";
     $("fm-sub").textContent=t===1?"The next 100 members get 25% off, then 10%. Your price stays the same for as long as your subscription stays active.":t===2?"The next 100 members get 10% off. Your price stays the same for as long as your subscription stays active.":"Your price stays the same for as long as your subscription stays active.";
-    if(left!=null){$("fm-left").textContent=left+" of "+cap;$("fm-left-t").textContent="spots left at this price";$("fm-bar").style.width=Math.max(4,Math.round((1-left/cap)*100))+"%";$("fm-leftwrap").className="fm-spots";$("fm-barwrap").className="bar fm-barw"}
+    /* 9.125.0: "100 of 100 left" says that nobody bought: the counter shows once ten places are taken */
+    if(left!=null&&cap-left<10){$("fm-left").textContent="Only for the first "+cap;$("fm-left-t").textContent=t===1?"Founding Members":"members at this step";$("fm-leftwrap").className="fm-spots"}
+    else if(left!=null){$("fm-left").textContent=left+" of "+cap;$("fm-left-t").textContent="spots left at this price";$("fm-bar").style.width=Math.max(4,Math.round((1-left/cap)*100))+"%";$("fm-leftwrap").className="fm-spots";$("fm-barwrap").className="bar fm-barw"}
     box.className="fm-hero";
     var ds=$("ds-founding");if(ds){ds.className=t===1?"":"hide";var q=function(k,x){var e=ds.querySelector('[data-micro="'+k+'"]');if(e)e.textContent=x};q("year",eur(price)+" a year");q("month",eur(Math.ceil(price/12))+" per month");q("day","only "+eur(Math.ceil(price/365))+" a day")}
   }
@@ -1344,7 +1458,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     $("fm-tag").textContent="Founding Member rate";$("fm-pct").textContent="50% off";$("fm-old").textContent="€33.25";$("fm-new").textContent="€16.63";
     $("fm-sub").textContent="The first 100 members get this rate; the next 100 get 25% off, then 10%. Your exact rate and the spots left are shown in the app.";
     box.className="fm-hero";
-    var vp=$("vs-price");if(vp&&!fmLive)vp.innerHTML='€16.63<small> per month (billed yearly)</small>';
+    var vp=$("vs-price");if(vp&&!fmLive)vp.innerHTML='€16.63<small> a month · €199.50 once a year</small>';
     var vb=$("vs-badge");if(vb&&!fmLive){vb.textContent="Pro, billed yearly · Founding Member rate, 50% off";vb.hidden=false}
   }
   (function fmLoad(n){pricingOnce().then(function(p){if(p){try{fmHero(p)}catch(e){}fmDebug();return}fmFallback();fmDebug();if(n<1){setTimeout(function(){fmLoad(n+1)},35000)}})})(0);
@@ -1436,10 +1550,13 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     box.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-seg]");if(!b)return;var id=b.getAttribute("data-seg");if(id!==segCur||!$("walk-hero").querySelector("iframe,video"))segSelect(id,true)});
     box.addEventListener("keydown",function(e){var b=e.target.closest&&e.target.closest("[data-seg]");if(!b||!/^(ArrowRight|ArrowLeft|Home|End)$/.test(e.key))return;e.preventDefault();
       var all=[].slice.call(box.querySelectorAll("[data-seg]")),i=all.indexOf(b),n=e.key==="Home"?0:e.key==="End"?all.length-1:(i+(e.key==="ArrowRight"?1:-1)+all.length)%all.length;all[n].focus();segSelect(all[n].getAttribute("data-seg"),true)});
-    try{var c=JSON.parse(localStorage.getItem(SEGC)||"null");segApply(c&&c.v||null)}catch(e){segApply(null)}
-    var su=meta("lc-sb-url").replace(/\/+$/,""),sk=meta("lc-sb-key");if(!su||!sk)return;
+    /* 9.125.0: a first visit said "coming soon" for a moment, until the list of videos had arrived */
+    var wait=0,none=function(){clearTimeout(wait);if(!segCur)segApply(null)};
+    try{var c=JSON.parse(localStorage.getItem(SEGC)||"null");if(c&&c.v)segApply(c.v);else{box.classList.remove("hide");var sd=$("hero-side"),hr=$("walk-hero"),c0=$("coach-card");if(sd)sd.classList.add("seg-on");if(c0)c0.classList.add("hide");
+      if(hr){hr.className="walk";hr.innerHTML='<div class="seg-soon" role="status"><span aria-hidden="true">♞</span><b>Loading the video…</b></div>'}wait=setTimeout(none,5000)}}catch(e){segApply(null)}
+    var su=meta("lc-sb-url").replace(/\/+$/,""),sk=meta("lc-sb-key");if(!su||!sk){none();return}
     fetch(su+"/rest/v1/rpc/lc89_cfg_public",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",apikey:sk,Authorization:"Bearer "+sk},body:JSON.stringify({p_k:"segvideo"})})
-      .then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.ok||!j.v||typeof j.v!=="object")return;try{localStorage.setItem(SEGC,JSON.stringify({v:j.v,at:Date.now()}))}catch(e){}segApply(j.v)}).catch(function(){});
+      .then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.ok||!j.v||typeof j.v!=="object"){none();return}try{localStorage.setItem(SEGC,JSON.stringify({v:j.v,at:Date.now()}))}catch(e){}clearTimeout(wait);segApply(j.v)}).catch(none);
   })();
 
   /* 4. verified student results: only members the owner switched on, first name, ratings and graph */
@@ -1605,12 +1722,14 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   function size(){Array.prototype.forEach.call(document.querySelectorAll(".flip"),function(c){var h=0;Array.prototype.forEach.call(c.querySelectorAll(".fside"),function(s){var p=s.style.position;s.style.position="relative";h=Math.max(h,s.offsetHeight);s.style.position=p});if(h)c.style.minHeight=h+"px"})}
   window.addEventListener("resize",function(){clearTimeout(size.t);size.t=setTimeout(size,150)});setTimeout(size,0);setTimeout(size,1500);
   /* 9.41.0: the counter is always visible; without a live number it says so instead of showing a made-up one */
-  function mcFallback(){var n=document.getElementById("mc-n"),t=document.getElementById("mc-t");if(n&&n.textContent==="…"){n.textContent="";if(t)t.textContent="The first players have started. Be one of the 20,000."}}
+  function mcFallback(){var n=document.getElementById("mc-n"),t=document.getElementById("mc-t"),b=document.getElementById("mcount");if(n&&n.textContent==="…"){n.textContent="";if(b)b.className="mcount few";if(t)t.textContent="The first players have started. Be one of the 20,000."}}
   setTimeout(mcFallback,8000);
   var u=m("lc-sb-url").replace(/\/+$/,""),k=m("lc-sb-key");if(!u||!k){mcFallback();return}
   function rpc(n){return fetch(u+"/rest/v1/rpc/"+n,{method:"POST",headers:{"Content-Type":"application/json",apikey:k,Authorization:"Bearer "+k},body:"{}"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
   rpc("lc69_member_count").then(function(j){
     if(!j||!j.ok||!(+j.members>=0)){mcFallback();return}var n=+j.members,box=document.getElementById("mcount");if(!box)return;
+    /* 9.125.0: a small number next to 20,000 reads as "nobody is here": until 100 players the line is an invitation */
+    if(n<100){box.className="mcount few";document.getElementById("mc-n").textContent="";document.getElementById("mc-t").textContent="The mission just started. Be one of the first 100 players.";return}
     document.getElementById("mc-n").textContent=n.toLocaleString("en-GB");document.getElementById("mc-bar").style.width=Math.max(1,Math.min(100,n/200))+"%";box.className="mcount";
   });
   rpc("lc69_landing_public").then(function(j){
@@ -1704,7 +1823,8 @@ const LC94=(()=>{
   const W=window,D=document,VERSION="9.75.0";
   const STEPS=["landing","iab_open","first_open","name_entered","first_review_done","signed_in","install","day2_return","paywall_seen","checkout_started","paid",
     "day7_return","day30_return","kids_visit","kids_start","kids_active3","calm_start","calm_active3",   /* 9.103.0: return on day 7 / 30, Kids and Calm mode */
-    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","dm_demo"];   /* 9.113.0: dm_demo = the no-account road (LC148) */   /* 9.105.0: LC140, the DM-first road */
+    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","dm_demo",
+    "review_seen","schedule_work","schedule_paid"];   /* 9.125.0: the first mistake of their own game is on the screen; a tap on "Work on this" or the paid course in the schedule */   /* 9.113.0: dm_demo = the no-account road (LC148) */   /* 9.105.0: LC140, the DM-first road */
   const K_X="lc94-excluded",K_DONE="lc94-done",K_SRC="lc94-src",K_FIRST="lc94-first",K_DEEP="lc94-deep",K_IABX="lc94-iab-x",K_DEV="lc-hub-device";
   const NAME=/^[A-Za-z0-9_-]{2,30}$/,DEV_RE=/^d-[a-z0-9]{12,40}$/;
   const isApp=()=>/\/app(\.html)?$/.test(location.pathname);
@@ -1749,7 +1869,9 @@ const LC94=(()=>{
   }
   const sent=()=>lsGet(K_DONE,{})||{};
   const preview=h=>/-lanckrietchess\.vercel\.app$/i.test(String(h==null?location.hostname:h));
-  const excluded=()=>{try{return!!lsGet(K_X,0)||preview()||/[?&]lc94=0(&|$)/.test(location.search)}catch(e){return false}};
+  /* 9.125.0: page checkers and crawlers are no players (a browser driven by a script counts only outside the live address: the tests) */
+  const robot=(ua,drv,host)=>/bot\b|crawl|spider|lighthouse|pagespeed|vercel|preview\b/i.test(String(ua||""))||(!!drv||/headless/i.test(String(ua||"")))&&/(^|\.)lanckrietchesstrainerhub\.vercel\.app$/i.test(String(host||""));
+  const excluded=()=>{try{return!!lsGet(K_X,0)||preview()||robot(navigator.userAgent,navigator.webdriver,location.hostname)||/[?&]lc94=0(&|$)/.test(location.search)}catch(e){return false}};
   let xAsked=0;
   /* the owner's device: never counted again; with a session token the server also drops its old rows (admin only) */
   function excludeMe(token){
@@ -1773,9 +1895,22 @@ const LC94=(()=>{
     if(t)excludeMe(t);else lsSet(K_X,Date.now());
   }
   const pending={};
+  /* 9.125.0: Android Instagram and Facebook hand the page to Chrome by themselves (LC87, after 0.6 s), and one person was counted twice:
+     once here and once in Chrome. In those apps the steps wait until this page has stayed on screen for 2.5 seconds. */
+  let HOLD=null;
+  function held(name){
+    if(HOLD===false)return false;
+    if(HOLD===null){
+      let a=false;try{a=!!(W.LC87&&W.LC87.on&&W.LC87.android&&/Instagram|Facebook/.test(W.LC87.app)&&sessionStorage.getItem("lc87-auto"))}catch(e){}
+      if(!a){HOLD=false;return false}
+      HOLD=[];let seen=0;const t=setInterval(()=>{seen=D.visibilityState==="hidden"?0:seen+500;if(seen<2500)return;clearInterval(t);const q=HOLD;HOLD=false;q.forEach(n=>step(n))},500);
+    }
+    if(HOLD.indexOf(name)<0)HOLD.push(name);return true;
+  }
   function step(name){
     try{
       if(STEPS.indexOf(name)<0||name==="paid"||admin()||excluded())return false;
+      if(!sent()[name]&&held(name))return true;
       if(sent()[name]||pending[name])return false;
       const ep=endpoint();if(!ep||typeof fetch!=="function")return false;
       pending[name]=1;
@@ -1855,8 +1990,15 @@ const LC94=(()=>{
 
   /* ---------- the in-app browser step (LC88 source "iab"): keep this review, open it in Chrome / Safari ---------- */
   function reviewDone(){
-    try{if(typeof LC42!=="undefined"&&/^(sys|libq|second|done)$/.test(String(LC42._t.st().step||"")))return true}catch(e){}
+    /* 9.125.0: a first review that ended without a game (LC42's "ab") is not a finished review */
+    try{if(typeof LC42!=="undefined"){const s=LC42._t.st();if(!s.ab&&/^(sys|libq|second|done)$/.test(String(s.step||"")))return true}}catch(e){}
     return trimCount()>0;
+  }
+  /* 9.125.0: the moment that counts: a mistake of their own game stands on the screen (LC42's card, the review in the DM, the result under the Trim board) */
+  function reviewSeen(){
+    const vis=q=>{const e=D.querySelector(q);if(!e)return false;const r=e.getBoundingClientRect();return r.height>40&&r.bottom>0&&r.top<W.innerHeight};
+    try{if(typeof LC42!=="undefined"){const s=LC42._t.st();if(s.m&&s.m.list&&s.m.list.length&&vis(".lc42-tease [data-lc42-mb]"))return true}}catch(e){}
+    return vis(".lc135-rev")||vis("section[data-lc162] h2")||trimCount()>0;
   }
   function resumeUrl(){
     let site="",user="";
@@ -1925,6 +2067,7 @@ const LC94=(()=>{
     if(D.hidden)return;
     checkOwner();
     const s=sent();
+    if(!s.review_seen&&reviewSeen())step("review_seen");
     if(!s.first_review_done&&reviewDone())step("first_review_done");
     if(!s.paywall_seen&&D.querySelector(".lc90-sheet")&&!admin())step("paywall_seen");
   }
@@ -1979,7 +2122,7 @@ const LC94=(()=>{
     }catch(e){console.error("lc94",e)}
   }
   return{VERSION:VERSION,STEPS:STEPS,init:init,step:step,excludeMe:excludeMe,excluded:excluded,deepStart:deepStart,iabStep:iabStep,src:src,
-    _t:{preview:preview,ownerHere:ownerHere,readHand:readHand,captureSource:captureSource,platformOf:platformOf,attrFromSource:attrFromSource,quickStart:quickStart,readDeep:readDeep,resumeUrl:resumeUrl,reviewDone:reviewDone,dev:dev,watch:watch}};
+    _t:{robot:robot,held:()=>HOLD,preview:preview,ownerHere:ownerHere,readHand:readHand,captureSource:captureSource,platformOf:platformOf,attrFromSource:attrFromSource,quickStart:quickStart,readDeep:readDeep,resumeUrl:resumeUrl,reviewDone:reviewDone,dev:dev,watch:watch}};
 })();
 /*@@end lc94*/
 try{LC94.init()}catch(e){}

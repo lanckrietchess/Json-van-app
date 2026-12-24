@@ -1,6 +1,6 @@
 # lc106 (9.74.0): the 2-Week Rating Sprint (Home card, #sprint, the Sprint price checkout with the consent step, the LC88 step, LC90's
 # "What changed" block), "What changed" from the real reviewed-games numbers, clean funnel numbers (preview host, owner device) and the
-# first review's "Instinct versus MSPC". Real Chromium, 390x844; Supabase and the Stripe function stubbed.
+# first review's plain facts (9.125.0). Real Chromium, 390x844; Supabase and the Stripe function stubbed.
 import json as _json, datetime as _dt
 _S0 = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=6, hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')
 _UNTIL = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(hours=47, minutes=30)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -40,6 +40,7 @@ def fresh(br, tag, who=MEMBER, hash='#home', pre=''):
     pg.goto('http://127.0.0.1:8765/version.json')
     if who: pg.evaluate(who)
     pg.evaluate(OLD); pg.evaluate("localStorage.setItem('lc94-done', JSON.stringify({first_review_done: Date.now()}))")
+    pg.evaluate("localStorage.setItem('lc90-seen', '1')")   # the Day-7 offer has its own suite; here it covered the page on a slow machine
     if pre: pg.evaluate(pre)
     pg.goto(APP + hash); pg.wait_for_timeout(2600)
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(300)
@@ -95,9 +96,8 @@ with sync_playwright() as p:
     c, pg, calls, box = fresh(br, 'preview', who=None, pre="localStorage.removeItem('lc94-done')")
     out('preview host is never counted', pg.evaluate("[LC94._t.preview('json-van-app-abc123-lanckrietchess.vercel.app'), LC94._t.preview('lanckrietchesstrainerhub.vercel.app')]"))
     out('a normal visitor still counts', 'first_open' in [b.get('p_step') for n, b in calls if n == 'lc94_step'])
-    out('first review [Instinct versus MSPC block]', pg.evaluate("""(() => { const f = (LC42._t && LC42._t.instinctHTML) || null; if (!f) return 'not exported';
-      const h = f('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', {played: {from: 'h2', to: 'h3'}, bestUci: 'f1b5'}, 'h3', 'Bb5');
-      return [/Your instinct versus the better move/.test(h), /Your instinct played h3/.test(h), /The better move was Bb5/.test(h) && !/MSPC/.test(h)]; })()"""))
+    out('first review [9.125.0: no instinct guess, the card explains with facts from the board]', pg.evaluate("""(() => { const d = LC83.diagnose({fen: 'rnbqkbnr/ppp1pppp/8/3p4/8/2N5/PPPPPPPP/R1BQKBNR w KQkq - 0 2', color: 'w', played: {from: 'c3', to: 'e4'}, bestUci: 'd2d4', replyUci: 'd5e4', evBefore: 20, evAfter: -290});
+      return [typeof (LC42._t && LC42._t.instinctHTML), !!d && /where their pawn on d5 takes it: dxe4/.test(d.what)]; })()"""))
     out('LC106 [embedded copy equals lc106.js, init, afterRender, route, LC88 step, LC90 hook, build]', pg.evaluate("""(async () => {
       const src = await (await fetch('lc106.js')).text(), html = await (await fetch('app.html')).text();
       const a = html.indexOf('/*@@module lc106*/'), b = html.indexOf('/*@@end lc106*/') + 15;

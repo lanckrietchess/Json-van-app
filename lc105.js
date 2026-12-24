@@ -67,8 +67,9 @@ const LC105=(()=>{
   }
   /* "Crucial for your openings" on Theory > Middlegame / Endgame */
   function cardHTML(kind){
-    const rows=mine().map(g=>{const c=course(g);if(!c)return"";const top=(c[kind]||[]).filter(x=>!/Every opening/.test(x.why||"")).slice(0,2);if(!top.length)return"";
-      return '<li style="padding:6px 0;border-top:1px solid var(--rule)"><b>'+H(SHORT[g])+":</b> "+top.map(x=>'<button type="button" data-lc105-lesson="'+H(x.id)+'" data-lc105-kind="'+kind+'" style="background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline">'+H(title(x.id))+"</button>").join(", ")+"</li>"}).join("");
+    /* 9.125.0: openings that lead to the same lessons share one row (before, the same two endgames stood there three times), one lesson per line */
+    const by=[];mine().forEach(g=>{const c=course(g);if(!c)return;const top=(c[kind]||[]).filter(x=>!/Every opening/.test(x.why||"")).slice(0,2);if(!top.length)return;const k=top.map(x=>x.id).join("|"),o=by.filter(x=>x.k===k)[0];if(o)o.g.push(SHORT[g]);else by.push({k:k,g:[SHORT[g]],top:top})});
+    const rows=by.map(o=>'<li style="padding:8px 0;border-top:1px solid var(--rule)"><b>'+H(o.g.length>2?o.g.slice(0,-1).join(", ")+" and "+o.g[o.g.length-1]:o.g.join(" and "))+"</b>"+o.top.map(x=>'<button type="button" data-lc105-lesson="'+H(x.id)+'" data-lc105-kind="'+kind+'" style="display:block;min-height:36px;padding:4px 0;background:none;border:0;color:var(--accent);cursor:pointer;text-decoration:underline;text-align:left;font:inherit">'+H(title(x.id))+"</button>").join("")+"</li>").join("");
     if(!rows)return"";
     return '<div class="panel" style="padding:12px 14px;display:grid;gap:4px"><p style="margin:0;font-weight:700">'+ic("route")+"Crucial for your openings</p>"+
       '<p class="small muted" style="margin:0">If you play these openings, you meet these '+(kind==="mg"?"middlegames":"endgames")+" most (measured in my own games).</p>"+

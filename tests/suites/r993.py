@@ -32,8 +32,10 @@ INBOX = {'ok': True, 'app': True, 'counts': {'all': 2, 'new': 1, 'vip': 1, 'pro'
   'leads': [{'id': 'l1', 'handle': 'anna', 'platform': 'instagram', 'last_text': 'roadmap', 'last_dir': 'in', 'last_at': '2026-12-07T09:00:00Z', 'unread': True, 'stage': 1, 'tags': ['new_lead'], 'app_tier': 'pro', 'trigger': 'comment'},
             {'id': 'l2', 'handle': 'bob', 'platform': 'tiktok', 'last_text': 'hi', 'last_dir': 'in', 'last_at': '2026-12-06T09:00:00Z', 'stage': 2, 'tags': []}],
   'members': [{'email': 'vip@x.be', 'app': {'tier': 'vip', 'member': {'name': 'Vera'}}}]}
-LEAD = {'ok': True, 'lead': {'id': 'l1', 'handle': 'anna', 'platform': 'instagram', 'stage': 1, 'tags': ['new_lead'], 'trigger': 'comment', 'source': 'comment', 'ref_comment': 'c1', 'ref_comment_at': '2026-12-07T08:00:00Z'},
-  'messages': [{'id': 'm1', 'dir': 'in', 'body': 'roadmap', 'at': '2026-12-07T08:00:00Z', 'origin': 'live'}], 'drafts': [{'id': 'd1', 'kind': 'opener', 'body': 'Hey anna! Here is the roadmap', 'status': 'pending'}]}
+import datetime as _dt
+RECENT = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')   # the private-reply window is 7 days: a fixed date runs out
+LEAD = {'ok': True, 'lead': {'id': 'l1', 'handle': 'anna', 'platform': 'instagram', 'stage': 1, 'tags': ['new_lead'], 'trigger': 'comment', 'source': 'comment', 'ref_comment': 'c1', 'ref_comment_at': RECENT},
+  'messages': [{'id': 'm1', 'dir': 'in', 'body': 'roadmap', 'at': RECENT, 'origin': 'live'}], 'drafts': [{'id': 'd1', 'kind': 'opener', 'body': 'Hey anna! Here is the roadmap', 'status': 'pending'}]}
 PROFILE = {'ok': True, 'app': True, 'email': 'vip@x.be', 'lead': {},
   'account': {'tier': 'vip', 'licence': {'plan': 'VIP yearly', 'expires_at': '2027-12-01T00:00:00Z'}, 'member': {'name': 'Vera', 'created_at': '2026-11-01T00:00:00Z'}, 'trial': {}, 'payments': {'count': 1, 'total_cents': 29950}},
   'data': {'progress': {'xp': 21660, 'chapters': 12, 'trims': 7}, 'chess': [{'site': 'chesscom', 'uname': 'vera_c', 'rating': 1234, 'peak': 1300}], 'games': 40}}

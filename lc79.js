@@ -29,7 +29,7 @@
      Script modes (9.42.0):
     10. Game-to-Script has two prompt buttons. "Get Prompt: Full Script" = the 9.39.1 data package + its closing line (unchanged).
         "Get Prompt: Bullet Points" = the same data + a PAWN CHECK block (undefended pieces and pawns before and after the mistake, with their
-        attacker) + the RELEASE GIVEAWAY block (LC82.giveawayLine) and a closing block asking for a 5-part freestyle skeleton: the exact hook,
+        attacker) + THE CTA block (LC82.giveawayLine: the giveaway that runs now, else the free review) and a closing block asking for a 5-part freestyle skeleton: the exact hook,
         2 to 3 core points incl. the pawn check, the aha moment of the Lichess puzzle in one line, the bridge / re-hook to the app, the giveaway CTA.
      Studio menu, devices, take review, layers (9.54.0):
     11. One visible menu bar under the Studio's own top bar: the sections (Script Studio, Scene Builder, Content Shooting, Takes & captions,
@@ -1505,17 +1505,6 @@
     try{const b=new Chess(fen),pc=b.get(sq);if(!pc)return[];const g=new Chess();if(!g.load(withTurn(fen,pc.color)))return[];
       return g.moves({square:sq,verbose:true}).filter(m=>m.captured).map(m=>({sq:m.to,type:m.captured}))}catch(e){return[]}
   }
-  function lineBehind(fen,sq){ /* a slider on sq: the first and second piece on each of its lines (pin / skewer) */
-    const b=new Chess(fen),pc=b.get(sq);if(!pc||!/[brq]/.test(pc.type))return null;
-    const dirs=(pc.type==="b"?[]:[[1,0],[-1,0],[0,1],[0,-1]]).concat(pc.type==="r"?[]:[[1,1],[1,-1],[-1,1],[-1,-1]]);
-    const f0=FILES.indexOf(sq[0]),r0=+sq[1];
-    for(const d of dirs){let f=f0+d[0],r=r0+d[1],first=null;
-      while(f>=0&&f<8&&r>=1&&r<=8){const s=FILES[f]+r,x=b.get(s);if(x){if(x.color===pc.color)break;if(!first)first={sq:s,type:x.type};else{return{a:first,b:{sq:s,type:x.type},kind:VAL[first.type]<VAL[x.type]?"pin":"skewer"}}}f+=d[0];r+=d[1]}
-      }
-    return null;
-  }
-  const list2=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
-  /* 9.39.1: what the mistake changed on the board, as plain facts (lost defence, new attacks, pieces left hanging) */
   function pieceList(fen,color,withKing){const out=[];try{new Chess(fen).board().forEach((row,ri)=>row.forEach((x,fi)=>{if(x&&x.color===color&&(withKing||x.type!=="k"))out.push({sq:FILES[fi]+(8-ri),type:x.type})}))}catch(e){}return out}
   function defends(fen,from,sq){
     try{const b=new Chess(fen),pc=b.get(from),t=b.get(sq);if(!pc||!t||t.type==="k"||t.color!==pc.color)return false;
@@ -1528,54 +1517,14 @@
   const MACT={fork:"Before every move, check each square where their knight or queen could attack two of your pieces at once.",pin:"Before you move a piece, look along every line from their bishops, rooks and queen to your king and queen.",skewer:"Before you move a piece, look along every line from their bishops, rooks and queen to your king and queen.",
     hanging:"Before you move, list which of your pieces are undefended, and which of theirs you can take.",capture:"Before you move, list which of your pieces are undefended, and which of theirs you can take.",mate:"Before every move, list every check they have, and every check you have.",check:"Before every move, list every check they have, and every check you have.",
     discovered:"Before you move, look behind their pieces: which line opens if one of them moves?",plan:"Before every move, say the plan of this position in one sentence."};
-  function boardChange(g,it){
-    const before=g.fens[it.i],after=g.fens[it.i+1],m=g.moves[it.i];if(!before||!after||!m)return[];
-    const us=it.color,them=us==="w"?"b":"w",out=[];let mt="";try{mt=(new Chess(before).get(m.from)||{}).type||""}catch(e){}
-    const worth=(p,att,free)=>att.length&&(free||VAL[att[0].type]<VAL[p.type]);   /* only facts that cost material */
-    try{
-      const cap=(new Chess(before).get(m.to)||{}).type;if(cap&&cap!=="k")out.push(it.san+" took "+pn(cap,m.to)+".");
-      /* the moved piece itself */
-      const att0=attackers(after,m.to,them).sort((a,b)=>VAL[a.type]-VAL[b.type]),free0=!defended(after,m.to,us),mp={type:mt||"p",sq:m.to};
-      if(worth(mp,att0,free0))out.push(free0?"The "+NAME[mp.type]+" on "+m.to+" now stands where "+pn(att0[0].type,att0[0].sq)+" attacks it and nothing defends it.":"The "+NAME[mp.type]+" on "+m.to+" can be taken by "+pn(att0[0].type,att0[0].sq)+", a piece of lower value.");
-      /* defence the moved piece gave up */
-      const lost=pieceList(before,us).filter(p=>p.sq!==m.from&&p.sq!==m.to&&defends(before,m.from,p.sq)&&!defends(after,m.to,p.sq)&&new Chess(after).get(p.sq));
-      lost.forEach(p=>{const att=attackers(after,p.sq,them).sort((a,b)=>VAL[a.type]-VAL[b.type]),free=!defended(after,p.sq,us);
-        if(worth(p,att,free))out.push("The "+NAME[mt||"p"]+" left "+m.from+", so it no longer defends "+pn(p.type,p.sq)+(free?", which is now attacked by "+pn(att[0].type,att[0].sq)+" and has no defender left.":"; "+pn(att[0].type,att[0].sq)+" can now win it."))});
-      /* other pieces that came under attack (an opened line) */
-      pieceList(after,us).forEach(p=>{
-        if(p.sq===m.to||lost.some(l=>l.sq===p.sq))return;
-        const att=attackers(after,p.sq,them).sort((a,b)=>VAL[a.type]-VAL[b.type]);if(!att.length||attackers(before,p.sq,them).length)return;
-        const free=!defended(after,p.sq,us);if(worth(p,att,free))out.push("It opened an attack on "+pn(p.type,p.sq)+" by "+pn(att[0].type,att[0].sq)+(free?", and that piece has no defender.":"."))});
-      try{const a=new Chess(after);if(a.in_check())out.push("It left the king in check.")}catch(e){}
-    }catch(e){}
-    return out.slice(0,4);
-  }
   /* SAN with move numbers from a FEN, e.g. "23. Nxe5 Bxd1 24. Bxf7+" */
   function numbered(fen,ucis){
     const g=new Chess(fen),parts=[];let n=+(String(fen).split(" ")[5])||1;
     (ucis||[]).forEach((u,i)=>{const side=g.turn(),m=g.move(uci(u));if(!m)return;parts.push(side==="w"?n+". "+m.san:(i===0?n+"... "+m.san:m.san));if(side==="b")n++});
     return parts.join(" ");
   }
-  function motifOf(g,it){
-    const fen=g.fens[it.i];const mo=(id,label,txt)=>({id:id,label:label,text:txt,theme:THEME[id]||""});
-    try{if(it.best){const a=new Chess(fen),m=a.move(uci(it.best));if(m&&a.in_checkmate())return mo("mate","Missed mate in 1",m.san+" was mate on the spot.")}}catch(e){}
-    try{
-      if(it.reply&&g.fens[it.i+1]){const b=new Chess(g.fens[it.i+1]),r=b.move(uci(it.reply));
-        if(r){
-          if(b.in_checkmate())return mo("mate","Allowed mate",r.san+" is checkmate.");
-          const fr=b.fen(),check=b.in_check(),hits=hitsFrom(fr,r.to).filter(x=>VAL[x.type]>=3);
-          if((check&&hits.length)||hits.length>=2)return mo("fork","Fork",r.san+" attacks "+list2(hits.filter(x=>!(check&&x.type==="k")).map(x=>"the "+NAME[x.type]+" on "+x.sq))+(check?" with check":"")+".");
-          const lb=lineBehind(fr,r.to);if(lb&&VAL[lb.a.type]>=3&&(lb.b.type==="k"||VAL[lb.b.type]>=5||lb.kind==="skewer"))return mo(lb.kind,lb.kind==="pin"?"Pin":"Skewer",r.san+(lb.kind==="pin"?" pins the "+NAME[lb.a.type]+" on "+lb.a.sq+" to the "+NAME[lb.b.type]+".":" hits the "+NAME[lb.a.type]+" and wins the "+NAME[lb.b.type]+" behind it."));
-          const moverHits=hitsFrom(fr,r.to).map(x=>x.sq),others=[];
-          b.board().forEach((row,ri)=>row.forEach((x,fi)=>{if(x&&x.color===r.color&&FILES[fi]+(8-ri)!==r.to){hitsFrom(fr,FILES[fi]+(8-ri)).forEach(h=>{if(VAL[h.type]>=5&&moverHits.indexOf(h.sq)<0)others.push({from:FILES[fi]+(8-ri),h:h})})}}));
-          if(others.length){const pre=new Chess(g.fens[it.i+1]);const before=hitsFrom(withTurn(pre.fen(),r.color),others[0].from).map(x=>x.sq);if(before.indexOf(others[0].h.sq)<0)return mo("discovered","Discovered attack",r.san+" opens a line: the "+NAME[(b.get(others[0].from)||{}).type||"q"]+" on "+others[0].from+" now hits the "+NAME[others[0].h.type]+" on "+others[0].h.sq+".")}
-          if(r.captured&&VAL[r.captured]>=VAL[r.piece]+2&&r.piece!=="k")return mo("hanging","Piece lost for less",r.san+" wins the "+NAME[r.captured]+" for a "+NAME[r.piece]+".");if(r.captured&&VAL[r.captured]>=3){const back=b.moves({verbose:true}).some(m=>m.to===r.to);if(!back)return mo("hanging","Hanging piece",r.san+" takes the "+NAME[r.captured]+" and nothing can take back.")}
-          if(check)return mo("check","Check with tempo",r.san+" is check and wins time.");
-        }}
-    }catch(e){}
-    try{if(it.best){const a=new Chess(fen),m=a.move(uci(it.best));if(m){if(m.captured)return mo("capture","Missed a capture",m.san+" wins the "+NAME[m.captured]+".");const hs=hitsFrom(a.fen(),m.to).filter(x=>VAL[x.type]>=3);if((a.in_check()&&hs.length)||hs.length>=2)return mo("fork","Missed fork",m.san+" attacks "+list2(hs.map(x=>"the "+NAME[x.type]+" on "+x.sq))+".")}}}catch(e){}
-    return mo("plan","Positional mistake","No direct tactic: the move gave up a key square, a plan or time.");
-  }
+  /* 9.125.0: the motif of a mistake is what LC83.diagnose proved (before, a scan of attacked pieces guessed it, and the guess went into the script) */
+  function motifOf(g,it){const d=diagOf(g,it);return d?{id:d.id,label:d.tag+(d.facts&&d.facts.motif&&d.alarm.label&&d.alarm.label!==d.tag?" ("+d.alarm.label+")":""),text:d.what,theme:d.train?d.train.theme:""}:{id:"plan",label:"Quiet mistake",text:"No direct tactic: compare the two moves.",theme:""}}
   function pickAlarm(fen,color,letter){try{const al=LC61.detect(fen,color)||[];return al.filter(a=>a.letter===letter)[0]||al.filter(a=>a.id!=="loose")[0]||al[0]||null}catch(e){return null}}
   function hdr(pgn){const h={};String(pgn||"").replace(/\[(\w+)\s+"([^"]*)"\]/g,(m,k,v)=>{h[k]=v;return m});return h}
   function socratic(g,it,c){
@@ -1583,7 +1532,7 @@
     if(c.diag){const d=c.diag;   /* 9.56.0: four questions answered for THIS position */
       if(prev)out.push(["M","Why did they play "+prev.san+"?",d.why]);
       out.push(["S","Which Alarm Signal should have gone off?",d.alarm.label+": "+d.alarm.say]);
-      out.push(["P","How does a human find "+(it.bestSan||"the better move")+"?",d.find||"Compare your candidate moves on what they leave behind."]);
+      out.push(["P","Which question finds "+(it.bestSan||"the better move")+"?",(d.ask?d.ask+" ":"")+(d.better||d.find||"Compare your candidate moves on what they leave behind.")]);
       out.push(["C","What does "+it.san+" allow?",d.error]);
       return out}
     if(prev){
@@ -1826,8 +1775,8 @@
   /* 9.56.0: the diagnosis of THIS mistake (LC83.diagnose: the board, Stockfish's better move and refutation, their last move and threat) */
   function diagOf(g,it){
     try{if(typeof LC83==="undefined"||!LC83.diagnose)return null;const m=g.moves[it.i],pm=it.i>0?g.moves[it.i-1]:null;if(!m)return null;
-      return LC83.diagnose({fen:g.fens[it.i],color:it.color,played:{from:m.from,to:m.to,promotion:m.promotion||"q",san:m.san},bestUci:it.best||"",replyUci:it.reply||"",bestPv:it.bestPv,replyPv:it.replyPv,replyMate:it.replyMate,
-        prevFen:it.i>0?g.fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||""})}catch(e){return null}
+      return LC83.diagnose({fen:g.fens[it.i],color:it.color,played:{from:m.from,to:m.to,promotion:m.promotion||"q",san:m.san},bestUci:it.best||"",replyUci:it.reply||"",bestPv:it.bestPv,replyPv:it.replyPv,replyMate:it.replyMate,evBefore:it.before!=null?it.before*(it.color==="b"?-1:1):null,evAfter:it.after!=null?it.after*(it.color==="b"?-1:1):null,
+        prevFen:it.i>0?g.fens[it.i-1]:null,oppUci:pm&&pm.from?pm.from+pm.to+(pm.promotion||""):null,threatUci:it.threat&&it.threat.best||"",threatCp:it.threat&&it.threat.cp!=null?it.threat.cp*(it.color==="b"?-1:1):null})}catch(e){return null}
   }
   function makeCase(g,it){
     const fen=g.fens[it.i],color=it.color,good=isGood(it),dg=good?null:diagOf(g,it);
@@ -1839,7 +1788,7 @@
     c.good=good;
     if(good){const K=KIND[it.kind]||KIND.great;c.action=it.kind==="minefield"?"Before you play the move that jumps out, check what it allows: here "+(it.traps&&it.traps.length?it.traps.map(t=>t.san).slice(0,3).join(", "):"the natural moves")+" lose.":"Before you settle for the obvious move, list your checks, captures and attacks: "+it.san+" was the one that works.";
       c.wp=WP[letter]||WP.C;c.error="";}
-    c.qs=socratic(g,it,c);c.pgn=trimmedPgn(g,it);c.change=good?[]:boardChange(g,it);
+    c.qs=socratic(g,it,c);c.pgn=trimmedPgn(g,it);c.change=dg?[dg.state,dg.better].filter(Boolean):[];
     if(good){c.qs=c.qs.filter(q=>q[0]!=="C").concat([["C","Why does "+it.san+" work?",(it.bestLine?"Stockfish's line: "+it.bestLine+". ":"")+(it.reason||"")]])}
     return c;
   }
@@ -1879,9 +1828,9 @@
       +(it.reason?'<div class="lc79-fact"><b>Why it matters'+(it.score!=null?' (clip score '+it.score+(it.form?', '+(it.form==="mid"?"Mid 1–3 min":"Short under 60 s"):'')+')':'')+':</b> '+esc(it.reason)+'</div>':'')
       +(it.traps&&it.traps.length?'<div class="lc79-fact"><b>Natural moves that lose:</b> '+esc(it.traps.map(t=>t.san+" (−"+t.loss+")").join(", "))+(it.safe&&it.safe.length?'. <b>Only these hold:</b> '+esc(it.safe.join(" / ")):'')+'.</div>':'')
       +(good&&it.bestLine?'<div class="lc79-fact"><b>Stockfish’s line:</b> '+esc(it.bestLine)+'</div>':'')
-      +(c.error?'<div class="lc79-fact mo"><b>What went wrong:</b> '+esc(c.error)+'</div>':c.change&&c.change.length?'<div class="lc79-fact mo"><b>What it changed:</b> '+esc(c.change.join(" "))+'</div>':'')+'<div class="lc79-fact mo"><b>Motif: '+esc(c.motif.label)+'.</b> '+esc(c.motif.text)+'</div>'
+      +(c.error?'<div class="lc79-fact mo"><b>What went wrong:</b> '+esc(c.error)+'</div>':c.change&&c.change.length?'<div class="lc79-fact mo"><b>What it changed:</b> '+esc(c.change.join(" "))+'</div>':'')+'<div class="lc79-fact mo"><b>Motif: '+esc(c.motif.label)+'.</b>'+(c.diag?'':' '+esc(c.motif.text))+'</div>'+(c.diag&&c.diag.better?'<div class="lc79-fact"><b>The better move:</b> '+esc(c.diag.better)+'</div>':'')
       +(c.diag&&c.diag.why?'<div class="lc79-fact"><b>Their last move:</b> '+esc(c.diag.why)+'</div>':'')
-      +(c.diag&&c.diag.blind?'<div class="lc79-fact"><b>Why a human misses it ('+esc(c.diag.blind.label)+'):</b> '+esc(c.diag.blind.text)+'</div>':'')
+      +(c.diag&&c.diag.blind?'<div class="lc79-fact"><b>Easy to miss ('+esc(c.diag.blind.label)+'):</b> '+esc(c.diag.blind.text)+'</div>':'')
       +(c.diag&&c.diag.line&&c.diag.line.ref?'<div class="lc79-fact"><b>Stockfish:</b> after '+esc(it.san)+': '+esc(c.diag.line.ref)+(c.diag.line.best?'. Better: '+esc(c.diag.line.best):'')+'.</div>':'')
       +(c.diag&&c.diag.train?'<div class="lc79-fact"><b>Training theme:</b> '+esc(c.diag.train.label)+'</div>':'')
       +(c.diag&&window.LC92?LC92.block(c.diag,{fen:c.fen||(AI.g&&AI.g.fens[it.i]),color:it.color,san:it.san,num:it.num}):'')
@@ -1893,8 +1842,8 @@
       +'<h4>Trimmed game (the video starts at move '+c.start+')</h4><div class="lc79-pre" tabindex="0">'+esc(c.pgn)+'</div>'
       +'<div class="lc79-row">'+(projectFor(key,it.i)?'<button type="button" class="lc79-b sm" data-a="openproj" data-p="'+esc(projectFor(key,it.i).id)+'">Project made: open</button>':'<button type="button" class="lc79-b sm pri" data-a="mkproj" data-i="'+AI.ci+'">Make a video project</button>')+'<button type="button" class="lc79-b sm" data-a="toboard">Load into the Studio board</button><button type="button" class="lc79-b sm gold" data-a="toshoot">Load and go to Shoot</button><button type="button" class="lc79-b sm" data-a="copypgn">Copy PGN</button></div></section>';
     h+='<section class="lc79-sec" aria-labelledby="lc79-s3"><h3 id="lc79-s3">4. A similar position for the re-hook</h3><div data-sim>'+simHTML()+'</div><div class="lc79-row"><button type="button" class="lc79-b sm" data-a="sim">Find another one</button></div></section>';
-    h+='<section class="lc79-sec" aria-labelledby="lc79-s4"><h3 id="lc79-s4">5. Prompt for Claude</h3><p class="lc79-hint" style="margin:0">The game data goes out: game context, the MSPC diagnosis and the Lichess position (Bullet Points adds the pawn check and the Release Giveaway). The script style comes from your own Claude instructions.</p>'
-      +'<div class="lc79-row"><button type="button" class="lc79-b pri" data-a="copyprompt">Get Prompt: Full Script</button><button type="button" class="lc79-b gold" data-a="copybullets">Get Prompt: Bullet Points</button>'+(typeof LC92!=="undefined"&&LC92.on()?'<button type="button" class="lc79-b pri" data-a="aiwrite" data-m="full">✨ Write the script with my key</button><button type="button" class="lc79-b sm" data-a="aiwrite" data-m="bullets">✨ Bullet Points with my key</button>':'<a class="lc79-b sm" href="/app.html#ai-keys">✨ Write it in the app: add your AI key</a>')+'<button type="button" class="lc79-b sm" data-a="showprompt">Show the prompt</button></div><p class="lc79-hint" style="margin:0"><b>Full Script</b>: Claude writes every word. <b>Bullet Points</b>: a freestyle skeleton (the exact hook, 2 to 3 core points with the pawn check, the aha moment, the bridge to the app, the Release Giveaway CTA) so you talk freely on camera.</p><div class="lc79-pre" data-prompt hidden tabindex="0"></div>'
+    h+='<section class="lc79-sec" aria-labelledby="lc79-s4"><h3 id="lc79-s4">5. Prompt for Claude</h3><p class="lc79-hint" style="margin:0">The game data goes out: game context, the MSPC diagnosis and the Lichess position (Bullet Points adds the pawn check and the call to action). The script style comes from your own Claude instructions.</p>'
+      +'<div class="lc79-row"><button type="button" class="lc79-b pri" data-a="copyprompt">Get Prompt: Full Script</button><button type="button" class="lc79-b gold" data-a="copybullets">Get Prompt: Bullet Points</button>'+(typeof LC92!=="undefined"&&LC92.on()?'<button type="button" class="lc79-b pri" data-a="aiwrite" data-m="full">✨ Write the script with my key</button><button type="button" class="lc79-b sm" data-a="aiwrite" data-m="bullets">✨ Bullet Points with my key</button>':'<a class="lc79-b sm" href="/app.html#ai-keys">✨ Write it in the app: add your AI key</a>')+'<button type="button" class="lc79-b sm" data-a="showprompt">Show the prompt</button></div><p class="lc79-hint" style="margin:0"><b>Full Script</b>: Claude writes every word. <b>Bullet Points</b>: a freestyle skeleton (the exact hook, 2 to 3 core points with the pawn check, the aha moment, the bridge to the app, the call to action) so you talk freely on camera.</p><div class="lc79-pre" data-prompt hidden tabindex="0"></div>'
       +'<label class="lc79-f"><span>Paste Claude’s script here</span><textarea data-f="answer" placeholder="Paste the script Claude wrote, then press Use as my script."></textarea></label><div class="lc79-row"><button type="button" class="lc79-b gold" data-a="usescript">Use as my script</button><span class="lc79-hint">It replaces the text in the Studio’s script panel and prompter.</span></div></section>';
     return h;
   }
@@ -1949,14 +1898,14 @@
   }
   /* 9.39.1: a pure data package. No beats, no timings, no script rules: the structure comes from the owner's own Claude instructions. */
   const CLOSE="Based on this game data, generate a ~90-second high-retention viral script strictly following your v2.5 Master System Instructions and Project Knowledge Library.";
-  /* 9.42.0: Bullet Points mode. Same data, plus the pawn check and the Release Giveaway, and a closing block that asks for a freestyle skeleton
+  /* 9.42.0: Bullet Points mode. Same data, plus the pawn check and the CTA (the giveaway that runs now), and a closing block that asks for a freestyle skeleton
      (no written-out sentences except the hook and the bridge). The Full Script prompt is unchanged. */
   const BCLOSE=["Based on this game data, do NOT write a full script. Following your v2.5 Master System Instructions and Project Knowledge Library, give me a freestyle bullet-point skeleton for a ~60 to 90-second video that I talk through freely on camera, in exactly these 5 parts:",
 "1. THE HOOK: the exact opening sentence, word for word.",
 "2. CORE POINTS: 2 to 3 short chess anchor points I must touch (keywords, not sentences), one of them the pawn check: which pieces and pawns were undefended (use the PAWN CHECK block) and what that allowed.",
 "3. AHA MOMENT: the core of the Lichess puzzle in one line.",
 "4. BRIDGE / RE-HOOK (triangle): the one transition sentence from the lesson to the app, word for word.",
-"5. CTA: the Release Giveaway call to action in one or two sentences (use the RELEASE GIVEAWAY block).",
+"5. CTA: one call to action in one or two sentences (use THE CTA block).",
 "Rules: no guaranteed results and no rating promises (results differ per person), never call the app free or cheap, never say lifetime or forever, no named competitors."].join("\n");
   function pawnCheck(fen){
     const out=[];
@@ -1986,7 +1935,7 @@
 (c.good&&it.inst&&it.inst.san?"- Instinct versus the found move: the move that jumps out first is "+it.inst.san+(it.inst.tag&&it.inst.tag!=="quiet"?" ("+it.inst.tag+")":"")+(it.inst.loss>=1?", and it drops about "+Math.round(it.inst.loss)+"% win chance":"")+"; "+it.san+" is only #"+(it.rank||"?")+" of "+(it.legal||"?")+" on a human's instinct list. Build the hook on this: the viewer would play "+it.inst.san+", the MSPC thinking finds "+it.san+".":null),
 "- What it changed on the board: "+(c.change&&c.change.length?c.change.join(" "):"no single piece lost its defender; the move changed the plan, not the material."),
 (it.replySan?"- Their best reply: "+it.replySan:null),
-"- Motif: "+c.motif.label+". "+c.motif.text,
+"- Motif: "+c.motif.label+(c.diag?".":". "+c.motif.text),
 "- FEN before the mistake: "+c.fen,
 "- Moves up to the mistake and the reply (PGN): "+trimmedPgn(g,it,true),
 "",
@@ -1997,7 +1946,7 @@
 "- Working Point ("+LN[c.letter]+"): "+c.wp,
 "- Action Step: "+c.action,
 (c.error?"- What went wrong: "+c.error:null),
-(c.diag&&c.diag.find?"- How a human finds the better move: "+c.diag.find:null),(c.diag&&c.diag.blind?"- Why a human misses it ("+c.diag.blind.label+"): "+c.diag.blind.text:null),(c.diag&&c.diag.line&&c.diag.line.ref?"- Stockfish after the mistake: "+c.diag.line.ref+(c.diag.line.lost?" ("+c.diag.line.lost+")":""):null),(c.diag&&c.diag.line&&c.diag.line.best?"- Stockfish's better line: "+c.diag.line.best:null),
+(c.diag&&c.diag.find?"- How a human finds the better move: "+c.diag.find:null),(c.diag&&c.diag.blind?"- Easy to miss ("+c.diag.blind.label+"): "+c.diag.blind.text:null),(c.diag&&c.diag.line&&c.diag.line.ref?"- Stockfish after the mistake: "+c.diag.line.ref+(c.diag.line.lost?" ("+c.diag.line.lost+")":""):null),(c.diag&&c.diag.line&&c.diag.line.best?"- Stockfish's better line: "+c.diag.line.best:null),
 "",
 "LICHESS SIMILAR POSITION",
 (s?"- Puzzle: "+s.id+" (rating "+s.rating+", themes "+s.themes.slice(0,6).join(", ")+"), https://lichess.org/training/"+s.id:"- Puzzle: none found right now (same motif: "+c.motif.label+")"),
@@ -2008,16 +1957,16 @@
 CLOSE];
     if(bul){
       let pc=[],pa=[];try{pc=pawnCheck(c.fen);pa=g.fens[it.i+1]?pawnCheck(g.fens[it.i+1]):[]}catch(e){}
-      let gl="Release Giveaway: an ELO-gain challenge in the Lanckriet Chess app, running until 9 December. Link your Chess.com or Lichess account, the app reads your public Rapid rating, and the top 5 ELO gainers win 1 month of Pro.";
+      let gl="One call to action: open the Lanckriet Chess app (link in bio), type your Chess.com or Lichess name and see the biggest mistake of your last lost game, explained move by move.";
       try{if(typeof LC82!=="undefined"&&LC82.giveawayLine)gl=LC82.giveawayLine()}catch(e){}
       L.splice(L.length-1,1,
 "PAWN CHECK (undefended pieces and pawns, kings left out)",
 "- Before the mistake: "+(pc.join(" | ")||"not available"),
 "- After the mistake: "+(pa.join(" | ")||"not available"),
 "",
-"RELEASE GIVEAWAY (the CTA)",
+"THE CTA",
 "- "+gl,
-"- Where: the Lanckriet Chess app, link in bio. Only the public rating counts; results differ per person.",
+"- Where: the Lanckriet Chess app, link in bio. Results differ per person.",
 "",
 BCLOSE);
     }
@@ -3450,7 +3399,7 @@ BCLOSE);
     window.addEventListener("hashchange",()=>{if(route()!=="studio")["lc79-ed","lc79-ai","lc79-ctaset"].forEach(id=>closeLayer(id,true))});
     window.addEventListener("pointerdown",()=>{if(route()==="studio"&&Date.now()-lastTick>1500)loopTick()},true);   /* watchdog */
   }
-  return{redraw:()=>{try{api().markDirty()}catch(e){}dirty()},capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,studentPos:studentPos,posState:posState,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,boardChange:boardChange,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
+  return{redraw:()=>{try{api().markDirty()}catch(e){}dirty()},capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,studentPos:studentPos,posState:posState,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
     segments:segments,run:run,envThr:envThr,findQuiet:findQuiet,envDt:envDt,speechRanges:speechRanges,minus:minus,complement:complement,clipsFor:clipsFor,splitClip:splitClip,splitAt:splitAt,trimClip:trimClip,deleteClip:deleteClip,cutSilences:cutSilences,autoSilence:autoSilence,envOf:envOf,capStyle:capStyle,capLine:capLine,drawCaption:drawCaption,nle:nle,undo:undo,drawCallout:drawCallout,makeCallout:makeCallout,wmcNorm:wmcNorm,wmcActive:wmcActive,wmcPlace:wmcPlace,drawWmCta:drawWmCta,WMC_DEF:WMC_DEF,drawFrame:drawFrame,motifOf:motifOf,socratic:socratic,trimmedPgn:trimmedPgn,buildPrompt:buildPrompt,pawnCheck:pawnCheck,BCLOSE:BCLOSE,boardSVG:boardSVG,sfx:sfx,
     BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,jobs:()=>EXQ,exports:exList,queueExport:queueExport,openExports:openExports,openPM:openPM,nextProject:nextProject,deleteProjects:deleteProjects,findPos:findPos,pos:()=>POS,setFocus:setFocus,setDockMin:setDockMin,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
 })(); /*@@end lc79*/

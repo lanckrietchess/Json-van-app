@@ -358,7 +358,8 @@
     cancel(){clearTimeout(flow.timer);flow.timer=0},
     weak(){return rd(WK,{})||{}},
     note(c,html){try{const fb=Q(".st-feedback",c.panel);if(!fb)return;let n=Q(".lc67-flow",c.panel);if(!n){n=document.createElement("p");n.className="lc67-flow";fb.insertAdjacentElement("afterend",n)}n.innerHTML=html}catch(e){}},
-    later(c,fn){flow.cancel();flow.timer=setTimeout(()=>{flow.timer=0;try{if(flow.cur&&flow.cur.line&&flow.cur.line.id===c.line.id&&c.panel.isConnected&&route()==="openings"&&!Q(".sheet-wrap"))fn()}catch(e){console.error("lc67 flow",e)}},450)},
+    /* 9.125.0: a pop-up that is open at this moment no longer swallows the next step: the queue goes on when it is closed */
+    later(c,fn){flow.cancel();const go=()=>{flow.timer=setTimeout(()=>{flow.timer=0;try{if(!(flow.cur&&flow.cur.line&&flow.cur.line.id===c.line.id&&c.panel.isConnected&&route()==="openings"))return;if(Q(".sheet-wrap")){go();return}fn()}catch(e){console.error("lc67 flow",e)}},450)};go()},
     panel(c){
       flow.cur=c;
       try{lens(c)}catch(e){}
@@ -457,8 +458,9 @@
     if(Q(".trainer",v)||Q("#op-title",v))return;            /* only on the overview, not inside a line */
     const c=document.createElement("section");c.id="lc67-mspc";c.className="panel pad lc67-mspc";
     c.innerHTML='<span class="lc67-face">'+face(["calm","neutral"],44)+'</span><div><h3>MSPC runs through your openings</h3><p class="muted small">Theory is not memorising. On every move of a line, open <b>MSPC on this move</b>: what their move changed, what the position asks, your checks and captures, then the repertoire move. New lines are learned twice and drilled by themselves; a line with a mistake comes back at the end.</p></div><a class="btn btn-ghost btn-sm" href="#mspc-rep">Critical moments only</a>';
-    const anchor=Q(".lc56-instant-wrap",v)||v.firstElementChild;
-    if(anchor&&anchor.parentNode===v)anchor.insertAdjacentElement("afterend",c);else v.insertBefore(c,v.firstChild);
+    /* 9.125.0: the start button first; the explanation stands where the course begins */
+    const anchor=Q(".v9-hero",v)||Q(".lc56-instant-wrap",v);
+    if(anchor)anchor.insertAdjacentElement("afterend",c);else v.insertBefore(c,v.firstChild);
   }
 
   /* ============================== wiring ============================== */

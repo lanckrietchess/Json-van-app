@@ -130,16 +130,18 @@ const LC140=(()=>{
   function startDm(){
     if(STARTED)return true;STARTED=Date.now();
     let src="";try{src=(typeof LC94!=="undefined"&&LC94.src&&LC94.src())||""}catch(e){}
+    let early=false;try{early=!!(W.LC159&&W.LC159.state&&W.LC159.state().sent)}catch(e){}      /* 9.125.0: the name was typed before the app was there */
     if(!flowState()){
       const o={v:1,at:Date.now(),lead:"",platform:platformOf(src),source:slug(src)||"direct",bad:"",via:"lc140"};
       const d=ss.get(K_DEEP);if(d&&NAME.test(d.u||"")){o.u=d.u;o.site=d.site==="lichess"?"lichess":"chesscom"}
       /* an invite already on this device (?inv=, a DM continued in Chrome / Safari): the DM goes on in the same thread */
       const v=inv();if(v){o.token=v.t;o.kind="resume";o.ok=true}
       ls.set(K136,o);
+      if(o.u)try{if(typeof LC50!=="undefined")LC50.pre.start(o.site,o.u)}catch(e){}            /* the scan starts now, not after the DM session */
     }
     try{App.onboarded=true;App.save()}catch(e){}
     attribution(src);
-    funnel("dm_open");
+    funnel("dm_open");if(early)funnel("dm_claim");
     setTimeout(()=>{
       let p=null;try{if(typeof LC136!=="undefined")p=LC136.run("boot")}catch(e){console.error("lc140 dm",e)}
       Promise.resolve(p).then(r=>{
@@ -152,9 +154,19 @@ const LC140=(()=>{
     },0);
     return true;
   }
+  /* 9.125.0: LC159 shows Kyenzo's welcome and the username box before the app is there; from here on it talks to this module */
+  function early(){
+    const E=W.LC159;if(!E||!E.on||!E.on())return;
+    if(/^(box|busy)$/.test(E.state().kind)&&(!on()||owner())){E.close();return}
+    const until=(ok,ms)=>new Promise(r=>{const t0=Date.now(),go=()=>{if(ok()||Date.now()-t0>ms)r();else setTimeout(go,100)};go()});
+    E.ready({type:v=>{if(waiting())prefetch(v)},claim:async(u,site)=>{
+      await until(()=>!!flowState()&&!!(Q(".lc129-sheet")||inv()),6000);
+      if(!claimWith(site==="lichess"?"":u,site==="lichess"?u:"",null))E.fail("That did not work. Try it once more.")}});
+  }
   /* the DM flow is on and the name is still missing / the review is not there yet */
   const dmActive=()=>on()&&!!flowState()&&!reviewHas()&&!owner();
   function openDm(){
+    if(W.__lcHoldDm&&W.__lcHoldDm())return;   /* 9.124.1: someone on the New Year offer page stays there */
     if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}   /* 9.108.2: signed in = the real DM, never the pop-up */
     try{
       if(typeof LC129==="undefined")return;
@@ -207,7 +219,7 @@ const LC140=(()=>{
       if(name){
         const site=(s.site||(x.claim&&x.claim.site))==="lichess"?"Lichess":"Chess.com";
         return'<div class="lc140-busy" data-lc140-busy><p>'+ic("spinner")+" <b>Reading the games of "+E(name)+" on "+site+"…</b></p>"
-          +'<p class="small muted">Your last lost game opens in a moment. Try to find the better move yourself first.</p>'
+          +'<p class="small muted">Your last lost game opens in a moment, mistake by mistake.</p>'
           +(Q(".sheet-wrap")?"":'<button type="button" class="btn btn-ghost btn-sm" data-lc140-again>Start my review again</button>')+"</div>";
       }
       return claimHTML("");
@@ -222,18 +234,21 @@ const LC140=(()=>{
     if(!p||li||/lichess\.org|chess\.com/i.test(cc))return claimWith(cc,li,er);
     const b=Q("[data-lc140-submit]",f)||Q("button[type=submit]",f);if(b)b.disabled=true;if(er)er.textContent="Looking you up…";
     whichSite(p.u).then(w=>{if(b)b.disabled=false;
+      if(w==="none"){if(er)er.textContent=noName(p.u);return}
       if(w==="both"){if(er)er.textContent="";bothAsk(f,p.u);return}
       claimWith(w==="lichess"?"":p.u,w==="lichess"?p.u:"",er)});
     return true;
   }
   /* 9.113.0: the name on Chess.com, on Lichess, on both, or not found (then Chess.com, as before; LC42 says it if there are no games) */
   const SITES={};
+  const noName=u=>"I can't find “"+u+"” on Chess.com or Lichess. Check the spelling, or paste the link of your profile.";
   async function whichSite(u){
     const k=String(u).toLowerCase();if(SITES[k])return SITES[k];
     const get=async url=>{try{const c=typeof AbortController!=="undefined"?new AbortController():null,t=setTimeout(()=>{try{c&&c.abort()}catch(e){}},1800);
-      const r=await fetch(url,c?{signal:c.signal}:{});clearTimeout(t);return r.ok}catch(e){return false}};
+      const r=await fetch(url,c?{signal:c.signal}:{});clearTimeout(t);return r.ok?1:r.status===404?-1:0}catch(e){return 0}};
     const [a,b]=await Promise.all([get("https://api.chess.com/pub/player/"+encodeURIComponent(k)),get("https://lichess.org/api/user/"+encodeURIComponent(u))]);
-    return SITES[k]=a&&b?"both":b?"lichess":"chesscom";
+    if(a<0&&b<0)return"none";                                   /* 9.125.0: both sites say that this name does not exist: a typo, said before a review that cannot work */
+    return SITES[k]=a>0&&b>0?"both":b>0?"lichess":"chesscom";
   }
   function bothAsk(host,u){
     const box=Q("[data-lc140-both]",host)||Q("[data-lc140-both]");if(!box)return;
@@ -243,8 +258,12 @@ const LC140=(()=>{
   /* 9.113.0 (1.5): a name typed in the box or the chat box is looked up and its games fetched while they are still typing / reading */
   let preT=0;
   function prefetch(v){clearTimeout(preT);preT=setTimeout(async()=>{try{const p=parseName(v,"chesscom");if(!p)return;let site=p.site;
-      if(!/lichess\.org|chess\.com/i.test(v)){const w=await whichSite(p.u);if(w==="both")return;site=w}
-      if(typeof LC39!=="undefined"&&LC39._t&&LC39._t.games)LC39._t.games(site,p.u,10).catch(()=>{})}catch(e){}},900)}
+      if(!/lichess\.org|chess\.com/i.test(v)){const w=await whichSite(p.u);if(w==="both"||w==="none")return;site=w}
+      /* 9.125.0: with the name known, the scan of the last lost game starts too: the first mistake is often ready at the tap */
+      if(typeof LC39!=="undefined"&&LC39._t&&LC39._t.games)LC39._t.games(site,p.u,10).then(g=>{try{if(g&&g.length&&waiting()&&typeof LC50!=="undefined")LC50.pre.start(site,p.u)}catch(e){}}).catch(()=>{})}catch(e){}},900)}
+  /* Stockfish (1.2 MB) is fetched the moment somebody starts to type a name, not after the tap */
+  let warmed=false;
+  function warm(e){const t=e.target;if(warmed||!t||!t.closest||!(t.closest("[data-lc140-claim]")||t.closest("form[data-lc129-say]")&&waiting()))return;warmed=true;try{if(typeof Engine!=="undefined"&&Engine.load)Engine.load().catch(()=>{})}catch(x){}}
   function claimWith(ccRaw,liRaw,er){
     const r=pickClaim(ccRaw,liRaw);
     if(!r.ok){if(er)er.textContent=r.error==="bad"?"That does not look like a username: letters, numbers, - and _ only.":"Type your Chess.com or your Lichess username (one is enough).";return false}
@@ -273,6 +292,7 @@ const LC140=(()=>{
     const form=Q("[data-lc140-claim]"),er=form&&Q("[data-lc140-err]",form);
     if(!p){if(er)er.textContent="To start your free review, type your Chess.com or Lichess username.";return false}
     let site=p.site;if(!/lichess\.org|chess\.com/i.test(v))site=await whichSite(p.u);
+    if(site==="none"){if(er){er.textContent=noName(p.u);try{er.scrollIntoView({block:"nearest"})}catch(e){}}return false}
     if(inp)inp.value="";
     if(site==="both"){bothAsk(Q("[data-lc140-claim]")||D,p.u);if(er)er.textContent="";return false}
     return claimWith(site==="lichess"?"":p.u,site==="lichess"?p.u:"",er);
@@ -492,8 +512,8 @@ const LC140=(()=>{
     if(!owner())return"";
     const c=cfg(),o=(k,v,l)=>'<option value="'+v+'"'+(c[k]===v?" selected":"")+">"+E(l)+"</option>";
     const arms=REP&&REP.arms||{},stp=REP&&REP.steps||{};
-    const rows=["dm_open","dm_claim","first_review_done","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","checkout_started"];
-    const lab={dm_open:"DM opened",dm_claim:"Name given",first_review_done:"Review done",gate_seen:"Install step seen",gate_install:"Installed",gate_skip:"Went on in the browser",app_tour_done:"App tour done",plan_seen:"Schedule seen",pro_tour_done:"Pro Tour done",checkout_started:"Checkout started"};
+    const rows=["dm_open","dm_claim","review_seen","first_review_done","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","schedule_work","schedule_paid","pro_tour_done","checkout_started"];
+    const lab={review_seen:"Saw their first mistake",schedule_work:"Tapped Work on this",schedule_paid:"Tapped the paid course",dm_open:"DM opened",dm_claim:"Name given",first_review_done:"Went through the whole review",gate_seen:"Install step seen",gate_install:"Installed",gate_skip:"Went on in the browser",app_tour_done:"App tour done",plan_seen:"Schedule seen",pro_tour_done:"Pro Tour done",checkout_started:"Checkout started"};
     const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
     const table=REP?'<table class="lc140-rep"><thead><tr><th>Step</th><th>Straight into the app ('+(+arms.app||0)+')</th><th>Download page first ('+(+arms.landing||0)+")</th></tr></thead><tbody>"
       +rows.map(k=>{const a=+((stp.app||{})[k])||0,b=+((stp.landing||{})[k])||0;return"<tr><td>"+E(lab[k])+"</td><td>"+a+" <small>"+pct(a,+arms.app||0)+"</small></td><td>"+b+" <small>"+pct(b,+arms.landing||0)+"</small></td></tr>"}).join("")+"</tbody></table>"
@@ -564,7 +584,7 @@ const LC140=(()=>{
       +".lc140-busy{margin:6px 0;padding:10px 12px;border:1px dashed #334155;border-radius:12px;background:#0f172a}.lc140-busy p{margin:0 0 4px}"
       +".lc140-gate{margin:10px 0 0;padding:12px;border:1px solid #fbbf24;border-radius:12px;background:rgba(251,191,36,.08);display:grid;gap:8px}.lc140-gate p{margin:0;font-size:14px}.lc140-gk{font-weight:800;color:#fde68a}.lc140-gate .btn-primary{width:100%;min-height:46px}"
       +".lc140-gate.is-shake{animation:lc140sh .4s}@keyframes lc140sh{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}.lc140-steps{margin:0 0 8px;padding-left:20px;display:grid;gap:6px}"
-      +".lc140-sch h2{margin:2px 0 4px;font-size:1.25rem}.lc140-k{margin:0;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.lc140-live{color:#94a3b8;display:flex;flex-wrap:wrap;gap:6px;align-items:center}"
+      +".panel.lc140-sch{background:none;border:0;border-radius:0;padding:0}.lc140-sch h2{margin:2px 0 4px;font-size:1.25rem}.lc140-k{margin:0;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.lc140-live{color:#94a3b8;display:flex;flex-wrap:wrap;gap:6px;align-items:center}"
       +".lc140-h3{margin:16px 0 6px;font-size:1rem;color:#e2e8f0;border-top:1px solid #1e293b;padding-top:10px}.lc140-pts{margin:0;padding-left:20px;display:grid;gap:8px}.lc140-pts li{line-height:1.4}"
       +".lc140-sc{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px}.lc140-sc span{background:#0f172a;border:1px solid #334155;border-radius:999px;padding:2px 8px;color:#cbd5e1}.lc140-sc .is-sev3{border-color:#f87171;color:#fecaca}.lc140-sc .is-sev2{border-color:#fbbf24;color:#fde68a}"
       +".lc140-cat{font-size:11px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,.12);border-radius:6px;padding:1px 6px}.lc140-weak{margin:4px 0 8px}"
@@ -609,7 +629,7 @@ const LC140=(()=>{
   }
   function oneDm(){   /* signed in, LC129's pop-up DM always hands over to the coach chat (the real DM) */
     if(typeof LC129==="undefined"||LC129.__lc140one)return;const o=LC129.open;LC129.__lc140one=true;
-    LC129.open=function(){if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
+    LC129.open=function(){if(W.__lcHoldDm&&W.__lcHoldDm())return;if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
   }
   /* the schedule card (#my-plan) always opens the MSPC System page; Level 2 is claimed by itself and the Pro offer is asked for */
   function planRoute(){
@@ -651,6 +671,7 @@ const LC140=(()=>{
   function afterSign(){
     if(!on()||owner()||!inv())return;
     document.querySelectorAll(".sheet-wrap").forEach(w=>{if(w.querySelector("[data-lc39-google]"))w.remove()});
+    if(W.__lcHoldDm&&W.__lcHoldDm())return;
     if(planWanted()&&!installed()){setTimeout(schedGate,400);return}
     if(reviewHas()&&typeof LC135!=="undefined"&&!LC135._t.reviewed()){put({dmBack:Date.now()});openDm();setTimeout(afterUnlock,1500)}
   }
@@ -671,8 +692,10 @@ const LC140=(()=>{
   function noLock(){   /* the training schedule pages are never locked by a quest level */
     try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc140){lv.__lc140=1;lv.minLevel=r=>(r==="system"||r==="my-plan")?1:o(r)}}catch(e){}
   }
+  /* somebody who touches or scrolls the chat is reading: from then on nothing moves it under his finger */
+  const reading=since=>(+W.__lcChatAt||0)>since;
   function chatBottom(){   /* the DM (coach chat or pop-up) always opens on the last message */
-    const go=()=>{document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]").forEach(x=>{x.scrollTop=x.scrollHeight});
+    const t0=Date.now(),go=()=>{if(reading(t0))return;document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]").forEach(x=>{x.scrollTop=x.scrollHeight});
       const m=document.querySelectorAll(".lc72-msg,.lc72-m,.lc129-m");if(m.length)try{m[m.length-1].scrollIntoView({block:"end"})}catch(e){}};
     [300,900,1800,3000].forEach(t=>setTimeout(go,t));
   }
@@ -776,6 +799,8 @@ const LC140=(()=>{
   function sysRefresh(){clearTimeout(SYS_RF);SYS_RF=setTimeout(()=>{if(route()!=="system")return;if(Q(".sheet-wrap")||(typeof LC132!=="undefined"&&LC132.running())){sysRefresh();return}
     const b=Q("[data-lc140-sched]");if(!b)return;const y=W.scrollY||0;paintSystem().then(()=>{try{W.scrollTo(0,y)}catch(e){}}).catch(()=>{})},+W.__lc138RefreshMs||4000)}
   function init(){
+    ["pointerdown","wheel","touchmove"].forEach(ev=>D.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest(".lc129-sheet,.lc135-rev,.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]"))W.__lcChatAt=Date.now()},{capture:true,passive:true}));
+    D.addEventListener("focusin",warm,true);setTimeout(early,0);
     holdCelebrate();setTimeout(holdCelebrate,0);
     W.addEventListener("lc119-game",()=>{if(route()==="system")sysRefresh()});   /* 9.111.0: a new analysed game updates the schedule in place */
     setInterval(()=>{planLock().catch(()=>{})},1000);

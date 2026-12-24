@@ -1613,6 +1613,14 @@ def finish(a, book):
         for it in p['concepts']: rules[it['id']] = it
     les = {x['topicId']: x for x in L['courses.middlegame']}
     n = 0
+    dot = lambda t: re.sub(r'\s*[.;:]+$', '', (t or '').strip()) + '.' if (t or '').strip() else ''     # one full stop, never two (9.125.0: "what your own move allows..")
+    first = lambda t: dot((t or '').split(';')[0].split('. ')[0])
+    def plan_line(t):
+        """the plan of the lesson in one sentence; a first line that only announces a list ("in this order:") takes its first two points with it"""
+        ls = [re.sub(r'\s+', ' ', x).strip() for x in (t or '').split('\n') if x.strip()]
+        if not ls: return ''
+        if len(ls) > 1 and ls[0].endswith(':'): return ls[0] + ' ' + ' '.join(re.sub(r'^\d+\.\s*', lambda m: '(' + m[0].strip()[:-1] + ') ', x) for x in ls[1:3])
+        return dot(re.sub(r'^\d+\.\s*', '', ls[0]))
     for grp in ('endgame', 'middlegame'):
         for d in L[grp]:
             if not re.match(r'^(kg|mg-kg|ldb|mg-ldb)-', d['id']) or not d.get('rule'): continue
@@ -1620,16 +1628,16 @@ def finish(a, book):
             if grp == 'endgame':
                 r = rules.get(d['rule'], {}); t = re.sub(r'\*', '', r.get('title', '')); tx = re.sub(r'^[—–-]\s*', '', re.sub(r'\*', '', r.get('text', '')))
                 d['principle'] = (d['rule'] + ' · ' + t + '. ' + tx).strip()[:420]
-                d['alarm_signal'] = 'Alarm Signal · ' + d['rule'] + ' ' + t + ': ' + (tx.split('. ')[0] if tx else t) + '.'
-                hint = ' Rule ' + d['rule'] + ': ' + t + '.'
+                d['alarm_signal'] = 'Alarm Signal · ' + d['rule'] + ' ' + t + ': ' + dot(tx.split('. ')[0] if tx else t)
+                hint = ' Rule ' + d['rule'] + ': ' + dot(t)
             else:
                 l = les.get(d['rule'], {}); P_line = next((x['t'] for x in l.get('debrief') or [] if x.get('k') == 'P'), '')
                 d['principle'] = l.get('takeaway') or l.get('idea') or d.get('principle', '')
-                d['alarm_signal'] = 'Alarm Signal · ' + (l.get('title') or '') + ': ' + (l.get('idea') or '').split(';')[0].split('. ')[0] + '.'
-                hint = ' Plan: ' + (l.get('idea') or '').split(';')[0].split('. ')[0] + '. Then your checks, captures and attacks: which one supports it?'
+                d['alarm_signal'] = 'Alarm Signal · ' + (l.get('title') or '') + ': ' + first(l.get('idea'))
+                hint = ' Plan: ' + first(l.get('idea')) + ' Then your checks, captures and attacks: which one supports it?'
                 m = d.get('ms_pc_breakdown') or {}
                 if P_line and not (m.get('P') or '').startswith('The plan of this lesson'):
-                    m['P'] = 'The plan of this lesson: ' + re.sub(r'\s+', ' ', P_line.split('\n')[0]).strip() + ' ' + (m.get('P') or '')
+                    m['P'] = 'The plan of this lesson: ' + plan_line(P_line) + ' ' + (m.get('P') or '')
                 try:
                     b = chess.Board(d['fen']); b.push(chess.Move.from_uci(d['solution_moves'][0]))
                     st = [name for sid, name, test, kw in MP.STRUCTURES if test(b, b.turn) and sid != 'queenless']

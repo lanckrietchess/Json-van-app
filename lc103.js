@@ -198,7 +198,7 @@ const LC103=(()=>{
     const g=S.g,i=j.i,m=g.moves[i],E0=S.E[i],E1=S.E[i+1],pm=i>0?g.moves[i-1]:null;
     if(/blunder|mistake|inaccuracy/.test(j.types.join(" "))||j.fell){
       try{if(typeof LC83!=="undefined"&&LC83.diagnose){const rU=E1.order[0];
-        j.diag=LC83.diagnose({fen:j.fen,color:j.color,played:{from:m.from,to:m.to,promotion:m.promotion||"q",san:m.san},bestUci:j.best||"",replyUci:rU||"",bestPv:(E0.map[j.best]||{}).pv,replyPv:(E1.map[rU]||{}).pv,replyMate:(E1.map[rU]||{}).mate,prevFen:i>0?g.fens[i-1]:null,oppUci:pm?uciOf(pm):null})}}catch(e){j.diag=null}
+        j.diag=LC83.diagnose({fen:j.fen,color:j.color,played:{from:m.from,to:m.to,promotion:m.promotion||"q",san:m.san},bestUci:j.best||"",replyUci:rU||"",bestPv:(E0.map[j.best]||{}).pv,replyPv:(E1.map[rU]||{}).pv,replyMate:(E1.map[rU]||{}).mate,evBefore:E0.cp*(j.color==="b"?-1:1),evAfter:(E0.map[j.uci]?E0.map[j.uci].cp:E1.cp)*(j.color==="b"?-1:1),prevFen:i>0?g.fens[i-1]:null,oppUci:pm?uciOf(pm):null})}}catch(e){j.diag=null}
     }
     try{if(typeof LC83!=="undefined"&&LC83.walk&&LC83.motifsOf&&j.best){const st=LC83.walk(j.fen,(E0.map[j.best]||{}).pv||[j.best],8);const mo=LC83.motifsOf(j.fen,st,j.color,j.color)||[];j.bestMotif=(mo.filter(x=>/^(fork|pin|skewer|discovered|removal|deflection|trapped|promotion|backRank|smothered|quiet)$/.test(x.id))[0]||mo[0]||null);if(j.bestMotif)j.bestMotif={id:j.bestMotif.id,label:j.bestMotif.label}}}catch(e){}
     const sw=(()=>{try{if(typeof LC83!=="undefined"&&LC83.swingOf&&LC83.walk){const st=LC83.walk(j.fen,(E0.map[j.best]||{}).pv||[],8);return LC83.swingOf(j.fen,st,j.color)}}catch(e){}return null})();
@@ -353,7 +353,7 @@ const LC103=(()=>{
       "Moment: "+label(m)+" ("+(m.color==="w"?"White":"Black")+" to move)","FEN: "+m.fen,
       "Why it matters: "+m.reason];
     if(m.diag&&m.diag.error)L.push("What went wrong: "+m.diag.error);
-    if(m.diag&&m.diag.blind)L.push("Why a human misses it ("+m.diag.blind.label+"): "+m.diag.blind.text);
+    if(m.diag&&m.diag.blind)L.push("Easy to miss ("+m.diag.blind.label+"): "+m.diag.blind.text);
     if(m.traps&&m.traps.length)L.push("Natural moves that lose: "+m.traps.map(t=>t.san+" (−"+t.loss+")").join(", ")+(m.safe&&m.safe.length?"; only "+m.safe.join(" / ")+" hold.":""));
     if(m.bestSan)L.push("Better / Stockfish's line: "+(m.bestLine||m.bestSan));
     if(m.replyLine&&/blunder|mistake|inaccuracy/.test((m.types||[]).join(" ")))L.push("The refutation after "+m.san+": "+m.replyLine);
@@ -591,7 +591,7 @@ const LC103=(()=>{
       +'<p class="m-r">'+esc(m.reason)+'</p>'
       +'<details><summary>The facts</summary>'
         +(d&&d.error?'<p><b>What went wrong:</b> '+esc(d.error)+'</p>':'')
-        +(d&&d.blind?'<p><b>Why a human misses it ('+esc(d.blind.label)+'):</b> '+esc(d.blind.text)+'</p>':'')
+        +(d&&d.blind?'<p><b>Easy to miss ('+esc(d.blind.label)+'):</b> '+esc(d.blind.text)+'</p>':'')
         +(m.traps&&m.traps.length?'<p><b>Natural moves that lose:</b> '+esc(m.traps.map(t=>t.san+" (−"+t.loss+")").join(", "))+(m.safe&&m.safe.length?'. <b>Only these hold:</b> '+esc(m.safe.join(" / ")):'')+'.</p>':'')
         +(m.bestSan?'<p><b>'+(bad?"Better":"Stockfish")+':</b> '+esc(m.bestLine||m.bestSan)+'</p>':'')
         +(bad&&m.replyLine?'<p><b>The refutation after '+esc(m.san)+':</b> '+esc(m.replyLine)+'</p>':'')

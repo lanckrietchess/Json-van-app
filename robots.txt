@@ -1,0 +1,6 @@
+# Lanckriet Chess: everything public may be read and shown in previews.
+# Pages that should not be found in a search engine carry their own noindex (l.html, buy.html, newyear.html, reset.html, stage.html).
+User-agent: *
+Allow: /
+
+Sitemap: https://lanckrietchesstrainerhub.vercel.app/sitemap.xml

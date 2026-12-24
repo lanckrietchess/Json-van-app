@@ -197,5 +197,5 @@ body.lc-focus .hud36,body.lc-focus #sh-hud .hud-combo,body.lc-focus .profile-chi
 /* ---------- 5. v6 screens (profile, Skill Matrix, Boss Fight): no phone-only restructuring ---------- */
 .v6-page{padding:0 0 40px}
 .v6-strip{gap:8px 14px}
-.v6-mod{grid-template-columns:minmax(0,1.2fr) minmax(64px,1fr) auto;gap:10px 12px}
+.v6-mod{grid-template-columns:minmax(0,1.2fr) minmax(64px,1fr);gap:8px 12px}.v6-mod>small,.v6-mod>.v8-lv{grid-column:1/-1;margin-top:0}
 .v6-chap-act{width:auto}

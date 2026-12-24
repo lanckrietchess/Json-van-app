@@ -138,8 +138,9 @@ const LC34=(()=>{
     const cap=p.caps&&p.caps[t-1]||100,left=p.left&&p.left[t-1],bar=live(p)&&t<3?Math.max(4,Math.round((1-left/cap)*100)):0;
     let h='<div class="lc34-card is-t'+t+'"><span class="lc34-tag">'+names[t]+'</span>';
     h+='<div class="lc34-price"><b>'+price+'</b><span>/year</span>'+(t<3?' <s>'+base+'</s><em>'+Math.round((1-p.yearly[t-1]/p.base)*100)+'% off</em>':"")+"</div>";
-    if(t<3&&live(p))h+='<div class="lc34-bar" role="img" aria-label="'+left+' of '+cap+' places left"><i style="width:'+bar+'%"></i></div><p class="lc34-left"><b>'+left+" of "+cap+"</b> "+(t===1?"Founding":"Early Adopter")+" places left</p>";
-    if(t===1)h+='<p class="lc34-lock"><b>Lock in your Lifetime Founding Rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Founding Member badge, yours for good</li><li>Early Adopter badge unlocked automatically</li></ul>';
+    if(t<3&&live(p)&&cap-left<10)h+='<p class="lc34-left">Only for the first <b>'+cap+"</b> "+(t===1?"Founding Members":"Early Adopters")+"</p>";   /* 9.125.0: "100 of 100 left" says that nobody bought */
+    else if(t<3&&live(p))h+='<div class="lc34-bar" role="img" aria-label="'+left+' of '+cap+' places left"><i style="width:'+bar+'%"></i></div><p class="lc34-left"><b>'+left+" of "+cap+"</b> "+(t===1?"Founding":"Early Adopter")+" places left</p>";
+    if(t===1)h+='<p class="lc34-lock"><b>Lock in your Founding rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Founding Member badge, yours for good</li><li>Early Adopter badge unlocked automatically</li></ul>';
     else if(t===2)h+='<p class="lc34-lock"><b>Lock in your Early Adopter rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Early Adopter badge, yours for good</li></ul>';
     else h+='<p class="lc34-lock">Yearly is the best value: paying monthly would cost '+yr+' a year.</p>';
     return h+"</div>";
@@ -148,7 +149,7 @@ const LC34=(()=>{
   function offerBody(ctx,p,opts){
     opts=opts||{};
     const play=dev.inPlay();
-    let h=opts.pitch===false?"":'<p class="lc34-msg"><b>Your personal coach costs €80+/hour in the real world.</b> Get an elite 24/7 AI coach in your pocket for a fraction of the cost.</p>';
+    let h=opts.pitch===false?"":'<p class="lc34-msg"><b>A private coach costs about €80 an hour.</b> This is a whole year of my courses, and coaching on every game you play.</p>';
     if(opts.pitch!==false&&ctx&&ctx.leakText)h+='<p class="lc34-ctx">What keeps costing you points right now: <b>'+E(ctx.leakText)+"</b>.</p>";
     if(play)return h+'<p class="small muted">Already a member? Enter your key in <a href="#upgrades">Membership</a>.</p><div class="btn-row"><button type="button" class="btn btn-quiet" data-close>Close</button></div>';
     h+=offerCard(p);
@@ -212,7 +213,7 @@ const LC34=(()=>{
     openSheet({title:"Confirming your payment",cls:"lc34-sheet lc34-claim",noFocus:true,locked:true,html:'<div data-lc34-claim><p class="lc34-lead"><b>One moment…</b></p><p class="small muted">We are switching your membership on.</p></div>',onMount(sh){sheet=sh}});
     const r=await claim(session,sheet&&sheet.el);
     const body=sheet&&Q("[data-lc34-claim]",sheet.el);if(!body)return;
-    const done=h=>{body.innerHTML=h+'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc34-close>Continue</button></div>';const b=Q("[data-lc34-close]",body);if(b)b.addEventListener("click",()=>{try{sheet.close()}catch(e){}})};
+    const done=h=>{body.innerHTML=h+'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc34-close>Continue</button></div>';body.querySelectorAll("[data-lc34-close]").forEach(b=>b.addEventListener("click",()=>{try{sheet.close()}catch(e){}}))};
     try{history.replaceState(null,"",location.pathname+location.search+"#upgrades")}catch(e){}
     if(r&&r.ok&&r.status==="paid"&&r.key){
       wr(K.pend,null);
@@ -222,9 +223,11 @@ const LC34=(()=>{
       const rate=r.locked_cents?eur(r.locked_cents)+"/year":"";
       done('<p class="lc34-lead"><b>'+(r.founding?"Welcome, Founding Member.":r.early?"Welcome, Early Adopter.":"Welcome to Pro.")+"</b></p>"+
         (r.founding||r.early?'<p class="lc34-pills">'+(r.founding?'<span class="lc34-pill is-founding">'+ic("crown")+" Founding Member</span> ":"")+'<span class="lc34-pill is-early">'+ic("rocket")+" Early Adopter</span></p>":"")+
-        (r.locked_cents&&r.tranche<3?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
+        (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
         (acc&&acc.ok?'<p class="small">Pro is switched on for this device.</p>':'<p class="small muted">Keep this key to switch Pro on on another device.</p>')+
-        '<p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p>');
+        '<p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p>'
+        /* 9.124.1: one clear first step after paying */
+        +'<p><b>Start here:</b> <a href="#system" data-lc34-close>Make my training schedule</a> · <a href="#openings" data-lc34-close>Open the full repertoire</a></p>');
       try{setTimeout(()=>{if(typeof rerender==="function")rerender()},400)}catch(e){}
       return;
     }
@@ -299,7 +302,7 @@ const LC34=(()=>{
   const upgrades={
     html(){
       if(dev.inPlay())return'<section class="panel lc34-up" data-lc34-up><h3>Pro</h3><p class="small muted">Already a member? Enter your key below.</p></section>';
-      return'<section class="panel lc34-up" data-lc34-up><p class="lc34-msg"><b>Your personal coach costs €80+/hour in the real world.</b> Get an elite 24/7 AI coach in your pocket for a fraction of the cost.</p><div data-lc34-body>'+offerBody({},pricingNow(),{pitch:false})+"</div></section>";
+      return'<section class="panel lc34-up" data-lc34-up><p class="lc34-msg"><b>A private coach costs about €80 an hour.</b> This is a whole year of my courses, and coaching on every game you play.</p><div data-lc34-body>'+offerBody({},pricingNow(),{pitch:false})+"</div></section>";
     },
     refresh(){
       const els=QA("[data-lc34-up] [data-lc34-body]");if(!els.length||dev.inPlay())return;

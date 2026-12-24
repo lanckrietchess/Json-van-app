@@ -146,10 +146,10 @@ const LC100=(()=>{
   /* ---------- 3. Middlegame / Endgame: his positions of that phase ---------- */
   async function phaseCard(r){
     const v=Q("#view");if(!v||Q("[data-lc100-phase]",v))return;
-    const head=Q("#theory-head",v);if(!head)return;
+    if(!Q("#theory-head",v))return;
     const res=await rpc("mg_puzzles",{p_kinds:GOOD,p_tier:null,p_phase:r,p_eco:null,p_limit:3,p_offset:0,p_seed:today()+"card"+r});
-    const l=res&&Array.isArray(res.data)?res.data:[];if(!l.length||route()!==r||Q("[data-lc100-phase]",v))return;
-    head.insertAdjacentHTML("afterend",'<a class="lc100-card" data-lc100-phase href="#think" data-lc100-intent=\''+E(JSON.stringify({phase:r}))+'\'><span class="lc100-ic">'+ic(r==="endgame"?"chess-pawn":"chess-knight")+'</span><span><b>From my own games: '+E(r)+" positions I solved</b><small>"+E(l.map(x=>(KIND[x.kind]||"Position")+(x.tier?" at "+x.tier:"")).join(" · "))+'. Run MSPC, then find my move.</small></span><span class="btn btn-primary btn-sm">Train them</span></a>');
+    const l=res&&Array.isArray(res.data)?res.data:[];const at=Q("#theory-head",v);if(!l.length||route()!==r||!at||!at.parentNode||Q("[data-lc100-phase]",v))return;   /* the page can be drawn again while the server answers */
+    at.insertAdjacentHTML("afterend",'<a class="lc100-card" data-lc100-phase href="#think" data-lc100-intent=\''+E(JSON.stringify({phase:r}))+'\'><span class="lc100-ic">'+ic(r==="endgame"?"chess-pawn":"chess-knight")+'</span><span><b>From my own games: '+E(r)+" positions I solved</b><small>"+E(l.map(x=>(KIND[x.kind]||"Position")+(x.tier?" at "+x.tier:"")).join(" · "))+'. Run MSPC, then find my move.</small></span><span class="btn btn-primary btn-sm">Train them</span></a>');
   }
 
   /* ---------- 4. Kyenzo's Gems (#kgems) ---------- */

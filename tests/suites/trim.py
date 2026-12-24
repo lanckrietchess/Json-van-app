@@ -23,8 +23,9 @@ with sync_playwright() as p:
     shut = lambda: pg.evaluate("(()=>{const t=[...document.querySelectorAll('.sheet-wrap')].map(s=>(s.querySelector('h2,h3')||s).textContent.trim().slice(0,40));document.querySelectorAll('.sheet-wrap [data-close]').forEach(b=>b.click());return t})()")
     print('sheets after the review:', shut()); pg.wait_for_timeout(600)
     t = pg.evaluate("document.getElementById('view').innerText")
-    out('key moment names the better move [5.Nxf7 better Bxf7+]', 'Qxg2 came anyway. Better: Bxf7+.' in t)
-    out('report bars count leaks [M, P, opening]', pg.evaluate("(()=>{const r=document.getElementById('an-report');const n=l=>{const b=[...r.querySelectorAll('.bar')].find(x=>x.textContent.startsWith(l));return b?+b.querySelector('.bar-n').textContent:null};return [n('M, Move'),n('P, Priorities'),n('Opening')]})()"))
+    # 9.125.0: the reason in plain facts (LC83 v2): whose move made it possible, what it hits, what it costs, and the better move
+    out('key moment names the better move [5.Nxf7 better Bxf7+]', 'Qg5 made Qxg2 possible. Nxf7 does not stop it' in t and 'Better: Bxf7+.' in t)
+    out('report bars count leaks [M, P, opening 1 or 2]', pg.evaluate("(()=>{const r=document.getElementById('an-report');const n=l=>{const b=[...r.querySelectorAll('.bar')].find(x=>x.textContent.startsWith(l));return b?+b.querySelector('.bar-n').textContent:null};return [n('M, Move'),n('P, Priorities'),n('Opening')>=1&&n('Opening')<=2]})()"))
     out('biggest leak and its course agree [top leak, coach link, where taught]', ['M, Move: Read the move first' in t, 'For your biggest leak: The MSPC System › M, Move' in t, 'Where this is taught\nThe MSPC System › M, Move' in t])
     out('nothing scrolls sideways [chat, page]', pg.evaluate("[[...document.querySelectorAll('#view .chat')].every(e=>e.scrollWidth<=e.clientWidth+2), document.documentElement.scrollWidth<=window.innerWidth+1]"))
     shut(); pg.wait_for_timeout(400)

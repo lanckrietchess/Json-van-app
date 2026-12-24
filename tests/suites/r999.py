@@ -116,10 +116,9 @@ with sync_playwright() as p:
     click(pg, '[data-lc135-board]', 900)
     out('B1 the board opens large [overlay, 64 squares, ×, wider than the thumbnail]', [pg.evaluate(HAS('#lc135-ov')), pg.evaluate("document.querySelectorAll('#lc135-ov .lc126-b > *').length"), pg.evaluate(HAS('#lc135-ov [data-lc135-close]')),
         pg.evaluate("document.querySelector('#lc135-ov .lc126-b').getBoundingClientRect().width > document.querySelector('.lc135-thumb').getBoundingClientRect().width")])
-    click(pg, '[data-lc135-show="best"]', 500)
-    out('B2 show the better move [status]', pg.evaluate(TXT('[data-lc135-ovs]')))
-    click(pg, '[data-lc135-show="played"]', 500)
-    out('B3 show my move [status]', pg.evaluate(TXT('[data-lc135-ovs]')))
+    pg.evaluate("window.__lc158Speed = .1"); click(pg, '#lc135-ov [data-lc158-play="good"]', 1200)
+    out('B2 the better move plays on the large board [the step, one row of buttons]', [pg.evaluate(TXT('#lc135-ov [data-lc158-t]')), pg.evaluate("document.querySelectorAll('#lc135-ov [data-lc135-show]').length")])
+    out('B3 their answer is not known in this fixture: only the better move is offered [buttons]', pg.evaluate("[...document.querySelectorAll('#lc135-ov [data-lc158-play]')].map(b => b.innerText.trim())"))
     click(pg, '[data-lc135-close]', 300)
     out('B4 × closes it [overlay gone, the DM still open]', [pg.evaluate("!document.querySelector('#lc135-ov')"), pg.evaluate(HAS('.lc129-sheet'))])
     click(pg, '[data-lc135-board]', 600); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)

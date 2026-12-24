@@ -71,7 +71,8 @@ with sync_playwright() as p:
       const panel = document.createElement('div'); panel.innerHTML = '<div class="st-feedback"></div>'; document.querySelector('#view').appendChild(panel);
       const set = [{ id: 'A' }, { id: 'B' }, { id: 'C' }], log = []; let line = set[0];
       for (let n = 0; n < 6; n++) { const c = { topic: 'x', set: set, line: line, panel: panel, learn: true, v: { finished: true }, start: (l, lrn) => { log.push(l.id + (lrn ? 'L' : 'D')); line = l } };
-        LC67.flow.cur = c; LC67.flow.chapterLearn(c); await new Promise(r => setTimeout(r, 800)); document.querySelectorAll('.sheet-wrap').forEach(x => x.remove()); }
+        LC67.flow.cur = c; LC67.flow.chapterLearn(c);
+        for (let k = 0; k < 24 && log.length <= n; k++) { await new Promise(r => setTimeout(r, 250)); document.querySelectorAll('.sheet-wrap').forEach(x => x.remove()); } }   // the next step waits while a pop-up of another module is open: close it, as a person does
       panel.remove(); return [log.join(' '), log.every((x, i) => !i || x !== log[i - 1])]; })()"""))
     c.close()
     # (4) Endgame Instant Train and the theory screen

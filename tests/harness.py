@@ -26,6 +26,7 @@ def route(r):
     if 'api.github.com' in u: return r.fulfill(status=404, body='')
     return r.abort()
 INIT="""
+window.__lcGhNow = 1;   /* 9.125.0: the fixture content comes from the (mocked) GitHub pass, at once as before */
 try { if (!localStorage.getItem('lc-hub-v2')) localStorage.setItem('lc-hub-v2', JSON.stringify({ v: 2, onboarded: true, settings: { sound: false, board: false, autoVault: true }, profile: {}, access: { tier: 'free' } })); } catch (e) {}
 window.__cls = 0; window.__shifts = [];
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (!e.hadRecentInput) { window.__cls += e.value; window.__shifts.push([Math.round(performance.now()), +e.value.toFixed(4)]); } } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
@@ -36,6 +37,6 @@ def mkctx(browser, w, h, mobile=False):
     c.route('**/*', route); c.add_init_script(script=INIT); return c
 def watch(page, tag):
     page.on('console', lambda m: errs.append(tag+' console: '+m.text) if m.type=='error' else None)
-    page.on('pageerror', lambda e: errs.append(tag+' PAGEERROR: '+str(e)))
+    page.on('pageerror', lambda e: errs.append(tag+' PAGEERROR: '+str(e)+' | '+' '.join(str(getattr(e,'stack','') or '').split('\n')[1:4])[:400]))
 def out(k,v): print(k+':', v, flush=True)
 LAST_BOT="(() => { const m = [...document.querySelectorAll('#coach-chat .msg-bot:not(.typing)')]; return m.length ? m[m.length-1].innerText.slice(0,420) : ''; })()"

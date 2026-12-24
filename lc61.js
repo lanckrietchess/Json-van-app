@@ -325,16 +325,17 @@
   function diagTail(o,d){
     const letter=d.k||"S";
     let h='<div class="lc61-tail">';
-    h+='<p><b>a) What went wrong.</b> '+esc(LETTER_NAME[letter]||letter)+'. '+esc(d.error)+'</p>';
-    if(d.blind)h+='<p><b>Why a human misses it.</b> '+esc(d.blind.text)+'</p>';
+    h+='<p><b>a) What went wrong.</b> '+esc(LETTER_NAME[letter]||letter)+'. '+esc(d.what||d.error)+(d.state?' '+esc(d.state):'')+'</p>';
+    if(d.better)h+='<p><b>The better move: '+esc(d.best)+'.</b> '+esc(d.better)+'</p>';
+    if(typeof LC158!=="undefined"&&o&&o.fen)h+=LC158.bar(d,{fen:o.fen,flip:o.color==="b",played:o.played||null});   /* 9.125.0: play both lines out */
+    if(d.blind)h+='<p class="small"><b>Easy to miss.</b> '+esc(d.blind.text)+'</p>';
     if(d.pattern)h+='<p class="lc61-pat"><b>Your pattern.</b> '+esc(d.pattern)+'</p>';
     if(d.why)h+='<p class="small"><b>Their last move.</b> '+esc(d.why)+'</p>';
     h+='<p><b>b) The Alarm Signal that should have gone off.</b> '+esc(d.alarm.label)+'. '+esc(d.alarm.say)+' '+vbtn(d.alarm.say)+'</p>';
     let pts=[];try{pts=Framework.ranked()}catch(e){pts=[]}
     const mine=pts.filter(x=>x.cat===letter)[0];
     h+='<p><b>c) Working Point ('+esc(LETTER_NAME[letter]||letter)+').</b> “'+esc(d.wp.text)+'”'+(mine?' Your own point for this letter: “'+esc(mine.text)+'”.':' <button type="button" class="btn btn-ghost btn-sm" data-lc61="wp-add" data-letter="'+esc(letter)+'" data-text="'+esc(d.wp.text)+'">Add it as a Working Point</button>')+'</p>';
-    h+='<p><b>d) Action Step.</b> '+esc(d.action)+' '+vbtn(d.action)+'</p>';
-    if(d.find)h+='<p class="small muted"><b>How a human finds it:</b> '+esc(d.find)+'</p>';
+    h+='<p><b>d) Action Step.</b> '+esc(d.ask?"Before you move, ask: "+d.ask:d.action)+' '+vbtn(d.ask||d.action)+'</p>';
     if(d.line&&(d.line.ref||d.line.best))h+='<p class="small muted"><b>Stockfish.</b> '+(d.line.ref?'After your move: '+esc(d.line.ref)+'. ':'')+(d.line.best?'Better: '+esc(d.line.best)+'.':'')+'</p>';
     if(d.train||window.LC92)h+='<div class="btn-row" style="margin-top:6px">'+(d.train?'<button type="button" class="btn btn-ghost btn-sm" data-lc61="train" data-theme="'+esc(d.train.theme)+'">Train it: '+esc(d.train.label)+' puzzles</button>':'')+(window.LC92?LC92.button(d,o):'')+'</div>'+(window.LC92?'<div data-lc92-out></div>':'');
     h+=crowdHTML(o,{id:d.id});

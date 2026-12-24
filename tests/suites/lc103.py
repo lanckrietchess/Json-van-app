@@ -168,7 +168,7 @@ for w, hh, mob, tag in [(1280, 800, False, 'desktop'), (390, 844, True, 'phone')
     c.close(); br.close()
 # 9.70.0: Game-to-Script analyses the PLAYER's side. The name whose games were loaded wins, then the owner's own accounts (case-insensitive);
 # Auto never mixes in the opponent's moves; "Both sides" is a choice; no match = both sides with a note.
-MINE = '[Event "Live Chess"]\n[Site "Chess.com"]\n[White "Opp_Player"]\n[Black "Lanckrietchess_YT"]\n[Result "1-0"]\n\n' + OPERA.split('\n\n', 1)[1]
+MINE = '[Event "Live Chess"]\n[Site "Chess.com"]\n[White "Opp_Player"]\n[Black "Lanckrietchess_YT"]\n[Result "0-1"]\n\n' + TRAP.split('\n\n', 1)[1]   # clear moments for both colours at every depth (in the Opera Game Black had one borderline inaccuracy)
 STUD = MINE.replace('Lanckrietchess_YT', 'BotjeMathijs')
 with sync_playwright() as p:
     br = p.chromium.launch()

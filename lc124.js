@@ -86,7 +86,7 @@ const LC124=(()=>{
   function openLine(id){
     let l=null;try{l=Trees.line(id)}catch(e){l=null}if(!l)return;
     try{App.ui.op=Object.assign({repId:null,engine:false},App.ui.op||{},{tab:l.group,screen:"train",lineId:l.id,mode:"drill",lv:+l.lvl||0,lvLine:l.id});App.save&&App.save()}catch(e){}
-    if(location.hash==="#openings"){try{render()}catch(e){location.hash="#openings"}}else location.hash="#openings";
+    if(location.hash==="#openings"){try{render();bringBoard()}catch(e){location.hash="#openings"}}else location.hash="#openings";
   }
   function openChapter(tid){
     let ls=[];try{ls=Trees.lines().filter(l=>l.tree===tid)}catch(e){ls=[]}
