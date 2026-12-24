@@ -104,6 +104,8 @@ with sync_playwright() as p:
     c.close()
     ST['open'] = {'ok': False, 'error': 'no_access'}
     c, pg = fresh(br, 'book2', APP + '?paid=dm&tier=ebook&session_id=cs_t2#home', SIGNED)
+    try: pg.wait_for_function("document.querySelector('[data-lc113-w]')", timeout=8000)
+    except Exception: pass
     out('book not on this account [names the account, no "in your library"]', pg.evaluate("[/This account \\(member@example\\.com\\) has no The 2000\\+ Blueprint yet/.test(document.body.innerText), !/Your book is in your library/.test(document.body.innerText)]"))
     c.close(); br.close()
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))

@@ -28,6 +28,8 @@ KEEP = set('''lc_ops_tokens lc_purchase_events lc_subscription_audit lc14_keys l
  lc73_disc_used lc73_ref_rewards lc73_sub_events lc73_trials lc78_vault_owners lc97_downsell lc99_consents lc100_withdrawals lc155_claims licenses license_devices skool_purchases kids_subs rv_access rv_orders
  lc151_ledger lc151_partners lc73_links lc73_partners lc73_views lc98_lanes lc143_testers lc94_excluded lc94_funnel_archive admin_users lc71_items smm_members social_member_links smm_accounts smm_tokens social_tokens smm_interactions
  smm_messages smm_sync token_spend token_ledger token_grant_log token_bonus sync_accounts sync_games lc19_golden_tickets lc106_ref_pending lc111_none'''.split())
+# these clean themselves when the account goes: a trigger on auth.users, or a reference to it with on delete cascade (looked up in the SQL below)
+OWN = {'lc166_subs': 'lc166_user_gone', 'lc170_mail': 'references auth.users on delete cascade'}
 MEMBER = {t for t, c in LIVE.items() if 'member_id' in c}   # hang on lc7_members (foreign keys, on delete cascade or set null): gone with the member row
 
 print('--- the list against the live tables')
@@ -44,7 +46,9 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))):
         body = m.string[m.end():]; d = 1; j = 0
         while d and j < len(body): d += {'(': 1, ')': -1}.get(body[j], 0); j += 1
         made[m[1].lower()] = set(re.findall(r'(?:^|,)\s*([a-z_]+)\s+(?:uuid|text|citext)', re.sub(r'--[^\n]*', '', body[:j - 1]), re.I))
-new = sorted(t for t, c in made.items() if c & set(PERSON) and t not in covered and t not in KEEP and t not in MEMBER)
+new = sorted(t for t, c in made.items() if c & set(PERSON) and t not in covered and t not in KEEP and t not in MEMBER and t not in OWN)
+ALLSQL = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob(os.path.join(ROOT, 'sql', '*.sql')))
+ok(all(v in ALLSQL for v in OWN.values()), 'the tables that clean themselves really do: ' + ', '.join(OWN))
 ok(not new, 'nor one made in sql/ (a new table with a person in it needs a line in _lc164_wipe or in KEEP here)' + (': %s' % new if new else ''))
 
 print('--- a database with those tables')

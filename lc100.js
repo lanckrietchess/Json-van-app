@@ -17,8 +17,7 @@ const LC100=(()=>{
      5. Every account joins the main community (a trigger on auth.users); the app calls lc100_join_main once per account as a safety net.
      SQL: sql/20261123100000_lc100_withdraw_games_community.sql. Free players cause no AI calls here: everything is stored Stockfish data. */
   const VERSION="9.65.0",SQLF="sql/20261123100000_lc100_withdraw_games_community.sql";
-  const POS_URLS=["https://cdn.jsdelivr.net/gh/lanckrietchess/Json-van-app@master-data/master/data/positions.json",
-    "https://raw.githubusercontent.com/lanckrietchess/Json-van-app/master-data/master/data/positions.json"];
+  const POS_URLS=["/data/positions.json"];   /* 9.127.0: a copy of the branch master-data on the site itself (refresh it at a release, see CLAUDE.md); was the public GitHub address */
   const GOOD=["brilliant","great","punish"],CONTRIB_V="c1-2026-11-23";
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

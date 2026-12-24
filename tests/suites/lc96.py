@@ -85,12 +85,16 @@ with sync_playwright() as p:
     out('edit mode [text fields for intro, M S P C, use, you; one picker per example]', pg.evaluate("[document.querySelectorAll('[data-lc96-t]').length, document.querySelectorAll('[data-lc96-pick]').length > 0]"))
     pg.evaluate("""(() => { const s = (k, v) => { const t = document.querySelector('[data-lc96-t="' + k + '"]'); t.value = v; };
       s('intro', 'MSPC is how I went from 355 to 2105.'); s('step-M', 'Start with their last move.'); s('use', 'I run it on every move.'); })(); undefined""")
+    # 9.127.0: his own video under a letter (a Short, a normal link, not a video)
+    pg.evaluate("""(() => { const s = (k, v) => { document.querySelector('[data-lc96-v="' + k + '"]').value = v; };
+      s('step-M', 'https://youtube.com/shorts/abcDEF12345?si=x1'); s('step-S', 'https://www.youtube.com/watch?app=desktop&v=ZZzzZZ00-_9&t=3s'); s('step-P', 'https://example.com/video'); })(); undefined""")
     pg.evaluate("document.querySelector('[data-lc96=\"write\"]').click()"); pg.wait_for_timeout(500)
     pg.evaluate("(() => { const f = document.querySelector('[data-lc96w]'); f.querySelector('[data-w=\"M\"]').value = 'Their pawn left the king.'; f.querySelector('[data-w=\"move\"]').value = 'The knight takes and forks.'; f.requestSubmit(); })(); undefined"); pg.wait_for_timeout(400)
     pg.evaluate("document.querySelector('[data-lc96=\"save\"]').click()"); pg.wait_for_timeout(1200)
     sv = ST['saved'][-1] if ST['saved'] else {}
     v = sv.get('p_v', {})
     out('published [key, intro, M, use, first example comments]', [sv.get('p_k'), v.get('intro', {}).get('t'), v.get('steps', {}).get('M', {}).get('t'), v.get('use', {}).get('t'), (v.get('examples') or [{}])[0].get('M', {}).get('t'), (v.get('examples') or [{}])[0].get('move', {}).get('t')])
+    out('published videos [a Short stays a Short, a long link becomes short, no video is no link]', [v.get('steps', {}).get(k, {}).get('v') for k in 'MSPC'])
     c.close()
     # C. a player sees Kyenzo's words
     def _fnv(t):
@@ -102,6 +106,15 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:8765/app.html#home'); pg.wait_for_timeout(2000); pg.evaluate("location.hash = '#learn-mspc'"); pg.wait_for_timeout(2500)
     out('player reads [intro, M text, How I use it shown, How you use it hidden]', pg.evaluate("[document.querySelector('.lc96-hd').innerText.indexOf('MSPC is how I went from 355 to 2105.') >= 0, document.querySelector('.lc96-step').innerText.indexOf('Start with their last move.') >= 0, document.querySelectorAll('.lc96-sec').length]"))
     out('Coach Lanckriet audio [intro clip plays, an old clip for a changed text does not, page and script agree on the fingerprint]', pg.evaluate("[(document.querySelector('.lc96-hd [data-lc96-play]') || {}).getAttribute ? document.querySelector('.lc96-hd [data-lc96-play]').getAttribute('data-lc96-play') : '', !document.querySelector('.lc96-step [data-lc96-play]'), LC96._t.fnv('a')]"))
+    YTC = []; c.route('https://www.youtube-nocookie.com/**', lambda r: (YTC.append(r.request.url), r.fulfill(status=200, content_type='text/html', body='<p>video</p>'))[1])
+    a = pg.evaluate("[[...document.querySelectorAll('.lc96-step [data-lc96-vid]')].map(x => x.getAttribute('data-k')).join(''), document.querySelector('[data-lc96-vid]').innerText.replace(/\\s+/g, ' ').trim(), document.querySelectorAll('iframe[src*=youtube]').length]")
+    pg.evaluate("document.querySelector('[data-lc96-vid]').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/lc96_video.png')
+    pg.locator('[data-lc96-vid]').first.click(); pg.wait_for_timeout(700)
+    out('his videos [the letters with one, the cover, nothing of YouTube before a tap], after it [the address, taller than wide, overflow]', [a, [u.split('?')[0] for u in YTC], pg.evaluate("((r) => r.height > r.width)(document.querySelector('.lc96-fr').getBoundingClientRect())"), pg.evaluate('document.documentElement.scrollWidth - innerWidth')])
+    pg.evaluate("(() => { const d = document.createElement('div'); d.setAttribute('data-lc145-mspc', ''); d.setAttribute('data-lead', 'S'); document.querySelector('#view').prepend(d); return LC96._t.onSchedule() })()"); pg.wait_for_timeout(500)
+    a = pg.evaluate("document.querySelector('[data-lc145-mspc] [data-lc96-vid]').innerText.replace(/\\s+/g, ' ').trim()"); pg.evaluate("document.querySelector('[data-lc145-mspc] [data-lc96-vid]').click()"); pg.wait_for_timeout(700)
+    out('the schedule offers the video of the letter that costs most [the cover, a sheet with that video]', [a, pg.evaluate("(document.querySelector('.sheet-wrap iframe') || {}).src || ''").split('?')[0]])
+    pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click()); location.hash = '#home'"); pg.wait_for_timeout(700); pg.evaluate("location.hash = '#learn-mspc'"); pg.wait_for_selector('[data-lc96-open]', timeout=20000); pg.wait_for_timeout(600)
     pg.evaluate("document.querySelector('[data-lc96-open]').click()"); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelector('[data-lc96=\"next\"]').click()"); pg.wait_for_timeout(400)
     out('example step M [Kyenzo first, then the board]', pg.evaluate("(() => { const li = document.querySelector('.lc96-wk'); return [li.innerText.indexOf('Their pawn left the king.') >= 0, !!li.querySelector('.lc93')]; })()"))
