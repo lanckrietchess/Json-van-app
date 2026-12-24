@@ -362,8 +362,8 @@ const LC126=(()=>{
   /* ================= after the first review: the tendency, MSPC Learn, the schedule ================= */
   function paintLevel2(){
     QA(".sheet-wrap").forEach(w=>{const ov=Q("[data-lc42-ovlist]",w);if(!ov||Q("[data-lc126-l2]",w))return;
-      const k=topLetter(),wp=topWp();if(!LET[k])return;
-      ov.insertAdjacentHTML("afterend",'<div class="lc126-l2" data-lc126-l2><p class="lc126-k">'+ic("compass")+" Your biggest tendency</p><p><b>"+E(LET[k])+" ("+k+")</b>"+(wp&&wp.text?": "+E(wp.text):"")+'</p><div class="btn-row"><a class="btn btn-ghost btn-sm" href="#learn-mspc" data-close>'+ic("graduation-cap")+' What MSPC means (2 min)</a><a class="btn btn-primary btn-sm" href="#schedule" data-close>'+ic("calendar-check")+" Make my training schedule</a></div></div>")});
+      const k=topLetter(),wp=topWp();
+      ov.insertAdjacentHTML("afterend",'<div class="lc126-l2" data-lc126-l2><p class="lc126-k">'+ic("compass")+(LET[k]?" Your biggest tendency</p><p><b>"+E(LET[k])+" ("+k+")</b>"+(wp&&wp.text?": "+E(wp.text):""):" Your next step</p><p>Four short questions before every move, trained three times a week.")+'</p><div class="btn-row"><a class="btn btn-ghost btn-sm" href="#learn-mspc" data-close>'+ic("graduation-cap")+' What MSPC means (2 min)</a><a class="btn btn-primary btn-sm" href="#schedule" data-close>'+ic("calendar-check")+" Make my training schedule</a></div></div>")});
   }
 
   /* ================= #schedule ================= */

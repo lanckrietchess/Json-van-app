@@ -136,6 +136,7 @@ with sync_playwright() as p:
     c.close()
     # ---------- the Level 2 sheet, the opening exit, the note after a game ----------
     c, pg = fresh(br, 'trim', APP + '#home', MEMBER)
+    pg.evaluate("Store.set('lc42-onb', Object.assign({}, Store.get('lc42-onb', {}), { m: { leaks: { M: 3, C: 1 }, list: [] } }))")   # 9.125.0: a tendency is only named when a review found one
     pg.evaluate("openSheet({ title: 'Level 2', html: '<ul data-lc42-ovlist><li>x</li></ul>' })"); pg.wait_for_timeout(700)
     out('L1 Level 2 sheet [tendency, MSPC Learn, Make my training schedule]', pg.evaluate("(() => { const b = document.querySelector('[data-lc126-l2]'); return b ? [/biggest tendency/i.test(b.innerText), !!b.querySelector('a[href=\"#learn-mspc\"]'), !!b.querySelector('a[href=\"#schedule\"]')] : null; })()"))
     pg.evaluate(CLOSE); pg.wait_for_timeout(200)

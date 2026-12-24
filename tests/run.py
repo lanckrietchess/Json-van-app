@@ -12,13 +12,13 @@ import os, re, sys, subprocess, shutil
 TESTS = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(TESTS)
 EXPECT = {
   'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.1[0-2][0-9]\.[0-9]+', '9\.1[0-2][0-9]\.[0-9]+', 'sw\.js\?v=9\.1[0-2][0-9]\.[0-9]+', '\{\"build\":\"9\.1[0-2][0-9]\.[0-9]+\"\}'\]",
-              r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 7\]",
+              r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 9\]",
               r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: https://lanckrietchesstrainerhub\.vercel\.app/app\.html\?fresh=1793615024470",
               r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 10 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
               r"static \[leak question in the first-run steps, rating box is the fallback\]: \[0, True\]",
               r"connect \[username, rating fetched, email asked before review, save box on the first card\]: \['kyenzotest', 1234, False, False\]",
               r"library rows \[count, buttons\]: \[3, 'Analyze Game / Trim Game'\]", r"library phone \[overflow-x\]: 0",
-              r"Analyze Game \[game on the board, a review started\]: \[True, 0\]", r"Trim Game \[reviewed without a click, onboarded, result scrolled into view\]: \[1, True, True\]",
+              r"newest game \[reviewed by itself, onboarded, the report right under the moves, before the coach\]: \[1, True, True\]", r"Analyze Game \[game on the board, a review started\]: \[True, 1\]", r"Trim Game \[reviewed without a click, onboarded, result scrolled into view\]: \[2, True, True\]",
               r"review badge \[one badge on the board, its kind matches the move\]: \[1, True\]", r"first-run questions seen on this road \[rating box, leak question\]: \[False, False\]",
               r"guest before the first review \[email ask, sign-in hint\]: \[False, False\]", r"guest right after the review, on the lesson \[email ask\]: False",
               r"guest left the lesson \[sheets open, ask text, Google, email form\]: \[1, 'To save your progress and personalized feedback, connect your email\.', True, True\]",
