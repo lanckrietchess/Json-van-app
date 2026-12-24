@@ -351,7 +351,7 @@ const LC42=(()=>{
       +'<p class="small muted lc42-leg"><span class="lc42-red">Red</span> your move · <span class="lc42-blue">Blue</span> the better move'+(r.oppSan?' · their last move '+E(r.oppSan)+' is highlighted':'')+'</p>'
       +(d&&typeof LC158!=="undefined"?LC158.bar(d,{fen:r.fen,flip:!w,played:r.played}):"")
       +(d?sec("What happened",d.what)+sec("Better: "+E(best),d.better||"Stockfish plays it here. Tap “See the better move” to play it out.")
-        +sec("How to see it next time",d.ask," is-key")+(d.blind?'<p class="small muted lc42-miss">Easy to miss: '+E(d.blind.text)+"</p>":"")
+        +sec("How to see it next time",d.ask," is-key")+(d.blind?'<p class="small muted lc42-miss">Easy to miss: '+E(d.blind.text)+"</p>":"")+(m=>m?'<p class="small lc42-mine">'+E(m)+"</p>":"")((()=>{try{return LC145.mineLine(d.tag)}catch(e){return""}})())
         :sec("Better: "+E(best),"Stockfish plays it here."))
       +(X?'<details class="lc42-four"><summary>The four questions on this position</summary><ol class="lc42-mspc">'+step("M",X.M)+step("S",X.S)+step("P",X.P)+step("C",X.C)+"</ol></details>":"")
       +'<p class="lc52-next"><b>Your rule for the next game:</b> '+E(plain(d?d.wp.text:"Before I let go of the piece, I look at their best reply."))+'</p>'

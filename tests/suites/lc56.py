@@ -50,10 +50,11 @@ with sync_playwright() as p:
         c, pg = _open(br, who, 'trim'); got = {}
         def h(route, request):
             if request.method == 'OPTIONS': return route.fulfill(status=204, headers=CORS)
-            got['body'] = _json.loads(request.post_data); got['auth'] = request.headers.get('authorization'); got['apikey'] = bool(request.headers.get('apikey'))
+            b = _json.loads(request.post_data); d = b['contents'][0]['parts'][0]['inlineData']; got['image'] = 'data:%s;base64,%s' % (d['mimeType'], d['data']); got['key'] = request.headers.get('x-goog-api-key')
             if delay: _time.sleep(delay)
-            route.fulfill(status=answer[0], headers=dict(CORS, **{'content-type': 'application/json'}), body=_json.dumps(answer[1]))
-        pg.route('**/functions/v1/fen-scan', h)
+            route.fulfill(status=answer[0], headers=dict(CORS, **{'content-type': 'application/json'}), body=_json.dumps(answer[1] if answer[0] != 200 else {'candidates': [{'content': {'parts': [{'text': _json.dumps(answer[1])}]}}]}))
+        pg.route('https://generativelanguage.googleapis.com/**', h)
+        pg.evaluate("localStorage.setItem('lc92-ai', JSON.stringify({ prov: 'gemini', key: 'AIzaTESTKEY', model: 'gemini-flash-latest', on: true }))")
         big = pg.evaluate("(() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const x = c.getContext('2d'); x.fillStyle = '#c9a56b'; x.fillRect(0, 0, 3000, 2000); x.fillStyle = '#222'; x.fillRect(500, 300, 2000, 1400); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; })()")
         return c, pg, got, _b64.b64decode(big)
     # good photo
@@ -62,12 +63,12 @@ with sync_playwright() as p:
     ch = fc.value; native = pg.evaluate("(() => { const i = document.querySelector('#lc56-file'); return [i.accept, i.getAttribute('capture')]; })()")
     ch.set_files({'name': 'puzzle.jpg', 'mimeType': 'image/jpeg', 'buffer': img}); pg.wait_for_timeout(350)
     spinner = pg.evaluate("!!document.querySelector('.lc56-scanov')"); pg.wait_for_function("!document.querySelector('.lc56-scanov')", timeout=10000); pg.wait_for_timeout(1200)
-    dims = pg.evaluate("(u) => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = u; })", got['body']['image'])
+    dims = pg.evaluate("(u) => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = u; })", got['image'])
     pos = pg.evaluate("[!!document.querySelector('#an-board [data-square=\"d1\"] img[data-piece=\"wR\"]'), !!document.querySelector('#an-board [data-square=\"g8\"] img[data-piece=\"bK\"]'), !document.querySelector('#an-board [data-square=\"a8\"] img')]")
-    out('scan, good photo [native camera picker accept/capture, spinner on the board, resized to <= 1080 px, token + key sent]', [native, spinner, max(dims) <= 1080 and max(dims) > 500, (got['auth'] or '').startswith('Bearer '), got['apikey']])
+    out('scan, good photo [native camera picker accept/capture, spinner on the board, resized to <= 1080 px, straight to Google with the key of the player]', [native, spinner, max(dims) <= 1080 and max(dims) > 500, got['key']])
     out('scan, good photo [position is on the analysis board: rook d1, king g8, nothing else]', pos); c.close()
     # unreadable photo -> clear message, nothing crashes
-    c, pg, got, img = scan_case((422, {'ok': False, 'reason': 'unreadable'}))
+    c, pg, got, img = scan_case((200, {'fen': None}))
     before = pg.evaluate("document.querySelector('#an-board').innerHTML.length")
     with pg.expect_file_chooser() as fc: pg.click('.lc56-scan')
     fc.value.set_files({'name': 'p.jpg', 'mimeType': 'image/jpeg', 'buffer': img}); pg.wait_for_timeout(1800)
@@ -78,15 +79,15 @@ with sync_playwright() as p:
     fc.value.set_files({'name': 'p.jpg', 'mimeType': 'image/jpeg', 'buffer': img}); pg.wait_for_timeout(1800)
     out('scan, impossible position from the server [rejected by chess.js, message shown]', ['better lighting' in pg.evaluate('document.body.innerText')]); c.close()
     # daily limit and network failure
-    c, pg, got, img = scan_case((429, {'ok': False, 'reason': 'limit'}))
+    c, pg, got, img = scan_case((429, {'error': {'message': 'quota'}}))
     with pg.expect_file_chooser() as fc: pg.click('.lc56-scan')
     fc.value.set_files({'name': 'p.jpg', 'mimeType': 'image/jpeg', 'buffer': img}); pg.wait_for_timeout(1500)
-    out('scan, daily limit [its own message]', ['today’s board scans' in pg.evaluate('document.body.innerText')]); c.close()
+    out('scan, the key has no quota left [the provider says it]', ['quota at this provider is used up' in pg.evaluate('document.body.innerText')]); c.close()
     c, pg, got, img = scan_case((200, {}))
-    pg.unroute('**/functions/v1/fen-scan'); pg.route('**/functions/v1/fen-scan', lambda route, request: route.abort())
+    pg.unroute('https://generativelanguage.googleapis.com/**'); pg.route('https://generativelanguage.googleapis.com/**', lambda route, request: route.abort())
     with pg.expect_file_chooser() as fc: pg.click('.lc56-scan')
     fc.value.set_files({'name': 'p.jpg', 'mimeType': 'image/jpeg', 'buffer': img}); pg.wait_for_timeout(1800)
-    out('scan, no connection [message, no crash, spinner gone]', ['better lighting' in pg.evaluate('document.body.innerText'), pg.evaluate("!document.querySelector('.lc56-scanov')")]); c.close()
+    out('scan, no connection [message, no crash, spinner gone]', ['could not reach the provider' in pg.evaluate('document.body.innerText'), pg.evaluate("!document.querySelector('.lc56-scanov')")]); c.close()
     # a free member gets the upgrade pop-up BEFORE the camera opens; a guest is sent to sign in
     c, pg = _open(br, 'member', 'trim'); opened = []
     pg.on('filechooser', lambda f: opened.append(1)); pg.click('.lc56-scan'); pg.wait_for_timeout(1200)

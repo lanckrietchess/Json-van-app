@@ -29,7 +29,7 @@
      Script modes (9.42.0):
     10. Game-to-Script has two prompt buttons. "Get Prompt: Full Script" = the 9.39.1 data package + its closing line (unchanged).
         "Get Prompt: Bullet Points" = the same data + a PAWN CHECK block (undefended pieces and pawns before and after the mistake, with their
-        attacker) + the RELEASE GIVEAWAY block (LC82.giveawayLine) and a closing block asking for a 5-part freestyle skeleton: the exact hook,
+        attacker) + THE CTA block (LC82.giveawayLine: the giveaway that runs now, else the free review) and a closing block asking for a 5-part freestyle skeleton: the exact hook,
         2 to 3 core points incl. the pawn check, the aha moment of the Lichess puzzle in one line, the bridge / re-hook to the app, the giveaway CTA.
      Studio menu, devices, take review, layers (9.54.0):
     11. One visible menu bar under the Studio's own top bar: the sections (Script Studio, Scene Builder, Content Shooting, Takes & captions,
@@ -1842,8 +1842,8 @@
       +'<h4>Trimmed game (the video starts at move '+c.start+')</h4><div class="lc79-pre" tabindex="0">'+esc(c.pgn)+'</div>'
       +'<div class="lc79-row">'+(projectFor(key,it.i)?'<button type="button" class="lc79-b sm" data-a="openproj" data-p="'+esc(projectFor(key,it.i).id)+'">Project made: open</button>':'<button type="button" class="lc79-b sm pri" data-a="mkproj" data-i="'+AI.ci+'">Make a video project</button>')+'<button type="button" class="lc79-b sm" data-a="toboard">Load into the Studio board</button><button type="button" class="lc79-b sm gold" data-a="toshoot">Load and go to Shoot</button><button type="button" class="lc79-b sm" data-a="copypgn">Copy PGN</button></div></section>';
     h+='<section class="lc79-sec" aria-labelledby="lc79-s3"><h3 id="lc79-s3">4. A similar position for the re-hook</h3><div data-sim>'+simHTML()+'</div><div class="lc79-row"><button type="button" class="lc79-b sm" data-a="sim">Find another one</button></div></section>';
-    h+='<section class="lc79-sec" aria-labelledby="lc79-s4"><h3 id="lc79-s4">5. Prompt for Claude</h3><p class="lc79-hint" style="margin:0">The game data goes out: game context, the MSPC diagnosis and the Lichess position (Bullet Points adds the pawn check and the Release Giveaway). The script style comes from your own Claude instructions.</p>'
-      +'<div class="lc79-row"><button type="button" class="lc79-b pri" data-a="copyprompt">Get Prompt: Full Script</button><button type="button" class="lc79-b gold" data-a="copybullets">Get Prompt: Bullet Points</button>'+(typeof LC92!=="undefined"&&LC92.on()?'<button type="button" class="lc79-b pri" data-a="aiwrite" data-m="full">✨ Write the script with my key</button><button type="button" class="lc79-b sm" data-a="aiwrite" data-m="bullets">✨ Bullet Points with my key</button>':'<a class="lc79-b sm" href="/app.html#ai-keys">✨ Write it in the app: add your AI key</a>')+'<button type="button" class="lc79-b sm" data-a="showprompt">Show the prompt</button></div><p class="lc79-hint" style="margin:0"><b>Full Script</b>: Claude writes every word. <b>Bullet Points</b>: a freestyle skeleton (the exact hook, 2 to 3 core points with the pawn check, the aha moment, the bridge to the app, the Release Giveaway CTA) so you talk freely on camera.</p><div class="lc79-pre" data-prompt hidden tabindex="0"></div>'
+    h+='<section class="lc79-sec" aria-labelledby="lc79-s4"><h3 id="lc79-s4">5. Prompt for Claude</h3><p class="lc79-hint" style="margin:0">The game data goes out: game context, the MSPC diagnosis and the Lichess position (Bullet Points adds the pawn check and the call to action). The script style comes from your own Claude instructions.</p>'
+      +'<div class="lc79-row"><button type="button" class="lc79-b pri" data-a="copyprompt">Get Prompt: Full Script</button><button type="button" class="lc79-b gold" data-a="copybullets">Get Prompt: Bullet Points</button>'+(typeof LC92!=="undefined"&&LC92.on()?'<button type="button" class="lc79-b pri" data-a="aiwrite" data-m="full">✨ Write the script with my key</button><button type="button" class="lc79-b sm" data-a="aiwrite" data-m="bullets">✨ Bullet Points with my key</button>':'<a class="lc79-b sm" href="/app.html#ai-keys">✨ Write it in the app: add your AI key</a>')+'<button type="button" class="lc79-b sm" data-a="showprompt">Show the prompt</button></div><p class="lc79-hint" style="margin:0"><b>Full Script</b>: Claude writes every word. <b>Bullet Points</b>: a freestyle skeleton (the exact hook, 2 to 3 core points with the pawn check, the aha moment, the bridge to the app, the call to action) so you talk freely on camera.</p><div class="lc79-pre" data-prompt hidden tabindex="0"></div>'
       +'<label class="lc79-f"><span>Paste Claude’s script here</span><textarea data-f="answer" placeholder="Paste the script Claude wrote, then press Use as my script."></textarea></label><div class="lc79-row"><button type="button" class="lc79-b gold" data-a="usescript">Use as my script</button><span class="lc79-hint">It replaces the text in the Studio’s script panel and prompter.</span></div></section>';
     return h;
   }
@@ -1898,14 +1898,14 @@
   }
   /* 9.39.1: a pure data package. No beats, no timings, no script rules: the structure comes from the owner's own Claude instructions. */
   const CLOSE="Based on this game data, generate a ~90-second high-retention viral script strictly following your v2.5 Master System Instructions and Project Knowledge Library.";
-  /* 9.42.0: Bullet Points mode. Same data, plus the pawn check and the Release Giveaway, and a closing block that asks for a freestyle skeleton
+  /* 9.42.0: Bullet Points mode. Same data, plus the pawn check and the CTA (the giveaway that runs now), and a closing block that asks for a freestyle skeleton
      (no written-out sentences except the hook and the bridge). The Full Script prompt is unchanged. */
   const BCLOSE=["Based on this game data, do NOT write a full script. Following your v2.5 Master System Instructions and Project Knowledge Library, give me a freestyle bullet-point skeleton for a ~60 to 90-second video that I talk through freely on camera, in exactly these 5 parts:",
 "1. THE HOOK: the exact opening sentence, word for word.",
 "2. CORE POINTS: 2 to 3 short chess anchor points I must touch (keywords, not sentences), one of them the pawn check: which pieces and pawns were undefended (use the PAWN CHECK block) and what that allowed.",
 "3. AHA MOMENT: the core of the Lichess puzzle in one line.",
 "4. BRIDGE / RE-HOOK (triangle): the one transition sentence from the lesson to the app, word for word.",
-"5. CTA: the Release Giveaway call to action in one or two sentences (use the RELEASE GIVEAWAY block).",
+"5. CTA: one call to action in one or two sentences (use THE CTA block).",
 "Rules: no guaranteed results and no rating promises (results differ per person), never call the app free or cheap, never say lifetime or forever, no named competitors."].join("\n");
   function pawnCheck(fen){
     const out=[];
@@ -1957,16 +1957,16 @@
 CLOSE];
     if(bul){
       let pc=[],pa=[];try{pc=pawnCheck(c.fen);pa=g.fens[it.i+1]?pawnCheck(g.fens[it.i+1]):[]}catch(e){}
-      let gl="Release Giveaway: an ELO-gain challenge in the Lanckriet Chess app, running until 9 December. Link your Chess.com or Lichess account, the app reads your public Rapid rating, and the top 5 ELO gainers win 1 month of Pro.";
+      let gl="One call to action: open the Lanckriet Chess app (link in bio), type your Chess.com or Lichess name and see the biggest mistake of your last lost game, explained move by move.";
       try{if(typeof LC82!=="undefined"&&LC82.giveawayLine)gl=LC82.giveawayLine()}catch(e){}
       L.splice(L.length-1,1,
 "PAWN CHECK (undefended pieces and pawns, kings left out)",
 "- Before the mistake: "+(pc.join(" | ")||"not available"),
 "- After the mistake: "+(pa.join(" | ")||"not available"),
 "",
-"RELEASE GIVEAWAY (the CTA)",
+"THE CTA",
 "- "+gl,
-"- Where: the Lanckriet Chess app, link in bio. Only the public rating counts; results differ per person.",
+"- Where: the Lanckriet Chess app, link in bio. Results differ per person.",
 "",
 BCLOSE);
     }

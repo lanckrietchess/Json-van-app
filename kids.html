@@ -3,11 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lanckriet Chess Kids: a Christmas gift that is not another scroll app</title>
+<title>Lanckriet Chess Kids: a gift that is not another scroll app</title>
 <meta name="description" content="Kids mode by coach Kyenzo Lanckriet: your child learns the rules, the basics, puzzles and plays a friendly bot from 100 to 500 Elo. A weekly report for you. Monthly or yearly, cancel any time.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lanckriet Chess">
 <meta property="og:title" content="Lanckriet Chess Kids">
-<meta property="og:description" content="Screen time that trains thinking: the rules, the basics, puzzles and a friendly bot. A weekly report for the parent.">
-<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/icons/icon-512.png?v=9.95.0">
+<meta property="og:description" content="Screen time that trains thinking: the rules, the basics, puzzles and a friendly bot. A report for the parent.">
+<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/assets/og/kids.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://lanckrietchesstrainerhub.vercel.app/kids">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://lanckrietchesstrainerhub.vercel.app/kids">
 <meta name="theme-color" content="#0f172a">
 <link rel="icon" href="/icons/icon-192.png?v=9.95.0" sizes="192x192">
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
@@ -63,7 +70,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 <header><div class="w"><a class="brand" href="/">Lanckriet <span>Chess</span> Kids</a><a class="btn b2" style="padding:8px 14px;font-size:14px" href="/app.html#kids">Try it free</a></div></header>
 
 <div class="hero"><div class="snow"></div><div class="w" style="position:relative">
-  <span class="tag">🎄 A Christmas gift that is not another scroll app</span>
+  <span class="tag" id="gift">🎁 A gift that is not another scroll app</span>
   <h1 data-i18n="hero.h">Give your child <em>screen time that trains thinking</em>.</h1>
   <p class="lead" data-i18n="hero.p">Chess asks a child to slow down, look, plan and try again after a mistake. Kids mode by coach Kyenzo Lanckriet turns that into short daily steps: the rules, the basics, puzzles and a friendly bot. No feed, no likes, no strangers to chat with.</p>
   <div class="row"><a class="btn b1" href="#plans" data-i18n="cta.plan">Choose a plan</a><a class="btn b2" href="/app.html#kids" data-i18n="cta.try">Try the first lessons free</a></div>
@@ -108,7 +115,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
   <h2 data-i18n="plans.h">Choose a plan</h2>
   <div class="plans">
     <button class="plan" type="button" data-plan="month"><div class="s">Monthly</div><div class="p">€9.99<span class="s"> / month</span></div><div class="s">Renews every month until you cancel.</div></button>
-    <button class="plan on" type="button" data-plan="year"><span class="best">Best for Christmas</span><div class="s">Yearly</div><div class="p">€79<span class="s"> / year</span></div><div class="s">About €6.58 a month. Renews every year until you cancel.</div></button>
+    <button class="plan on" type="button" data-plan="year"><span class="best" id="gift2">Best value</span><div class="s">Yearly</div><div class="p">€79<span class="s"> / year</span></div><div class="s">About €6.58 a month. Renews every year until you cancel.</div></button>
   </div>
   <div class="buy">
     <label for="em">Your e-mail (the parent). Sign in to the app with the same address.</label>
@@ -141,6 +148,8 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 /* kids.html (9.94.0, LC125): the Christmas landing page for parents. One checkout through the stripe function's route "kids"
    (plan month | year, the e-mail, the ticked box with the exact words shown). Prices here are the defaults of KIDS_MONTH_CENTS /
    KIDS_YEAR_CENTS: change both together. No cookies; only ?src= is passed on. */
+/* 9.125.0: the Christmas words only show in December until Christmas Day */
+(function(){var d=new Date();if(d.getMonth()!==11||d.getDate()>25)return;var a=document.getElementById("gift"),b=document.getElementById("gift2");if(a)a.textContent="🎄 A Christmas gift that is not another scroll app";if(b)b.textContent="Best for Christmas"})();
 (function(){
   var plan="year",api=document.querySelector('meta[name="lc-api"]').getAttribute("content");
   var q=new URLSearchParams(location.search),src=String(q.get("src")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,20);

@@ -361,16 +361,16 @@
   /* 9.42.0: Bullet Points mode: the same facts and mistake, a freestyle 5-part skeleton instead of a written script (LC79.BCLOSE when present) */
   function bulletPrompt(c,game){
     const full=buildPrompt(c,game).split("\n"),a=full.indexOf("STRUCTURE:");
-    let gl="Release Giveaway: an ELO-gain challenge in the Lanckriet Chess app, running until 9 December. Link your Chess.com or Lichess account, the app reads your public Rapid rating, and the top 5 ELO gainers win 1 month of Pro.";
+    let gl="One call to action: open the Lanckriet Chess app (link in bio), type your Chess.com or Lichess name and see the biggest mistake of your last lost game, explained move by move.";
     try{if(typeof LC82!=="undefined"&&LC82.giveawayLine)gl=LC82.giveawayLine()}catch(e){}
     let pc=[];try{if(typeof LC79!=="undefined"&&LC79.pawnCheck)pc=LC79.pawnCheck(c.fen)}catch(e){}
     let close="";try{if(typeof LC79!=="undefined"&&LC79.BCLOSE)close=LC79.BCLOSE}catch(e){}
-    if(!close)close="Do NOT write a full script. Give me a freestyle bullet-point skeleton in 5 parts: 1. THE HOOK (exact opening sentence), 2. CORE POINTS (2 to 3 anchor points incl. the pawn check), 3. AHA MOMENT (the Lichess puzzle in one line), 4. BRIDGE / RE-HOOK (triangle) to the app, 5. CTA: the Release Giveaway. No guaranteed results, no rating promises, never free or cheap, never lifetime or forever.";
+    if(!close)close="Do NOT write a full script. Give me a freestyle bullet-point skeleton in 5 parts: 1. THE HOOK (exact opening sentence), 2. CORE POINTS (2 to 3 anchor points incl. the pawn check), 3. AHA MOMENT (the Lichess puzzle in one line), 4. BRIDGE / RE-HOOK (triangle) to the app, 5. CTA (use THE CTA block). No guaranteed results, no rating promises, never free or cheap, never lifetime or forever.";
     return["You are my Shorts & Reels scriptwriter for Lanckriet Chess (Bullet Points mode)."].concat(full.slice(1,a<0?full.length:a)).concat([
 "PAWN CHECK (undefended pieces and pawns before the move, kings left out):",
 "- "+(pc.join(" | ")||"not available"),
 "",
-"RELEASE GIVEAWAY (the CTA):",
+"THE CTA:",
 "- "+gl,
 "",
 close]).join("\n");

@@ -46,6 +46,8 @@ const LC57=(()=>{
     }catch(e){sent=false}
     if(sent){put({sent:true});return{ok:true,state:"mail"}}
     const rv=await authed("lc57_welcome_reveal");
+    /* 9.125.0: no mail went out, so the key is used at once: nobody has to copy it from the screen into a box under it */
+    if(rv&&rv.ok&&rv.key){const rd=await redeem(rv.key);if(rd.ok)return{ok:true,state:"done"}}
     return{ok:true,state:"key",key:rv&&rv.ok?rv.key:""};
   }
   async function decline(){

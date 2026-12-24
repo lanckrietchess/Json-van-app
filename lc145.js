@@ -212,13 +212,18 @@ const LC145=(()=>{
   }
 
   /* ================= 3. the empty state ================= */
+  /* the name we already know (the linked account, the profile): the box is filled in, one tap is enough */
+  function knownName(){
+    for(const x of["chesscom","lichess"]){try{const a=Elo.acct(x);if(a&&a.user)return(x==="lichess"?"lichess.org/@/":"")+a.user}catch(e){}}
+    try{const p=App.profile||{};if(p.chess_com_username)return p.chess_com_username;if(p.lichess_username)return"lichess.org/@/"+p.lichess_username}catch(e){}
+    return""}
   function emptyHTML(o){
     o=o||{};const st=ls.get(K,{})||{},busy=st.u&&Date.now()-(+st.at||0)<20*6e4;
     return'<section class="lc145-empty" data-lc145-empty><p class="lc145-k">'+ic("calendar-check")+" Your personal training schedule</p>"
       +"<h2>It is built from your own games</h2>"
       +"<p>Give me your Chess.com or Lichess name: I analyse your last games and your schedule shows where you stand, the mistakes you repeat and exactly what to train first.</p>"
       +(busy?'<p class="lc145-busy" data-lc145-busy>'+ic("spinner")+" Importing and analysing the games of <b>"+E(st.u)+"</b>. Your schedule fills in by itself: keep the app open.</p>"
-        :'<form class="lc145-form" data-lc145-form autocomplete="off"><label class="sr-only" for="lc145-u">Your Chess.com or Lichess username</label><input id="lc145-u" class="input" name="u" maxlength="60" placeholder="Chess.com or Lichess username" autocapitalize="off" spellcheck="false" required>'
+        :'<form class="lc145-form" data-lc145-form autocomplete="off"><label class="sr-only" for="lc145-u">Your Chess.com or Lichess username</label><input id="lc145-u" class="input" name="u" maxlength="60" placeholder="Chess.com or Lichess username" autocapitalize="off" spellcheck="false" required value="'+E(knownName())+'">'
           +'<button type="submit" class="btn btn-primary">'+ic("bolt")+" Build my schedule</button></form>"
           +'<p class="small muted" data-lc145-err aria-live="polite"></p>')
       +'<details class="lc145-more"'+(o.open?" open":"")+'><summary>Not ready yet? See an example and the options</summary>'
@@ -294,6 +299,18 @@ const LC145=(()=>{
       punish:d.what,bestWhy:d.better,ask:d.ask,rule:d.wp.text,state:d.state,miss:d.blind?d.blind.text:"",diag:d,fix:(LETTERS[d.k]?d.k+" · "+LETTERS[d.k]+": ":"")+d.ask,
       swing:isFinite(bf)&&isFinite(af)&&(bf||af)?"Stockfish: "+evalText(bf)+" → "+evalText(af):"",loss:lossP?(lossP>=60?"mate":"−"+lossP.toFixed(1)+" pawns"):""};
   }
+  /* 9.125.0: "I know this one": how often this kind of mistake was the biggest one in Kyenzo's own lost games at the player's rating
+     (counted, never guessed: tools/lost_games.mjs on his analysed Chess.com games) */
+/*@@lost (tools/lost_games.mjs)*/
+  const LOST={"all":{"n":2340,"one":884,"g":{"win":247,"line":156,"piece":530,"mate":305,"quiet":485,"threat":340,"two":277}},"bands":{"0-800":{"n":425,"one":256,"g":{"win":57,"line":21,"piece":129,"mate":73,"quiet":36,"threat":73,"two":36}},"800-1200":{"n":189,"one":82,"g":{"win":20,"threat":39,"quiet":31,"mate":33,"two":26,"piece":31,"line":9}},"1200-1600":{"n":801,"one":279,"g":{"threat":120,"win":88,"mate":98,"line":52,"two":94,"piece":185,"quiet":164}},"1600-2000":{"n":897,"one":261,"g":{"win":80,"mate":95,"quiet":246,"threat":105,"two":118,"line":71,"piece":182}},"2000-plus":{"n":28,"one":6,"g":{"mate":6,"two":3,"quiet":8,"piece":3,"threat":3,"win":2,"line":3}}}};
+  const LOSTG={"piece":["Hanging piece","Bad trade","Piece under attack","Left something loose","Guard left","Guard taken","Guard pulled away","Trapped piece"],"threat":["Ignored their threat","Missed a threat"],"mate":["Allowed mate"],"two":["Allowed fork","Two threats at once","Allowed pin","Allowed skewer","Discovered attack","Check with a point","In-between check","Opened a line"],"win":["Missed win","Missed mate","Missed free piece","Missed fork"],"line":["Forced line","Pawn gets through"],"quiet":["Their move with a point","Quiet mistake","King safety","Pawn structure","Development","Passed pawn","King activity","Rook activity"]};
+/*@@end lost*/
+  function mineLine(tag,rating){
+    const k=Object.keys(LOSTG).find(x=>LOSTG[x].indexOf(tag)>=0);if(!k)return"";
+    let r=+rating||0;if(!r)try{r=+(App.profile&&App.profile.elo)||0}catch(e){}
+    const b=r>=100?(r<800?"0-800":r<1200?"800-1200":r<1600?"1200-1600":r<2000?"1600-2000":""):"",o=b&&LOST.bands[b]&&LOST.bands[b].n>=100?LOST.bands[b]:LOST.all,s=(o.g[k]||0)/o.n;
+    if(s<.05)return"";
+    return"I know this one. "+(o===LOST.all?"It":"When I was rated "+b.replace("-"," to ")+", it")+" was the biggest mistake in 1 of every "+Math.round(1/s)+" games I lost."}
   function concreteHTML(c,o){
     if(!c)return"";o=o||{};const row=(n,h)=>'<p class="lc145-row"><span class="lc145-n">'+n+"</span><span>"+h+"</span></p>";
     return'<div class="lc145-fx" data-lc145-fx="'+E(c.kind)+'">'
@@ -302,6 +319,7 @@ const LC145=(()=>{
       +row(3,"<b>Better: "+E(c.best||"Stockfish's move")+".</b>"+(c.bestWhy?" "+E(c.bestWhy):""))
       +row(4,"<b>Ask yourself:</b> "+E(c.ask))
       +(c.miss?'<p class="lc145-miss small">Easy to miss: '+E(c.miss)+"</p>":"")
+      +(m=>m?'<p class="lc145-mine small">'+E(m)+"</p>":"")(mineLine(c.tags[0]))
       +'<p class="lc145-tags">'+c.tags.filter((t,i,a)=>t&&a.indexOf(t)===i).map(t=>'<span class="lc145-chip">'+E(t)+"</span>").join("")+(c.level?'<span class="lc145-chip is-lv">'+E(c.level)+"</span>":"")+"</p>"
       +"</div>";
   }
@@ -349,7 +367,7 @@ const LC145=(()=>{
       +".lc145-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.lc145-opt{display:grid;gap:2px;text-align:left;font:inherit;color:#e2e8f0;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px 12px;min-height:56px;text-decoration:none;cursor:pointer}.lc145-opt small{color:#94a3b8}.lc145-opt.is-pro{border-color:#38bdf8}"
       +".lc145-example{margin-top:12px;border-top:1px dashed #475569;padding-top:10px}.lc145-exk{color:#fde68a;font-size:13px;margin:0 0 8px}"
       +".lc145-fx{display:grid;gap:6px;margin:0 0 8px}.lc145-row{display:flex;gap:8px;margin:0;align-items:flex-start}.lc145-row>span:last-child{min-width:0;overflow-wrap:anywhere}.lc145-n{flex:none;width:22px;height:22px;border-radius:50%;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}"
-      +".lc145-chip.is-lv{background:rgba(148,163,184,.12);color:#cbd5e1;border-color:#475569}.lc145-miss{margin:0;color:#94a3b8}.lc145-ev{color:#94a3b8}.lc145-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}.lc145-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.5)}"
+      +".lc145-chip.is-lv{background:rgba(148,163,184,.12);color:#cbd5e1;border-color:#475569}.lc145-miss{margin:0;color:#94a3b8}.lc145-mine,.lc42-mine{margin:0;padding:8px 10px;border-radius:10px;background:rgba(251,191,36,.08);border-left:3px solid #fbbf24;color:#e2e8f0}.lc145-ev{color:#94a3b8}.lc145-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}.lc145-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.5)}"
       +".lc135-mspc li.is-here{border-left:3px solid #f87171;padding-left:6px}.lc135-here{color:#fca5a5;font-weight:800}"
       +".lc145-leak{border:1px solid #334155;border-left:3px solid #f87171;border-radius:10px;padding:8px 10px;margin:6px 0;background:#0f172a}.lc145-leak p{margin:0 0 4px}.lc145-pain{color:#fecaca;font-weight:700}.lc145-cost{color:#fbbf24;font-weight:700;font-size:13px}.lc145-fix .lc145-tag{margin-left:0}"
       +".lc145-ttt{margin:6px 0;padding-left:18px;display:grid;gap:4px}.lc145-ttt li.is-mine{color:#e0f2fe}.lc145-ttt b{color:#38bdf8}.lc145-gain{margin:8px 0;color:#bbf7d0}.lc145-gain small{display:block;color:#94a3b8;font-weight:400}.lc145-inside{margin:10px 0;padding:10px;border-radius:12px;background:#0f172a;border:1px solid #334155}.lc145-inside ul{margin:4px 0 0;padding-left:18px}.lc145-btns{display:flex;gap:6px;flex-wrap:wrap}.lc145-lnk{background:none;border:0;padding:0 4px;color:#38bdf8;font:inherit;text-decoration:underline;cursor:pointer;min-height:36px}.lc145-res{margin:4px 0 0;color:#94a3b8}.lc145-res.is-better{color:#4ade80;font-weight:700}.lc145-sample{margin:2px 0 0;font-size:14px}.lc145-sample a{color:#38bdf8}.lc145-pay{display:grid;gap:8px;margin:10px 0}.lc145-pay .lc99-ok{display:flex;gap:8px;align-items:flex-start;font-size:14px}.lc145-pay .lc99-ok input{min-width:22px;min-height:22px;margin-top:2px}.lc145-anchor{font-size:13px;color:#cbd5e1;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:8px 10px}"
@@ -376,7 +394,7 @@ const LC145=(()=>{
   function watchView(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined")return;if(MO&&MO.__v===v)return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(SNAV.some(x=>x[0]===route())&&!Q("[data-lc145-snav]",v))snav()});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){try{snav();watchView();setTimeout(snav,600);setTimeout(paintResults,700)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,payHTML:payHTML,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
+  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,mineLine:mineLine,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,payHTML:payHTML,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
     _t:{leakOf:leakOf,SOL:SOL,CATS:CATS,parseName:parseName,pawnsOf:pawnsOf,exampleModel:exampleModel,EX_FEN:EX_FEN}};
 })();
 /*@@end lc145*/
