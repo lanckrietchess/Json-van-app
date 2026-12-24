@@ -40,6 +40,7 @@ def fresh(br, tag, who=MEMBER, hash='#home', pre=''):
     pg.goto('http://127.0.0.1:8765/version.json')
     if who: pg.evaluate(who)
     pg.evaluate(OLD); pg.evaluate("localStorage.setItem('lc94-done', JSON.stringify({first_review_done: Date.now()}))")
+    pg.evaluate("localStorage.setItem('lc90-seen', '1')")   # the Day-7 offer has its own suite; here it covered the page on a slow machine
     if pre: pg.evaluate(pre)
     pg.goto(APP + hash); pg.wait_for_timeout(2600)
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(300)

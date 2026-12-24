@@ -49743,7 +49743,7 @@ const LC90=(()=>{
   /* due: the intro week is over, or it is its last day and today's tokens (and bonus tokens) are used up. The device must also be at least
      6 (last day) / 7 days old, so a server that does not run the intro week yet (week1 always false) never shows it to a brand-new player. */
   function due(w,l,b,a){return !!w&&((w.on===false&&+a>=7)||(w.on===true&&+w.left<=1&&+l<=0&&+b<=0&&+a>=6))}
-  const CALM=/^(|home|dashboard|trim|upgrades|account|quests|system|games)$/;
+  const CALM=/^(|home|dashboard|trim|account|quests|system|games)$/;   /* 9.125.0: not on the Upgrades page: that page asks the same question already */
   let busy=false,checkT=0;
   async function check(why){
     if(busy||rd(SEEN,0)||typeof window.__lcIab!=="undefined"&&window.__lcIab)return;
