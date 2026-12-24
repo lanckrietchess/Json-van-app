@@ -75,7 +75,9 @@
   function main(){return D.getElementById("main")}
   function secOf(k){return D.querySelector('[data-cms-sec="'+k+'"]')}
   function order(list){
-    var m=main();if(!m)return;var want=list.filter(function(k){return ORDER0.indexOf(k)>=0}).concat(ORDER0.filter(function(k){return list.indexOf(k)<0}));
+    var m=main();if(!m)return;var want=list.filter(function(k){return ORDER0.indexOf(k)>=0});
+    /* 9.126.0: a section that is newer than the saved order goes after the one it follows on the page, not to the very end */
+    ORDER0.forEach(function(k,i){if(want.indexOf(k)>=0)return;var p=-1;for(var j=i-1;j>=0&&p<0;j--)p=want.indexOf(ORDER0[j]);want.splice(p+1,0,k)});
     var now=$$("[data-cms-sec]",m).map(function(s){return s.getAttribute("data-cms-sec")});
     if(now.join()===want.join())return;
     want.forEach(function(k){var s=secOf(k);if(s)m.appendChild(s)});

@@ -524,7 +524,7 @@ const LC153=(()=>{
          without it (first open on this device, or the LC153 SQL not live yet) the community is the default */
       const m0=me(),m=m0&&m0.uid===uidNow()?m0:null;
       let dm=false,film=false,kids=false;
-      try{dm=typeof LC140!=="undefined"&&LC140.dmFirst&&!!LC140.dmFirst()}catch(e){}
+      try{dm=typeof LC140!=="undefined"&&LC140.dmFirst&&!!LC140.dmFirst()&&!(LC140.roadDone&&LC140.roadDone())}catch(e){}   /* 9.126.0: from the second day on a DM player starts here too */
       try{film=!!sessionStorage.getItem("lc150-film")}catch(e){}
       try{kids=String(location.hash||"").replace(/^#/,"")!==START.hash.replace(/^#/,"")}catch(e){}
       const ok=startOk({off:!!ss.get("lc153-off"),cfgStart:m&&m.cfg?m.cfg.start_screen:"community",hash:START.hash,search:START.search,signed:signed(),

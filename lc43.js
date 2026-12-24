@@ -65,16 +65,17 @@ const LC43=(()=>{
   let sheet=null,last=null,orig=null,ctx={what:""};
   const root=()=>sheet&&sheet.el;
   const setMsg=(h,cls)=>{const m=Q("[data-lc43-msg]",root());if(m){m.innerHTML=h||"";m.className="form-msg lc43-msg"+(cls?" is-"+cls:"")}};
+  const laterTxt=p=>{try{return LC34.later(p)}catch(e){return""}};
   function band(p){
     const t=p?(p.tranche||4):0;
     if(p&&t<4&&(p.left==null||p.left[t-1]==null||p.left[t-1]>0)){
-      const price=p.yearly[t-1],pct=(p.discountPct&&p.discountPct[t-1])||Math.round((1-price/p.base)*100),cap=(p.caps&&p.caps[t-1])||100,left=p.left&&p.left[t-1];
-      return{label:"Upgrade to Pro · "+eur(price)+" / year",html:'<span class="lc43-tag">'+(t===1?"Founding Member rate":t===2?"Early Adopter rate":"Launch rate")+'</span><span class="lc43-pct">'+pct+'% off</span>'
-        +'<div class="lc43-prices"><s>'+eur(p.base)+' / year</s><b>'+eur(price)+'</b><span>/ year</span></div>'
-        +(left!=null?'<div class="lc43-bar" aria-hidden="true"><i style="width:'+Math.max(4,Math.round((1-left/cap)*100))+'%"></i></div><p class="lc43-left"><b>'+left+' of '+cap+'</b> spots left at this price</p>':"")};
+      const price=p.yearly[t-1],cap=(p.caps&&p.caps[t-1])||100,left=p.left&&p.left[t-1];
+      return{label:"Upgrade to Pro · "+eur(price)+" / year",html:'<span class="lc43-tag">'+(t===1?"Founding Member rate":t===2?"Early Adopter rate":"Launch rate")+'</span>'
+        +'<div class="lc43-prices"><b>'+eur(price)+'</b><span>/ year</span></div><p class="lc43-left">'+E(laterTxt(p))+"</p>"
+        +(left!=null&&cap-left>=10?'<div class="lc43-bar" aria-hidden="true"><i style="width:'+Math.max(4,Math.round((1-left/cap)*100))+'%"></i></div><p class="lc43-left"><b>'+left+' of '+cap+'</b> spots left at this price</p>':"")};
     }
     if(p){return{label:"Upgrade to Pro · "+eur(p.base)+" / year",html:'<div class="lc43-prices"><b>'+eur(p.base)+'</b><span>/ year, or '+eur(p.monthly)+' / month</span></div>'}}
-    return{label:"Upgrade to Pro",html:'<span class="lc43-tag">Founding Member rate</span><span class="lc43-pct">50% off</span><div class="lc43-prices"><s>€399 / year</s><b>€199.50</b><span>/ year</span></div><p class="lc43-left">For the first 100 members. Your exact rate and the spots left are confirmed at checkout.</p>'};
+    return{label:"Upgrade to Pro",html:'<span class="lc43-tag">Founding Member rate</span><div class="lc43-prices"><b>€199.50</b><span>/ year</span></div><p class="lc43-left">For the first 100 members. €399 a year after the first 300. Your exact rate is confirmed at checkout.</p>'};
   }
   function main(p){
     const s=sess(),em=s&&s.email?String(s.email):"",b=band(p);

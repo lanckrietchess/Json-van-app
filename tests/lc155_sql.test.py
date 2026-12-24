@@ -9,9 +9,9 @@ i = src.index("apply('lc151'"); i = src.index('\n', i) + 1
 g = {'__file__': os.path.join(ROOT, 'tests', 'lc151_sql.test.py'), '__name__': 'lc155'}
 exec(compile(src[:i].replace("DB = 'lc151'", "DB = 'lc155'"), 'lc151-setup', 'exec'), g)
 apply, S, q, PG, ok, OWN, U1, U2 = (g[k] for k in ['apply', 'S', 'q', 'PG', 'ok', 'OWN', 'U1', 'U2'])
-F = '20261223100000_lc155_new_year_offer_giveaway_links.sql'; F2 = '20261224100000_lc156_after_the_month.sql'; F3 = '20261224200000_lc157_giveaway_elo_race.sql'
+F = '20261223100000_lc155_new_year_offer_giveaway_links.sql'; F2 = '20261224100000_lc156_after_the_month.sql'; F3 = '20261224200000_lc157_giveaway_elo_race.sql'; F4 = '20261224500000_lc155_test_month.sql'
 PG('alter table arena.lc34_pro_sales add column if not exists subscription_id text, add column if not exists license_key text, add column if not exists tranche int, add column if not exists expires bigint; alter table public.lc73_trials add column if not exists converted_at timestamptz, add column if not exists subscription_id text; alter table public.licenses add column if not exists license_key text, add column if not exists source text, add column if not exists kind text')
-apply('lc155', S(F)); apply('lc155 again', S(F)); apply('lc156', S(F2)); apply('lc156 again', S(F2)); apply('lc157', S(F3)); apply('lc157 again', S(F3))
+apply('lc155', S(F)); apply('lc155 again', S(F)); apply('lc156', S(F2)); apply('lc156 again', S(F2)); apply('lc157', S(F3)); apply('lc157 again', S(F3)); apply('test month', S(F4)); apply('test month again', S(F4))
 jl = lambda x: x if isinstance(x, dict) else json.loads(x)
 off = lambda e: jl(PG("select public._lc155_offer('%s')::text" % e))
 ok(off('new@x.be')['why'] == 'off', 'the offer starts switched off')
@@ -19,10 +19,12 @@ ok('_error' in q("select public.lc155_save('{\"on\": true}')", U1), 'a member ca
 ok('_error' in q("select public.lc155_admin()", None, 'anon'), 'a guest cannot open the hub')
 ok(q("select public.lc155_save('{\"on\": true, \"gw_on\": true}')", OWN).get('ok'), 'the owner switches both on')
 PG("update public.lc155_cfg set v = v || jsonb_build_object('ny_ends', now() + interval '3 days', 'gw_ends', now() + interval '9 days') where k = 'offer'")
-o = off('new@x.be'); ok((o['why'], o['first_cents'], o['std_cents'], o['trial_ok'], o['trial_days']) == ('ok', 999, 1999, True, 7), 'new account: 9.99 first, 19.99 after, 7 free days: %s' % o)
+o = off('new@x.be'); ok((o['why'], o['first_cents'], o['std_cents'], o['trial_ok'], o['trial_days']) == ('ok', 999, 3900, True, 7) and o['month_cents'] == 1999, 'new account: 9.99 first, then 39 a month, 7 free days: %s' % o)
 PG("insert into public.lc73_trials (session_id, email) values ('cs_old', 'Had@x.be')"); ok(off('had@x.be')['trial_ok'] is False, 'trial used before: no free days')
 PG("update public.lc155_cfg set v = v || jsonb_build_object('ny_ends', now() - interval '1 minute') where k = 'offer'")
-o = off('new@x.be'); ok(o['first_cents'] == 1999 and not o['newyear'], 'after the end date: 19.99 from the first month')
+o = off('new@x.be'); ok(o['first_cents'] == 1999 and o['std_cents'] == 3900 and not o['newyear'], 'after the end date: one test month at 19.99, then 39 a month')
+PG("update public.lc155_cfg set v = v - 'renew_cents' where k = 'offer'"); o = off('new@x.be'); ok(o['std_cents'] == 1999 and o['first_cents'] == 1999, 'without the new setting the old price holds'); apply('test month, third time', S(F4)); ok(off('new@x.be')['std_cents'] == 3900, 'and the file puts it back')
+ok('_error' in q("select public._lc155_offer('new@x.be')", U1) and '_error' in q("select public._lc155_offer('new@x.be')", None, 'anon'), 'nobody can ask for the offer of another account')
 PG("update public.lc155_cfg set v = v || jsonb_build_object('ny_ends', now() + interval '3 days') where k = 'offer'")
 op = lambda e: jl(PG("select public._lc155_open('%s', 'newyear', 7, 2100)::text" % e))
 ok(op('new@x.be')['ok'], 'a checkout is reserved'); ok(op('new@x.be').get('reason') == 'in_progress', 'a second one at the same moment is refused')

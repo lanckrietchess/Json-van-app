@@ -21,8 +21,8 @@ const LC99=(()=>{
      The withdrawal function (Consumer Rights Directive art. 11a): "Withdraw from contract here" on #withdraw (Account, Upgrades, the
      landing footer): name, contract, e-mail, one confirmation tap; the stripe function stores the statement with date and time and
      e-mails the acknowledgement; the owner sees every statement on #consents with the refund deadline. */
-  const VERSION="9.126.0",CONSENT_V="w2-2026-11-23",SQLF="sql/20261122100000_lc99_withdrawal_consent_annual25.sql",SQLW="sql/20261123100000_lc100_withdraw_games_community.sql";
-  const KEEP14="I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back.";
+  const VERSION="9.126.0",CONSENT_V="w3-2026-12-24",SQLF="sql/20261122100000_lc99_withdrawal_consent_annual25.sql",SQLW="sql/20261123100000_lc100_withdraw_games_community.sql";
+  const KEEP14="I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back.";
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say=(m,k,ms)=>{try{toast(m,k||"",ms)}catch(e){}};
@@ -46,7 +46,7 @@ const LC99=(()=>{
     const ok=p&&p.ok&&Array.isArray(p.yearly),t=ok?(p.tranche||4):1,y=ok?(+p.yearly[t-1]||+p.base):19950,c=Math.max(0,Math.min(Math.round(+credit||0),y-100));
     return{yearly:y,credit:c,today:y-c,rate:{1:"Founding Member",2:"Early Adopter",3:"Launch",4:"Pro"}[t]||"Pro",tranche:t};
   }
-  function wording(n){return"I ask for the yearly plan to start right away. I pay "+eur(n.today)+" today for my first year, then "+eur(n.yearly)+" each year until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back."}
+  function wording(n){return"I ask for the yearly plan to start right away. I pay "+eur(n.today)+" today for my first year, then "+eur(n.yearly)+" each year until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back."}
   function terms(n){
     return["First year: "+eur(n.today)+" today ("+eur(n.yearly)+" minus the "+eur(n.credit)+" you paid for your Pro month).",
       "Then "+eur(n.yearly)+" a year"+(n.tranche<4?" at the "+n.rate+" rate, kept for as long as your subscription stays active":"")+". Cancel any time in Account > Manage subscription; cancel before the renewal date and nothing more is charged.",
@@ -120,7 +120,7 @@ const LC99=(()=>{
   /* ---------- the owner's log ---------- */
   async function mountLog(view){
     if(!owner()){view.innerHTML='<section class="panel pad"><h1>Withdrawal waivers</h1><p class="muted">This page is for the owner.</p></section>';return null}
-    view.innerHTML='<section class="lc99-log"><p class="lc99-kick">Owner · evidence</p><h1>Withdrawals &amp; consents</h1><p class="muted">Withdrawal statements first (refund each one within 14 days: keep the paid days used, refund the rest in Stripe), then the people who asked to be deleted, then every time a member asked for Pro to start right away before a payment, with the exact words they saw. Wording w1 (until 22 Nov 2026) said the right was given up; w2 keeps it: the member pays only for the days used. Server rows come from the payment function with the Stripe session; app rows right before a Payment Link (app_guest = not signed in, the e-mail they typed).</p><div data-lc99-wd><p class="small muted">Loading the statements…</p></div><div data-lc99-dl></div><h2 class="lc99-h2">Consents</h2>'
+    view.innerHTML='<section class="lc99-log"><p class="lc99-kick">Owner · evidence</p><h1>Withdrawals &amp; consents</h1><p class="muted">Withdrawal statements first (refund each one within 14 days: Pro, VIP and Kids get the full amount back in Stripe, tokens the unused part), then the people who asked to be deleted, then every time a member asked for Pro to start right away before a payment, with the exact words they saw. Wording w1 (until 22 Nov 2026) said the right was given up; w2 keeps it: the member pays only for the days used. Server rows come from the payment function with the Stripe session; app rows right before a Payment Link (app_guest = not signed in, the e-mail they typed).</p><div data-lc99-wd><p class="small muted">Loading the statements…</p></div><div data-lc99-dl></div><h2 class="lc99-h2">Consents</h2>'
       +'<div class="lc99-row"><input class="input" type="email" data-lc99-em placeholder="e-mail (empty = everyone)"><button type="button" class="btn btn-primary" data-lc99s="look">Show</button></div><div data-lc99-out><p class="small muted">Loading…</p></div></section>';
     look(view,"");wdList(view);dlList(view);return null;
   }
@@ -205,7 +205,7 @@ const LC99=(()=>{
     const nm=o.tier===3?"VIP":"Pro",per=o.plan==="monthly"?"a month":"a year";
     return["Today: "+(price||"the price shown at checkout")+". Then "+(price||"the same")+" "+per+" until you cancel (Account > Manage subscription; cancel before the renewal date and nothing more is charged).",
       nm+" starts right away"+(o.tier===3?": the bonus tokens arrive at once.":"."),
-      "Changed your mind? Within 14 days, “Withdraw from contract here” in Account: you pay only for the days you used and get the rest back."];
+      "Not happy? Within 14 days, “Withdraw from contract here” in Account gives you all your money back."];
   }
   async function noteConsent(o,words,email){
     const t=await tok();const h=t?{Authorization:"Bearer "+t}:{};
@@ -251,7 +251,7 @@ const LC99=(()=>{
       +'<label class="field"><span class="field-label">Anything to add? <small class="muted">(optional)</small></span><textarea class="input" name="note" rows="2" maxlength="500"></textarea></label>'
       +'<p class="small muted" data-lc99-wdwhere>'+(myMail()?"The confirmation appears here and in your chat with Kyenzo (Coach Kyenzo), where it stays.":'The confirmation appears here, to download. <a href="#account">Sign in</a> first and it also lands in your chat with Kyenzo. You do not have to.')+"</p>"
       +'<p class="form-msg" data-lc99-wdmsg aria-live="polite"></p><div class="lc99-btns"><button type="submit" class="btn btn-primary">Continue</button></div></form>'
-      +'<p class="small muted">What happens next: we stop any renewal and refund you within 14 days, to the card you paid with. For Pro or VIP that started at your request, the days you used are kept and the rest is refunded; for tokens, the unused tokens. A free trial costs nothing. Only want to stop the next renewal? Use Account > Manage subscription instead.</p></section>';
+      +'<p class="small muted">What happens next: we stop any renewal and refund you within 14 days, to the card you paid with. For Pro, VIP and Kids you get the full amount back; for tokens, the unused tokens. A free trial costs nothing. Only want to stop the next renewal? Use Account > Manage subscription instead.</p></section>';
   }
   function wdStepHTML(d){
     return'<div class="lc99-wdc"><h2>Check and confirm</h2><ul class="lc99-terms"><li>I withdraw from my contract for <b>'+E(CONTRACT[d.contract])+"</b>.</li><li>Name: <b>"+E(d.name)+"</b></li><li>E-mail of the purchase: <b>"+E(d.email)+"</b></li>"+(d.note?"<li>Note: "+E(d.note)+"</li>":"")+"</ul>"

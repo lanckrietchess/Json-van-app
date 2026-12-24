@@ -37,11 +37,18 @@ const LC41=(()=>{
     +'.lc41 details p{margin:0 0 12px}.lc41 .btn-row{margin-top:14px}';
     document.head.appendChild(s);
   }
+  /* 9.126.0: today's prices (LC34, the live pricing call), the later price in words */
+  function price(vip){
+    let p=null;try{p=LC34._t.pricingNow();if(vip)p=p.vip}catch(e){}
+    const e=c=>"€"+(c/100).toFixed(c%100?2:0),Y=p&&p.yearly,t=p&&p.tranche||4,y=Y&&(+Y[t-1]||+p.base),b=p&&+p.base,m=p&&+p.monthly;
+    if(!(y&&m)||(vip?b<59000:b<39900))return vip?"€59 a month, or €299.50 a year for the first 100 members (€599 after the first 300)":"€39 a month, or €199.50 a year for the first 100 members (€399 after the first 300)";
+    return e(m)+" a month, or "+e(y)+" a year"+(y<b?" (now; "+e(b)+" after the first 300 members)":"");
+  }
   function body(inSheet){
     return'<div class="lc41"><h3>What do I get with Pro and VIP?</h3>'
-      +'<div class="lc41-grid"><article class="lc41-card"><h4>Pro</h4><p class="lc41-price">€39 a month or €399 a year</p>'+li(PRO)+'</article>'
-      +'<article class="lc41-card vip"><h4>VIP</h4><p class="lc41-price">€59 a month or €599 a year</p>'+li(VIP)+'</article></div>'
-      +'<p class="lc41-note">Yearly launch prices are lower while places last. The plan cards show today’s price, and it stays the same for as long as your subscription stays active.</p>'
+      +'<div class="lc41-grid"><article class="lc41-card"><h4>Pro</h4><p class="lc41-price">'+price(0)+'</p>'+li(PRO)+'</article>'
+      +'<article class="lc41-card vip"><h4>VIP</h4><p class="lc41-price">'+price(1)+'</p>'+li(VIP)+'</article></div>'
+      +'<p class="lc41-note">The yearly launch price stays the same for as long as your subscription stays active.</p>'
       +'<h3>Questions people ask before they join</h3>'
       +FAQ.map(x=>"<details><summary>"+E(x[0])+"</summary><p>"+E(x[1])+"</p></details>").join("")
       +'<div class="btn-row">'+(inSheet?'<a class="btn btn-primary" href="#upgrades" data-close>See the plans</a>':'<button type="button" class="btn btn-primary" data-scroll="up-paths">See the plans</button>')+'</div></div>';

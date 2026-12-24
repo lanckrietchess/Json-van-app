@@ -127,6 +127,10 @@ const LC140=(()=>{
       else A.save({source:"social",detail:pl&&A.PLATFORMS[pl]?pl:"lanckrietchess",creator:A.DEFAULT_CREATOR});
     }catch(e){}
   }
+  /* LC30's own question sheet (a signed-in newcomer who never did the first review): the source comes from the link too */
+  const source=()=>{if(on())attribution((typeof LC94!=="undefined"&&LC94.src&&LC94.src())||"")};
+  /* 9.126.0: the road of the first day is over (signed in, the review is there, a night later): the app opens as it does for every member */
+  const roadDone=()=>{const v=inv(),f=flowState();return mem()&&reviewHas()&&Date.now()-Math.max(+(v&&(v.arrived||v.at))||0,+(f&&f.at)||0)>72e6};
   let STARTED=0;
   function startDm(){
     if(STARTED)return true;STARTED=Date.now();
@@ -834,7 +838,7 @@ const LC140=(()=>{
       setInterval(watch,1000);
     }catch(e){console.error("lc140",e)}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
+  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,source:source,roadDone:roadDone,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
       afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester,waiting:waiting,claimFromChat:claimFromChat,waitUi:waitUi,whichSite:whichSite,bothAsk:bothAsk,claimWith:claimWith}};

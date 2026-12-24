@@ -21,7 +21,7 @@ const LC97=(()=>{
      pattern as the trial). The pay button stays off until the box is ticked; the choice is marked on the server only when it is confirmed
      (Back returns to the three options). The one-time month sends the consent to the stripe function, which refuses a checkout without it;
      the yearly plan goes to its Payment Link after the consent is logged on the account (lc99_consent_note). */
-  const VERSION="9.65.0",CONSENT_V="w2-2026-11-23",DAY=864e5,CACHE="lc97-state",REOPEN="lc97-reopen",TSYNC="lc97-tsync",SIM_ENABLED=true;
+  const VERSION="9.65.0",CONSENT_V="w3-2026-12-24",DAY=864e5,CACHE="lc97-state",REOPEN="lc97-reopen",TSYNC="lc97-tsync",SIM_ENABLED=true;
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const rd=(k,d)=>{try{const v=Store.get(k,d);return v==null?d:v}catch(e){return d}},wr=(k,v)=>{try{Store.set(k,v)}catch(e){}};
@@ -107,7 +107,7 @@ const LC97=(()=>{
   }
   /* 9.75.0: the Sprint bonus (LC106: a 13th month on the yearly plan, with its own deadline) rides on the yearly option */
   const bonus=()=>{try{return typeof LC106!=="undefined"&&LC106.bonus?LC106.bonus():null}catch(e){return null}};
-  function dsHTML(n,s,preview){
+  function dsHTML(n,s,preview,ent){
     const bn=bonus();
     const len=s&&s.trial&&s.trial.started_at&&s.trial.ends_at?Math.max(1,Math.round((new Date(s.trial.ends_at)-new Date(s.trial.started_at))/DAY)):7;
     return'<div class="lc97">'+(preview?'<p class="lc97-pv">'+ic("eye")+" Preview: this is what a student sees. Buttons do not open checkout or change anything.</p>":"")
@@ -116,18 +116,20 @@ const LC97=(()=>{
         +'<span class="lc97-p"><strong>'+E(n.month)+"</strong>/month billed yearly</span>"
         +"<small>"+E(n.yearlyTxt)+" a year"+(n.tranche<4?" · "+E(n.rate)+" rate, kept for as long as your subscription stays active":"")+"</small>"
         +(bn&&bn.kind==="month"?'<small class="lc97-bonus">Your Sprint bonus: 13 months for the price of 12 · ends in '+bn.cd+"</small>":"")+"</button>"
-      +'<button type="button" class="lc97-opt lc97-disc" data-lc97="discount"><span class="lc97-tag">One-time offer · only here</span><span class="lc97-t">Get 1 month of full Pro for an exclusive discount</span>'
-        +'<span class="lc97-p"><s>'+E(n.dlAnchor)+"/month</s> <strong>"+E(n.dl)+"/month</strong></span><small>One payment for "+E(n.dlDays)+" days. No subscription: it does not renew.</small></button>"
+      +(ent?'<button type="button" class="lc97-opt lc97-disc" data-lc97="entry"><span class="lc97-tag">Once per account</span><span class="lc97-t">One more month of full Pro</span>'
+        +'<span class="lc97-p"><s>'+E(eur(+ent.std_cents))+"</s> <strong>"+E(eur(+ent.first_cents))+"</strong> your first month</span><small>Then "+E(eur(+ent.std_cents))+" a month until you cancel. Not happy in the first 14 days? All your money back.</small></button>"
+      :'<button type="button" class="lc97-opt lc97-disc" data-lc97="discount"><span class="lc97-tag">One-time offer · only here</span><span class="lc97-t">Get 1 month of full Pro for an exclusive discount</span>'
+        +'<span class="lc97-p"><s>'+E(n.dlAnchor)+"/month</s> <strong>"+E(n.dl)+"/month</strong></span><small>One payment for "+E(n.dlDays)+" days. No subscription: it does not renew.</small></button>")
       +'<div class="lc97-cf" data-lc97-cf hidden></div>'
       +'<p class="form-msg" data-lc97-msg aria-live="polite"></p>'
       +'<button type="button" class="lc97-free" data-lc97="free">Free <span>· continue with 1 token a day</span></button>'
-      +'<p class="small muted lc97-fine">Payment is handled by Stripe; we never see your card. The one-month offer is available once per account and only from this screen.</p></div>';
+      +'<p class="small muted lc97-fine">Payment is handled by Stripe; we never see your card. The one-month offer is available once per account'+(ent?"":" and only from this screen")+'.</p></div>';
   }
   /* the confirm step (9.64.0): the plain terms, then the unchecked withdrawal box; the wording is sent along and stored as shown */
   function wording(kind,n){
-    return kind==="discount"?"I ask for my Pro month to start right away. I pay "+n.dl+" once for "+n.dlDays+" days of full Pro; it does not renew. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back."
-      :bonus()&&bonus().kind==="month"?"I ask for Pro to start right away. I pay "+n.yearlyTxt+" today; with my Sprint bonus the first period is 13 months, then the same each year until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back."
-      :"I ask for Pro to start right away. I pay "+n.yearlyTxt+" today for one year, then the same each year until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back.";
+    return kind==="discount"?"I ask for my Pro month to start right away. I pay "+n.dl+" once for "+n.dlDays+" days of full Pro; it does not renew. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back."
+      :bonus()&&bonus().kind==="month"?"I ask for Pro to start right away. I pay "+n.yearlyTxt+" today; with my Sprint bonus the first period is 13 months, then the same each year until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back."
+      :"I ask for Pro to start right away. I pay "+n.yearlyTxt+" today for one year, then the same each year until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back.";
   }
   function cfHTML(kind,n){
     const terms=kind==="discount"?[n.dl+" today, paid once. No subscription: it does not renew and nothing else is charged.",n.dlDays+" days of full Pro, starting the moment you pay.",
@@ -163,9 +165,11 @@ const LC97=(()=>{
       const m=await mark("shown");
       if(!m||!m.ok){if(m&&m.error!=="not_eligible")console.error("[LC97] the post-trial pop-up was not marked shown:",m);return null}
     }
-    const n=numbers(await pricing());let picked=false;
+    const n=numbers(await pricing());let picked=false,ent=null;
+    /* 9.126.0: one test month for everybody (LC155). While this account can still take it, the second choice is that month, never the dearer EUR 25 one */
+    if(!preview&&typeof LC155!=="undefined")try{const x=await Promise.race([LC155.load(),new Promise(res=>setTimeout(()=>res(null),2500))]),f=x&&x.offer;if(f&&f.why==="ok"&&+f.first_cents>0&&+f.std_cents>+f.first_cents)ent=f}catch(e){}
     try{Telemetry.log({e:"lc97",x:preview?"preview":"shown"})}catch(e){}
-    return openSheet({title:"Your Pro trial has ended",cls:"lc97-sheet",noFocus:true,html:dsHTML(n,s,preview),onClose(){if(!preview&&!picked)mark("closed").catch(()=>{})},onMount(sh){
+    return openSheet({title:"Your Pro trial has ended",cls:"lc97-sheet",noFocus:true,html:dsHTML(n,s,preview,ent),onClose(){if(!preview&&!picked)mark("closed").catch(()=>{})},onMount(sh){
       const el=sh.el,msg=t=>{const m=Q("[data-lc97-msg]",el);if(m)m.textContent=t||""},cf=Q("[data-lc97-cf]",el);
       const step=kind=>{QA(".lc97-opt,.lc97-free,.lc97-lead",el).forEach(x=>{x.hidden=!!kind});cf.hidden=!kind;cf.innerHTML=kind?cfHTML(kind,n):"";msg("");
         if(kind){const ok=Q("[data-lc97-ok]",cf),pay=Q('[data-lc97="pay"]',cf);ok.addEventListener("change",()=>{pay.disabled=!ok.checked});try{ok.focus({preventScroll:true})}catch(x){}}};
@@ -173,6 +177,7 @@ const LC97=(()=>{
         const b=e.target.closest&&e.target.closest("[data-lc97]");if(!b)return;const a=b.getAttribute("data-lc97");e.preventDefault();
         if(a==="yearly"||a==="discount"){step(a);return}
         if(a==="back"){step("");return}
+        if(a==="entry"){picked=true;mark("closed").catch(()=>{});sh.close();location.hash="#new-year";return}
         if(preview){msg(a==="pay"?(b.getAttribute("data-k")==="discount"?"Preview: opens the one-time "+n.dl+" checkout for "+n.dlDays+" days (once per account), with the consent.":"Preview: opens the yearly Pro checkout ("+n.yearlyTxt+" a year), with the consent."):"Preview: closes the pop-up; the student stays on Free with 1 token a day.");return}
         if(a==="free"){picked=true;mark("free").catch(()=>{});sh.close();say("You are on Free: 1 token a day. Pro stays one tap away in Upgrades.");return}
         if(a!=="pay")return;

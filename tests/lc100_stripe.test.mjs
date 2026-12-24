@@ -48,9 +48,9 @@ t('the database rate limit comes back as 429', j.ok === false && j.reason === 's
 S.throws = true; j = await call('withdraw', W); S.throws = false;
 t('missing SQL: 503 not_ready', j._status === 503 && j.reason === 'not_ready');
 
-// ---------- the wording (w2) ----------
+// ---------- the wording (w3, 9.126.0: the full amount back within 14 days) ----------
 const src = (await import('node:fs')).readFileSync(new URL('../functions/stripe/stripe.js', import.meta.url), 'utf8');
-t('server wording version w2-2026-11-23', /const CONSENT_V = 'w2-2026-11-23'/.test(src));
+t('server wording version w3-2026-12-24', /const CONSENT_V = 'w3-2026-12-24'/.test(src));
 t('no "give up my 14-day right of withdrawal" in any wording or receipt any more', !/give up (my|your) 14-day right of withdrawal/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')));
-t('the receipt text: asked to start at once, withdraw within 14 days, pay only for the days used', /You asked for Pro to start right away\. You can withdraw within 14 days/.test(src) && /pay only for the days you used/.test(src));
+t('the receipt text: asked to start at once, all the money back within 14 days, nowhere "the days you used"', /You asked for Pro to start right away\. Not happy\? Withdraw within 14 days of the purchase/.test(src) && !/(days|paid days) you used|days I used/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')));
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -120,7 +120,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
   <div class="buy">
     <label for="em">Your e-mail (the parent). You sign in to the app with the same address: with a Google address that is one tap.</label>
     <input id="em" type="email" autocomplete="email" placeholder="you@example.com">
-    <label class="ck"><input id="ok" type="checkbox"><span id="ctext">I ask for Lanckriet Chess Kids to start right away. Today I pay the first period, then the same price each period until I cancel. I can still withdraw within 14 days with "Withdraw from contract here" (Account); I then pay only for the days I used and get the rest back.</span></label>
+    <label class="ck"><input id="ok" type="checkbox"><span id="ctext">I ask for Lanckriet Chess Kids to start right away. Today I pay the first period, then the same price each period until I cancel. I can still withdraw within 14 days with "Withdraw from contract here" (Account); I then get all my money back.</span></label>
     <button id="pay" class="btn b1" type="button" disabled style="width:100%">Continue to secure payment</button>
     <div class="msg" id="msg"></div>
     <p class="terms">Payment by Stripe. Cancel any time in the app (Account &gt; Manage subscription). <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/app.html#withdraw">Withdraw from contract here</a></p>
@@ -164,7 +164,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
   pay.addEventListener("click",function(){
     if(pay.disabled)return;pay.disabled=true;msg.style.color="#94a3b8";msg.textContent="Opening the secure checkout…";
     fetch(api+"/kids",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan:plan,email:em.value.trim().toLowerCase(),src:src,
-      consent:true,consent_v:"w2-2026-11-23",consent_text:$("ctext").textContent})})
+      consent:true,consent_v:"w3-2026-12-24",consent_text:$("ctext").textContent})})
       .then(function(r){return r.json().catch(function(){return{}})})
       .then(function(j){if(j&&j.ok&&/^https:\/\/checkout\.stripe\.com\//.test(j.url)){location.href=j.url;return}
         msg.style.color="#fca5a5";msg.textContent=WHY[j&&j.reason]||("The checkout did not open"+(j&&j.reason?" ("+j.reason+")":"")+".");sync()})

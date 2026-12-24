@@ -209,7 +209,7 @@ const LC106=(()=>{
   }
 
   /* ---------- the Sprint price checkout: the same consent step as every paid step (LC99), then the stripe route "sprint" ---------- */
-  const KEEP14="I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back.";
+  const KEEP14="I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back.";
   function wordsFor(plan,tier){
     const nm=tier===3?"VIP":"Pro",pct=+(S&&S.pct)||0;
     if(month(S))return"I ask for "+nm+" to start right away. Today I pay the yearly price; with my Sprint bonus the first period is 13 months, then the yearly price every year until I cancel. "+KEEP14;
@@ -218,17 +218,17 @@ const LC106=(()=>{
   function buy(plan,tier){
     const nm=(tier===3?"VIP":"Pro")+", "+(month(S)?"13 months":plan),pct=+(S&&S.pct)||0,words=wordsFor(plan,tier);
     const terms=month(S)?["Today: the yearly price of "+(tier===3?"VIP":"Pro")+" (Stripe shows the exact amount before you pay).","Your first period is 13 months instead of 12: the first renewal comes one month later.",
-        "Then the yearly price every year until you cancel (Account > Manage subscription).","Changed your mind? Within 14 days, “Withdraw from contract here” in Account: you pay only for the days you used and get the rest back."]
+        "Then the yearly price every year until you cancel (Account > Manage subscription).","Not happy? Within 14 days, “Withdraw from contract here” in Account gives you all your money back."]
       :["Today: the first "+(plan==="yearly"?"year":"month")+" of "+nm+" with "+pct+" % off. Stripe shows the exact amount before you pay.",
       "Then the normal price every "+(plan==="yearly"?"year":"month")+" until you cancel (Account > Manage subscription).",
-      "Changed your mind? Within 14 days, “Withdraw from contract here” in Account: you pay only for the days you used and get the rest back."];
+      "Not happy? Within 14 days, “Withdraw from contract here” in Account gives you all your money back."];
     if(typeof openSheet!=="function")return;
     openSheet({title:"Before you pay: "+nm,cls:"lc99-sheet lc106-sheet",noFocus:true,
       html:'<div class="lc99"><ul class="lc99-terms">'+terms.map(x=>"<li>"+E(x)+"</li>").join("")+'</ul><label class="lc99-ok"><input type="checkbox" data-lc106-ok> <span>'+E(words)+'</span></label><div class="lc99-btns"><button type="button" class="btn btn-primary" data-lc106-pay disabled>'+ic("lock")+'Continue to secure checkout</button><button type="button" class="btn btn-quiet" data-close>Back</button></div><p class="form-msg" data-lc106-msg aria-live="polite"></p></div>',
       onMount(sh){const el=sh.el,ok=Q("[data-lc106-ok]",el),pay=Q("[data-lc106-pay]",el),msg=Q("[data-lc106-msg]",el);
         ok.addEventListener("change",()=>{pay.disabled=!ok.checked});
         pay.addEventListener("click",async()=>{if(!ok.checked)return;pay.disabled=true;msg.textContent="Opening secure checkout…";
-          const r=await post("sprint",{plan:plan,tier:tier,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99.CONSENT_V)||"w2-2026-11-23",consent_text:words});
+          const r=await post("sprint",{plan:plan,tier:tier,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99.CONSENT_V)||"w3-2026-12-24",consent_text:words});
           if(r&&r.ok&&r.url){try{if(typeof LC36!=="undefined"&&LC36.support&&LC36.support.go)LC36.support.go(r.url);else location.href=r.url}catch(e){location.href=r.url}return}
           pay.disabled=false;msg.textContent=why(r);});
       }});
@@ -236,7 +236,7 @@ const LC106=(()=>{
   const why=r=>r&&r.reason==="no_sprint_price"?"Your Sprint bonus is not active (used, past its deadline, or no goal reached yet).":r&&r.reason==="yearly_only"?"The 13th month comes with the yearly plan.":r&&r.reason==="sign_in"?"Sign in again first.":"The checkout did not open ("+((r&&(r.reason||r.status))||"no connection")+").";
   /* LC97's post-trial pop-up pays the yearly plan through here while the bonus is open (its own consent step already ran) */
   async function pay(plan,tier,words){
-    const r=await post("sprint",{plan:plan==="monthly"?"monthly":"yearly",tier:tier===3?3:2,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99.CONSENT_V)||"w2-2026-11-23",consent_text:String(words||wordsFor(plan,tier))});
+    const r=await post("sprint",{plan:plan==="monthly"?"monthly":"yearly",tier:tier===3?3:2,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99.CONSENT_V)||"w3-2026-12-24",consent_text:String(words||wordsFor(plan,tier))});
     if(r&&r.ok&&r.url){try{if(typeof LC36!=="undefined"&&LC36.support&&LC36.support.go)LC36.support.go(r.url);else location.href=r.url}catch(e){location.href=r.url}return{ok:true}}
     return{ok:false,msg:why(r)};
   }

@@ -34,8 +34,8 @@ const LC160=(()=>{
   function choices(o,p,trial){
     const out=[],ok=p&&p.ok&&Array.isArray(p.yearly),t=ok?(p.tranche||4):4,y=ok?+p.yearly[t-1]||+p.base||0:0,m=ok?+p.monthly||0:0;
     const open=o&&(o.why==="ok"||o.why==="sign_in")&&+o.first_cents>0&&+o.std_cents>0,free=open&&(o.trial_ok||o.why==="sign_in")?+o.trial_days||0:0;
-    if(open){const cut=+o.first_cents<+o.std_cents;
-      out.push({id:"start",k:cut?"New Year sale"+(o.ends_at?" · until "+day(o.ends_at):""):"The entry price",price:eur(+o.first_cents),per:cut?"your first month":"a month",
+    if(open){const cut=+o.first_cents<+o.std_cents,ny=!!o.newyear;
+      out.push({id:"start",k:ny?"New Year sale"+(o.ends_at?" · until "+day(o.ends_at):""):cut?"Your first month":"The entry price",price:eur(+o.first_cents),per:cut?"your first month":"a month",
         lines:[cut?"Then "+eur(+o.std_cents)+" a month, until you cancel.":"Every month, until you cancel.",free?(o.why==="sign_in"?"A new account gets "+free+" free days first.":free+" free days first: you pay €0 today."):"","Full Pro. Once per account."].filter(Boolean),
         cta:free&&o.why!=="sign_in"?"Start for €0 today":cut?"Start for "+eur(+o.first_cents):"Start Pro",act:"offer"})}
     else if(trial!==false)out.push({id:"trial",k:"Try it first",price:"€0",per:"for 7 days",lines:["Full Pro. You see the price and the date before you confirm.","Cancel in the free days and you pay nothing."],cta:"Try Pro free",act:"trial"});
@@ -52,7 +52,7 @@ const LC160=(()=>{
       +L.map(x=>'<article class="lc160-c'+(x.best?" is-best":"")+'"><p class="lc160-k">'+E(x.k)+'</p><p class="lc160-p"><b>'+E(x.price)+"</b> <span>"+E(x.per)+"</span></p><ul>"+x.lines.map(l=>"<li>"+E(l)+"</li>").join("")+'</ul><button type="button" class="btn '+(x.id==="year"&&L.length>1?"btn-ghost":"btn-primary")+'" data-lc160="'+x.act+'">'+E(x.cta)+"</button></article>").join("")
       +'</div><p class="lc160-more">'+(m&&!hasMonth&&!L.some(x=>x.id==="start")?'<button type="button" data-lc160="month">Or '+E(eur(m))+" a month</button>":"")
       +'<a href="#vip">VIP: your tokens upfront, first access to new courses</a><a href="/buy/ebook?src=upgrades">Just the book, €9.99</a><a href="#trim">Stay on Free: every review is free</a></p>'
-      +'<p class="small muted">Secure payment with Stripe. You read the terms and tick the box before you pay, and you can withdraw within 14 days.</p></section>'}
+      +'<p class="small muted">Secure payment with Stripe. You read the terms and tick the box before you pay. <b>Not happy in the first 14 days? You get all your money back.</b></p></section>'}
 
   /* ---------------- 5. Home ---------------- */
   /* its older sections have no name of their own: they are found by their title */

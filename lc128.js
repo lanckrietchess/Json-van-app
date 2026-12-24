@@ -33,7 +33,7 @@ const LC128=(()=>{
   function endpoint(){let u="",k="";try{const c=CONFIG.features.supabase;u=c.url;k=c.anonKey}catch(e){}return/^https:\/\//.test(u||"")&&k?{u:String(u).replace(/\/+$/,""),k:k}:null}
   const eur=c=>{c=Math.round(+c||0);return"€"+(c%100===0?String(c/100):(c/100).toFixed(2))};
   const tier=()=>{try{if(typeof License!=="undefined"&&License.tier)return +License.tier()||0}catch(e){}try{return App.isPro&&App.isPro()?2:0}catch(e){return 0}};
-  const CONSENT_V="w2-2026-11-23";
+  const CONSENT_V="w3-2026-12-24";
   const VAULT_TXT="I want access to The Review Vault to start right away. I pay once; there is no subscription. I understand that my 14-day right of withdrawal ends once access starts.";
 
   /* ---------- 1. the price as a week (pure) ---------- */
