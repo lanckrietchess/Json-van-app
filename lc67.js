@@ -457,8 +457,9 @@
     if(Q(".trainer",v)||Q("#op-title",v))return;            /* only on the overview, not inside a line */
     const c=document.createElement("section");c.id="lc67-mspc";c.className="panel pad lc67-mspc";
     c.innerHTML='<span class="lc67-face">'+face(["calm","neutral"],44)+'</span><div><h3>MSPC runs through your openings</h3><p class="muted small">Theory is not memorising. On every move of a line, open <b>MSPC on this move</b>: what their move changed, what the position asks, your checks and captures, then the repertoire move. New lines are learned twice and drilled by themselves; a line with a mistake comes back at the end.</p></div><a class="btn btn-ghost btn-sm" href="#mspc-rep">Critical moments only</a>';
-    const anchor=Q(".lc56-instant-wrap",v)||v.firstElementChild;
-    if(anchor&&anchor.parentNode===v)anchor.insertAdjacentElement("afterend",c);else v.insertBefore(c,v.firstChild);
+    /* 9.125.0: the start button first; the explanation stands where the course begins */
+    const anchor=Q(".v9-hero",v)||Q(".lc56-instant-wrap",v);
+    if(anchor)anchor.insertAdjacentElement("afterend",c);else v.insertBefore(c,v.firstChild);
   }
 
   /* ============================== wiring ============================== */

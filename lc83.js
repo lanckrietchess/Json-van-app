@@ -846,8 +846,8 @@ const LC83=(()=>{
       +".an-grid .an-main{display:flex!important;flex-direction:column;min-width:0}"
       +".an-main>.board-shell,.an-main>.nav-row{position:static!important;top:auto!important;max-width:100%!important}"
       +".an-main>#an-meta{order:-4!important}.an-main>.board-shell{order:-3!important}.an-main>.nav-row{order:-2!important}.an-main>#an-interro{order:-1!important}"
-      +".an-main>.panel.pad{order:1!important}.an-main>#coach{order:2!important}.an-main>#an-report{order:3!important}.an-main>.cp{order:4!important}.an-main>#an-var{order:5!important}"
-      +".an-main:has(#an-moves>*)>#lc39-lib{order:6!important}.an-main>#an-import{order:7!important}.an-main:not(:has(#an-moves>*))>#lc39-lib{order:-6!important}"
+      +".an-main>.panel.pad{order:1!important}.an-main>#an-report{order:2!important}.an-main>#coach{order:3!important}.an-main>.cp{order:4!important}.an-main>#an-var{order:5!important}"
+      +".an-main:has(#an-moves .mv)>#lc39-lib{order:6!important}.an-main>#an-import{order:7!important}.an-main:not(:has(#an-moves .mv))>#lc39-lib{order:-6!important}"
       +".an-main>*{min-width:0;max-width:100%}.an-main pre,.an-main .cp,#coach{overflow-wrap:anywhere}}";
     document.head.appendChild(s);
   }

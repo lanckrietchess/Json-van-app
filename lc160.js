@@ -110,6 +110,7 @@ const LC160=(()=>{
     const a=t.closest("[data-lc160]");if(a){e.preventDefault();e.stopPropagation();go(a.getAttribute("data-lc160"));return}
     const f=t.closest("[data-lc160-fold]");if(f){e.preventDefault();toggle(f.getAttribute("data-lc160-fold"));return}
     const ab=t.closest("[data-lc160-about]");if(ab){e.preventDefault();const v=view(),o=!v.classList.contains("lc160-all");v.classList.toggle("lc160-all",o);ab.setAttribute("aria-expanded",o?"true":"false");return}
+    const gm=t.closest("[data-lc160-games]");if(gm){e.preventDefault();const l=Q("#lc39-lib [data-lc39-list]");if(l){l.classList.toggle("is-all");games()}return}
     const s=t.closest("[data-scroll]");if(s&&on()){if(s.getAttribute("data-scroll")==="up-access")toggle("key",true)}
   }
   function css(){
@@ -128,13 +129,22 @@ const LC160=(()=>{
       +".lc160-box{display:grid;gap:14px;padding:18px 16px;margin:6px 0 18px;border-radius:18px;background:#1e293b;border:1px solid #38bdf8;min-width:0}.lc160-box h2{margin:0;font-size:22px;line-height:1.2}.lc160-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}"
       +".lc160-c{display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:14px;border-radius:14px;background:#0f172a;border:1px solid #334155;min-width:0}.lc160-c.is-best{border-color:#fbbf24}.lc160-k{margin:0;font-size:13px;font-weight:700;color:#fbbf24}.lc160-p{margin:0}.lc160-p b{font-size:34px;line-height:1;letter-spacing:-.02em}.lc160-p span{color:#cbd5e1}"
       +".lc160-c ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;color:#cbd5e1}.lc160-c .btn{width:100%;min-height:48px;justify-content:center}.lc160-more{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}.lc160-more a,.lc160-more button{display:inline-flex;align-items:center;min-height:40px;padding:0;background:none;border:0;color:#38bdf8;font:inherit;font-size:14.5px;cursor:pointer;text-decoration:underline;text-align:left}"
+      /* the schedule page: the schedule first, then what each leak costs, then the system behind it; the empty schedule asks for one thing */
+      +"#view.lc160-system{display:flex;flex-direction:column;align-items:stretch}#view.lc160-system>*{min-width:0;max-width:100%}#view.lc160-system>[data-lc145-snav]{order:1}#view.lc160-system>[data-lc140-sched]{order:2}#view.lc160-system>[data-lc126-sys]{order:3}#view.lc160-system>[data-lc61-top]{order:4}#view.lc160-system>#v6-page{order:5}#view.lc160-system>[data-lc64-rankbar]{order:6}#view.lc160-system>.lc71-mission{order:7}#view.lc160-system>.lc39-mailcard{display:none!important}#view.lc160-system:has([data-lc145-empty])>[data-lc61-top]{display:none!important}"
       +"#view.lc160-account{display:flex;flex-direction:column;align-items:stretch}#view.lc160-account>*{min-width:0;max-width:100%}#view.lc160-account>.lc39-mailcard{order:1}#view.lc160-account>[data-lc141-acc],#view.lc160-account>[data-lc36-install],#view.lc160-account>[data-lc36-consent],#view.lc160-account>[data-lc36-acct],#view.lc160-account>.lc71-mission,#view.lc160-account>[data-lc99-wdlink]{order:2}#view.lc160-account>.panel{margin:0 0 12px}.lc160-acc{display:grid;gap:8px;justify-items:start;padding:14px 16px;margin:0 0 16px;border-radius:14px;background:#1e293b;border:1px solid #334155}.lc160-acc span{color:#cbd5e1;font-size:14.5px;overflow-wrap:anywhere}"
+      +"#lc39-lib [data-lc39-list]:not(.is-all)>[data-lc39-game]:nth-child(n+7){display:none!important}.lc160-games{width:100%;min-height:44px;margin:8px 0;justify-content:center}"
       +".lc160-fold{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;margin:0 0 10px;padding:8px 16px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font:inherit;font-weight:600;text-align:left;cursor:pointer}.lc160-fold[hidden]{display:none}.lc160-fold i{font-style:normal;color:#38bdf8;transition:transform .15s}.lc160-fold[aria-expanded=true] i{transform:rotate(45deg)}";
     D.head.appendChild(s)}
   const MONEY=/^(upgrades|vip|new-year|review-vault)$/;
+  /* Trim: the six newest games, the others behind one button (on a phone the list was longer than the whole review) */
+  function games(){
+    const l=Q("#lc39-lib [data-lc39-list]");if(!l||off)return;const n=QA("[data-lc39-game]",l).length;let b=Q("[data-lc160-games]");
+    if(n<8){if(b)b.remove();return}if(!b){b=D.createElement("button");b.type="button";b.className="btn btn-ghost btn-sm lc160-games";b.setAttribute("data-lc160-games","");l.after(b)}
+    const t=l.classList.contains("is-all")?"Show fewer games":"Show all "+n+" games";if(b.textContent!==t)b.textContent=t}
+  function trim(n){if(route()!=="trim"||off||typeof MutationObserver==="undefined")return;const L=Q("#lc39-lib");if(!L){if((n=+n||0)<12)setTimeout(()=>trim(n+1),350);return}if(L.__lc160)return;L.__lc160=1;games();new MutationObserver(games).observe(L,{childList:true,subtree:true})}
   /* Account: which account and which plan this is, first (a guest has the sign-in card there, a paying member LC155's subscription card) */
   function account(){
-    const v=view();if(!v)return;v.classList.toggle("lc160-account",!off&&route()==="account");if(off||route()!=="account"||member()||editing()||Q("[data-lc160-acc]",v))return;let em="";try{const s=LC26.sync.session();em=s&&s.email||""}catch(e){}if(!em)return;
+    const v=view();if(!v)return;const r=route();v.classList.toggle("lc160-account",!off&&r==="account");v.classList.toggle("lc160-system",!off&&r==="system");if(off||route()!=="account"||member()||editing()||Q("[data-lc160-acc]",v))return;let em="";try{const s=LC26.sync.session();em=s&&s.email||""}catch(e){}if(!em)return;
     const d=D.createElement("section");d.className="lc160-acc";d.setAttribute("data-lc160-acc","");
     d.innerHTML="<b>Free plan</b><span>Signed in as "+E(em)+". Paid with another e-mail? Sign in with that one.</span><a class=\"btn btn-ghost btn-sm\" href=\"#upgrades\">What Pro adds</a>";
     const g=Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}
@@ -142,7 +152,7 @@ const LC160=(()=>{
   let MO=null,T=0;
   /* the other modules draw their blocks after their own data: the plan cards and the folds follow (no loop: a paint that changes nothing adds no node) */
   function watch(){const v=view();if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();MO=new MutationObserver(()=>{const h=route()==="home";if(T||!(on()||h))return;T=setTimeout(()=>{T=0;try{if(h)home();else paint()}catch(e){}},120)});MO.__v=v;MO.observe(v,{childList:true})}
-  function afterRender(){try{const r=route();D.documentElement.classList.toggle("lc160-money",MONEY.test(r)&&!off);const v=view();if(v&&r!=="upgrades"){v.classList.remove("lc160");v.removeAttribute("data-lc160-open")}if(v&&r!=="home")v.classList.remove("lc160-home","lc160-all");watch();if(r==="home")home();account();if(on()){paint();load()}}catch(e){console.error("lc160",e)}}
+  function afterRender(){try{const r=route();D.documentElement.classList.toggle("lc160-money",MONEY.test(r)&&!off);const v=view();if(v&&r!=="upgrades"){v.classList.remove("lc160");v.removeAttribute("data-lc160-open")}if(v&&r!=="home")v.classList.remove("lc160-home","lc160-all");watch();if(r==="home")home();account();trim();if(on()){paint();load()}}catch(e){console.error("lc160",e)}}
   return{init:init,afterRender:afterRender,version:VERSION,open:id=>toggle(id,true),_t:{choices:choices,boxHTML:boxHTML,FOLD:FOLD,paint:paint,set:p=>{P=p}}};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=LC160;
