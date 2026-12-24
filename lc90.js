@@ -53,7 +53,7 @@ const LC90=(()=>{
     stripe_price_yearly:"",stripe_price_monthly:"",
     pro_name:"Pro · {rate_name}",pro_tag:"Everything unlocked, every day",
     features:[{t:"10 tokens a day instead of 1 (more than the 3 of your intro week)",on:true},{t:"Every level unlocked: the Intermediate, Advanced and Master openings and courses",on:true},
-      {t:"The 24/7 AI coach and the full Trim report on your own games",on:true},{t:"The {rate_name} badge on your profile",on:true}],
+      {t:"Deep coaching on 10 of your own games a day",on:true},{t:"The {rate_name} badge on your profile",on:true}],
     vip_on:true,vip_name:"VIP",vip_tag:"For the real fans",vip_lead:"Everything in Pro, plus:",
     vip_features:[{t:"500 bonus tokens every month, or 7,000 at once on the yearly plan",on:true},{t:"The Test Panel: first access to new paid courses and features",on:true},
       {t:"The “Lanckriet Chess Student” title and a blue profile border",on:true},{t:"Priority in the community and in live streams",on:true}],

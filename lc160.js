@@ -1,0 +1,123 @@
+/*@@module lc160*/
+const LC160=(()=>{
+  "use strict";
+  /* LC160 (build 9.125.0): one page, one decision. The Upgrades page had grown to eleven phone screens with five different prices for Pro
+     (€16.63, €199.50, €39, €399 and €9.99), "Gift a Friend" as the first thing to buy and no buy button on the Pro card itself.
+     1. For someone who is not a member yet the page starts with ONE question, "How do you want to start?", and at most two answers:
+        the lowest first step that is open for this account (the New Year price, else the entry price, else the free trial, else the month)
+        and the best price per week (the live yearly rate). VIP, the book and Free stay one quiet line under it. Every number comes from the
+        server (LC155's offer, LC34's live pricing); with no answer a price is left out, never guessed.
+     2. Under it: what is inside Pro (LC148), the comparison (LC128), what each plan gives, the questions. Blocks that say the same again are
+        hidden, and keys, tokens, the community rights and the road sit behind one tap. Only the order and the visibility change (CSS): every
+        module keeps drawing its own block, personal offers (the Sprint, "Your €25 counts", the trial status) stay on top.
+     3. The Pro and VIP cards get a button that really leads to Pro and VIP.
+     4. On the money pages (Upgrades, VIP, New Year, the Review Vault) the guide banner (LC88) steps aside.
+     Members keep the page as it was. ?lc160=0 switches it off for one tab. */
+  const VERSION="9.125.0";
+  const W=typeof window!=="undefined"?window:{},D=typeof document!=="undefined"?document:null;
+  const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
+  const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ic=n=>{try{return typeof icon==="function"?icon(n):""}catch(e){return""}};
+  const eur=c=>"€"+(c/100).toFixed(2).replace(/\.00$/,"");
+  const route=()=>{try{return decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase().split("?")[0]}catch(e){return""}};
+  const member=()=>{try{return String(App.access&&App.access.tier||"free")!=="free"}catch(e){return false}};
+  const editing=()=>{try{return!!(Admin&&Admin.editing&&Admin.editing())}catch(e){return false}};
+  const off=(()=>{try{return/[?&]lc160=0(&|$)/.test(location.search)}catch(e){return false}})();
+  const day=iso=>{try{return new Date(Date.parse(iso)-1000).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"})}catch(e){return""}};
+
+  /* ---------------- 1. the decision (pure) ----------------
+     o: LC155's offer for this account {why, newyear, first_cents, std_cents, ends_at, trial_ok, trial_days} or null; p: LC34's pricing or null;
+     trial: true / false / null (LC97: may this account still start the free trial?) */
+  function choices(o,p,trial){
+    const out=[],ok=p&&p.ok&&Array.isArray(p.yearly),t=ok?(p.tranche||4):4,y=ok?+p.yearly[t-1]||+p.base||0:0,m=ok?+p.monthly||0:0;
+    const open=o&&(o.why==="ok"||o.why==="sign_in")&&+o.first_cents>0&&+o.std_cents>0,free=open&&(o.trial_ok||o.why==="sign_in")?+o.trial_days||0:0;
+    if(open){const cut=+o.first_cents<+o.std_cents;
+      out.push({id:"start",k:cut?"New Year sale"+(o.ends_at?" · until "+day(o.ends_at):""):"The entry price",price:eur(+o.first_cents),per:cut?"your first month":"a month",
+        lines:[cut?"Then "+eur(+o.std_cents)+" a month, until you cancel.":"Every month, until you cancel.",free?(o.why==="sign_in"?"A new account gets "+free+" free days first.":free+" free days first: you pay €0 today."):"","Full Pro. Once per account."].filter(Boolean),
+        cta:free&&o.why!=="sign_in"?"Start for €0 today":cut?"Start for "+eur(+o.first_cents):"Start Pro",act:"offer"})}
+    else if(trial!==false)out.push({id:"trial",k:"Try it first",price:"€0",per:"for 7 days",lines:["Full Pro. You see the price and the date before you confirm.","Cancel in the free days and you pay nothing."],cta:"Try Pro free",act:"trial"});
+    else if(m)out.push({id:"month",k:"Month by month",price:eur(m),per:"a month",lines:["Full Pro, every month until you cancel."],cta:"Start Pro",act:"month"});
+    if(y){const cap=p.caps&&p.caps[t-1]||100,left=p.left&&p.left[t-1],taken=left!=null?cap-left:0;
+      out.push({id:"year",best:1,k:"The lowest price: "+eur(Math.round(y/52))+" a week",price:eur(y),per:"a year",
+        lines:["Paid once a year, until you cancel.",t===1?"Founding rate, only for the first "+cap+" members"+(taken>=10&&left>0?": "+left+" places left.":"."):t<4&&left>0?"Launch rate for "+cap+" members"+(taken>=10?": "+left+" places left.":"."):"",t<4?"Your price stays the same for as long as your subscription stays active.":""].filter(Boolean),
+        cta:"Get the whole year",act:"year"})}
+    return out;
+  }
+  function boxHTML(L,p){
+    const m=p&&p.ok&&+p.monthly||0,hasMonth=L.some(x=>x.id==="month");
+    return'<section class="lc160-box" data-lc160-box aria-labelledby="lc160-h"><h2 id="lc160-h">How do you want to start?</h2><div class="lc160-two">'
+      +L.map(x=>'<article class="lc160-c'+(x.best?" is-best":"")+'"><p class="lc160-k">'+E(x.k)+'</p><p class="lc160-p"><b>'+E(x.price)+"</b> <span>"+E(x.per)+"</span></p><ul>"+x.lines.map(l=>"<li>"+E(l)+"</li>").join("")+'</ul><button type="button" class="btn '+(x.id==="year"&&L.length>1?"btn-ghost":"btn-primary")+'" data-lc160="'+x.act+'">'+E(x.cta)+"</button></article>").join("")
+      +'</div><p class="lc160-more">'+(m&&!hasMonth&&!L.some(x=>x.id==="start")?'<button type="button" data-lc160="month">Or '+E(eur(m))+" a month</button>":"")
+      +'<a href="#vip">VIP: tokens upfront and the Review Vault</a><a href="/buy/ebook?src=upgrades">Just the book, €9.99</a><a href="#trim">Stay on Free: every review is free</a></p>'
+      +'<p class="small muted">Secure payment with Stripe. You read the terms and tick the box before you pay, and you can withdraw within 14 days.</p></section>'}
+
+  /* ---------------- 2. the page ---------------- */
+  /* what sits behind one tap, in this order; the scroll buttons of the page open their part first */
+  const FOLD=[["road","[data-lc139-ladderbox]","The road: from your free review to Pro"],["community","[data-lc153-upcard]","What each plan may do in the community"],
+    ["tokens","#lc44-shop","Buy extra tokens"],["key","#up-access","I have a key or a creator code"]];
+  let P=null,busy=false;
+  const view=()=>Q("#view");
+  const on=()=>!off&&route()==="upgrades"&&!member()&&!editing();
+  function opened(v){return String(v.getAttribute("data-lc160-open")||"").split(" ").filter(Boolean)}
+  function toggle(id,force){const v=view();if(!v)return;const L=opened(v),i=L.indexOf(id),want=force==null?i<0:force;if(want&&i<0)L.push(id);if(!want&&i>=0)L.splice(i,1);v.setAttribute("data-lc160-open",L.join(" "));QA("[data-lc160-fold]",v).forEach(b=>b.setAttribute("aria-expanded",L.indexOf(b.getAttribute("data-lc160-fold"))>=0?"true":"false"))}
+  function trial(){try{return LC97.trialEligible()}catch(e){return null}}
+  function offer(){try{const s=LC155.state();return s&&s.offer||null}catch(e){return null}}
+  function paint(){
+    const v=view();if(!v)return;
+    if(!on()){v.classList.remove("lc160");QA("[data-lc160-box],[data-lc160-fold]",v).forEach(x=>x.remove());return}
+    v.classList.add("lc160");
+    const L=choices(offer(),P,trial()),h=boxHTML(L,P);let b=Q("[data-lc160-box]",v);
+    if(!b){const t=D.createElement("div");t.innerHTML=h;b=t.firstElementChild;b.__h=h;v.appendChild(b)}
+    else if(b.__h!==h){const t=D.createElement("div");t.innerHTML=h;const n=t.firstElementChild;n.__h=h;b.replaceWith(n)}
+    FOLD.forEach(f=>{let x=Q('[data-lc160-fold="'+f[0]+'"]',v);if(!x){x=D.createElement("button");x.type="button";x.className="lc160-fold is-"+f[0];x.setAttribute("data-lc160-fold",f[0]);x.setAttribute("aria-expanded","false");x.innerHTML="<span>"+E(f[2])+'</span><i aria-hidden="true">＋</i>';v.appendChild(x)}
+      x.hidden=!Q(f[1],v)});
+    /* the plan cards: the button did not lead to the plan */
+    const R=QA(".ladder .rung",v),rb=(el,txt,act)=>{const x=el&&Q("button[data-scroll]",el);if(x){x.removeAttribute("data-scroll");x.setAttribute("data-lc160",act);x.textContent=txt}};
+    rb(R[1],"Get Pro","year");rb(R[2],"See VIP","vip");
+    const pl=R[1]&&Q("p.small.muted",R[1]);if(pl&&P&&P.ok&&Array.isArray(P.yearly)){const c=+P.yearly[(P.tranche||4)-1]||+P.base||0,t=eur(+P.monthly||3900)+" a month, or "+eur(c)+" for a whole year";if(c&&pl.textContent!==t)pl.textContent=t}
+    const vl=R[2]&&Q("p.small.muted",R[2]),V=P&&P.ok&&P.vip;if(vl&&V&&Array.isArray(V.yearly)&&+V.monthly){const c=+V.yearly[(V.tranche||4)-1]||+V.base||0,t=eur(+V.monthly)+" a month, or "+eur(c)+" for a whole year";if(c&&vl.textContent!==t)vl.textContent=t}
+  }
+  async function load(){
+    if(busy)return;busy=true;
+    try{const r=await Promise.all([Promise.race([LC34._t.pricing(),new Promise(z=>setTimeout(()=>z(null),6000))]).catch(()=>null),LC155.load().catch(()=>null)]);if(r[0])P=r[0]}catch(e){}
+    finally{busy=false}
+    paint();
+  }
+  function go(act){
+    if(act==="offer"){location.hash="#new-year";return}
+    if(act==="vip"){location.hash="#vip";return}
+    if(act==="trial"){try{LC90.open({from:"upgrades"})}catch(e){}return}
+    try{LC44.checkout(act==="month"?"monthly":"yearly",2)}catch(e){console.error("lc160",e)}
+  }
+  function onClick(e){
+    const t=e.target&&e.target.closest?e.target:null;if(!t)return;
+    const a=t.closest("[data-lc160]");if(a){e.preventDefault();e.stopPropagation();go(a.getAttribute("data-lc160"));return}
+    const f=t.closest("[data-lc160-fold]");if(f){e.preventDefault();toggle(f.getAttribute("data-lc160-fold"));return}
+    const s=t.closest("[data-scroll]");if(s&&on()){if(s.getAttribute("data-scroll")==="up-access")toggle("key",true)}
+  }
+  function css(){
+    if(!D||Q("#lc160-css"))return;const s=D.createElement("style");s.id="lc160-css";
+    const o=(sel,n)=>"#view.lc160>"+sel+"{order:"+n+"}",hide=(id,sel)=>'#view.lc160:not([data-lc160-open~="'+id+'"])>'+sel+"{display:none!important}";
+    s.textContent="html.lc160-money #lc88,html.lc160-money .lc88{display:none!important}"
+      +"#view.lc160{display:flex;flex-direction:column;align-items:stretch}#view.lc160>*{min-width:0;max-width:100%}"
+      +o(".page-head",1)+o(".lc30-member",2)+o("[data-lc160-box]",3)+o("[data-lc148-inside]",10)+o("[data-lc128-up]",11)+o("#up-paths",12)+o("#up-bot",13)+o("[data-lc128-gift]",14)
+      +FOLD.map((f,i)=>o(".is-"+f[0],20+i*2)+o(f[1],21+i*2)+hide(f[0],f[1])).join("")+o("[data-lc99-wdlink]",40)+"#view.lc160>[data-lc128-gift]{margin:16px 0}"
+      /* the same offers again: LC155's cards, the old price block and the three pillars; the "Try Pro free / questions / key" row of the old page */
+      +"#view.lc160>[data-lc155-cards],#view.lc160 .lc128-pricebox,#view.lc160 [data-lc34-up],#view.lc160 #up-paths>.section-head,#view.lc160 #up-paths>.panel.pad.stack,#view.lc160>.section:has(>.pillars3),#view.lc160>.page-head+.btn-row,#view.lc160>.lc30-member+.btn-row,#view.lc160 #up-bot .lc41>h3:first-child,#view.lc160 #up-bot .lc41-grid,#view.lc160 #up-bot .lc41-note{display:none!important}"
+      /* the VIP page opens with VIP, not with the rights of every plan */
+      +"[data-lc128-vip]{display:flex;flex-direction:column;align-items:stretch}[data-lc128-vip]>*{min-width:0}[data-lc128-vip]>[data-lc153-upcard]{order:1}[data-lc128-vip]>[data-lc128-gps]{order:2}[data-lc128-vip]>[data-lc128-b2b]{order:3}"
+      +".lc160-box{display:grid;gap:14px;padding:18px 16px;margin:6px 0 18px;border-radius:18px;background:#1e293b;border:1px solid #38bdf8;min-width:0}.lc160-box h2{margin:0;font-size:22px;line-height:1.2}.lc160-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}"
+      +".lc160-c{display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:14px;border-radius:14px;background:#0f172a;border:1px solid #334155;min-width:0}.lc160-c.is-best{border-color:#fbbf24}.lc160-k{margin:0;font-size:13px;font-weight:700;color:#fbbf24}.lc160-p{margin:0}.lc160-p b{font-size:34px;line-height:1;letter-spacing:-.02em}.lc160-p span{color:#cbd5e1}"
+      +".lc160-c ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;color:#cbd5e1}.lc160-c .btn{width:100%;min-height:48px;justify-content:center}.lc160-more{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}.lc160-more a,.lc160-more button{display:inline-flex;align-items:center;min-height:40px;padding:0;background:none;border:0;color:#38bdf8;font:inherit;font-size:14.5px;cursor:pointer;text-decoration:underline;text-align:left}"
+      +".lc160-fold{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;margin:0 0 10px;padding:8px 16px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font:inherit;font-weight:600;text-align:left;cursor:pointer}.lc160-fold[hidden]{display:none}.lc160-fold i{font-style:normal;color:#38bdf8;transition:transform .15s}.lc160-fold[aria-expanded=true] i{transform:rotate(45deg)}";
+    D.head.appendChild(s)}
+  const MONEY=/^(upgrades|vip|new-year|review-vault)$/;
+  function init(){try{css();D.addEventListener("click",onClick,true)}catch(e){console.error("lc160",e)}}
+  let MO=null,T=0;
+  /* the other modules draw their blocks after their own data: the plan cards and the folds follow (no loop: a paint that changes nothing adds no node) */
+  function watch(){const v=view();if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();MO=new MutationObserver(()=>{if(T||!on())return;T=setTimeout(()=>{T=0;try{paint()}catch(e){}},120)});MO.__v=v;MO.observe(v,{childList:true})}
+  function afterRender(){try{const r=route();D.documentElement.classList.toggle("lc160-money",MONEY.test(r)&&!off);const v=view();if(v&&r!=="upgrades"){v.classList.remove("lc160");v.removeAttribute("data-lc160-open")}watch();if(on()){paint();load()}}catch(e){console.error("lc160",e)}}
+  return{init:init,afterRender:afterRender,version:VERSION,open:id=>toggle(id,true),_t:{choices:choices,boxHTML:boxHTML,FOLD:FOLD,paint:paint,set:p=>{P=p}}};
+})();
+if(typeof module!=="undefined"&&module.exports)module.exports=LC160;
+/*@@end lc160*/

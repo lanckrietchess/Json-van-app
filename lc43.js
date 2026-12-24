@@ -80,7 +80,7 @@ const LC43=(()=>{
     root().innerHTML='<div class="lc43">'
       +(ctx.what?'<p class="lc43-what"><b>'+E(ctx.what)+'</b> is part of Pro.</p>':'<p class="lc43-what">This is part of Pro.</p>')
       +'<div class="lc43-band">'+b.html+'</div>'
-      +'<ul class="lc43-list"><li>The whole library: every repertoire, the middlegame, endgames and the Opening Vault</li><li>Your 24/7 AI coach and the MSPC engine</li><li>Full Trim reports on your own games</li><li>10 tokens a day, refreshed daily</li></ul>'
+      +'<ul class="lc43-list"><li>The whole library: every repertoire, the middlegame, endgames and the Opening Vault</li><li>The MSPC trainer on my own games, without a daily limit</li><li>Deep coaching on 10 of your own games a day (10 tokens, refreshed daily)</li></ul>'
       +'<p class="small muted">This rate is for the Pro plan, billed yearly. Your price stays the same for as long as your subscription stays active. The Free plan stays available.</p>'
       +(em?'<p class="small muted">Signed in as <b>'+E(em)+'</b>. Your membership switches on for this account.</p>':'<label class="lc43-em"><span class="small">Your email (your membership switches on for it)</span><input class="input" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="'+E(pend)+'" aria-label="Email address"></label>')
       +'<p class="form-msg lc43-msg" data-lc43-msg aria-live="polite"></p>'

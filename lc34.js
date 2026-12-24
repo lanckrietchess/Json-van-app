@@ -138,8 +138,9 @@ const LC34=(()=>{
     const cap=p.caps&&p.caps[t-1]||100,left=p.left&&p.left[t-1],bar=live(p)&&t<3?Math.max(4,Math.round((1-left/cap)*100)):0;
     let h='<div class="lc34-card is-t'+t+'"><span class="lc34-tag">'+names[t]+'</span>';
     h+='<div class="lc34-price"><b>'+price+'</b><span>/year</span>'+(t<3?' <s>'+base+'</s><em>'+Math.round((1-p.yearly[t-1]/p.base)*100)+'% off</em>':"")+"</div>";
-    if(t<3&&live(p))h+='<div class="lc34-bar" role="img" aria-label="'+left+' of '+cap+' places left"><i style="width:'+bar+'%"></i></div><p class="lc34-left"><b>'+left+" of "+cap+"</b> "+(t===1?"Founding":"Early Adopter")+" places left</p>";
-    if(t===1)h+='<p class="lc34-lock"><b>Lock in your Lifetime Founding Rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Founding Member badge, yours for good</li><li>Early Adopter badge unlocked automatically</li></ul>';
+    if(t<3&&live(p)&&cap-left<10)h+='<p class="lc34-left">Only for the first <b>'+cap+"</b> "+(t===1?"Founding Members":"Early Adopters")+"</p>";   /* 9.125.0: "100 of 100 left" says that nobody bought */
+    else if(t<3&&live(p))h+='<div class="lc34-bar" role="img" aria-label="'+left+' of '+cap+' places left"><i style="width:'+bar+'%"></i></div><p class="lc34-left"><b>'+left+" of "+cap+"</b> "+(t===1?"Founding":"Early Adopter")+" places left</p>";
+    if(t===1)h+='<p class="lc34-lock"><b>Lock in your Founding rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Founding Member badge, yours for good</li><li>Early Adopter badge unlocked automatically</li></ul>';
     else if(t===2)h+='<p class="lc34-lock"><b>Lock in your Early Adopter rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Early Adopter badge, yours for good</li></ul>';
     else h+='<p class="lc34-lock">Yearly is the best value: paying monthly would cost '+yr+' a year.</p>';
     return h+"</div>";
@@ -148,7 +149,7 @@ const LC34=(()=>{
   function offerBody(ctx,p,opts){
     opts=opts||{};
     const play=dev.inPlay();
-    let h=opts.pitch===false?"":'<p class="lc34-msg"><b>Your personal coach costs €80+/hour in the real world.</b> Get an elite 24/7 AI coach in your pocket for a fraction of the cost.</p>';
+    let h=opts.pitch===false?"":'<p class="lc34-msg"><b>A private coach costs about €80 an hour.</b> This is a whole year of my courses, and coaching on every game you play.</p>';
     if(opts.pitch!==false&&ctx&&ctx.leakText)h+='<p class="lc34-ctx">What keeps costing you points right now: <b>'+E(ctx.leakText)+"</b>.</p>";
     if(play)return h+'<p class="small muted">Already a member? Enter your key in <a href="#upgrades">Membership</a>.</p><div class="btn-row"><button type="button" class="btn btn-quiet" data-close>Close</button></div>';
     h+=offerCard(p);
@@ -301,7 +302,7 @@ const LC34=(()=>{
   const upgrades={
     html(){
       if(dev.inPlay())return'<section class="panel lc34-up" data-lc34-up><h3>Pro</h3><p class="small muted">Already a member? Enter your key below.</p></section>';
-      return'<section class="panel lc34-up" data-lc34-up><p class="lc34-msg"><b>Your personal coach costs €80+/hour in the real world.</b> Get an elite 24/7 AI coach in your pocket for a fraction of the cost.</p><div data-lc34-body>'+offerBody({},pricingNow(),{pitch:false})+"</div></section>";
+      return'<section class="panel lc34-up" data-lc34-up><p class="lc34-msg"><b>A private coach costs about €80 an hour.</b> This is a whole year of my courses, and coaching on every game you play.</p><div data-lc34-body>'+offerBody({},pricingNow(),{pitch:false})+"</div></section>";
     },
     refresh(){
       const els=QA("[data-lc34-up] [data-lc34-body]");if(!els.length||dev.inPlay())return;
