@@ -276,14 +276,13 @@
 
   /* ---------------- 11. a system note after a game ---------------- */
   function notify(title,body){
-    try{if(!("Notification" in W)||Notification.permission!=="granted"||!D.hidden||!navigator.serviceWorker)return;
+    try{if(typeof LC166!=="undefined"&&LC166.on())return;if(!("Notification" in W)||Notification.permission!=="granted"||!D.hidden||!navigator.serviceWorker)return;   /* 9.127.0: with Web Push on, the server writes */
       navigator.serviceWorker.ready.then(r=>r.showNotification(String(title).slice(0,80),{body:String(body).slice(0,200),icon:"icons/icon-192.png",tag:"lc148-game",data:{url:"/app.html#home"}})).catch(()=>{})}catch(e){}
   }
   const installed=()=>{try{return(W.matchMedia&&W.matchMedia("(display-mode: standalone)").matches)||(typeof LC87!=="undefined"&&LC87.installed())}catch(e){return false}};
   function notifyAsk(){
-    if(route()!=="home"||!installed()||!("Notification" in W)||Notification.permission!=="default"||st().noAsk)return;
-    const v=Q("#view"),box=v&&Q("[data-lc148-home]",v);if(!box||Q("[data-lc148-nask]",box))return;
-    box.insertAdjacentHTML("beforeend",'<div class="lc148-card" data-lc148-nask><span><b>'+ic("bell")+' A short note after every game?</b><small>Lost: why. Won: did your Working Point hold.</small><span class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc148-nyes>Yes, notify me</button><button type="button" class="btn btn-quiet btn-sm" data-lc148-nno>No thanks</button></span></span></div>');
+    if(route()!=="home"||!installed()||st().noAsk)return;const v=Q("#view"),box=v&&Q("[data-lc148-home]",v);
+    if(box&&typeof LC166!=="undefined")LC166.askHome(box);   /* 9.127.0: one question for messages (LC166), also when the app is closed */
   }
 
   /* ---------------- clicks, CSS, init ---------------- */
@@ -302,8 +301,6 @@
     const wc=t.closest("[data-lc148-whyc]");if(wc){const c=wc.getAttribute("data-lc148-whyc");put({why:c});try{LC139.reason("offer","why_"+c)}catch(x){}const w=wc.closest("[data-lc148-why]");if(w)w.outerHTML='<p class="small muted">Thanks for telling me.</p>';return}
     if(t.closest("[data-lc148-remind-on]")){put({remind:!!t.closest("[data-lc148-remind-on]").checked});schedSync(true);return}
     const row=t.closest("[data-lc148-pid]");if(row&&t.closest("[data-lc148-pok]")){decide(row,true);return}if(row&&t.closest("[data-lc148-pno]")){decide(row,false);return}
-    if(t.closest("[data-lc148-nyes]")){try{Notification.requestPermission().then(()=>{const b=Q("[data-lc148-nask]");if(b)b.remove()})}catch(x){}return}
-    if(t.closest("[data-lc148-nno]")){put({noAsk:1});const b=Q("[data-lc148-nask]");if(b)b.remove();return}
   }
   function css(){if(Q("#lc148-css"))return;const s=D.createElement("style");s.id="lc148-css";
     s.textContent=".lc148-noacc{margin:6px 0 2px}.lc148-link{background:none;border:0;color:#38bdf8;text-decoration:underline;padding:6px 0;min-height:44px;font:inherit;cursor:pointer}"

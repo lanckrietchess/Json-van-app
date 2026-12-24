@@ -10,8 +10,10 @@ const LC96=(()=>{
      Examples are picked from his hardest positions per kind of thinking (mg_examples: tactic, brilliant, quiet move, plan, defence,
      endgame); the owner swaps, adds and removes them. Coach Lanckriet's voice: a slot plays /assets/audio/mspc/<slot>.mp3 when
      assets/audio/mspc/index.json says it was made from the same text (scripts/build-mspc-audio.mjs, workflow "MSPC audio"),
-     or an mp3 address the owner pasted for that slot. */
-  const VERSION="9.61.0";
+     or an mp3 address the owner pasted for that slot.
+     9.127.0 (P2): one short video of Kyenzo per letter. In Edit mode he pastes a YouTube link under M / S / P / C (saved with the text as `v`);
+     the step shows a cover, YouTube is only asked after a tap. The schedule offers the video of the letter that costs the player most. */
+  const VERSION="9.127.0";
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say=(m,k,ms)=>{try{toast(m,k||"",ms)}catch(e){}};
@@ -32,7 +34,10 @@ const LC96=(()=>{
   /* ---------- pure helpers (tested) ---------- */
   /* FNV-1a, the same in scripts/build-mspc-audio.mjs: a clip belongs to exactly one text */
   function fnv(s){let h=2166136261;s=String(s||"");for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)}
-  const slot=(v)=>v&&typeof v==="object"?{t:String(v.t||"").replace(/\r/g,"").slice(0,4000),a:HTTPS.test(String(v.a||"").trim())?String(v.a).trim():""}:{t:"",a:""};
+  /* a YouTube link -> its short form; a Short keeps its own form, it is taller than wide */
+  const YT=/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|live\/|(shorts\/)))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/;
+  const vid=u=>{const m=YT.exec(String(u||""));return m?(m[1]?"https://www.youtube.com/shorts/":"https://youtu.be/")+m[2]:""};
+  const slot=(v)=>{const o=v&&typeof v==="object"?{t:String(v.t||"").replace(/\r/g,"").slice(0,4000),a:HTTPS.test(String(v.a||"").trim())?String(v.a).trim():""}:{t:"",a:""},y=v&&typeof v==="object"?vid(v.v):"";if(y)o.v=y;return o};
   function clean(v){
     v=v&&typeof v==="object"?v:{};
     const o={intro:slot(v.intro),steps:{},use:slot(v.use),you:slot(v.you),examples:[]};
@@ -102,7 +107,7 @@ const LC96=(()=>{
     paint();
   }
   function textBlock(key,s,fallback,ph){
-    if(D.edit)return'<div class="lc96-ed"><textarea class="input" rows="4" data-lc96-t="'+E(key)+'" placeholder="'+E(ph||"Write this part in your own words.")+'">'+E(s.t)+'</textarea><input class="input" data-lc96-a="'+E(key)+'" placeholder="Audio (optional): https://… .mp3" value="'+E(s.a)+'"></div>';
+    if(D.edit)return'<div class="lc96-ed"><textarea class="input" rows="4" data-lc96-t="'+E(key)+'" placeholder="'+E(ph||"Write this part in your own words.")+'">'+E(s.t)+'</textarea><input class="input" data-lc96-a="'+E(key)+'" placeholder="Audio (optional): https://… .mp3" value="'+E(s.a)+'">'+(/^step-/.test(key)?'<input class="input" data-lc96-v="'+E(key)+'" placeholder="Your video (optional): a YouTube link" value="'+E(s.v||"")+'">':"")+"</div>";
     const au=audioOf(key,s);
     const body=s.t?s.t.split(/\n{2,}/).map(p=>"<p>"+E(p).replace(/\n/g,"<br>")+"</p>").join(""):(fallback?'<p class="lc96-fb">'+E(fallback)+"</p>":"");
     return(au?'<button type="button" class="btn btn-ghost btn-sm lc96-play" data-lc96-play="'+E(au)+'">'+ic("play")+" Coach Lanckriet</button>":"")+body;
@@ -123,7 +128,7 @@ const LC96=(()=>{
     const head='<header class="lc96-hd"><p class="lc96-tag">The MSPC System</p><h1>How I find the right move</h1>'
       +(own?'<div class="btn-row lc96-own">'+(D.edit?'<button type="button" class="btn btn-primary" data-lc96="save">'+ic("cloud-arrow-up")+' Save & Publish</button><button type="button" class="btn btn-quiet" data-lc96="draft" title="Fills only the empty fields; nothing is live before Save & Publish">Fill empty fields with a draft</button><button type="button" class="btn btn-quiet" data-lc96="cancel">Cancel</button>':'<button type="button" class="btn btn-ghost" data-lc96="edit">'+ic("pen")+" Edit this page</button>")+"</div>":"")
       +textBlock("intro",c.intro,"Four questions before every move: Move, Specifics, Priorities, Calculation. Below: what each one asks, and real positions from my games where MSPC found the move.","The intro: what MSPC is and why it works.")+"</header>";
-    const steps='<section class="lc96-steps">'+STEPS.map(k=>{const l=letter(k);return'<article class="lc96-step"><p class="lc96-k">'+k+'</p><h2>'+E(l.name)+"</h2>"+textBlock("step-"+k,c.steps[k],l.text,"What "+k+" asks, and how you answer it.")+"</article>"}).join("")+"</section>";
+    const steps='<section class="lc96-steps">'+STEPS.map(k=>{const l=letter(k);return'<article class="lc96-step"><p class="lc96-k">'+k+'</p><h2>'+E(l.name)+"</h2>"+(D.edit?"":coverHTML(k,c.steps[k].v))+textBlock("step-"+k,c.steps[k],l.text,"What "+k+" asks, and how you answer it.")+"</article>"}).join("")+"</section>";
     const use=(c.use.t||D.edit?'<section class="panel pad lc96-sec"><h2>How I use it</h2>'+textBlock("use",c.use,"","How you use MSPC in your own games, move by move.")+"</section>":"")
       +(c.you.t||D.edit?'<section class="panel pad lc96-sec"><h2>How you use it</h2>'+textBlock("you",c.you,"","How a student uses it: the routine, the order, what to do when there is no time.")+"</section>":"");
     const ex='<section class="lc96-exs"><h2>MSPC in my games</h2><p class="small muted">Positions where the right move was hard to find. Try it first, then walk through the four steps with me.</p>'
@@ -199,6 +204,7 @@ const LC96=(()=>{
     const c=D.cfg;
     QA("[data-lc96-t]",view).forEach(t=>{set(t.getAttribute("data-lc96-t"),"t",t.value.trim())});
     QA("[data-lc96-a]",view).forEach(t=>{set(t.getAttribute("data-lc96-a"),"a",t.value.trim())});
+    QA("[data-lc96-v]",view).forEach(t=>{const y=vid(t.value);if(t.value.trim()&&!y)say("That is not a YouTube video link: "+t.value.trim().slice(0,60),"bad");set(t.getAttribute("data-lc96-v"),"v",y)});
     QA("[data-lc96-pick]",view).forEach(s=>{const i=+s.getAttribute("data-lc96-pick");if(c.examples[i])c.examples[i].id=s.value});
     QA("[data-lc96-title]",view).forEach(s=>{const i=+s.getAttribute("data-lc96-title");if(c.examples[i])c.examples[i].title=s.value.trim().slice(0,90)});
   }
@@ -219,12 +225,33 @@ const LC96=(()=>{
         s.close();say("Kept. Save & Publish to make it live.","good")})}})}catch(x){}
   }
   async function save(){
-    collect();const v=JSON.parse(JSON.stringify(D.cfg));
+    collect();const v=JSON.parse(JSON.stringify(D.cfg));try{localStorage.removeItem("lc96-vid")}catch(e){}
     const r=await rpc("lc89_cfg_save",{p_k:"mspc",p_v:v},true);
     if(r&&r.data&&r.data.ok){say("Published: the MSPC System page is live.","good");D.edit=false;D.auto=false;paint();return}
     const err=r&&r.data&&(r.data.error||r.data.message)||"";
     say(/key|check constraint|23514/i.test(String(err))?"Run "+SQL+" in Supabase first, then save again.":r&&r.status===401?"Sign in with the owner account.":"Could not publish: "+String(err||r&&r.status||"no answer").slice(0,120),"bad",8000);
   }
+  /* ---------- one video per letter ---------- */
+  const NAMES={M:"Move",S:"Specifics",P:"Priorities",C:"Calculation"};
+  const coverHTML=(k,v)=>v&&NAMES[k]?'<button type="button" class="lc96-vid" data-lc96-vid="'+E(v)+'" data-k="'+k+'" aria-label="Watch: Kyenzo explains '+NAMES[k]+'"><span class="lc96-vl" aria-hidden="true">'+k+'</span><span class="lc96-vp" aria-hidden="true">'+ic("play")+'</span><span class="lc96-vt"><b>Kyenzo explains '+NAMES[k]+"</b><small>One minute, one position</small></span></button>":"";
+  const playerHTML=v=>{const y=vid(v),tall=/shorts/.test(y);return'<div class="lc96-fr'+(tall?" is-tall":"")+'"><iframe src="https://www.youtube-nocookie.com/embed/'+E(y.slice(-11))+'?autoplay=1&rel=0&playsinline=1" title="Kyenzo explains" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'};
+  /* the published videos, for the schedule: asked once in 6 hours */
+  async function videos(){
+    try{const s=JSON.parse(localStorage.getItem("lc96-vid")||"null");if(s&&Date.now()-s.at<216e5)return s.v||{}}catch(e){}
+    const r=await rpc("lc89_cfg_public",{p_k:"mspc"}),v={};if(!(r&&r.data&&r.data.ok))return v;const c=clean(r.data.v||{});STEPS.forEach(k=>{if(c.steps[k].v)v[k]=c.steps[k].v});
+    try{localStorage.setItem("lc96-vid",JSON.stringify({at:Date.now(),v:v}))}catch(e){}return v;
+  }
+  /* under "Built on the MSPC System" on the schedule: the letter that costs this player most, explained by Kyenzo */
+  async function onSchedule(){
+    const b=Q("#view [data-lc145-mspc][data-lead]");if(!b||Q("[data-lc96-vid]",b))return;const k=b.getAttribute("data-lead"),v=(await videos())[k];
+    if(!v||!b.isConnected||Q("[data-lc96-vid]",b))return;css();b.insertAdjacentHTML("beforeend",coverHTML(k,v));
+  }
+  function onVideo(e){
+    const b=e.target&&e.target.closest&&e.target.closest("[data-lc96-vid]");if(!b)return;e.preventDefault();const v=b.getAttribute("data-lc96-vid");
+    if(view&&view.contains(b)){b.outerHTML=playerHTML(v);return}
+    try{openSheet({title:"Kyenzo explains "+(NAMES[b.getAttribute("data-k")]||""),cls:"lc96-sheet",noFocus:true,html:playerHTML(v)+'<div class="btn-row"><a class="btn btn-ghost" href="#'+ROUTE+'">All four letters</a></div>'})}catch(x){W_open(v)}
+  }
+  const W_open=v=>{try{window.open(v,"_blank","noopener")}catch(e){}};
   function onClick(e){
     if(!view||!view.isConnected)return;
     const play=e.target.closest&&e.target.closest("[data-lc96-play]");
@@ -258,6 +285,9 @@ const LC96=(()=>{
       +".lc96-run{display:grid;gap:14px;margin-top:10px}@media (min-width:900px){.lc96-run{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}}.lc96-bd{width:100%;max-width:520px}"
       +".lc96-walk{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}.lc96-wk{padding:10px 12px;border-radius:12px;background:#0f172a;border:1px solid #334155}.lc96-wk.is-move{border-color:#22c55e}.lc96-wk p{margin:4px 0}"
       +".lc96-msg{margin:8px 0;padding:10px 12px;border-radius:12px;background:#0f172a;border:1px solid #334155}.lc96-msg.is-good{border-color:#22c55e}.lc96-msg.is-off{border-color:#f87171}.lc96-msg.is-alt{border-color:#38bdf8}.lc96-msg.is-hint{border-color:#fbbf24}"
+      +".lc96-vid{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;margin:4px 0 12px;padding:12px 16px;border-radius:16px;border:1px solid rgba(56,189,248,.35);background:radial-gradient(120% 160% at 0% 0%,rgba(56,189,248,.28),rgba(15,23,42,0) 60%),#0f172a;color:#f8fafc;text-align:left;cursor:pointer;position:relative;overflow:hidden}.lc96-vid:hover{border-color:#38bdf8}.lc96-vl{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:92px;line-height:1;font-weight:900;color:rgba(56,189,248,.14)}"
+      +".lc96-vp{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#38bdf8;color:#0f172a;font-size:16px}.lc96-vt{position:relative}.lc96-vt b,.lc96-vt small{display:block}.lc96-vt small{color:#94a3b8;margin-top:2px}"
+      +".lc96-fr{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;margin:4px 0 12px}.lc96-fr.is-tall{aspect-ratio:9/16;max-width:340px;margin-left:auto;margin-right:auto}.lc96-fr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}"
       +".lc96-ed{display:grid;gap:6px;margin:6px 0}.lc96-play{margin:4px 0}.lc96-cta{text-align:center;display:grid;gap:8px;justify-items:center}.lc96-cta h2{margin:0}";
     document.head.appendChild(s);
   }
@@ -269,8 +299,10 @@ const LC96=(()=>{
         if(think){for(let i=think.length-1;i>=0;i--)if(think[i].href==="#kgames")think.splice(i,1);
           const t=think.filter(x=>x.href==="#think")[0];if(t){t.label="MSPC trainer";t.note="Find the moves I found in my own games, with MSPC"}
           if(!think.some(x=>x.href==="#"+ROUTE))think.unshift({href:"#"+ROUTE,icon:"book-open-reader",label:"MSPC System",note:"How I find the right move, with examples from my games"})}}catch(e){}
-      document.addEventListener("click",onClick);
+      document.addEventListener("click",onClick);document.addEventListener("click",onVideo,true);
+      window.addEventListener("lc138-built",()=>{setTimeout(()=>{onSchedule().catch(()=>{})},300)});
     }catch(e){console.error("lc96",e)}
   }
-  return{init:init,mount:mount,version:VERSION,_t:{fnv:fnv,clean:clean,catOf:catOf,pickDefaults:pickDefaults,numbered:numbered,sans:sans,letter:letter,state:()=>D,ex:()=>X,openEx:openEx,next:nextStep,play:u=>onMove({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})}};
+  function afterRender(r){if(r==="system"||r==="my-plan")[900,2600].forEach(ms=>setTimeout(()=>{onSchedule().catch(()=>{})},ms))}
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{vid:vid,videos:videos,onSchedule:onSchedule,fnv:fnv,clean:clean,catOf:catOf,pickDefaults:pickDefaults,numbered:numbered,sans:sans,letter:letter,state:()=>D,ex:()=>X,openEx:openEx,next:nextStep,play:u=>onMove({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})}};
 })(); /*@@end lc96*/
