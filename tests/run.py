@@ -863,7 +863,7 @@ EXPECT['lc110'] = [
   r"ERRORS 0"]
 EXPECT['ai982'] = [
   r"sacrifice\ rule\ \[the\ same\ answer\ as\ master_games\.py\ on\ 16\ positions\]:\ 16",
-  r"sacrifice\ details\ \[Bxh7\+\ the\ moved\ bishop,\ d4\ leaves\ the\ knight\ on\ f3,\ Qb8\+\ the\ queen\]:\ \['\{\"sq\":\"h7\",\"piece\":\"b\",\"down\":2,\"moved\":true\}',\ '\{\"sq\":\"f3\",\"piece\":\"n\",\"down\":3,\"moved\":false\}',\ '\{\"sq\":\"b8\",\"piece\":\"q\",\"down\":9,\"moved\":true\}'\]",
+  re.escape('sacrifice details [Bxh7+ the moved bishop, axb4 leaves the rook on a1, Qb8+ the queen; a queen trade and a rook taken back are none]: [\'{"sq":"h7","piece":"b","down":2,"moved":true}\', \'{"sq":"a1","piece":"r","down":2,"moved":false}\', \'{"sq":"b8","piece":"q","down":9,"moved":true}\', None, None]'),
   r"LC103\ \[a\ quiet\ move\ before\ a\ later\ sacrifice\ is\ not\ one;\ Qb8\+\ is;\ a\ capture\ line\ where\ they\ take\ 2\+\ is\]:\ \[None,\ 'q',\ True\]",
   r"brilliantChecked\ \[f4\ shown\ as\ an\ only\ move,\ Bxh7\+\ stays\ brilliant\]:\ \['great',\ 'brilliant'\]",
   r"no\ key\ \[AI\.on,\ AI\.chat\ refuses\ with\ byok,\ Make\ My\ Own\ byok,\ nothing\ sent\]:\ \[False,\ 'byok',\ 'byok',\ 0,\ 0\]",

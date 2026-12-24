@@ -314,10 +314,29 @@ def _see(b, sq):
     b2 = b.copy(); b2.push(m)
     return max(0, VALUES[p.piece_type] - _see(b2, sq))
 
+def _gain(b, m):
+    v = VALUES[b.piece_type_at(m.to_square)] if b.piece_at(m.to_square) else (1 if b.is_en_passant(m) else 0)
+    if m.promotion: v += VALUES[m.promotion] - 1
+    c = b.copy(stack=False); c.push(m); return v - _see(c, m.to_square)
+
+def _really_given(after, sq, got, lim):
+    """9.125.0 (the app's sacReal): they take the piece on sq; is the mover still down after his best capture (the
+    piece that moved: a point or more, another piece: two), or does he mate?"""
+    lost = VALUES[after.piece_type_at(sq)]
+    for x in list(after.legal_moves):
+        if x.to_square != sq: continue
+        c = after.copy(stack=False); c.push(x); best = 0; mate = False
+        for m in list(c.legal_moves):
+            d = c.copy(stack=False); d.push(m)
+            if d.is_checkmate(): mate = True; break
+            if c.is_capture(m): best = max(best, _gain(c, m))
+        if mate or got - lost + best <= lim: return True
+    return False
+
 def _is_sacrifice(board, move, reply_pv, me):
     """9.82.0 (the app's rule, sacrificeOf + lineSacrifice): THIS move gives material. (a) the moved piece (worth 3+) can be taken
     and it costs the mover 2+ (no defender, or a cheaper attacker); (b) the move leaves another piece (worth 3+) where the opponent
-    wins 2+ by a legal exchange; or (c) the engine line: they take 2+ with their reply and the mover is still down after the next
+    wins 2+ more than the move took, by a legal exchange; or (c) the engine line: they take 2+ with their reply and the mover is still down after the next
     move. Before 9.82.0 a deficit after the mover's NEXT move also counted, so a quiet move before a later sacrifice became
     "brilliant"."""
     b = board.copy(); pt = b.piece_type_at(move.from_square); val = VALUES[move.promotion or pt]
@@ -328,9 +347,10 @@ def _is_sacrifice(board, move, reply_pv, me):
     att = [x for x in b.legal_moves if x.to_square == to]
     if pt != chess.KING and val >= 3 and val - got >= 2 and att:
         cheap = min(100 if b.piece_type_at(x.from_square) == chess.KING else VALUES[b.piece_type_at(x.from_square)] for x in att)
-        if not b.attackers(me, to) or cheap < val: return True
+        if (not b.attackers(me, to) or cheap < val) and _really_given(b, to, got, -1): return True
     for sq, p in b.piece_map().items():
-        if p.color == me and p.piece_type not in (chess.KING, chess.PAWN) and sq != to and _see(b, sq) >= 2: return True
+        # 9.125.0: minus what the move itself takes: taking a knight while they take yours is a trade, no sacrifice
+        if p.color == me and p.piece_type not in (chess.KING, chess.PAWN) and sq != to and _see(b, sq) - got >= 2 and _really_given(b, sq, got, -2): return True
     seq = []
     for u in (reply_pv or [])[:2]:
         mv = chess.Move.from_uci(u)
