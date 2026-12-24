@@ -2005,6 +2005,7 @@ EXPECT['r9125'] = [
     'P2\\ the\\ mistake\\ explained\\ \\[the\\ position,\\ four\\ facts,\\ their\\ move\\ by\\ name,\\ the\\ better\\ move,\\ the\\ rule\\]:\\ \\[8,\\ 4,\\ True,\\ True,\\ True\\]',
     'P3\\ "What\\ happens"\\ plays\\ on\\ the\\ board\\ above\\ it\\ \\[the\\ line\\ is\\ there,\\ the\\ board\\ moved,\\ overflow\\]:\\ \\[True,\\ True,\\ 0\\]',
     'P4\\ "Show"\\ in\\ the\\ report\\ opens\\ the\\ same\\ panel:\\ walk',
+    re.escape('T6 drawn again while loading: the newest game still reviews itself [moves, remembered]: [15, 1]'),
     "T3\\ six\\ games,\\ the\\ rest\\ behind\\ one\\ button:\\ \\[6,\\ 'Show\\ all\\ 12\\ games',\\ 12\\]",
     "T4\\ the\\ mistake\\ is\\ a\\ puzzle\\ now\\ \\[text,\\ logged\\]:\\ \\['This\\ mistake\\ is\\ a\\ puzzle\\ now',\\ 1\\]",
     "T5\\ one\\ tap\\ starts\\ it\\ \\[page,\\ the\\ question\\]:\\ \\['\\#my\\-mistakes',\\ 'You\\ played\\ 5\\.Nxf7\\.\\ What\\ is\\ better\\?'\\]",
@@ -2107,6 +2108,11 @@ EXPECT['r9126'] = [
     re.escape('O5 at most twice a day: 0'),
     re.escape('L1 the server does not know the live bar [asked, then the bar is gone]: [True, False]'),
     re.escape('L2 the carousel maker [audio choices]: [True, False]'),
+    re.escape("E1 an empty Vault [no price, no pay button, says so, a way on, fits]: [False, False, True, '#trim', 0]"),
+    re.escape('E2 VIP says it too: True'),
+    re.escape('E3 with a review in it [the price, the pay button waits for the box]: [True, True]'),
+    re.escape('E4 the grown-ups corner [the week on the page, no promise of a mail every Sunday, says it is not on yet]: [True, False, True]'),
+    re.escape('E5 kids.html [no e-mail report or mailed code promised, the corner named, the same in Dutch, no sideways scroll]: [False, True, False, True, 0]'),
     'ERRORS 0']
 if __name__ == '__main__':
     todo = [a for a in sys.argv[1:] if a in ORDER] or ORDER

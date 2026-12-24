@@ -7,6 +7,8 @@
 #     the owner.
 #  O. The owner: deletion requests on #consents (two taps), the reminder names withdrawals, deletions and club requests.
 #  L. The live-stream bar goes away when the server does not know it; the carousel maker offers no voice-over.
+#  E. Nothing is promised or sold that is not there: an empty Review Vault is not for sale, the Kids page and the grown-ups corner do not
+#     promise an e-mail report while no mail service is connected.
 import json as _json
 from urllib.parse import urlparse as _up, parse_qs as _pq
 BASE = 'http://127.0.0.1:8765'
@@ -61,6 +63,7 @@ def sb(r):
             S['req'] = [x for x in S['req'] if x['email'] != args.get('p_email')]; return J(r, {'ok': True})
         if fn == 'lc100_admin_withdrawals': return J(r, {'ok': True, 'rows': []})
         if fn == 'lc99_admin_consents': return J(r, {'ok': True, 'rows': []})
+        if fn == 'rv_list': return J(r, {'ok': True, 'access': False, 'items': S.get('rv', [])})
         if fn == 'lc139_growth_extra': return J(r, {'ok': True, 'clubs': S['clubs']} if own else {'ok': False})
         return J(r, {'ok': False, 'error': 'stub'})
     return J(r, {'ok': False, 'error': 'stub'})
@@ -238,6 +241,28 @@ with sync_playwright() as p:
     first = [x[0] for x in CALLS if x[0] in ('arena:watch_ping', 'arena:pred_list')]
     out('L1 the server does not know the live bar [asked, then the bar is gone]', [len(first) > 0, pg.evaluate(HAS('.lc38-bar'))])
     out('L2 the carousel maker [audio choices]', pg.evaluate("(() => { const s = document.documentElement.innerHTML; return [/\\[\"none\",\"No audio\"\\],\\[\"music\",\"Background music\"\\]\\]/.test(s), /\"AI voice-over\"\\]/.test(s)]; })()"))
+    c.close()
+
+    # ---- E. nothing is promised or sold that is not there
+    c, pg = ctx(br, 'vault')
+    start(pg, [OLD, CFG140(False), SESS('newtok', 'player@example.com')], APP + '#review-vault', 4000)
+    v = pg.evaluate(TXT('[data-lc128-vault]'))
+    out('E1 an empty Vault [no price, no pay button, says so, a way on, fits]', ['€' in v, pg.evaluate(HAS('[data-lc128="vault-buy"]')), 'The first reviews are being recorded' in v, pg.evaluate("(document.querySelector('[data-lc128-soon] a.btn') || {}).hash"), pg.evaluate("Math.max(0, document.documentElement.scrollWidth - innerWidth)")])
+    pg.evaluate("location.hash = '#vip'"); pg.wait_for_timeout(1500)
+    out('E2 VIP says it too', 'The Review Vault included as soon as it opens' in pg.evaluate(TXT('[data-lc128-vip]')))
+    S['rv'] = [{'id': 1, 'category': 'Endgames', 'level': '1200-1600', 'title': 'A won rook ending', 'summary': '', 'has_video': True, 'has_game': True}]
+    pg.evaluate("location.hash = '#review-vault'"); pg.wait_for_timeout(1500); v = pg.evaluate(TXT('[data-lc128-vault]'))
+    out('E3 with a review in it [the price, the pay button waits for the box]', ['€60 for every review in the Vault' in v, pg.evaluate("document.querySelector('[data-lc128=\"vault-buy\"]').disabled")])
+    pg.evaluate("location.hash = '#kids'"); pg.wait_for_timeout(2500)
+    pg.evaluate("document.querySelector('[data-kgu]').click()"); pg.wait_for_timeout(500)
+    pg.evaluate("(() => { const q = document.querySelector('.k-lesson .k-text').innerText.match(/(\\d+) × (\\d+)/); document.querySelector('[data-kans]').value = String(q[1] * q[2]); document.querySelector('[data-kgate]').click(); })()"); pg.wait_for_timeout(900)
+    k = pg.evaluate(TXT('.k-parent'))
+    out('E4 the grown-ups corner [the week on the page, no promise of a mail every Sunday, says it is not on yet]', ['This week' in k, 'every Sunday' in k, 'not switched on yet' in k or 'numbers are at the top of this page' in k])
+    c.close()
+    c, pg = ctx(br, 'kidspage')
+    pg.goto(BASE + '/kids.html'); pg.wait_for_timeout(1500); en = pg.evaluate("document.body.innerText")
+    pg.select_option('select[aria-label="Language"], select', 'nl'); pg.wait_for_timeout(900); nl = pg.evaluate("document.body.innerText")
+    out('E5 kids.html [no e-mail report or mailed code promised, the corner named, the same in Dutch, no sideways scroll]', [bool(__import__('re').search(r'An e-mail with|you get a mail', en)), 'Open the grown-ups corner in the app' in en, bool(__import__('re').search(r'Een e-mail met|krijg je een mail', nl)), 'Open het hoekje voor ouders' in nl, pg.evaluate("Math.max(0, document.documentElement.scrollWidth - innerWidth)")])
     c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e and 'ERR_ABORTED' not in e]

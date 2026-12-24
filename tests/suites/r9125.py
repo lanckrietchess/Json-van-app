@@ -103,6 +103,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     out('T1 the newest game reviews itself [moves, a report]', _js(pg, "[document.querySelectorAll('#an-moves .mv').length, /Accuracy/.test(document.getElementById('an-report').innerText)]"))
     out('T2 the result right under the moves, the coach after it', _js(pg, "(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('#an-moves') < y('#an-report') && y('#an-report') < y('#coach') })()"))
+    # 9.126.0: the page is drawn again right after the game went on the board (late data): it comes back and is reviewed all the same
+    c2, p2 = app('trim-late', '#home', FREE, wait=2500)
+    p2.evaluate("(() => { let k = 0; const o = window.toast; window.toast = function (m) { if (/newest game is on the board/.test(m) && !k++) setTimeout(() => rerender(), 60); return o.apply(this, arguments) }; location.hash = '#trim' })()")
+    try: p2.wait_for_function("document.querySelectorAll('#an-moves .mv').length > 3 && /Review complete/i.test(document.getElementById('view').innerText)", timeout=90000)
+    except Exception: pass
+    out('T6 drawn again while loading: the newest game still reviews itself [moves, remembered]', [_js(p2, "document.querySelectorAll('#an-moves .mv').length"), _js(p2, "Object.keys(JSON.parse(localStorage.getItem('lc39-auto') || '{}')).length")]); c2.close()
     # LC162: the result and the mistakes right under the board
     P2 = "document.querySelector('section[data-lc162]')"
     try: pg.wait_for_function("LC162._t.state().mode === 'done'", timeout=15000)

@@ -225,13 +225,13 @@ const LC39=(()=>{
   /* 9.44.0: open Trim and your newest game that was not opened this way before is already on the board; when a daily (free) token is
      left, or reviews are unlimited, the review starts by itself. Never on the first-time road (it picks its own games), never over a game
      that is already loaded, never with a bought token. Once per visit. */
-  let autoVisit=false;
+  let autoVisit=false,autoIv=0,autoSaid=false;
   const movesKey=view=>QA("#an-moves .mv",view).map(x=>String(x.textContent||"").replace(/[^A-Za-z0-9+#=-]/g,"")).join(" ").slice(0,600);
-  function runAuto(view,n0){
-    let n=0;const iv=setInterval(()=>{
+  function runAuto(view,n0,done){
+    let n=0;clearInterval(autoIv);const iv=autoIv=setInterval(()=>{
       if(++n>40||hashNow()!=="trim"||!view.isConnected){clearInterval(iv);return}
       const rv=Q('[data-act="review"]',view),m=Q("#an-moves .mv",view),bar=Q("#an-review-bar",view);
-      if(rv&&!rv.disabled&&m&&!(bar&&!bar.hidden)){clearInterval(iv);wr("lc39-autog",{k:movesKey(view),n:n0||1,at:Date.now()});rv.click()}
+      if(rv&&!rv.disabled&&m&&!(bar&&!bar.hidden)){clearInterval(iv);wr("lc39-autog",{k:movesKey(view),n:n0||1,at:Date.now()});if(done)done();rv.click()}
     },400);
   }
   /* 9.125.0: the review that runs by itself was cut off (another page, a reload): it starts again when the person comes back to that game, twice at most */
@@ -242,20 +242,22 @@ const LC39=(()=>{
   }
   function autoTrim(view,list){
     try{
-      if(!list||!list.length||hashNow()!=="trim")return;if(resumeAuto(view)||autoVisit)return;autoVisit=true;
+      if(!list||!list.length||hashNow()!=="trim")return;if(resumeAuto(view)||autoVisit)return;
       if(CONFIG.lc39&&CONFIG.lc39.autoTrim===false)return;
       try{if(typeof LC42!=="undefined"&&LC42.owns())return}catch(e){}
       if(rd("lc39-jump",null))return;
       const mv=Q("#an-moves",view),ta=Q("#an-pgn",view);
       if(mv&&mv.querySelector(".mv")||ta&&String(ta.value||"").trim())return;   /* 9.125.0: "No game loaded yet" is not a game: this never ran */
       const seen=rd("lc39-auto",{})||{},sig=g=>String(g.site||"")+":"+String(g.t||"")+":"+String(g.opp||"");
-      const g=list.filter(x=>!seen[sig(x)])[0];if(!g)return;
-      seen[sig(g)]=Date.now();const ks=Object.keys(seen);if(ks.length>80)ks.sort((a,b)=>seen[a]-seen[b]).slice(0,ks.length-80).forEach(k=>{delete seen[k]});wr("lc39-auto",seen);
+      const g=list.filter(x=>!seen[sig(x)])[0];if(!g){autoVisit=true;return}
+      /* 9.126.0: the visit and this game only count as done when the review really starts. Before, a page that was drawn once more in the first second
+         (the courses, the membership) lost the board, and the newest game never came back by itself */
+      const done=()=>{autoVisit=true;seen[sig(g)]=Date.now();const ks=Object.keys(seen);if(ks.length>80)ks.sort((a,b)=>seen[a]-seen[b]).slice(0,ks.length-80).forEach(k=>{delete seen[k]});wr("lc39-auto",seen)};
       loadIntoTrim(view,g);
       let free=true;/* 9.87.0: the engine review is free and unlimited; deep coaching takes the token (LC118) */
-      say(free?"Your newest game is on the board. The Trim review runs by itself.":"Your newest game is on the board. Tap Run the Trim review when you are ready.","good");
-      if(!free)return;
-      runAuto(view,1);
+      if(!autoSaid){autoSaid=true;say(free?"Your newest game is on the board. The Trim review runs by itself.":"Your newest game is on the board. Tap Run the Trim review when you are ready.","good")}
+      if(!free)return done();
+      runAuto(view,1,done);
     }catch(e){}
   }
   function loadIntoTrim(view,g,steps){
@@ -588,7 +590,7 @@ const LC39=(()=>{
   function afterRender(route){
     try{
       const view=Q("#view");if(!view)return;
-      if(route!=="trim")autoVisit=false;
+      if(route!=="trim")autoVisit=autoSaid=false;
       setTimeout(()=>{try{paintStrip(route,view)}catch(e){console.error(e)}},60);
       /* some pages build their content a moment after render: paint now, then again whenever the page changes (every paint is idempotent) */
       const run=()=>{try{if(hashNow()===""&&route!=="home")return;const v=Q("#view");if(!v)return;if(!Q("#lc39-q",v))paintStrip(route,v);paintAdminCard(route,v);paintLibrary(route,v);paintShuffle(route,v);if(route==="account")paintAccount(v)}catch(e){console.error(e)}};

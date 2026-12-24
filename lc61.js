@@ -482,7 +482,7 @@
     const sheet=openSheet({title:"Your training schedule",cls:"lc61-sheet",noFocus:true,html:
       '<div class="lc61-coach"><span class="lc61-face" data-lc61-face></span><p><b>Coach Lanckriet:</b> three steps, nothing more. Do them in this order.</p><button type="button" class="btn btn-ghost btn-sm" data-lc61="coach-say" aria-label="Listen to the plan">Listen</button></div>'
       +'<ol class="lc61-steps">'+steps.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ol>'
-      +(course?'<p class="small muted">★ Newest star: '+esc(course.label)+'</p><div class="btn-row"><a class="btn btn-primary" data-close href="'+esc(course.href)+'">Go to this course</a></div>':'<div class="btn-row"><a class="btn btn-primary" data-close href="#theory">Go to this course</a></div>')});
+      +(course?'<p class="small muted">★ Newest star: '+esc(course.label)+'</p><div class="btn-row"><a class="btn btn-primary" data-close href="'+esc(course.href)+'">Go to this course</a></div>':'<div class="btn-row"><a class="btn btn-primary" data-close href="#openings">Go to this course</a></div>')});
     try{faceInto(Q("[data-lc61-face]",sheet.el||document))}catch(e){}
     wr("lc61-plan",{at:Date.now(),text:steps.join(" "),steps:steps});
   }

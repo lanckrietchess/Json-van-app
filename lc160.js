@@ -51,7 +51,7 @@ const LC160=(()=>{
     return'<section class="lc160-box" data-lc160-box aria-labelledby="lc160-h"><h2 id="lc160-h">How do you want to start?</h2><div class="lc160-two">'
       +L.map(x=>'<article class="lc160-c'+(x.best?" is-best":"")+'"><p class="lc160-k">'+E(x.k)+'</p><p class="lc160-p"><b>'+E(x.price)+"</b> <span>"+E(x.per)+"</span></p><ul>"+x.lines.map(l=>"<li>"+E(l)+"</li>").join("")+'</ul><button type="button" class="btn '+(x.id==="year"&&L.length>1?"btn-ghost":"btn-primary")+'" data-lc160="'+x.act+'">'+E(x.cta)+"</button></article>").join("")
       +'</div><p class="lc160-more">'+(m&&!hasMonth&&!L.some(x=>x.id==="start")?'<button type="button" data-lc160="month">Or '+E(eur(m))+" a month</button>":"")
-      +'<a href="#vip">VIP: tokens upfront and the Review Vault</a><a href="/buy/ebook?src=upgrades">Just the book, €9.99</a><a href="#trim">Stay on Free: every review is free</a></p>'
+      +'<a href="#vip">VIP: your tokens upfront, first access to new courses</a><a href="/buy/ebook?src=upgrades">Just the book, €9.99</a><a href="#trim">Stay on Free: every review is free</a></p>'
       +'<p class="small muted">Secure payment with Stripe. You read the terms and tick the box before you pay, and you can withdraw within 14 days.</p></section>'}
 
   /* ---------------- 5. Home ---------------- */
