@@ -319,7 +319,7 @@ EXPECT = {
            r"owner\ \[Edit\ this\ page\ shown\]:\ True",
            r"edit\ mode\ \[text\ fields\ for\ intro,\ M\ S\ P\ C,\ use,\ you;\ one\ picker\ per\ example\]:\ \[7,\ True\]",
            r"published\ \[key,\ intro,\ M,\ use,\ first\ example\ comments\]:\ \['mspc',\ 'MSPC\ is\ how\ I\ went\ from\ 355\ to\ 2105\.',\ 'Start\ with\ their\ last\ move\.',\ 'I\ run\ it\ on\ every\ move\.',\ 'Their\ pawn\ left\ the\ king\.',\ 'The\ knight\ takes\ and\ forks\.'\]",
-           r"published\ videos\ \[a\ Short\ stays\ a\ Short,\ a\ long\ link\ becomes\ short,\ no\ video\ is\ no\ link\]:\ \['https://www\.youtube\.com/shorts/abcDEF12345',\ 'https://youtu\.be/ZZzzZZ00\-_9',\ None,\ None\]",
+           r"published\ videos\ \[a\ Short\ stays\ a\ Short,\ a\ long\ link\ becomes\ short,\ no\ video\ is\ no\ link\]:\ \['https://www\.youtube\.com/shorts/abcDEF12345',\ 'https://youtu\.be/ZZzzZZ00\-_9',\ '',\ ''\]",
            r"player\ reads\ \[intro,\ M\ text,\ How\ I\ use\ it\ shown,\ How\ you\ use\ it\ hidden\]:\ \[True,\ True,\ 1\]",
            r"Coach\ Lanckriet\ audio\ \[intro\ clip\ plays,\ an\ old\ clip\ for\ a\ changed\ text\ does\ not,\ page\ and\ script\ agree\ on\ the\ fingerprint\]:\ \['/assets/audio/mspc/intro\.mp3',\ True,\ 'e40c292c'\]",
            r"his\ videos\ \[the\ letters\ with\ one,\ the\ cover,\ nothing\ of\ YouTube\ before\ a\ tap\],\ after\ it\ \[the\ address,\ taller\ than\ wide,\ overflow\]:\ \[\['MS',\ 'M\ Kyenzo\ explains\ Move\ One\ minute,\ one\ position',\ 0\],\ \['https://www\.youtube\-nocookie\.com/embed/abcDEF12345'\],\ True,\ 0\]",

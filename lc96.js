@@ -248,7 +248,7 @@ const LC96=(()=>{
   }
   function onVideo(e){
     const b=e.target&&e.target.closest&&e.target.closest("[data-lc96-vid]");if(!b)return;e.preventDefault();const v=b.getAttribute("data-lc96-vid");
-    if(view&&view.contains(b)){b.outerHTML=playerHTML(v);return}
+    if(view&&view.contains(b)&&!b.closest("[data-lc145-mspc]")){b.outerHTML=playerHTML(v);return}   /* on the schedule: a sheet, #view is the same element there */
     try{openSheet({title:"Kyenzo explains "+(NAMES[b.getAttribute("data-k")]||""),cls:"lc96-sheet",noFocus:true,html:playerHTML(v)+'<div class="btn-row"><a class="btn btn-ghost" href="#'+ROUTE+'">All four letters</a></div>'})}catch(x){W_open(v)}
   }
   const W_open=v=>{try{window.open(v,"_blank","noopener")}catch(e){}};

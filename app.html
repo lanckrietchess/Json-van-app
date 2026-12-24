@@ -32024,7 +32024,7 @@ const LC96=(()=>{
   }
   function onVideo(e){
     const b=e.target&&e.target.closest&&e.target.closest("[data-lc96-vid]");if(!b)return;e.preventDefault();const v=b.getAttribute("data-lc96-vid");
-    if(view&&view.contains(b)){b.outerHTML=playerHTML(v);return}
+    if(view&&view.contains(b)&&!b.closest("[data-lc145-mspc]")){b.outerHTML=playerHTML(v);return}   /* on the schedule: a sheet, #view is the same element there */
     try{openSheet({title:"Kyenzo explains "+(NAMES[b.getAttribute("data-k")]||""),cls:"lc96-sheet",noFocus:true,html:playerHTML(v)+'<div class="btn-row"><a class="btn btn-ghost" href="#'+ROUTE+'">All four letters</a></div>'})}catch(x){W_open(v)}
   }
   const W_open=v=>{try{window.open(v,"_blank","noopener")}catch(e){}};
@@ -49226,7 +49226,7 @@ const LC166=(()=>{
       +".lc166-i{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#38bdf8;color:#0f172a;font-size:18px}.lc166-done{margin:12px 0;padding:12px 14px;border-radius:12px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.35);color:#bbf7d0;font-size:.92rem}"
       +".lc166-sw{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer}.lc166-sw input{position:absolute;opacity:0;width:1px;height:1px}.lc166-sw b{display:block;font-size:.95rem}.lc166-sw small{display:block;color:#94a3b8;font-size:.8rem}"
       +".lc166-tg{flex:none;width:44px;height:26px;border-radius:13px;background:#475569;position:relative;transition:background .15s}.lc166-tg:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.lc166-sw input:checked+.lc166-tg{background:#38bdf8}.lc166-sw input:checked+.lc166-tg:after{left:21px}.lc166-sw input:focus-visible+.lc166-tg{outline:2px solid #38bdf8;outline-offset:2px}"
-      +"@media(max-width:420px){.lc166-ask{flex-direction:column}.lc166-ask .btn{flex:1 1 100%}}#view.lc160-account>[data-lc166-acc]{order:3}";
+      +"@media(max-width:420px){.lc166-ask{flex-direction:column}.lc166-ask .btn{flex:1 1 100%}}#view.lc160-account>[data-lc166-acc]{order:1}";
     D.head.appendChild(s);
   }
   function init(){
@@ -49251,7 +49251,9 @@ const LC166=(()=>{
      count and the results, the analysed ones for the moves); a page only shows when there is something true to say, and nothing under 3 games.
      The card stands on Home and on "Today" from Monday to Thursday until it is opened or closed; #week opens it any time (My progress, the message of
      LC166). "Share" makes a 1080 x 1920 picture with the player's own invite link (LC19's QR code). The older VIP Wrapped (LC19) keeps the month.
-     Everything on the device: no server, no AI, no cost. Suite: python tests/run.py r9129; node tests/lc167_unit.test.js. */
+     Everything on the device: no server, no AI, no cost. Suite: python tests/run.py r9129; node tests/lc167_unit.test.js.
+     By mail too (LC170, functions/mail): a switch on the last page and under Account, off until the person taps it, and only shown to a signed-in
+     player while the server has a mail server (lc170_get().ready). Every Monday, no games that week = no mail. */
 const LC167=(()=>{
   "use strict";
   const VERSION="9.127.0",K="lc167",D=document,W=window,MIN=3;
@@ -49323,7 +49325,7 @@ const LC167=(()=>{
     if(x.k==="worst")return H("This one hurt most",E(no(w.worst.fen)+w.worst.san),"Better: <b>"+E(no(w.worst.fen)+w.worst.best)+"</b>",'<figure class="lc167-b">'+board(w.worst,true)+'</figure><p class="lc167-leg"><i class="is-l"></i>played <i class="is-w"></i>better</p>');
     const f=w.lead?thought(w.lead.k):null;
     return H("One thing for next week",f?"“"+E(f.thought)+"”":"Play, then look back.",f?"Ask it on every move. Only this one.":"One review after every session is enough.",
-      '<div class="lc167-go"><button type="button" class="btn btn-primary" data-lc167="share">'+ic("share-nodes")+' Share my week</button><a class="btn btn-ghost" href="#schedule" data-lc167="train">My training for this week</a></div>');
+      '<div class="lc167-go"><button type="button" class="btn btn-primary" data-lc167="share">'+ic("share-nodes")+' Share my week</button><a class="btn btn-ghost" href="#schedule" data-lc167="train">My training for this week</a></div><div data-lc167-mb></div>');
   }
 
   /* ================= the story ================= */
@@ -49332,6 +49334,7 @@ const LC167=(()=>{
     const b=Q("#lc167");if(!b||!S)return;const x=S.P[S.i];
     Q(".lc167-bars",b).innerHTML=S.P.map((_,i)=>'<span class="'+(i<S.i?"is-done":i===S.i?"is-on":"")+'"></span>').join("");
     const m=Q(".lc167-p",b);m.className="lc167-p is-"+x.k;m.innerHTML=pageHTML(S.w,x);
+    const mb=Q("[data-lc167-mb]",m);if(mb)mail().then(r=>{if(r&&mb.isConnected)mb.innerHTML=mailHTML(r)});
     Q("[data-lc167=back]",b).disabled=S.i===0;const n=Q("[data-lc167=next]",b);n.hidden=S.i===S.P.length-1;Q(".lc167-n",b).textContent=(S.i+1)+" / "+S.P.length;
   }
   function open(w,prev){
@@ -49345,6 +49348,24 @@ const LC167=(()=>{
   function shut(){const b=Q("#lc167");if(!b)return;b.remove();D.documentElement.classList.remove("lc167-open");const r=S&&S.back;S=null;if(r&&r.isConnected&&r.focus)try{r.focus({preventScroll:true})}catch(e){}if(route()==="week")location.hash="#progress"}
   const step=d=>{if(!S)return;const i=S.i+d;if(i<0||i>=S.P.length)return;S.i=i;draw()};
 
+  /* ================= by mail, every Monday (LC170) ================= */
+  const rpc=async(fn,a)=>{try{const t=await LC26.sync.token();if(!t)return null;const r=await LC26.sync.http("/rest/v1/rpc/"+fn,{method:"POST",headers:{Authorization:"Bearer "+t},body:JSON.stringify(a||{})});return r&&r.data||null}catch(e){return null}};
+  let MP=null,MU="";
+  function mail(){
+    let u="";try{const x=LC26.sync.session();u=x&&!W.__lcSim?String(x.uid||x.email||"1"):""}catch(e){}if(!u)return Promise.resolve(null);
+    if(!MP||MU!==u){MU=u;MP=rpc("lc170_get").then(r=>{if(!r)MP=null;return r&&r.ok&&r.ready?r:null})}return MP;
+  }
+  const mailHTML=r=>'<label class="lc167-m"><input type="checkbox" data-lc167-mail'+(r.on?" checked":"")+'><span class="lc167-tg" aria-hidden="true"></span><span><b>My chess week by mail</b><small>Every Monday'+(r.email?" to "+E(r.email):"")+". One tap in the mail stops it.</small></span></label>";
+  async function mailSet(i){
+    const v=i.checked;i.disabled=true;let w={};try{w=LC166._t.who()}catch(e){}const r=await rpc("lc170_set",{p_on:v,p_site:w.site||"",p_username:w.username||""});i.disabled=false;
+    if(r&&r.ok){MP=null;say(v?"Done. Every Monday, as long as you play.":"You get no more weekly mails.",v?"good":"");return}
+    i.checked=!v;say(r&&r.error==="no_email"?"Confirm your e-mail address first, then try again.":"That did not work. Check your connection and try again.","bad");
+  }
+  async function account(){
+    const v=Q("#view");if(!v||route()!=="account"||Q("[data-lc167-acc]",v))return;const r=await mail();if(!r||route()!=="account"||Q("[data-lc167-acc]",v))return;css();
+    const s=D.createElement("section");s.className="panel pad";s.setAttribute("data-lc167-acc","");s.innerHTML=mailHTML(r);const a=Q("[data-lc166-acc]",v)||Q("[data-lc141-acc]",v);if(a)a.insertAdjacentElement(a.hasAttribute("data-lc166-acc")?"afterend":"beforebegin",s);else v.appendChild(s);
+  }
+
   /* ================= the picture ================= */
   const svgImg=s=>new Promise(res=>{if(!s)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)});
   async function picture(w){
@@ -49357,10 +49378,10 @@ const LC167=(()=>{
     g.font=F(230);T(String(w.l),x,470,F(230),"#f87171");x+=g.measureText(String(w.l)).width+24;T("lost",x,470,F(48,600),"#cbd5e1");
     const R=w.row.slice(-44),cw=Math.min(40,(X-160)/Math.max(R.length,1)-6);R.forEach((r,i)=>{g.fillStyle=r==="w"?"#4ade80":r==="l"?"#f87171":"#64748b";g.beginPath();const bx=80+i*(cw+6);if(g.roundRect)g.roundRect(bx,540,cw,54,Math.min(10,cw/3));else g.rect(bx,540,cw,54);g.fill()});
     let y=690;if(w.rating&&w.rating.d>0){T(sign(w.rating.d)+" rating",80,y,F(64),"#f8fafc");T(w.rating.from+" → "+w.rating.to,X-80,y,F(48,600),"#94a3b8","right");y+=90}
-    const m=w.best||w.worst;if(m){T(w.best?"My best move: "+no(m.fen)+m.san:"I will not play this again: "+no(m.fen)+m.san,80,y+10,F(44,700),"#f8fafc");const i=await svgImg(board(m,!w.best));if(i)g.drawImage(i,190,y+50,700,700);y+=800}
+    const m=w.best||w.worst;if(m){T(w.best?"My best move: "+no(m.fen)+m.san:"I will not play this again: "+no(m.fen)+m.san,80,y+10,F(44,700),"#f8fafc");const i=await svgImg(board(m,!w.best));if(i)g.drawImage(i,220,y+50,640,640);y+=740}
     const f=w.lead?thought(w.lead.k):null;if(f&&y<1600){T("This week I ask on every move:",80,y+20,F(36,500),"#94a3b8");T("“"+f.thought+"”",80,y+72,F(f.thought.length>44?36:42,700),"#38bdf8")}
     T("Lanckriet Chess",80,Y-150,F(46),"#f8fafc");T("Train the way you actually lose games.",80,Y-96,F(32,500),"#94a3b8");
-    try{const l=Friends.link();LC19.ui._t.drawQR(g,l,X-300,Y-300,220)}catch(e){}
+    try{const l=Friends.link();LC19.ui._t.drawQR(g,l,X-80-220,Y-76-220,220)}catch(e){}
     return new Promise(res=>c.toBlob(res,"image/png"));
   }
   async function share(b){
@@ -49406,7 +49427,7 @@ const LC167=(()=>{
   }
   function onKey(e){
     if(!Q("#lc167"))return;if(e.key==="Escape"){e.preventDefault();shut()}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}else if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}
-    else if(e.key==="Tab"){const f=QA("#lc167 button:not([disabled]):not([hidden]),#lc167 a[href]");if(!f.length)return;const i=f.indexOf(D.activeElement);if(e.shiftKey?i<=0:i===f.length-1){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}
+    else if(e.key==="Tab"){const f=QA("#lc167 button:not([disabled]):not([hidden]),#lc167 a[href],#lc167 input");if(!f.length)return;const i=f.indexOf(D.activeElement);if(e.shiftKey?i<=0:i===f.length-1){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}
   }
   function css(){
     if(Q("#lc167-css"))return;const s=D.createElement("style");s.id="lc167-css";
@@ -49416,17 +49437,18 @@ const LC167=(()=>{
       +".lc167-let{display:block;font-size:clamp(150px,52vw,250px);line-height:.82;color:#38bdf8}.lc167-w{color:#4ade80}.lc167-l{color:#f87171}.lc167-d{color:#94a3b8}.lc167-sub{color:#cbd5e1;font-size:17px;line-height:1.45;margin-top:8px!important}.lc167-sub b{color:#f8fafc}"
       +".lc167-row{list-style:none;display:flex;flex-wrap:wrap;gap:5px;margin:20px 0 0;padding:0}.lc167-row li{width:20px;height:30px;border-radius:6px;background:#64748b;animation:lc167pop .3s both}.lc167-row .is-w{background:#4ade80}.lc167-row .is-l{background:#f87171}.lc167-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"
       +".lc167-b{margin:14px 0 0}.lc167-b svg{display:block;width:100%;height:auto;max-width:min(100%,46vh);border-radius:12px}.lc167-leg{color:#94a3b8;font-size:13px;margin-top:8px!important}.lc167-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px}.lc167-leg i:first-child{margin-left:0}.lc167-leg .is-l{background:#ef4444}.lc167-leg .is-w{background:#22c55e}.lc167-go{display:grid;gap:10px;margin-top:22px}.lc167-go .btn{min-height:50px;justify-content:center}"
-      +".lc167-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px}.lc167-nav .btn{min-height:48px;min-width:56px;justify-content:center}.lc167-nav [data-lc167=next]{min-width:128px}.lc167-nav [disabled]{opacity:.3}.lc167-n{color:#64748b;font-size:13px}"
+      +".lc167-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px}.lc167-nav .btn{min-height:48px;min-width:56px;justify-content:center}.lc167-nav [data-lc167=next]{min-width:128px}.lc167-nav [disabled]{opacity:.3}.lc167-nav [hidden]{visibility:hidden}.lc167-n{color:#64748b;font-size:13px}"
       +".lc167-card{position:relative;margin:12px 0;padding:18px;border-radius:20px;border:1px solid rgba(56,189,248,.4);background:radial-gradient(120% 140% at 100% 0%,rgba(56,189,248,.26),transparent 58%),#111c33}.lc167-card h2{margin:2px 0 4px;font-size:1.5rem;line-height:1.15}.lc167-card p{margin:0 0 12px;color:#cbd5e1}.lc167-card p.lc167-k{margin:0;color:#38bdf8;font-size:.85rem}.lc167-card .btn{min-height:46px}.lc167-x{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;color:#94a3b8;font-size:20px;cursor:pointer}"
+      +".lc167-m{display:flex;align-items:center;gap:12px;min-height:52px;margin-top:16px;cursor:pointer;text-align:left}.lc167-m input{position:absolute;opacity:0;width:1px;height:1px}.lc167-m b{display:block;font-size:.95rem}.lc167-m small{display:block;color:#94a3b8;font-size:.8rem;overflow-wrap:anywhere}.lc167-tg{flex:none;width:44px;height:26px;border-radius:13px;background:#475569;position:relative;transition:background .15s}.lc167-tg:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.lc167-m input:checked+.lc167-tg{background:#38bdf8}.lc167-m input:checked+.lc167-tg:after{left:21px}.lc167-m input:focus-visible+.lc167-tg{outline:2px solid #38bdf8;outline-offset:2px}[data-lc167-acc] .lc167-m{margin-top:0}#view.lc160-account>[data-lc167-acc]{order:1}"
       +"@keyframes lc167in{from{opacity:0;transform:translateY(10px)}}@keyframes lc167pop{from{opacity:0;transform:scaleY(.2)}}@media(prefers-reduced-motion:reduce){.lc167-p,.lc167-row li{animation:none}}";
     D.head.appendChild(s);
   }
   function init(){
     if(W.__lc167Up)return;W.__lc167Up=true;
     try{if(typeof MOUNT!=="undefined"){MOUNT.week=mount;try{DOC_TITLES.week="Your chess week";ROUTE_TITLES.week="your chess week"}catch(e){}}const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc167){lv.__lc167=1;lv.minLevel=r=>r==="week"?1:o(r)}}catch(e){}
-    D.addEventListener("click",onClick);D.addEventListener("keydown",onKey,true);W.addEventListener("popstate",()=>{if(Q("#lc167")&&route()!=="week")shut()});
+    D.addEventListener("click",onClick);D.addEventListener("keydown",onKey,true);D.addEventListener("change",e=>{const i=e.target;if(i&&i.matches&&i.matches("[data-lc167-mail]"))mailSet(i)});W.addEventListener("popstate",()=>{if(Q("#lc167")&&route()!=="week")shut()});
   }
-  function afterRender(){const r=route();if(r==="home"||r==="community")setTimeout(()=>{card().catch(()=>{})},900);if(r==="progress")[500,1500].forEach(ms=>setTimeout(link,ms))}
+  function afterRender(){const r=route();if(r==="home"||r==="community")setTimeout(()=>{card().catch(()=>{})},900);if(r==="progress")[500,1500].forEach(ms=>setTimeout(link,ms));if(r==="account")setTimeout(()=>{account().catch(()=>{})},700)}
   return{init:init,afterRender:afterRender,version:VERSION,show:show,_t:{week:week,pages:pages,pageHTML:pageHTML,range:range,span:span,elo:elo,picture:picture,open:open,card:card,state:()=>S}};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=LC167;
@@ -49472,7 +49494,7 @@ const LC168=(()=>{
     const m=!last||Date.now()-new Date(last.at)>3*DAY?["The nightly copy did not run","The last good one is "+(last?ago(last.at):"missing")+". Open Admin > Nightly copy."]:!r.got_at||Date.now()-new Date(r.got_at)>30*DAY?["Take a copy home","One tap a month: Admin > Nightly copy > Download."]:null;
     if(m)try{Quiet.push("rank",m[0],m[1])}catch(e){}
   }
-  function css(){if(Q("#lc168-css"))return;const s=D.createElement("style");s.id="lc168-css";s.textContent=".lc168-now{display:flex;gap:14px;align-items:center;padding:16px;border-radius:16px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.35);font-size:1.05rem}.lc168-now i,.lc168-now svg{color:#4ade80;font-size:24px}.lc168-now.is-late{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.45)}.lc168-now.is-late i{color:#fbbf24}.lc168-now small,.lc168-l small{display:block;color:#94a3b8;font-size:.85rem;margin-top:2px}.lc168-l{list-style:none;margin:14px 0;padding:0}.lc168-l li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(148,163,184,.18)}.lc168-l .btn{min-height:44px}.lc168-err{color:#fca5a5;margin:8px 0 0}";D.head.appendChild(s)}
+  function css(){if(Q("#lc168-css"))return;const s=D.createElement("style");s.id="lc168-css";s.textContent=".lc168-now{margin-top:12px;display:flex;gap:14px;align-items:center;padding:16px;border-radius:16px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.35);font-size:1.05rem}.lc168-now i,.lc168-now svg{color:#4ade80;font-size:24px}.lc168-now.is-late{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.45)}.lc168-now.is-late i{color:#fbbf24}.lc168-now small,.lc168-l small{display:block;color:#94a3b8;font-size:.85rem;margin-top:2px}.lc168-l{list-style:none;margin:14px 0;padding:0}.lc168-l li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(148,163,184,.18)}.lc168-l .btn{min-height:44px}.lc168-err{color:#fca5a5;margin:8px 0 0}";D.head.appendChild(s)}
   function init(){
     if(W.__lc168Up)return;W.__lc168Up=true;try{if(typeof MOUNT!=="undefined"){MOUNT.backups=mount;try{DOC_TITLES.backups="Nightly copy"}catch(e){}}const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc168){lv.__lc168=1;lv.minLevel=r=>r==="backups"?1:o(r)}}catch(e){}
     D.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-lc168]");if(b&&!b.disabled){e.preventDefault();get(b)}});setTimeout(()=>{look().catch(()=>{})},25000);

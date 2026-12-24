@@ -108,9 +108,9 @@ with sync_playwright() as p:
     out('E3 the older local note [without the server messages: shown; with them: quiet]', [a, pg.evaluate("window.__push().shown.length")]); c.close()
 
     # ---------- F. the server follows the person ----------
-    c, pg = app('sync', '#home', FREE + "; localStorage.setItem('lc166', JSON.stringify({ on: true, at: Date.now(), ep: 'https://fcm.googleapis.com/fcm/send/t1', name: 'tester', uid: '' })); localStorage.setItem('t-push', JSON.stringify({ perm: 'granted', answer: 'granted', asked: 0, made: 1, shown: [], sub: { ep: 'https://fcm.googleapis.com/fcm/send/t1', key: [1] } }))")
+    c, pg = app('sync', '#home', FREE + "; localStorage.setItem('lc166', JSON.stringify({ on: true, at: Date.now(), ep: 'https://fcm.googleapis.com/fcm/send/t1', name: 'tester', uid: ((JSON.parse(localStorage.getItem('lc26-auth') || '{}')).email || '') })); localStorage.setItem('t-push', JSON.stringify({ perm: 'granted', answer: 'granted', asked: 0, made: 1, shown: [], sub: { ep: 'https://fcm.googleapis.com/fcm/send/t1', key: [1] } }))")
     del P6['calls'][:]; pg.evaluate("LC166.sync()"); pg.wait_for_timeout(500); a = names().count('lc166_sub')
-    pg.evaluate("App.profile.chess_com_username = 'student_two'; LC166.sync()"); pg.wait_for_timeout(700)
+    pg.evaluate("Elo.acct = s => s === 'chesscom' ? { user: 'student_two' } : null; LC166.sync()"); pg.wait_for_timeout(700)
     out('F1 nothing changed: nothing sent; another chess name: the server hears it [0, the name]', [a, ((last('lc166_sub') or {}).get('p') or {}).get('username')]); c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e and 'ERR_ABORTED' not in e]

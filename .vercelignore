@@ -1,5 +1,5 @@
 # Keep the server code, the tests, the build scripts and the notes off the public site.
-# The site itself is: index.html (landing), app.html (the app), kids / seniors / clubs / newyear / buy / l / stage / 404.html, reset.html,
+# The site itself is: index.html (landing), app.html (the app), kids / seniors / clubs / newyear / buy / l / stage / 404.html, reset.html, mail-off.html,
 # privacy.html, terms.html, delete-account.html, sw.js, robots.txt, sitemap.xml, data/,
 # manifest.webmanifest, version.json, content.json, mspc-notes.json, puzzle-alts.json, short-texts.json, icons/, assets/, engine/.
 server/

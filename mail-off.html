@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Stop the weekly mail · Lanckriet Chess</title><link rel="icon" href="/icons/icon-192.png">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:radial-gradient(120% 60% at 90% 0%,rgba(56,189,248,.18),transparent 60%),#0f172a;color:#cbd5e1;font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:420px}h1{margin:0 0 8px;color:#f8fafc;font-size:28px;line-height:1.15}p{margin:0 0 20px}button,a.b{display:inline-block;min-height:48px;padding:13px 22px;border:0;border-radius:12px;background:#38bdf8;color:#0f172a;font:700 17px system-ui;text-decoration:none;cursor:pointer;box-sizing:border-box}button[disabled]{opacity:.5}a{color:#38bdf8}</style>
+</head>
+<body><main><h1 id="h">Stop the weekly mail?</h1><p id="p">You get no more recaps by mail. In the app your chess week stays as it is.</p><button id="b" type="button">Yes, stop it</button></main>
+<script>
+/* LC170: out of the weekly mail without signing in. The token in the link belongs to one address; nothing happens before the tap. */
+(function(){var t=(/[?&]t=([0-9a-f-]{36})(&|$)/.exec(location.search)||[])[1],h=document.getElementById("h"),p=document.getElementById("p"),b=document.getElementById("b");
+  function say(a,c){h.textContent=a;p.textContent=c}
+  if(!t){say("This link is not complete","Open the link in the mail once more, or switch the mail off in the app under Account.");b.outerHTML='<a class="b" href="/app.html#account">Open the app</a>';return}
+  b.onclick=function(){b.disabled=true;fetch("https://wllljllajadiwjdsageu.supabase.co/functions/v1/mail/off?t="+t,{method:"POST"}).then(function(r){if(!r.ok)throw 0;say("Done","You get no more weekly mails. Changed your mind? Switch it on again in the app under Account.");b.outerHTML='<a class="b" href="/app.html#account">Open the app</a>'}).catch(function(){b.disabled=false;say("That did not work","Check your connection and tap once more.")})}})();
+</script></body></html>
