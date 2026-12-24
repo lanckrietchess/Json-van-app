@@ -834,7 +834,7 @@ EXPECT['lc110'] = [
   r"new player \[level, unlocked, cleanCfg\]: \[1, False, '\{\"on\":false,\"level\":100,\"core\":\[\"#trim\"\]\}'\]",
   r"Train menu \[items, last row\]: \[\['#trim', '#features'\], '13 more open at Level 20 \| You are Level 1\. See what they are\.'\]",
   r"Learn menu \[items\]: \['#books', '#system', '#bot', '#features'\]",
-  r"Social menu \[items\]: \['#community', '#friends', '#refer', '#giveaway', '#coach-chat', '#rivals', '#features'\]",
+  r"Social menu \[items\]: \['#community', '#friends', '#refer', '#coach-chat', '#rivals', '#features'\]",
   r"Ranked menu \[items\]: \['#ranked-shuffle', '#features'\]",
   r"hidden page still opens from a link \[hash, page shown\]: \['#openings', True\]",
   r"locked page \[title, level line, extras listed, no switches\]: \['Your core Hub.*', True, True, 0\]",

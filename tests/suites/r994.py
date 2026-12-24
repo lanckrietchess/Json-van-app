@@ -145,7 +145,7 @@ with sync_playwright() as p:
         const sans = h.slice(0, 7).concat([alt]); const html = V34.reportExtra({ A: { moves: sans.map(s => ({ san: s })), user: 'b', review: null } });
         return { sans: sans, html: html }; } return null; })()""")
     pg.evaluate("(h) => { const d = document.createElement('div'); d.id = 'lc126-test'; d.innerHTML = h; document.querySelector('#view').prepend(d); }", (ex or {}).get('html', ''))
-    out('O1 opening exit under the Trim report [card, the move, the course move, the line button]', pg.evaluate("(() => { const b = document.querySelector('#lc126-test [data-lc126-exit]'); return b ? [/You left/.test(b.innerText), /move 4\\.\\.\\./.test(b.innerText), /The course plays/.test(b.innerText), !!b.querySelector('[data-lc126-line]')] : null; })()"))
+    out('O1 opening exit under the Trim report [card, the move, the course move, the line button]', pg.evaluate("(() => { const b = document.querySelector('#lc126-test [data-lc126-exit]'); return b ? [/Your opening/i.test(b.innerText), /move 4/.test(b.innerText) && /you played/.test(b.innerText), /In my .* course I play/.test(b.innerText), !!b.querySelector('[data-lc126-line]')] : null; })()"))
     pg.click('#lc126-test [data-lc126-line]'); pg.wait_for_timeout(1200)
     out('O2 Learn the right move [the course trainer on that line, learn mode]', pg.evaluate("[location.hash, App.ui.op.screen, App.ui.op.mode, !!App.ui.op.lineId]"))
     pg.evaluate("""window.dispatchEvent(new CustomEvent('lc119-game', { detail: { x: { id: 'cc:new1', t: Date.now() - 600000, color: 'w', opp: 'bob', res: 'loss', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. Ng5 Nh6 *',

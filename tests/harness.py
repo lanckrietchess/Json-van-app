@@ -37,6 +37,6 @@ def mkctx(browser, w, h, mobile=False):
     c.route('**/*', route); c.add_init_script(script=INIT); return c
 def watch(page, tag):
     page.on('console', lambda m: errs.append(tag+' console: '+m.text) if m.type=='error' else None)
-    page.on('pageerror', lambda e: errs.append(tag+' PAGEERROR: '+str(e)))
+    page.on('pageerror', lambda e: errs.append(tag+' PAGEERROR: '+str(e)+' | '+' '.join(str(getattr(e,'stack','') or '').split('\n')[1:4])[:400]))
 def out(k,v): print(k+':', v, flush=True)
 LAST_BOT="(() => { const m = [...document.querySelectorAll('#coach-chat .msg-bot:not(.typing)')]; return m.length ? m[m.length-1].innerText.slice(0,420) : ''; })()"

@@ -12,7 +12,10 @@ const LC160=(()=>{
         module keeps drawing its own block, personal offers (the Sprint, "Your €25 counts", the trial status) stay on top.
      3. The Pro and VIP cards get a button that really leads to Pro and VIP.
      4. On the money pages (Upgrades, VIP, New Year, the Review Vault) the guide banner (LC88) steps aside.
-     Members keep the page as it was. ?lc160=0 switches it off for one tab. */
+     Members keep the page as it was. ?lc160=0 switches it off for one tab.
+     5. Home (15 blocks, seven phone screens) starts with today's work for everyone who has reviewed a game or signed in: the session, the
+        puzzle from their own mistakes, the missions and the Working Point. What a new visitor needs (the welcome text, the tour, the
+        method, the leaderboard, Kyenzo's story) sits behind one tap at the bottom. */
   const VERSION="9.125.0";
   const W=typeof window!=="undefined"?window:{},D=typeof document!=="undefined"?document:null;
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
@@ -50,6 +53,19 @@ const LC160=(()=>{
       +'</div><p class="lc160-more">'+(m&&!hasMonth&&!L.some(x=>x.id==="start")?'<button type="button" data-lc160="month">Or '+E(eur(m))+" a month</button>":"")
       +'<a href="#vip">VIP: tokens upfront and the Review Vault</a><a href="/buy/ebook?src=upgrades">Just the book, €9.99</a><a href="#trim">Stay on Free: every review is free</a></p>'
       +'<p class="small muted">Secure payment with Stripe. You read the terms and tick the box before you pay, and you can withdraw within 14 days.</p></section>'}
+
+  /* ---------------- 5. Home ---------------- */
+  /* its older sections have no name of their own: they are found by their title */
+  const HOME=[["next",/^Before your next game/i],["missions",/complete today$/i],["system",/^Your MSPC system/i],["point",/^Your working point/i],["about",/^The 3T Method/i],["about",/^Where are you losing rating/i],["about",/^\d{3} (→ )?2105/]];
+  const started=()=>{try{if(LC94._t.reviewDone())return true}catch(e){}try{const s=LC26.sync.session();return!!(s&&s.email)}catch(e){return false}};
+  function home(){
+    const v=view();if(!v)return;const yes=!off&&route()==="home"&&started()&&!editing();
+    v.classList.toggle("lc160-home",yes);
+    if(!yes){const b=Q("[data-lc160-about]",v);if(b)b.remove();return}
+    Array.from(v.children).forEach(c=>{if(c.__lc160h||!c.matches||!c.matches("section.section"))return;const t=String(c.textContent||"").replace(/\s+/g," ").trim().slice(0,400),h=(Array.from(c.querySelectorAll("h2,h3,.eyebrow,.kicker,p")).slice(0,3).map(x=>String(x.textContent||"").replace(/\s+/g," ").trim()).concat([t]));
+      const m=HOME.filter(x=>h.some(z=>x[1].test(z)))[0];if(m){c.setAttribute("data-lc160-home",m[0]);c.__lc160h=1}});
+    if(!Q("[data-lc160-about]",v)){const b=D.createElement("button");b.type="button";b.className="lc160-fold";b.setAttribute("data-lc160-about","");b.setAttribute("aria-expanded","false");b.innerHTML='<span>The method, the tour and the leaderboard</span><i aria-hidden="true">＋</i>';v.appendChild(b)}
+  }
 
   /* ---------------- 2. the page ---------------- */
   /* what sits behind one tap, in this order; the scroll buttons of the page open their part first */
@@ -93,6 +109,7 @@ const LC160=(()=>{
     const t=e.target&&e.target.closest?e.target:null;if(!t)return;
     const a=t.closest("[data-lc160]");if(a){e.preventDefault();e.stopPropagation();go(a.getAttribute("data-lc160"));return}
     const f=t.closest("[data-lc160-fold]");if(f){e.preventDefault();toggle(f.getAttribute("data-lc160-fold"));return}
+    const ab=t.closest("[data-lc160-about]");if(ab){e.preventDefault();const v=view(),o=!v.classList.contains("lc160-all");v.classList.toggle("lc160-all",o);ab.setAttribute("aria-expanded",o?"true":"false");return}
     const s=t.closest("[data-scroll]");if(s&&on()){if(s.getAttribute("data-scroll")==="up-access")toggle("key",true)}
   }
   function css(){
@@ -106,6 +123,8 @@ const LC160=(()=>{
       +"#view.lc160>[data-lc155-cards],#view.lc160 .lc128-pricebox,#view.lc160 [data-lc34-up],#view.lc160 #up-paths>.section-head,#view.lc160 #up-paths>.panel.pad.stack,#view.lc160>.section:has(>.pillars3),#view.lc160>.page-head+.btn-row,#view.lc160>.lc30-member+.btn-row,#view.lc160 #up-bot .lc41>h3:first-child,#view.lc160 #up-bot .lc41-grid,#view.lc160 #up-bot .lc41-note{display:none!important}"
       /* the VIP page opens with VIP, not with the rights of every plan */
       +"[data-lc128-vip]{display:flex;flex-direction:column;align-items:stretch}[data-lc128-vip]>*{min-width:0}[data-lc128-vip]>[data-lc153-upcard]{order:1}[data-lc128-vip]>[data-lc128-gps]{order:2}[data-lc128-vip]>[data-lc128-b2b]{order:3}"
+      +"#view.lc160-home{display:flex;flex-direction:column;align-items:stretch}#view.lc160-home>*{min-width:0;max-width:100%}#view.lc160-home>[data-lc126-home]{order:1}#view.lc160-home>[data-lc148-home]{order:2}#view.lc160-home>[data-lc149-motd]{order:3}#view.lc160-home>[data-lc160-home=point]{order:4}#view.lc160-home>[data-lc160-home=missions]{order:5}#view.lc160-home>[data-lc160-home=system]{order:6}#view.lc160-home>[data-lc160-home=next]{order:7}#view.lc160-home>[data-lc155-cards]{order:8}#view.lc160-home>[data-lc128-homegift]{order:9}"
+      +"#view.lc160-home>[data-lc160-about]{order:20;margin-top:16px}#view.lc160-home>.hero,#view.lc160-home>#home-lb,#view.lc160-home>[data-lc160-home=about]{order:21}#view.lc160-home:not(.lc160-all)>.hero,#view.lc160-home:not(.lc160-all)>#home-lb,#view.lc160-home:not(.lc160-all)>[data-lc160-home=about]{display:none!important}"
       +".lc160-box{display:grid;gap:14px;padding:18px 16px;margin:6px 0 18px;border-radius:18px;background:#1e293b;border:1px solid #38bdf8;min-width:0}.lc160-box h2{margin:0;font-size:22px;line-height:1.2}.lc160-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}"
       +".lc160-c{display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:14px;border-radius:14px;background:#0f172a;border:1px solid #334155;min-width:0}.lc160-c.is-best{border-color:#fbbf24}.lc160-k{margin:0;font-size:13px;font-weight:700;color:#fbbf24}.lc160-p{margin:0}.lc160-p b{font-size:34px;line-height:1;letter-spacing:-.02em}.lc160-p span{color:#cbd5e1}"
       +".lc160-c ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;color:#cbd5e1}.lc160-c .btn{width:100%;min-height:48px;justify-content:center}.lc160-more{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}.lc160-more a,.lc160-more button{display:inline-flex;align-items:center;min-height:40px;padding:0;background:none;border:0;color:#38bdf8;font:inherit;font-size:14.5px;cursor:pointer;text-decoration:underline;text-align:left}"
@@ -115,8 +134,8 @@ const LC160=(()=>{
   function init(){try{css();D.addEventListener("click",onClick,true)}catch(e){console.error("lc160",e)}}
   let MO=null,T=0;
   /* the other modules draw their blocks after their own data: the plan cards and the folds follow (no loop: a paint that changes nothing adds no node) */
-  function watch(){const v=view();if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();MO=new MutationObserver(()=>{if(T||!on())return;T=setTimeout(()=>{T=0;try{paint()}catch(e){}},120)});MO.__v=v;MO.observe(v,{childList:true})}
-  function afterRender(){try{const r=route();D.documentElement.classList.toggle("lc160-money",MONEY.test(r)&&!off);const v=view();if(v&&r!=="upgrades"){v.classList.remove("lc160");v.removeAttribute("data-lc160-open")}watch();if(on()){paint();load()}}catch(e){console.error("lc160",e)}}
+  function watch(){const v=view();if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();MO=new MutationObserver(()=>{const h=route()==="home";if(T||!(on()||h))return;T=setTimeout(()=>{T=0;try{if(h)home();else paint()}catch(e){}},120)});MO.__v=v;MO.observe(v,{childList:true})}
+  function afterRender(){try{const r=route();D.documentElement.classList.toggle("lc160-money",MONEY.test(r)&&!off);const v=view();if(v&&r!=="upgrades"){v.classList.remove("lc160");v.removeAttribute("data-lc160-open")}if(v&&r!=="home")v.classList.remove("lc160-home","lc160-all");watch();if(r==="home")home();if(on()){paint();load()}}catch(e){console.error("lc160",e)}}
   return{init:init,afterRender:afterRender,version:VERSION,open:id=>toggle(id,true),_t:{choices:choices,boxHTML:boxHTML,FOLD:FOLD,paint:paint,set:p=>{P=p}}};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=LC160;
