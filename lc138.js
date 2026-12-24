@@ -96,15 +96,18 @@ const LC138=(()=>{
     return no<=12?"opening":"middlegame";
   }
   /* the three phases: from the analysed games (weighted errors per game: a blunder 2, a mistake 1), else from the reviewed game */
-  function phases(P,list){
+  function phases(P,list,reach){
     if(P&&P.games>=3&&P.ph){
-      const rows=PHASES.map(p=>{const pg=(+P.ph[p[0]]||0)/P.games;return{k:p[0],label:p[1],perGame:Math.round(pg*10)/10,src:"games",
-        verdict:pg<0.6?"Strong":pg<1.5?"Okay":"Leak"}});
+      /* 9.125.0: per game that really reached the phase. "Your endgame is your strongest phase: 0 errors" was said to players whose games
+         ended before the endgame */
+      const rows=PHASES.map(p=>{const g=P.phg?+P.phg[p[0]]||0:P.games;if(g<3)return{k:p[0],label:p[1],perGame:0,n:g,src:"games",verdict:"Too few games"};
+        const pg=(+P.ph[p[0]]||0)/g;return{k:p[0],label:p[1],perGame:Math.round(pg*10)/10,n:g,src:"games",verdict:pg<0.6?"Strong":pg<1.5?"Okay":"Leak"}});
       const worst=rows.slice().sort((a,b)=>b.perGame-a.perGame)[0];if(worst&&worst.perGame>=0.6)worst.worst=true;
       return rows;
     }
     const L=list||[];if(!L.length)return[];
     return PHASES.map(p=>{const n=L.filter(x=>(x.ph||phaseOfFen(x.fen))===p[0]).length;
+      if(!n&&reach&&!reach[p[0]])return{k:p[0],label:p[1],count:0,src:"game",verdict:"Not reached in this game",worst:false};
       return{k:p[0],label:p[1],count:n,src:"game",verdict:n===0?"No mistake in this game":n===1?"One mistake":"Leak",worst:false}});
   }
   /* 9.117.0: where the games are lost. Per lost game the phase of its biggest mistake (LC119's worst moment), else the phase with the most
@@ -132,11 +135,17 @@ const LC138=(()=>{
     return rows.filter(r=>r.w>0).map(r=>{const pg=r.w/P.games,dS=Math.max(0,Math.min(.5,pg/100*.5));return{k:r.k,perGame:Math.round(pg*10)/10,elo:Math.min(400,Math.round(dS/0.00144/5)*5),share:tot?r.w/tot:0}}).sort((a,b)=>b.elo-a.elo||b.share-a.share);
   }
   /* strengths and weaknesses: only what the data shows */
-  function strengths(P,ph,C,list){
+  /* the phases a game really reached (5 own moves in it), from its moves; null when the moves cannot be read */
+  function reachOf(pgn,color,ChessCtor){
+    const Ch=ChessCtor||(typeof Chess!=="undefined"?Chess:null);if(!Ch||!pgn)return null;
+    try{const g=new Ch();if(!g.load_pgn(String(pgn),{sloppy:true}))return null;const H=g.history(),q=new Ch(),n={opening:0,middlegame:0,endgame:0};if(!H.length)return null;
+      H.forEach(m=>{if(q.turn()===(color==="b"?"b":"w"))n[phaseOfFen(q.fen())]++;q.move(m,{sloppy:true})});return{opening:n.opening>0,middlegame:n.middlegame>=5,endgame:n.endgame>=5}}catch(e){return null}
+  }
+  function strengths(P,ph,C,list,reach){
     const s=[],w=[];
     if(P&&P.games>=3){
       const g=P.games;
-      const best=(ph||[]).filter(r=>r.src==="games").slice().sort((a,b)=>a.perGame-b.perGame)[0];
+      const best=(ph||[]).filter(r=>r.src==="games"&&r.verdict==="Strong").slice().sort((a,b)=>a.perGame-b.perGame)[0];
       if(best&&best.verdict==="Strong")s.push("Your "+best.label.toLowerCase()+" is your strongest phase: "+best.perGame+" errors per game.");
       if(P.acc!=null&&P.acc>=80)s.push("Accuracy "+P.acc+"% over "+g+" games.");
       const ops=Object.keys(P.ops||{}).map(n=>Object.assign({name:n},P.ops[n])).filter(o=>o.n>=3&&o.name!=="Other");
@@ -153,7 +162,7 @@ const LC138=(()=>{
       const L=list,cnt={};L.forEach(x=>{const k=LETTER[x.k]?x.k:"S";cnt[k]=(cnt[k]||0)+1});
       const k=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
       w.push(LETTER[k]+" ("+PLAIN[k].split(":")[0]+"): "+cnt[k]+" of the "+L.length+" mistakes in your game.");
-      const ok=PHASES.filter(p=>!L.some(x=>(x.ph||phaseOfFen(x.fen))===p[0]));
+      const ok=PHASES.filter(p=>(!reach||reach[p[0]])&&!L.some(x=>(x.ph||phaseOfFen(x.fen))===p[0]));
       ok.forEach(p=>s.push("No mistake in the "+p[1].toLowerCase()+" of this game."));
     }
     return{s:s.slice(0,4),w:w.slice(0,4)};
@@ -246,13 +255,14 @@ const LC138=(()=>{
     try{(ls.get("lc42-games",[])||[]).forEach(g=>extra.push(g))}catch(e){}
     const kn=known(),est=estimate(kn,ratingsFrom(games.concat(extra)));
     const C=costsOf(P),list=mistakesFrom(rv,done);
-    const ph=phases(P&&P.games>=3?P:null,list),sw=strengths(P&&P.games>=3?P:null,ph,C,list);
+    const reach=P&&P.games>=3||!og.g1?null:reachOf(og.g1.pgn,og.g1.color);
+    const ph=phases(P&&P.games>=3?P:null,list,reach),sw=strengths(P&&P.games>=3?P:null,ph,C,list,reach);
     const wps=workingPoints(P&&P.games>=3?P:null,C,list);
     let ch=null;try{if(typeof LC126!=="undefined"){const R=await Promise.race([LC126.recommendation(),new Promise(r=>setTimeout(()=>r(null),2500))]);ch=R&&R.ch||null}}catch(e){ch=null}
-    const lead=(wps[0]&&wps[0].k)||(C[0]&&C[0].k)||(list[0]&&list[0].k)||"M",seg=segOf(est&&est.est||kn);
+    const leak=(wps[0]&&wps[0].k)||(C[0]&&C[0].k)||(list[0]&&list[0].k)||"",lead=leak||"M",seg=segOf(est&&est.est||kn);
     const v=inv()||{},target=Math.min(100,Math.max(10,games.length));
     const M0={at:Date.now(),name:v.n||v.name||og.user||"",user:v.u||og.user||"",site:v.site||og.site||"",known:kn,est:est,P:P&&P.games>=3?P:null,games:games.length,analysed:done.length,target:target,
-      phases:ph,sw:sw,costs:C,mistakes:list,wps:wps,lead:lead,ch:ch,seg:seg,weeks:weeks(lead,ch,seg),sessions:sessions(lead,ch),weak:weakLine(C,list.length?list:rv.map(x=>({k:x.k}))),
+      phases:ph,sw:sw,costs:C,mistakes:list,wps:wps,lead:lead,leak:leak,ch:ch,seg:seg,weeks:weeks(lead,ch,seg),sessions:sessions(lead,ch),weak:weakLine(C,list.length?list:rv.map(x=>({k:x.k}))),
       lost:lostBy(done),letters:lettersOf(P&&P.games>=3?P:null)};
     try{W.dispatchEvent(new CustomEvent("lc138-built",{detail:M0}))}catch(e){}   /* 9.112.0: LC147 keeps a small snapshot for Kyenzo's framework video */
     return M0;
@@ -267,7 +277,7 @@ const LC138=(()=>{
     let pers=0;try{const pt=M.P&&typeof LC119!=="undefined"?(LC119._t.points(M.P)||[]).filter(p=>p.k===(w&&w.k))[0]:null;pers=pt?pt.pers:0}catch(e){}
     let ttt="";try{ttt=w?L.solFor({k:w.k,rec:w.k==="M"}).ttt:""}catch(e){}
     return L.proCardHTML({from:from||"plan",ttt:ttt})}catch(e){return""}}
-  function mspcStrip(M){try{const L=L145();return L&&M?L.mspcHTML({lead:M.lead,games:M.analysed,at:M.at}):""}catch(e){return""}}
+  function mspcStrip(M){try{const L=L145();return L&&M?L.mspcHTML({lead:M.leak!=null?M.leak:M.lead,games:M.analysed,at:M.at}):""}catch(e){return""}}
   const hasData=M=>!!(M&&(M.analysed>0||(M.mistakes&&M.mistakes.length)));
 
   /* ================= the page: #my-plan ================= */
@@ -284,7 +294,7 @@ const LC138=(()=>{
       +"The estimate stays close to your real rating: it only moves when your results say so.</p>"}
     else h+='<p class="muted">No rating yet: link your Chess.com or Lichess account, or play a rated game first.</p>';
     h+='</section><section class="lc138-sec"><h3>Opening, middlegame, endgame</h3>';
-    if(M.phases.length)h+='<div class="lc138-ph">'+M.phases.map(r=>'<div class="lc138-phc'+(r.worst||r.verdict==="Leak"?" is-leak":r.verdict==="Strong"||/No mistake/.test(r.verdict)?" is-ok":"")+'"><b>'+E(r.label)+"</b><span>"+E(r.verdict)+"</span><small>"+(r.src==="games"?r.perGame+" errors per game":r.count+" mistake"+(r.count===1?"":"s")+" in your game")+"</small>"+(r.worst||r.verdict==="Leak"?'<span class="lc138-phtag">'+tag({ph:r.k,phase:true},forDoc)+"</span>":"")+"</div>").join("")+"</div>"
+    if(M.phases.length)h+='<div class="lc138-ph">'+M.phases.map(r=>'<div class="lc138-phc'+(r.worst||r.verdict==="Leak"?" is-leak":r.verdict==="Strong"||/No mistake/.test(r.verdict)?" is-ok":"")+'"><b>'+E(r.label)+"</b><span>"+E(r.verdict)+"</span><small>"+(r.verdict==="Too few games"?(r.n?"only "+r.n+" of your games":"none of your games yet")+" got this far":/^Not reached/.test(r.verdict)?"the game ended before it":r.src==="games"?r.perGame+" errors per game"+(r.k==="endgame"&&M.P&&r.n<M.P.games?" that got there":""):r.count+" mistake"+(r.count===1?"":"s")+" in your game")+"</small>"+(r.worst||r.verdict==="Leak"?'<span class="lc138-phtag">'+tag({ph:r.k,phase:true},forDoc)+"</span>":"")+"</div>").join("")+"</div>"
       +(M.phases[0]&&M.phases[0].src==="game"?'<p class="small muted">From your reviewed game only, until your other games are analysed.</p>':"");
     else h+='<p class="muted">Not enough data yet: your games are being analysed.</p>';
     h+='</section><section class="lc138-sec lc138-sw"><div><h3>'+ic("thumbs-up")+" Strengths</h3>"+(M.sw.s.length?"<ul>"+M.sw.s.map(x=>"<li>"+E(x)+"</li>").join("")+"</ul>":'<p class="muted small">They show up once a few more games are analysed.</p>')
@@ -528,7 +538,7 @@ const LC138=(()=>{
     W.addEventListener("lc119-game",()=>{if(route()===ROUTE)refresh()});
   }
   return{init:init,afterRender:afterRender,mount:mount,version:VERSION,step:step,state:loadState,ctaHTML:ctaHTML,download:download,analyseMore:analyseMore,ownerHTML:ownerHTML,ownerLoad:ownerLoad,
-    _t:{lostBy:lostBy,lettersOf:lettersOf,estimate:estimate,ratingsFrom:ratingsFrom,phaseOfFen:phaseOfFen,phases:phases,strengths:strengths,mistakesFrom:mistakesFrom,workingPoints:workingPoints,weeks:weeks,sessions:sessions,
+    _t:{reachOf:reachOf,lostBy:lostBy,lettersOf:lettersOf,estimate:estimate,ratingsFrom:ratingsFrom,phaseOfFen:phaseOfFen,phases:phases,strengths:strengths,mistakesFrom:mistakesFrom,workingPoints:workingPoints,weeks:weeks,sessions:sessions,
       timerText:timerText,boardSvg:boardSvg,docHTML:docHTML,pageHTML:pageHTML,asisHTML:asisHTML,mistHTML:mistHTML,nextHTML:nextHTML,weakLine:weakLine,costsOf:costsOf,build:build,segOf:segOf,fileName:fileName,
       setState:setState,st:()=>STATE,tab:v=>{if(v)TAB=v;return TAB},model:()=>MODEL,SEGS:SEGS,FOCUS:FOCUS,LETTER:LETTER,refresh:refresh,proHTML:proHTML,mspcStrip:mspcStrip,hasData:hasData,tag:tag}};
 })();

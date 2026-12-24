@@ -131,7 +131,7 @@ EXPECT = {
             r"owner\ rejects\ the\ message:\ rejected",
             r"owner\ menu\ \[row\ \"Student\ proofs\ and\ messages\"\ opens\ the\ same\ sheet\]:\ True",
             r"LC59\ \[embedded\ copy\ equals\ lc59\.js,\ owner\ row\ in\ lc49\.js\ and\ its\ copy\]:\ \[True,\ True,\ True\]"],
-  'lc59land': [r"section\ order\ \[video,\ hero\ stories,\ Wall\ of\ Love,\ Proof\ Queue,\ method,\ price\ contrast\ \+\ feature\ stack,\ install,\ FAQ\]:\ \['walkthrough',\ 'heroes',\ 'love',\ 'proof',\ 'giveaway',\ 'how',\ 'inside',\ 'price\-contrast',\ 'install',\ 'faq'\]",
+  'lc59land': [r"section\ order\ \[video,\ hero\ stories,\ Wall\ of\ Love,\ Proof\ Queue,\ method,\ price\ contrast\ \+\ feature\ stack,\ install,\ FAQ\]:\ \['example',\ 'lost',\ 'walkthrough',\ 'heroes',\ 'love',\ 'proof',\ 'giveaway',\ 'how',\ 'inside',\ 'price\-contrast',\ 'install',\ 'faq'\]",
             r"Founding\ Member\ banner\ \[moved\ down\ into\ the\ price\ contrast,\ no\ longer\ the\ first\ thing\ on\ the\ page\]:\ \[True,\ True,\ True\]",
             r"Proof\ Queue\ ranking\ \[1\)\ message\ \+\ result\ by\ Peak\ Gain:\ Anna\ 200\ then\ Dan\ 150,\ 2\)\ results:\ Eli\ 400\ then\ Bob\ 300,\ 3\)\ message\ only:\ Cleo;\ the\ owner's\ own\ cards\ after\ the\ members\]:\ \['Anna:1',\ 'Dan:1',\ 'Eli:2',\ 'Bob:2',\ 'Cleo:3'\]",
             r"old\ verified\ card\ of\ Bob\ is\ not\ shown\ twice:\ True",
