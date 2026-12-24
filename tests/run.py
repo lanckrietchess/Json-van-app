@@ -1604,7 +1604,7 @@ EXPECT['r9105'] = [
     re.escape('S2 the Google question [once, with the reason, the Google button]: [True, True]'),
     re.escape('S3 the next visit [no second question within 3 days, plan_seen]: [False, True]'),
     re.escape('S4 phone [overflow-x]: 0'),
-    re.escape("W1 the owner card [title, the switches, the report per road]: ['The first road: DM first', ['entry=app', 'gate=smart'], 10, 'Step\\tStraight into the app (40)\\tDownload page first (38)\\n']"),
+    re.escape("W1 the owner card [title, the switches, the report per road]: ['The first road: DM first', ['entry=app', 'gate=smart'], 13, 'Step\\tStraight into the app (40)\\tDownload page first (38)\\n']"),
     re.escape("W2 save [the call, the local copy]: [{'on': True, 'entry': 'split', 'gate': 'smart'}, 'split']"),
     re.escape('W3 ?lc140=0 [no DM first, the old first-run road]: [False, 0, True]'),
     r"E1 embedded copies \[lc140, lc129, lc132, lc135, lc136, lc138\] \+ build: \[True, True, True, True, True, True, '9\.1[0-2][0-9]\.[0-9]+'\]",
