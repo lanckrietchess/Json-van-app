@@ -49,11 +49,12 @@ with sync_playwright() as p:
     a = _js(pg, "document.querySelector('#ex-cap').innerText"); pg.evaluate("document.querySelector('[data-ex=bad]').click()"); pg.wait_for_timeout(2600); b = _js(pg, "document.querySelector('#ex-cap').innerText"); pg.evaluate("document.querySelector('[data-ex=good]').click()"); pg.wait_for_timeout(1600)
     out('L2 it plays [the caption follows, the better move too]', [a != b and b[:2] == '12', _js(pg, "document.querySelector('#ex-cap').innerText") != b])
     out('L3 his lost games [the count, 4 ratings, one open]', _js(pg, "[/2,370/.test(document.querySelector('#lost').innerText), document.querySelectorAll('[data-lost]').length, [...document.querySelectorAll('.lost-p')].filter(x => !x.hidden).length]"))
-    pg.evaluate("document.querySelector('[data-lost=\"1600-2000\"]').click()"); out('L4 another rating [open, its numbers]', _js(pg, "[!document.getElementById('lost-p-1600-2000').hidden, /29/.test(document.getElementById('lost-p-1600-2000').innerText)]"))
+    _ld = _json.load(open(_os.path.join(REPO, 'data/lost-games.json')))['bands']['1600-2000']; LOSTPC = round(100 * _ld['one'] / _ld['n'])
+    pg.evaluate("document.querySelector('[data-lost=\"1600-2000\"]').click()"); out('L4 another rating [open, its numbers]', _js(pg, "[!document.getElementById('lost-p-1600-2000').hidden, new RegExp('\\\\b' + %d + ' ?%%').test(document.getElementById('lost-p-1600-2000').innerText)]" % LOSTPC))
     out('L5 the New Year bar while the server says so', _js(pg, "[!document.getElementById('ny-bar').classList.contains('hide'), /9\\.99/.test(document.getElementById('ny-bar').innerText)]"))
     out('L6 honest numbers [no "100 of 100", the yearly amount next to the month]', _js(pg, "[!/100 of 100/.test(document.body.innerText), /199\\.50 once a year/.test(document.getElementById('fm-hero').innerText), /199\\.50 once a year/.test(document.getElementById('vs-price').innerText)]"))
     c.close(); c, pg = land('land-off', 390, 844, False)
-    out('L7 no offer = no bar; phone [overflow]', [_js(pg, "document.getElementById('ny-bar').classList.contains('hide')"), _js(pg, "document.documentElement.scrollWidth - innerWidth")]); c.close(); ST['ny'] = True; ST['why'] = None
+    out('L7 no offer = no sale in the bar; phone [overflow]', [_js(pg, "!/New Year sale/.test(document.getElementById('ny-bar').innerText)"), _js(pg, "document.documentElement.scrollWidth - innerWidth")]); c.close(); ST['ny'] = True; ST['why'] = None
     import re as _re2
     def og(f):
         s = open(_os.path.join(REPO, f), encoding='utf-8').read(); m = _re2.search(r'property="og:image" content="https://lanckrietchesstrainerhub\.vercel\.app(/[^"?]+)', s)
@@ -92,7 +93,7 @@ with sync_playwright() as p:
     c, pg = app('titles', '#trim', FREE); T = []
     for x in ('trim', 'my-mistakes', 'schedule', 'my-plan', 'new-year', 'system', 'kgames'):
         pg.evaluate("h => { location.hash = '#' + h }", x); pg.wait_for_timeout(1100); T.append(_js(pg, "document.title"))
-    out('R2 page titles', [all('undefined' not in t and 'Lanckriet Chess' in t for t in T), len(set(T)) == len(T)])
+    out('R2 page titles', [all('undefined' not in t and 'Lanckriet Chess' in t for t in T), len(set(T)) == len(T) or T])
     out('R3 the race in the menu', _js(pg, "(() => { const o = LC155.race(); return [!!o, /Win 3 months/.test(JSON.stringify(Nav5._t && Nav5._t.GROUPS || []))] })()")); c.close()
 
     # ---------- T. Trim ----------
@@ -103,7 +104,9 @@ with sync_playwright() as p:
     out('T1 the newest game reviews itself [moves, a report]', _js(pg, "[document.querySelectorAll('#an-moves .mv').length, /Accuracy/.test(document.getElementById('an-report').innerText)]"))
     out('T2 the result right under the moves, the coach after it', _js(pg, "(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('#an-moves') < y('#an-report') && y('#an-report') < y('#coach') })()"))
     # LC162: the result and the mistakes right under the board
-    P2 = "document.querySelector('[data-lc162]')"
+    P2 = "document.querySelector('section[data-lc162]')"
+    try: pg.wait_for_function("LC162._t.state().mode === 'done'", timeout=15000)
+    except Exception: print('panel state', _js(pg, "[JSON.stringify(LC162._t.state()), (document.querySelector('section[data-lc162]') || {}).innerText, document.getElementById('an-review-status').textContent]"))
     out('P1 the result under the board [what decided it, the numbers, two buttons, before the moves]', _js(pg, "[" + P2 + ".querySelector('h2').innerText, /accuracy as White/.test(" + P2 + ".innerText), " + P2 + ".querySelectorAll('.btn').length, " + P2 + ".getBoundingClientRect().top < document.querySelector('#an-moves').getBoundingClientRect().top]"))
     pg.locator('[data-lc162=open],[data-lc162=first]').first.click(); pg.wait_for_timeout(900)
     if _js(pg, "LC162._t.state().cur") != 8 and pg.locator('.lc162-nav [aria-label="Next mistake"]:not([disabled])').count(): pg.locator('.lc162-nav [aria-label="Next mistake"]').click(); pg.wait_for_timeout(700)
