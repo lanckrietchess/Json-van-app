@@ -98,6 +98,8 @@ with sync_playwright() as p:
     # (6) the e-book buyer's welcome sheet
     ST['open'] = {'ok': True, 'access': 'owned'}
     c, pg = fresh(br, 'book1', APP + '?paid=dm&tier=ebook&session_id=cs_t1#home', SIGNED)
+    try: pg.wait_for_function("document.querySelector('[data-lc113-w]')", timeout=8000)      # the sheet comes about 3 s after the page
+    except Exception: pass
     out('book owned [sheet says it is in the library]', pg.evaluate("/Your book is in your library/.test(document.body.innerText)"))
     c.close()
     ST['open'] = {'ok': False, 'error': 'no_access'}
