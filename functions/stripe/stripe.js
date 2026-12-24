@@ -984,6 +984,39 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     whAt = now(); return whCache;
   }
   const evLite = (e) => { const o = (e.data && e.data.object) || {}; return { id: e.id, type: e.type, created: new Date(e.created * 1000).toISOString(), obj: o.object || '', mode: o.mode || null, status: o.status || o.payment_status || null, amount: o.amount_total || o.amount_paid || o.amount || null, link: o.payment_link || null, meta: Object.keys(o.metadata || {}), lc: (o.metadata && o.metadata.lc) || null, api: e.api_version || null, pending: e.pending_webhooks }; };
+  /* 9.129.0 (asked by Kyenzo on 24 Dec 2026: "mijn klant zegt dat hij betaald heeft, maar ik zie nog geen betaling"): what happened at Stripe itself.
+     Every payment page of the last days (the app's own and the Payment Links) with how it ended: paid, free (the trial), refused by the bank and why,
+     on its way (a slow method such as a bank transfer), still open, or left without paying. Read only; the owner's session, or the ops token. */
+  const PAYWHY = { insufficient_funds: 'not enough money on the card', do_not_honor: 'their bank refused it without a reason', generic_decline: 'their bank refused it without a reason', card_declined: 'their bank refused the card', expired_card: 'the card has expired', incorrect_cvc: 'wrong security code', incorrect_number: 'wrong card number',
+    authentication_required: 'the bank asked for a confirmation that did not come', payment_intent_authentication_failure: 'the confirmation in their bank app failed or was not given', transaction_not_allowed: 'this card may not pay online or abroad', currency_not_supported: 'the card cannot pay in this currency', fraudulent: 'blocked as a possible fraud', lost_card: 'their bank refused the card', stolen_card: 'their bank refused the card' };
+  async function payTries(o) {
+    const days = Math.max(1, Math.min(60, Math.round(+o.days) || 14)), since = Math.floor(now() / 1000) - days * 86400, rows = [], used = {};
+    const why = (e) => (e ? PAYWHY[e.decline_code] || PAYWHY[e.code] || clean(e.message, 160) || 'refused' : '');
+    const refused = (pi) => !!(pi && pi.last_payment_error && pi.status !== 'succeeded' && pi.status !== 'processing');
+    let after = '';
+    for (let i = 0; i < 5; i++) {
+      const j = await stripe('GET', 'checkout/sessions?limit=100&created[gte]=' + since + '&expand[]=data.payment_intent' + (after ? '&starting_after=' + after : ''));
+      for (const s of j.data || []) {
+        const m = s.metadata || {}, c = s.customer_details || {}, pi = s.payment_intent && typeof s.payment_intent === 'object' ? s.payment_intent : null, mail = String(c.email || s.customer_email || '').toLowerCase();
+        if (mail === 'selftest@example.com' || m.src === 'selftest') continue;
+        if (pi) used[pi.id] = 1; const p = s.presentment_details || {}, e = s.currency === 'eur' ? s : (s.currency_conversion || { amount_total: 0 });
+        rows.push({ at: s.created * 1000, email: mail, country: (c.address && c.address.country) || '', link: s.payment_link || '', what: clean(m.item || m.product || m.tier || m.plan || m.lc || (s.mode === 'subscription' ? 'subscription' : 'payment'), 40), src: clean(m.source || m.src, 40),
+          cents: e.amount_total || 0, shown: p.presentment_currency ? { cents: p.presentment_amount, cur: p.presentment_currency } : s.currency !== 'eur' ? { cents: s.amount_total, cur: s.currency } : null,
+          state: s.payment_status === 'paid' ? 'paid' : s.payment_status === 'no_payment_required' && s.status === 'complete' ? 'free' : s.status === 'complete' ? 'on_its_way' : refused(pi) ? 'refused' : s.status === 'open' ? 'open' : 'left', why: refused(pi) ? why(pi.last_payment_error) : '' });
+      }
+      if (!j.has_more || !(j.data || []).length) break; after = j.data[j.data.length - 1].id;
+    }
+    /* tries on a card that belong to no page above (a subscription, a renewal) */
+    const q = await stripe('GET', 'payment_intents?limit=100&created[gte]=' + since + '&expand[]=data.latest_charge');
+    for (const pi of q.data || []) {
+      if (used[pi.id] || !(refused(pi) || pi.status === 'succeeded' || pi.status === 'processing')) continue;
+      const ch = pi.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : null, b = (ch && ch.billing_details) || {};
+      rows.push({ at: pi.created * 1000, email: String(pi.receipt_email || b.email || '').toLowerCase(), country: (b.address && b.address.country) || '', link: '', what: clean(pi.description, 60) || 'payment', src: '', cents: pi.currency === 'eur' ? pi.amount : 0, shown: pi.currency === 'eur' ? null : { cents: pi.amount, cur: pi.currency },
+        state: pi.status === 'succeeded' ? 'paid' : pi.status === 'processing' ? 'on_its_way' : 'refused', why: refused(pi) ? why(pi.last_payment_error) : '' });
+    }
+    rows.sort((a, b) => b.at - a.at);
+    return { days, rows: rows.slice(0, 200), count: rows.reduce((n, r) => { n[r.state] = (n[r.state] || 0) + 1; return n; }, {}) };
+  }
   async function ops(body) {
     const tok = clean(body.token, 120);
     if (!/^[A-Za-z0-9_-]{24,120}$/.test(tok)) return { status: 403, body: { ok: false, reason: 'forbidden' } };
@@ -1012,6 +1045,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       }
       return { status: 200, body: { ok: out.every((x) => x.ok && x.closed), yearly_cents: yr, runs: out } };
     }
+    if (body.op === 'payments') return { status: 200, body: Object.assign({ ok: true }, await payTries(body)) };
     const since = Math.floor(Date.parse(String(body.since || '')) / 1000) || Math.floor(now() / 1000) - 30 * 86400;
     const failed = [];
     let after = '';
@@ -1110,6 +1144,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         else if (path === 'claim') r = await claim(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'entitlement') r = await entitlement(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'admin') r = await admin(body);
+        else if (path === 'owner-pay') { const me = await userEmail(body.token), adm = me && !limited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) && await q1('SELECT 1 AS ok FROM public.admin_users a JOIN auth.users u ON u.id = a.user_id WHERE lower(u.email) = ?', me); r = adm ? { status: 200, body: Object.assign({ ok: true }, await payTries(body)) } : { status: 403, body: { ok: false, reason: 'not_owner' } }; }
         else if (path === 'ops') r = await ops(body); else return json({ ok: false, reason: 'unknown_route' }, 404, h); }
       return json(r.body, r.status, h);
     } catch (e) { if (!e.status) console.error('stripe function: ' + (e && e.stack || e)); return json({ ok: false, reason: e.message === 'not_configured' ? 'not_configured' : 'server' }, e.status || 500, h); }
