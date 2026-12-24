@@ -266,6 +266,7 @@ EXPECT = {
            r"deep\ link\ lichess\ \[name,\ site\]:\ \['some_lichess',\ 'lichess'\]",
            r"deep\ link\ with\ a\ bad\ name\ \[ignored:\ the\ normal\ first\-run\ screen,\ no\ road\]:\ \[True,\ ''\]",
            r"ig\-android\ landing\ \[soft,\ page\ visible,\ no\ screen\ yet,\ hero\ visible,\ auto\-try\ Chrome\ once\]:\ \['soft',\ True,\ True,\ True,\ 1\]",
+           r"ig-android landing \[no step yet: the page may still move to Chrome by itself, one person counts once\]: \[\]",
            r"ig\-android\ landing\ \[steps\]:\ \['iab_open',\ 'landing'\]",
            r"ig\-android\ Install\ \[screen,\ title,\ big\ button,\ scheme,\ here\ link,\ still\ on\ the\ landing\ page\]:\ \[True,\ 'Install\ from\ Chrome\ or\ Safari',\ 'Open\ in\ Chrome',\ 'intent',\ '/app\.html\?src=mc_ig',\ '/index\.html'\]",
            r"ig\-android\ Install\ \[the\ text\]:\ The\ built\-in\ browser\ of\ Instagram\ cannot\ install\ apps\.\ Open\ this\ page\ in\ Chrome\ or\ Safari\ to\ install\ it,\ or\ try\ it\ right\ here\ first\.",
@@ -1608,6 +1609,7 @@ EXPECT['r9105'] = [
     re.escape('ERRORS 0'),
     re.escape("P1 while the username is missing [the chat box asks the username, its button, on screen; tip and content bar hidden; no sideways scroll; no badge pop-up]: ['Chess.com or Lichess username', 'Claim', True, 'none', 0, False]"),
     re.escape("P2 a normal message while waiting [no review started, it goes to Kyenzo, the hint]: [None, True, 'To start your free review, type your Chess.com or Lichess username.']"),
+    re.escape("P2b a typo in the chat box [no review, not sent, the words]: [None, False, 'I can\'t find “nosuchname99” on Chess.com or Lichess. Check the spelling, or paste the link of your profile.']").replace("'I", "[\"']I").replace("profile\\.'", "profile\\.[\"']").replace("can\\'t", "can\\\\?'t"),
     re.escape("P3 a username typed in the chat box [it starts the review: the name, dm_claim, not sent as a message]: ['Anna_B', True, False]"),
 ]
 

@@ -95,6 +95,8 @@ with sync_playwright() as p:
     c = ctx(br, UA_IG_A, init=nav); pg = c.new_page(); watch(pg, 'ig-a')
     pg.goto('http://127.0.0.1:8765/index.html?src=mc_ig'); pg.wait_for_timeout(1500)
     out('ig-android landing [soft, page visible, no screen yet, hero visible, auto-try Chrome once]', pg.evaluate("[window.__lcIab, document.documentElement.classList.contains('lc-iab'), !document.getElementById('lc87'), !!document.querySelector('.hero') && getComputedStyle(document.querySelector('.hero')).display !== 'none', window.__navs.filter(u => u.indexOf('intent://') === 0).length]"))
+    out('ig-android landing [no step yet: the page may still move to Chrome by itself, one person counts once]', sorted(set(steps())))
+    pg.wait_for_timeout(2600)
     out('ig-android landing [steps]', sorted(set(steps())))
     pg.click('.hero [data-install]'); pg.wait_for_timeout(400)
     out('ig-android Install [screen, title, big button, scheme, here link, still on the landing page]', pg.evaluate("[!!document.getElementById('lc87'), document.getElementById('lc87-h').textContent, document.getElementById('lc87-go').textContent, document.getElementById('lc87-go').getAttribute('href').split(':')[0], document.getElementById('lc87-here').getAttribute('href'), location.pathname]"))

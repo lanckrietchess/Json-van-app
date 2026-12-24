@@ -204,6 +204,10 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = 'hello Kyenzo, what does it cost'; f.requestSubmit(); })()"); pg.wait_for_timeout(800)
     out('P2 a normal message while waiting [no review started, it goes to Kyenzo, the hint]', [pg.evaluate("LC140._t.st().claim || null"), any('hello Kyenzo' in _json.dumps(a) for a in calls('lc129_say')),
         pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
+    # 9.125.0: a name that neither site knows is said at once (no review that cannot work)
+    pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = 'nosuchname99'; f.requestSubmit(); })()"); pg.wait_for_timeout(900)
+    out('P2b a typo in the chat box [no review, not sent, the words]', [pg.evaluate("LC140._t.st().claim || null"), any('nosuchname99' in _json.dumps(a) for a in calls('lc129_say')), pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
+    pg.route('https://api.chess.com/pub/player/anna_b', lambda r: r.fulfill(status=200, content_type='application/json', body='{"username":"anna_b"}'))
     pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = '@Anna_B'; f.requestSubmit(); })()"); pg.wait_for_timeout(5000)
     s = last('lc136_session') or {}
     out('P3 a username typed in the chat box [it starts the review: the name, dm_claim, not sent as a message]', [s.get('p_username'), 'dm_claim' in steps(), any('Anna_B' in _json.dumps(a) for a in calls('lc129_say'))])
