@@ -67,7 +67,7 @@ with sync_playwright() as p:
     out('scrollToEl with the board in view [no scroll]', pg.evaluate("""(async () => { const host = document.createElement('div'); host.style.width = '300px'; document.querySelector('#view').prepend(host); const b = Board(host, {});
       window.scrollTo(0, 0); await new Promise(r => setTimeout(r, 300)); scrollToEl(host); await new Promise(r => setTimeout(r, 600)); const y = Math.round(pageYOffset); b.destroy && b.destroy(); host.remove(); return y; })()"""))
     # (3) the chapter learn queue
-    out('learn queue [lines started in order: pass 1, pass 2, then the drill]', pg.evaluate("""(async () => { location.hash = '#openings'; await new Promise(r => setTimeout(r, 1500)); localStorage.removeItem('lc67-lq');
+    out('learn queue [lines started in order: pass 1, pass 2, then the drill]', pg.evaluate("""(async () => { location.hash = '#openings'; App.ui.op = Object.assign({}, App.ui.op, { screen: '' }); rerender(); await new Promise(r => setTimeout(r, 1800)); localStorage.removeItem('lc67-lq');   // no real trainer on the page: its own draw takes LC67.flow.cur over
       const panel = document.createElement('div'); panel.innerHTML = '<div class="st-feedback"></div>'; document.querySelector('#view').appendChild(panel);
       const set = [{ id: 'A' }, { id: 'B' }, { id: 'C' }], log = []; let line = set[0];
       for (let n = 0; n < 6; n++) { const c = { topic: 'x', set: set, line: line, panel: panel, learn: true, v: { finished: true }, start: (l, lrn) => { log.push(l.id + (lrn ? 'L' : 'D')); line = l } };
@@ -98,6 +98,8 @@ with sync_playwright() as p:
     # (6) the e-book buyer's welcome sheet
     ST['open'] = {'ok': True, 'access': 'owned'}
     c, pg = fresh(br, 'book1', APP + '?paid=dm&tier=ebook&session_id=cs_t1#home', SIGNED)
+    try: pg.wait_for_function("document.querySelector('[data-lc113-w]')", timeout=8000)      # the sheet comes about 3 s after the page
+    except Exception: pass
     out('book owned [sheet says it is in the library]', pg.evaluate("/Your book is in your library/.test(document.body.innerText)"))
     c.close()
     ST['open'] = {'ok': False, 'error': 'no_access'}

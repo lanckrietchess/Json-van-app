@@ -24,7 +24,7 @@
    ?lc140=0 switches it off for one tab (tests). Suites: python tests/run.py r9105, python3 tests/lc140_sql.test.py, node tests/lc140_unit.test.js. */
 const LC140=(()=>{
   "use strict";
-  const VERSION="9.113.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
+  const VERSION="9.126.0",K="lc140",KC="lc140-cfg",K136="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",NAME=/^[A-Za-z0-9_-]{2,30}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -41,6 +41,7 @@ const LC140=(()=>{
   const standalone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
   const iab=()=>{try{return W.__lcIab==="soft"||!!(W.LC87&&W.LC87.isIab&&W.LC87.isIab())}catch(e){return false}};
   const ios=()=>{try{return !!(W.LC87&&W.LC87.ios)}catch(e){return false}};
+  const appName=()=>{try{return W.LC87.app||"this app"}catch(e){return"this app"}};
   function endpoint(){let u="",k="";try{const c=CONFIG.features.supabase;u=c.url;k=c.anonKey}catch(e){}return/^https:\/\//.test(u||"")&&k?{u:String(u).replace(/\/+$/,""),k:k}:null}
   async function anon(fn,args){
     const ep=endpoint();if(!ep)return null;
@@ -126,6 +127,10 @@ const LC140=(()=>{
       else A.save({source:"social",detail:pl&&A.PLATFORMS[pl]?pl:"lanckrietchess",creator:A.DEFAULT_CREATOR});
     }catch(e){}
   }
+  /* LC30's own question sheet (a signed-in newcomer who never did the first review): the source comes from the link too */
+  const source=()=>{if(on())attribution((typeof LC94!=="undefined"&&LC94.src&&LC94.src())||"")};
+  /* 9.126.0: the road of the first day is over (signed in, the review is there, a night later): the app opens as it does for every member */
+  const roadDone=()=>{const v=inv(),f=flowState();return mem()&&reviewHas()&&Date.now()-Math.max(+(v&&(v.arrived||v.at))||0,+(f&&f.at)||0)>72e6};
   let STARTED=0;
   function startDm(){
     if(STARTED)return true;STARTED=Date.now();
@@ -137,12 +142,12 @@ const LC140=(()=>{
       /* an invite already on this device (?inv=, a DM continued in Chrome / Safari): the DM goes on in the same thread */
       const v=inv();if(v){o.token=v.t;o.kind="resume";o.ok=true}
       ls.set(K136,o);
-      if(o.u)try{if(typeof LC50!=="undefined")LC50.pre.start(o.site,o.u)}catch(e){}            /* the scan starts now, not after the DM session */
+      if(o.u&&!W.__lcSignIn)try{if(typeof LC50!=="undefined")LC50.pre.start(o.site,o.u)}catch(e){}   /* the scan starts now, not after the DM session (with ?signin=1 this page is about to leave for Google) */
     }
     try{App.onboarded=true;App.save()}catch(e){}
     attribution(src);
     funnel("dm_open");if(early)funnel("dm_claim");
-    setTimeout(()=>{
+    const go=()=>{
       let p=null;try{if(typeof LC136!=="undefined")p=LC136.run("boot")}catch(e){console.error("lc140 dm",e)}
       Promise.resolve(p).then(r=>{
         if(r||reviewHas())return;
@@ -151,7 +156,9 @@ const LC140=(()=>{
         if(f&&f.u){try{LC136._t.startReview(f)}catch(e){}return}
         setTimeout(()=>{if(inv()||reviewHas()||Q(".lc129-sheet")||Q(".sheet-wrap"))return;try{if(ORIG_FR)ORIG_FR.call(W.LC80);else if(ORIG_ONB)ORIG_ONB(true)}catch(e){}},3000);
       }).catch(()=>{});
-    },0);
+    };
+    /* 9.126.0: opened from Instagram / TikTok by the Google button (LC39 readSignin): the sign-in comes first, the review right after it */
+    setTimeout(function wait(){if(W.__lcSignIn)setTimeout(wait,400);else go()},0);
     return true;
   }
   /* 9.125.0: LC159 shows Kyenzo's welcome and the username box before the app is there; from here on it talks to this module */
@@ -473,12 +480,15 @@ const LC140=(()=>{
   /* the one reason to sign in: the data lives on this device */
 
   /* 9.107.0: one step at a time. The "Game done" card of the first review in a DM flow has ONE button:
-     not signed in = save it with Google (e-mail inside Instagram / TikTok, where Google refuses), signed in = open the messages. */
+     not signed in = save it with Google (inside Instagram / TikTok, where Google refuses, that button opens Chrome / Safari), signed in =
+     open the messages. */
   function oneStep(){
     if(!on()||owner()||!ls.get(K_INV,null))return"";
     if(!mem()&&window.__lcSim)return'<p class="small muted">Simulation: the Google step is skipped here, because Google would sign you in as the owner. Test the real sign-in in a private window with one of your test accounts.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Go to my messages</button></div>';
     if(!sess())return'<p>The app wants to keep this review, so you always know what to improve next.</p><div class="btn-row"><button type="button" class="btn btn-primary lc39-google" data-lc39-google>'+ic("shield-halved")+' Save my review with Google</button></div>'
-      +'<p class="small muted lc140-gmail">Inside Instagram or TikTok? <a href="#account" data-close>Use your e-mail</a>.</p>';
+      +(iab()?'<p class="small muted lc140-gmail">Google does not work inside '+E(appName())+", so this opens your own browser. Your messages come along.</p>"
+          +'<button type="button" class="btn btn-quiet btn-sm" data-lc140-todm>Not now, go to my messages</button>'
+        :'<p class="small muted lc140-gmail">No Google? <a href="#account" data-close>Use your e-mail</a>.</p>');
     return'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Go to my messages</button></div>';
   }
   function googleAsk(){
@@ -828,7 +838,7 @@ const LC140=(()=>{
       setInterval(watch,1000);
     }catch(e){console.error("lc140",e)}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
+  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,source:source,roadDone:roadDone,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
       afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester,waiting:waiting,claimFromChat:claimFromChat,waitUi:waitUi,whichSite:whichSite,bothAsk:bothAsk,claimWith:claimWith}};

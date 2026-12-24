@@ -132,14 +132,19 @@ const LC34=(()=>{
     return pricingNow();
   }
   const live=p=>!!(p&&p.ok);                                            /* only talk about places left when the server told us */
+  /* 9.126.0: what the year costs later, in words. No crossed-out price and no "% off": nobody ever paid that price (Belgian price rules) */
+  function later(p){
+    const t=p&&p.tranche||4,Y=p&&p.yearly||[],n=Y.length>=4?3:Y.length-1;if(t>n||!(+p.base>+Y[t-1]))return"";
+    const caps=p.caps||[100,100,100],sum=k=>caps.slice(0,k).reduce((a,b)=>a+(+b||100),0)||k*100,nx=t<n?+Y[t]:0;
+    return(t===1?"For the first "+sum(1)+" members. ":"")+(nx&&nx<+p.base?"Then "+eur(nx)+", and "+eur(p.base)+" a year after the first "+sum(n)+".":eur(p.base)+" a year after the first "+sum(n)+" members.");
+  }
   function offerCard(p){
-    const t=p.tranche||3,price=eur(p.yearly[t-1]||p.base),base=eur(p.base),m=eur(p.monthly),yr=eur(p.monthly*12);
+    const t=p.tranche||3,price=eur(p.yearly[t-1]||p.base),yr=eur(p.monthly*12);
     const names={1:"Founding Member rate",2:"Early Adopter rate",3:"Pro, billed yearly"};
     const cap=p.caps&&p.caps[t-1]||100,left=p.left&&p.left[t-1],bar=live(p)&&t<3?Math.max(4,Math.round((1-left/cap)*100)):0;
     let h='<div class="lc34-card is-t'+t+'"><span class="lc34-tag">'+names[t]+'</span>';
-    h+='<div class="lc34-price"><b>'+price+'</b><span>/year</span>'+(t<3?' <s>'+base+'</s><em>'+Math.round((1-p.yearly[t-1]/p.base)*100)+'% off</em>':"")+"</div>";
-    if(t<3&&live(p)&&cap-left<10)h+='<p class="lc34-left">Only for the first <b>'+cap+"</b> "+(t===1?"Founding Members":"Early Adopters")+"</p>";   /* 9.125.0: "100 of 100 left" says that nobody bought */
-    else if(t<3&&live(p))h+='<div class="lc34-bar" role="img" aria-label="'+left+' of '+cap+' places left"><i style="width:'+bar+'%"></i></div><p class="lc34-left"><b>'+left+" of "+cap+"</b> "+(t===1?"Founding":"Early Adopter")+" places left</p>";
+    h+='<div class="lc34-price"><b>'+price+'</b><span>/year</span></div>';if(later(p))h+='<p class="lc34-left">'+E(later(p))+"</p>";
+    if(t<3&&live(p)&&cap-left>=10)h+='<div class="lc34-bar" role="img" aria-label="'+left+' of '+cap+' places left"><i style="width:'+bar+'%"></i></div><p class="lc34-left"><b>'+left+" of "+cap+"</b> "+(t===1?"Founding":"Early Adopter")+" places left</p>";
     if(t===1)h+='<p class="lc34-lock"><b>Lock in your Founding rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Founding Member badge, yours for good</li><li>Early Adopter badge unlocked automatically</li></ul>';
     else if(t===2)h+='<p class="lc34-lock"><b>Lock in your Early Adopter rate.</b> The price never goes up as long as your subscription stays active.</p><ul class="lc34-perks"><li>Early Adopter badge, yours for good</li></ul>';
     else h+='<p class="lc34-lock">Yearly is the best value: paying monthly would cost '+yr+' a year.</p>';
@@ -333,5 +338,5 @@ const LC34=(()=>{
     setTimeout(()=>{handleReturn();refreshEnt(false);pricing().catch(()=>{})},2500);
   }
   return{VERSION:VERSION,init:init,dev:dev,tokens:tokens,funnel:fun,pm:pm,badges:badges,upgrades:upgrades,value:value,
-    _t:{api:api,pricing:pricing,offerBody:offerBody,offerCard:offerCard,androidOverlay:androidOverlay,iosOverlay:iosOverlay,afterCheckout:afterCheckout,setEnt:setEnt,ent:ent,eur:eur,val:val,buy:buy,refreshEnt:refreshEnt,K:K}};
+    later:later,_t:{api:api,pricing:pricing,pricingNow:pricingNow,offerBody:offerBody,offerCard:offerCard,androidOverlay:androidOverlay,iosOverlay:iosOverlay,afterCheckout:afterCheckout,setEnt:setEnt,ent:ent,eur:eur,val:val,buy:buy,refreshEnt:refreshEnt,K:K}};
 })();

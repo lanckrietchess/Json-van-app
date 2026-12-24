@@ -68,5 +68,25 @@ sv = q("""select public.lc141_cfg_save('{"thanks_label": "Tell me", "on": false}
 ok(sv.get('ok') and sv['cfg']['thanks_label'] == 'Tell me' and sv['cfg']['on'] is False, 'the owner saves')
 ok('_error' in q("select public.lc141_tick()", None, 'anon') and '_error' in q("select public._lc141_cfg()", None, 'anon'), 'the tick and the settings are not callable by anon')
 
+# ================= 5. "May I show your words?" (9.126.0) =================
+apply('lc150 columns', "alter table public.lc141_feedback add column if not exists problem text, add column if not exists result text, add column if not exists feature text, add column if not exists trigger text, add column if not exists quote_ok boolean not null default false;")
+PG("insert into public.lc141_feedback(device, praise, trigger, quote_ok) values ('%s', 'from the app', 'clean', true)" % D2)
+apply('lc141b', S('20261224600000_lc141_said_yes.sql')); apply('lc141b again', S('20261224600000_lc141_said_yes.sql'))
+ok(str(PG("select count(*) from public.lc141_feedback where trigger = 'form' and not quote_ok")) == '5' and str(PG("select count(*) from public.lc141_feedback where trigger = 'clean' and quote_ok")) == '1',
+   'the feedback that is there: a switch that was on by default is no yes; the in-app answers with their own box stay')
+r = q("""select public.lc141_consent_set('%s', null, '{"feedback": true, "said": {"feedback": "anon", "evil": "x", "conversation": "maybe"}}')""" % D1, None, 'anon')
+ok(r.get('ok') and r['said'] == {'feedback': 'anon'} and str(PG("select count(*) from public.lc141_feedback where device = '%s' and quote_ok" % D1)) == '5', 'their own yes: kept, only known answers, and their words may be shown: ' + json.dumps(r.get('said')))
+q("""select public.lc141_consent_set('%s', null, '{"username": false}')""" % D1, None, 'anon')
+ok(q("select public.lc141_consent_get('%s')" % D1, None, 'anon')['said'] == {'feedback': 'anon'}, 'another switch keeps the answer')
+a = q("select public.lc141_admin(30)", OWN); ok(a['totals']['feedback'] == 1 and a['totals']['conversation'] == 0 and sum(1 for f in a['feedback'] if f['praise_ok']) == 5, 'the owner sees who said yes: ' + json.dumps(a['totals']))
+q("""select public.lc141_consent_set('%s', null, '{"feedback": false, "said": {"feedback": "no"}}')""" % D1, None, 'anon')
+ok(str(PG("select count(*) from public.lc141_feedback where device = '%s' and quote_ok" % D1)) == '0', 'taken back: nothing may be shown any more')
+q("""select public.lc141_consent_set('%s', null, '{"feedback": true, "said": {"feedback": "name"}}')""" % D1, None, 'anon'); PG("update public.lc141_feedback set created_at = now() - interval '2 days' where device = '%s'" % D1)
+q("""select public.lc141_feedback_add('%s', null, '{"praise": "later words"}')""" % D1, None, 'anon')
+ok(PG("select quote_ok || ' ' || trigger from public.lc141_feedback where praise = 'later words'") == 'true form', 'new feedback starts with the answer they gave')
+q("""select public.lc141_consent_set('%s', null, '{"master": false}')""" % D1, None, 'anon')
+ok(str(PG("select count(*) from public.lc141_feedback where device = '%s' and quote_ok" % D1)) == '0', 'the main switch off: nothing')
+ok('_error' in q("select public._lc141_said('{}')", None, 'anon') and '_error' in q("select public.lc141_admin(30)", U1), 'internal functions stay internal')
+
 print('\n%d passed, %d failed' % (g['P'], g['F']))
 raise SystemExit(1 if g['F'] else 0)

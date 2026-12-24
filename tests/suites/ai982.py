@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg.locator('textarea#an-pgn:visible').first.fill('1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3#')
     pg.locator('button:visible', has_text='Load game').first.click(); pg.wait_for_timeout(1200)
     pg.locator('button:visible', has_text='I was White').first.click(); pg.wait_for_timeout(400)
-    pg.locator('button:visible', has_text='Run the Trim review').first.click()
+    pg.locator('[data-act="review"]:visible').first.click()
     for i in range(100):
         pg.wait_for_timeout(3000)
         if pg.evaluate("/Review complete|Review done/i.test(document.getElementById('view').innerText)"): break

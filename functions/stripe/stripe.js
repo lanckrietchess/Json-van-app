@@ -179,9 +179,11 @@ export function makeStripeHandler(sql, env, fetchImpl) {
   /* 9.65.0 (LC100): Pro is a personalised digital service, so after the CJEU's Sky Österreich judgment (C-234/25, 9 July 2026) the member does
      NOT give up the right of withdrawal by starting at once: they ASK for Pro to start during the 14 days and, when they withdraw, pay only for
      the days they used (Consumer Rights Directive art. 14(3)); withdrawing is one button, "Withdraw from contract here" (art. 11a, route
-     "withdraw" below). Wording version w2-2026-11-23 (w1 rows stay valid evidence of the request to start at once). */
-  const CONSENT_V = 'w2-2026-11-23';
-  const KEEP14 = 'I can still withdraw within 14 days with "Withdraw from contract here" (Account); I then pay only for the days I used and get the rest back.';
+     "withdraw" below). Wording version w2-2026-11-23 (w1 rows stay valid evidence of the request to start at once).
+     9.126.0 (asked by Kyenzo on 24 Dec 2026): w3-2026-12-24, a money-back guarantee that goes further than the law: who withdraws from Pro,
+     VIP or Kids within 14 days gets the full amount back, the days used are not kept. Tokens: the unused ones, as before. */
+  const CONSENT_V = 'w3-2026-12-24';
+  const KEEP14 = 'I can still withdraw within 14 days with "Withdraw from contract here" (Account); I then get all my money back.';
   const CONSENT_TXT = {
     trial: 'I ask for Pro to start right away. EUR 0 today, then the plan I picked when the trial ends until I cancel. ' + KEEP14,
     downsell: 'I ask for my Pro month to start right away. I pay EUR 25 once for 30 days of full Pro; it does not renew. ' + KEEP14,
@@ -190,7 +192,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     kids: 'I ask for Lanckriet Chess Kids to start right away. Today I pay the first period, then the same price each period until I cancel. ' + KEEP14,
     vault: 'I want access to The Review Vault to start right away. I pay once; there is no subscription. I understand that my 14-day right of withdrawal ends once access starts.'
   };
-  const RECEIPT_WAIVER = 'You asked for Pro to start right away. You can withdraw within 14 days of the purchase ("Withdraw from contract here" in the app, Account); you then pay only for the days you used and get the rest back.';
+  const RECEIPT_WAIVER = 'You asked for Pro to start right away. Not happy? Withdraw within 14 days of the purchase ("Withdraw from contract here" in the app, Account) and you get all your money back.';
   function consentOf(body, flow) {
     if (!body || body.consent !== true) return null;
     const v = /^[A-Za-z0-9._-]{1,40}$/.test(String(body.consent_v || '')) ? String(body.consent_v) : CONSENT_V;
@@ -215,8 +217,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (!c) console.error('LC99: a trial checkout without the withdrawal waiver (an old app?) for ' + email.replace(/^(.).*@/, '$1…@'));
     return subscribe({ plan, tier: 2, email, ret: body.ret, device: body.device }, ip, { trial: true, trialDays: days, email, consent: c, meta: { trial: '1', trial_days: String(days), src: clean(body.src, 20) || undefined } });
   }
-  /* ----- LC155 (9.122.0): the Pro entry price, once per account: LC155's std_cents a month until cancelled and, until ny_ends, the first month
-     at ny_cents. An account that never had the free trial gets those days first. The database decides everything (public._lc155_offer: on / off,
+  /* ----- LC155 (9.122.0): one test month of Pro per account at first_cents (ny_cents until ny_ends), then std_cents a month until cancelled
+     (9.126.0: EUR 39, the normal price; the launch discount is on the year only). An account that never had the free trial gets those days first. The database decides everything (public._lc155_offer: on / off,
      the prices, the end date, once per account, no member) and fails closed; public._lc155_open holds one checkout per account.
      The first-month discount is a coupon: 'once' when the first payment is today, 'repeating' for 1 month after a trial, because a 'once'
      coupon could be used up by the EUR 0 trial invoice; the second paid month falls after that month, so it is never discounted twice. ----- */
@@ -236,16 +238,16 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (!c) return { status: 409, body: { ok: false, reason: 'consent' } };
     /* what the page showed must be what we charge: the price may have changed (10 January passed) while the page was open */
     if (Math.round(+body.first_cents) !== first || Math.round(+body.std_cents) !== std || (Number(body.trial_days) || 0) !== days) return { status: 409, body: { ok: false, reason: 'changed' } };
-    const hold = await q1('SELECT public._lc155_open(?, ?, ?, ?) AS h', email, first < std ? 'newyear' : 'entry', days, P34().holdMs / 1000); let h = hold && hold.h; if (typeof h === 'string') { try { h = JSON.parse(h); } catch (e) { h = null; } }
+    const hold = await q1('SELECT public._lc155_open(?, ?, ?, ?) AS h', email, o.newyear === true ? 'newyear' : 'entry', days, P34().holdMs / 1000); let h = hold && hold.h; if (typeof h === 'string') { try { h = JSON.parse(h); } catch (e) { h = null; } }
     if (!h || h.ok !== true) return h && h.url && /^https:\/\/checkout\.stripe\.com\//.test(h.url) ? { status: 200, body: { ok: true, url: h.url, reused: true } } : { status: 409, body: { ok: false, reason: (h && h.reason) || 'not_ready' } };
     const eur = (x) => 'EUR ' + (x / 100).toFixed(2), off = std - first;
     let r = null;
     try {
       r = await subscribe({ plan: 'monthly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, test: !!test, cents: std, trial: days > 0, trialDays: days || undefined,
-        minus: off || undefined, coupon: off ? { id: 'LC-NY' + off + (days ? 'T' : ''), name: 'New Year price: your first month', months: days ? 1 : 0 } : undefined,
+        minus: off || undefined, coupon: off ? { id: 'LC-NY' + off + (days ? 'T' : ''), name: o.newyear === true ? 'New Year price: your first month' : 'Your first month of Pro', months: days ? 1 : 0 } : undefined,
         meta: Object.assign({ offer: 'lc155', first_cents: String(first) }, days ? { trial: '1', trial_days: String(days) } : {}),
         submit: () => (days ? 'EUR 0 today. After ' + days + ' free days you pay ' + eur(first) + (off ? ' for your first month' : '') : 'Today: ' + eur(first) + ' for your first month') + (off || !days ? ', then ' + eur(std) + ' a month' : ' a month')
-          + ' until you cancel (Account > Manage subscription). Once per account. ' + (days ? 'Cancel before the free days end and nothing is charged. ' : '') + 'Withdraw within 14 days and you pay only for the paid days you used.' });
+          + ' until you cancel (Account > Manage subscription). Once per account. ' + (days ? 'Cancel before the free days end and nothing is charged. ' : '') + 'Not happy? Withdraw within 14 days and you get all your money back.' });
     } finally {
       if (r && r.status === 200) await run1('SELECT public._lc155_session(?, ?, ?)', email, r.body.session, r.body.url || '');
       else await run1('SELECT public._lc155_release(?)', email);
@@ -325,7 +327,8 @@ export function makeStripeHandler(sql, env, fetchImpl) {
      acknowledgement goes to that e-mail (Resend: RESEND_API_KEY + WELCOME_FROM, the owner in bcc via WITHDRAW_BCC, default the owner's
      address). Works signed out (a buyer of a Payment Link may have no account); signed in, the account is stored too. Without the mail
      secrets the statement is still stored and the app shows the acknowledgement on screen with a download (the owner sees it either way).
-     Refunds are made by the owner in Stripe within 14 days: the paid days used are kept (art. 14(3)), the rest goes back. ----- */
+     Refunds are made by the owner in Stripe within 14 days: since 9.126.0 the full amount for Pro, VIP and Kids (the 14-day guarantee), the
+     unused part for tokens. ----- */
   const CONTRACTS = { pro_trial: 'Pro, free trial', pro_monthly: 'Pro, monthly', pro_yearly: 'Pro, yearly', pro_month_once: 'Pro, one month (one-time)',
     vip_monthly: 'VIP, monthly', vip_yearly: 'VIP, yearly', tokens: 'Token pack', other: 'Another purchase' };
   function ackText(r, note) {
@@ -334,7 +337,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     return ['We received your withdrawal.', '',
       'Statement: I withdraw from my contract for "' + (CONTRACTS[r.contract] || r.contract) + '".',
       'Name: ' + r.name, 'E-mail: ' + r.email, 'Received: ' + (bxl || utc) + (bxl ? ' = ' + utc : ''), 'Reference: W' + r.id + (note ? '\nYour note: ' + note : ''), '',
-      'What happens next: we stop the renewal and refund you within 14 days of this message, to the card you paid with. For Pro or VIP that started at your request, the days you used are kept and the rest is refunded; for tokens, the unused tokens are refunded. A free trial costs nothing.',
+      'What happens next: we stop the renewal and refund you within 14 days of this message, to the card you paid with. For Pro, VIP and Kids you get the full amount back; for tokens, the unused tokens are refunded. A free trial costs nothing.',
       '', 'Lanckriet Chess, Kyenzo Lanckriet. Questions? Write to me in the app, under Coach Kyenzo.'].join('\n');
   }
   async function withdraw(body, ip) {
@@ -395,7 +398,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     return subscribe({ plan: 'yearly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, minus: credit,
       coupon: { id: 'LC-MONTH' + credit, name: 'Your Pro month counts toward the year' }, meta: { annual25: '1', credit_cents: String(credit) },
       submit: (amount) => 'Today: EUR ' + eur(Math.max(0, amount - credit)) + ' for your first year (EUR ' + eur(amount) + ' minus the EUR ' + eur(credit) + ' you paid for your Pro month). Then EUR ' + eur(amount)
-        + ' a year until you cancel (Account > Manage subscription; cancel before the renewal date and nothing more is charged). Pro starts right away, as you asked in the app. You can withdraw within 14 days and then pay only for the days you used.' });
+        + ' a year until you cancel (Account > Manage subscription; cancel before the renewal date and nothing more is charged). Pro starts right away, as you asked in the app. Not happy? Withdraw within 14 days and you get all your money back.' });
   }
   /* ----- LC97 (9.62.0): the post-trial downsell. ONE month of Pro, paid once (no subscription, no renewal), at DOWNSELL_CENTS (default 2500)
      instead of the monthly price (PRO_MONTHLY_CENTS, default 3900, shown struck through). Only for an account whose trial ended without
@@ -429,7 +432,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     const form = { mode: 'payment', customer_email: email, client_reference_id: device || undefined, metadata: meta,
       payment_intent_data: { metadata: meta, description: 'Lanckriet Chess Pro, 1 month (one-time, does not renew). ' + RECEIPT_WAIVER },
       success_url: app + '?lc97=paid#upgrades', cancel_url: app + '?lc97=cancel#upgrades', expires_at: Math.floor((t0 + hold) / 1000), automatic_tax: tax ? { enabled: true } : undefined,
-      custom_text: { submit: { message: 'One payment of EUR ' + (d.cents / 100).toFixed(2) + ' for ' + d.days + ' days of full Pro. It does not renew and nothing else is charged. Pro starts right away, as you asked in the app. You can withdraw within 14 days and then pay only for the days you used. This offer is available once per account.' } },
+      custom_text: { submit: { message: 'One payment of EUR ' + (d.cents / 100).toFixed(2) + ' for ' + d.days + ' days of full Pro. It does not renew and nothing else is charged. Pro starts right away, as you asked in the app. Not happy? Withdraw within 14 days and you get all your money back. This offer is available once per account.' } },
       line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: d.cents, tax_behavior: tax ? 'inclusive' : undefined,
         product_data: { name: 'Lanckriet Chess Pro, 1 month (one-time offer)', description: d.days + ' days of full Pro: the whole library, the 24/7 AI coach and 10 tokens a day. Paid once, no subscription.' } } }] };
     await personalise(form, email, meta, false);   /* the saved card, no referral discount on top of this one */
@@ -560,7 +563,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       form.payment_method_collection = 'always';
       form.subscription_data.trial_period_days = days;
       form.subscription_data.trial_settings = { end_behavior: { missing_payment_method: 'cancel' } };
-      form.custom_text = { submit: { message: 'EUR 0 today. From day ' + (days + 1) + ' Pro costs EUR ' + (amount / 100).toFixed(2) + (plan === 'yearly' ? ' a year' : ' a month') + ' until you cancel. Cancel any time before the trial ends (Account > Manage subscription) and nothing is charged. Withdraw within 14 days of today and you pay only for the paid days you used (Withdraw from contract here, in the app).' } };
+      form.custom_text = { submit: { message: 'EUR 0 today. From day ' + (days + 1) + ' Pro costs EUR ' + (amount / 100).toFixed(2) + (plan === 'yearly' ? ' a year' : ' a month') + ' until you cancel. Cancel any time before the trial ends (Account > Manage subscription) and nothing is charged. Not happy? Withdraw within 14 days and you get all your money back (Withdraw from contract here, in the app).' } };
     }
     if (opt.cents) {   /* LC155: the entry price and the New Year price stand alone (no referral, Sprint or Kids discount on top) */
       if (typeof opt.submit === 'function') form.custom_text = { submit: { message: opt.submit(amount) } };
@@ -609,9 +612,9 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     const form = { mode: 'subscription', customer_email: email || undefined, metadata: meta, subscription_data: { metadata: meta, description: 'Lanckriet Chess Kids, ' + (plan === 'year' ? 'yearly' : 'monthly') + '. ' + RECEIPT_WAIVER.replace('Pro', 'Kids') },
       success_url: app + '?paid=kids&kplan=' + plan + '&session_id={CHECKOUT_SESSION_ID}#kids', cancel_url: String(E.KIDS_URL || app.replace(/\/app\.html$/, '/kids')) + '?paid=cancel',
       automatic_tax: tax ? { enabled: true } : undefined, allow_promotion_codes: undefined,
-      custom_text: { submit: { message: 'Kids mode for your child: the rules, the basics, puzzles and a bot from 100 to 500 Elo, and a weekly report for you. ' + (plan === 'year' ? 'Renews every year' : 'Renews every month') + ' until you cancel (Account > Manage subscription). Withdraw within 14 days and you pay only for the days used.' } },
+      custom_text: { submit: { message: 'Kids mode for your child: the rules, the basics, puzzles a bot from 100 to 500 Elo, and the week at a glance for you in the app. ' + (plan === 'year' ? 'Renews every year' : 'Renews every month') + ' until you cancel (Account > Manage subscription). Not happy? Withdraw within 14 days and you get all your money back.' } },
       line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: tax ? 'inclusive' : undefined, recurring: { interval: plan },
-        product_data: { name: 'Lanckriet Chess Kids, ' + (plan === 'year' ? 'yearly' : 'monthly'), description: 'Kids mode: learn the rules, the basics, puzzles and a bot from 100 to 500 Elo. A weekly report for the parent. Sign in to the app with this e-mail address.' } } }] };
+        product_data: { name: 'Lanckriet Chess Kids, ' + (plan === 'year' ? 'yearly' : 'monthly'), description: 'Kids mode: learn the rules, the basics, puzzles and a bot from 100 to 500 Elo. The parent sees the week in the app. Sign in to the app with this e-mail address.' } } }] };
     const sess = await stripe('POST', 'checkout/sessions', form);
     await run1("INSERT INTO public.kids_subs (session_id, email, plan, amount_cents, consent_v) VALUES (?, ?, ?, ?, ?) ON CONFLICT (session_id) DO NOTHING", sess.id, email, plan, amount, c.v);
     if (email) await logConsent(email, c, sess.id, '');

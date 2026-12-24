@@ -75,7 +75,7 @@ with sync_playwright() as p:
     h1 = _js(pg, "document.documentElement.scrollHeight"); pg.evaluate("[...document.querySelectorAll('.lc160-fold')].filter(b => !b.hidden)[0].click()"); pg.wait_for_timeout(300)
     out('U2 a fold opens [longer page, overflow]', [_js(pg, "document.documentElement.scrollHeight") > h1, _js(pg, OVER)])
     out('U3 choices [offer open, offer used + trial, nothing left]', _js(pg, """(() => { const f = LC160._t.choices, P = { ok: true, monthly: 3900, tranche: 1, yearly: [19950], base: 39900 };
-      const o = { why: 'ok', newyear: true, std_cents: 1999, first_cents: 999, trial_ok: true, trial_days: 7, ends_at: '2027-01-11T00:00:00+01:00' };
+      const o = { why: 'ok', newyear: true, std_cents: 3900, month_cents: 1999, first_cents: 999, trial_ok: true, trial_days: 7, ends_at: '2027-01-11T00:00:00+01:00' };
       return [f(o, P, true).map(x => x.id).join(), f({ why: 'used' }, P, true).map(x => x.id).join(), f({ why: 'used' }, P, false).map(x => x.id).join()] })()"""))
     pg.evaluate("location.hash = '#vip'"); pg.wait_for_timeout(2500); out('U4 the VIP page opens with VIP, nothing else on top', _js(pg, "[document.documentElement.classList.contains('lc160-money'), getComputedStyle(document.querySelector('#lc88') || document.body).display === 'none' || !document.querySelector('#lc88')]"))
     pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(2500)
@@ -103,6 +103,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     out('T1 the newest game reviews itself [moves, a report]', _js(pg, "[document.querySelectorAll('#an-moves .mv').length, /Accuracy/.test(document.getElementById('an-report').innerText)]"))
     out('T2 the result right under the moves, the coach after it', _js(pg, "(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('#an-moves') < y('#an-report') && y('#an-report') < y('#coach') })()"))
+    # 9.126.0: the page is drawn again right after the game went on the board (late data): it comes back and is reviewed all the same
+    c2, p2 = app('trim-late', '#home', FREE, wait=2500)
+    p2.evaluate("(() => { let k = 0; const o = window.toast; window.toast = function (m) { if (/newest game is on the board/.test(m) && !k++) setTimeout(() => rerender(), 60); return o.apply(this, arguments) }; location.hash = '#trim' })()")
+    try: p2.wait_for_function("document.querySelectorAll('#an-moves .mv').length > 3 && /Review complete/i.test(document.getElementById('view').innerText)", timeout=90000)
+    except Exception: pass
+    out('T6 drawn again while loading: the newest game still reviews itself [moves, remembered]', [_js(p2, "document.querySelectorAll('#an-moves .mv').length"), _js(p2, "Object.keys(JSON.parse(localStorage.getItem('lc39-auto') || '{}')).length")]); c2.close()
     # LC162: the result and the mistakes right under the board
     P2 = "document.querySelector('section[data-lc162]')"
     try: pg.wait_for_function("LC162._t.state().mode === 'done'", timeout=15000)

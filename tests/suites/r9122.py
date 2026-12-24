@@ -5,10 +5,10 @@ import json as _json, os as _os, datetime as _dt
 _src = open(_os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), 'suites', 'r9118.py')).read()
 exec(_src.split('\nwith sync_playwright() as p:')[0])
 _iso = lambda d: (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=d)).isoformat()
-AFT = {'v': None}; SUBS = {'v': [{'id': 'sub_1', 'trial': False, 'stopping': False, 'end': 1800000000000, 'next_cents': 1999, 'cents': 1999, 'every': 'month'}]}
+AFT = {'v': None}; SUBS = {'v': [{'id': 'sub_1', 'trial': False, 'stopping': False, 'end': 1800000000000, 'next_cents': 3900, 'cents': 3900, 'every': 'month'}]}
 GWM = {'on': True, 'race': None, 'join': None}
 ST = {'why': None, 'trial': True, 'ny': True, 'buy': None}
-OFFER = {'on': True, 'gw_on': True, 'std_cents': 1999, 'ny_cents': 999, 'ny_ends': _iso(3), 'gw_ends': _iso(20), 'extra': []}
+OFFER = {'on': True, 'gw_on': True, 'std_cents': 1999, 'ny_cents': 999, 'renew_cents': 3900, 'ny_ends': _iso(3), 'gw_ends': _iso(20), 'extra': []}
 HUB = {'ok': True, 'now': _iso(0), 'offer': OFFER, 'links': [{'label': 'Christmas offer', 'url': '', 'group': 'campaign'}], 'partners': [{'slug': 'pete', 'name': 'Coach Pete', 'active': True}],
   'dm': [{'tier': 'pro', 'label': 'Pro', 'url': 'https://buy.stripe.com/abc', 'cents': 19950, 'active': True}, {'tier': 'vip', 'label': 'VIP', 'url': '', 'cents': 29950, 'active': True}, {'tier': 'ebook', 'label': 'Book', 'url': 'https://buy.stripe.com/def', 'cents': 999, 'active': True}],
   'claims': {'paid': 2, 'newyear': 1, 'open': 0}, 'entries': [{'email': 'a@b.be', 'mail': True, 'via': 'link', 'promo': '<img src=x onerror=alert(1)>', 'url': '', 'at': _iso(0), 'team': False}, {'email': 'r1@b.be', 'mail': False, 'promo': '', 'url': '', 'at': _iso(-5), 'team': False, 'site': 'chesscom', 'name': 'slowone', 'race_at': _iso(-5)}, {'email': 'r2@b.be', 'mail': False, 'promo': '', 'url': '', 'at': _iso(-5), 'team': False, 'site': 'chesscom', 'name': 'Climber', 'race_at': _iso(-5)}]}
@@ -41,7 +41,7 @@ def sb4(r):
     if fn.startswith('lc155_'):
         CALLS.append([fn, args])
         if fn == 'lc155_state': return J(r, {'ok': True, 'now': _iso(0), 'signed_in': inn, 'after': AFT['v'] if inn else None, 'founding_left': 97, 'extra': [{'label': 'live streams', 'value': '12'}], 'counts': {'games': 6208, 'positions': 24998, 'mg_games': 5078, 'eg_games': 575, 'op_games': 2992},
-            'offer': {'why': ST['why'] or ('ok' if inn else 'sign_in'), 'newyear': ST['ny'], 'std_cents': 1999, 'first_cents': 999 if ST['ny'] else 1999, 'ends_at': OFFER['ny_ends'], 'trial_ok': inn and ST['trial'], 'trial_days': 7},
+            'offer': {'why': ST['why'] or ('ok' if inn else 'sign_in'), 'newyear': ST['ny'], 'std_cents': 3900, 'month_cents': 1999, 'first_cents': 999 if ST['ny'] else 1999, 'ends_at': OFFER['ny_ends'], 'trial_ok': inn and ST['trial'], 'trial_days': 7},
             'gw': {'on': True, 'mail_on': GWM['on'], 'race': GWM['race'] if inn else None, 'ends_at': OFFER['gw_ends'], 'mail': False, 'promo': '', 'promo_url': ''}})
         if fn == 'lc155_race_join':
             if GWM['join']: return J(r, {'ok': False, 'reason': GWM['join']})
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     out('A1 the prices [struck, entry, now]', _js(pg, "[document.querySelector('.lc155-was s').innerText, document.querySelector('.lc155-std b').innerText, document.querySelector('.lc155-now b').innerText]"))
     a = _js(pg, "document.querySelector('[data-lc155-offer] [data-lc155-cd]').innerText"); pg.wait_for_timeout(2100); b = _js(pg, "document.querySelector('[data-lc155-offer] [data-lc155-cd]').innerText")
     out('A2 the countdown runs', [a.startswith('2d 23h'), a != b])
-    out('A3 the status of this account [trial not used, the dates: 0 today, 9.99, 19.99]', [_js(pg, "/free trial not used yet/i.test(document.querySelector('.lc155-status').innerText)"), _js(pg, "[...document.querySelectorAll('.lc155-bill td b')].map(x => x.innerText)")])
+    out('A3 the status of this account [trial not used, the dates: 0 today, 9.99, 39]', [_js(pg, "/free trial not used yet/i.test(document.querySelector('.lc155-status').innerText)"), _js(pg, "[...document.querySelectorAll('.lc155-bill td b')].map(x => x.innerText)")])
     out('A4 the box is not ticked, the button is off', _js(pg, "[document.querySelector('[data-lc155-ok]').checked, document.querySelector('[data-lc155-buy]').disabled]"))
     out('A5 the counts come from the app [opening, middlegame, endgame chapters, games; extra card]', _js(pg, "(() => { const c = LC155._t.counts(); return [c.op === new Set(CONTENT.openings.filter(o => !/model games/i.test(o.group)).map(o => o.tree)).size && c.op > 50 && c.op < 200, c.mg === CONTENT.courses.middlegame.length, c.eg === CONTENT.courses.endgame.length, c.games, /12\\s*live streams/.test(document.querySelector('.lc155-stats').innerText)]; })()"))
     out('A0 build [inline equal, wired, version]', [open(_os.path.join(REPO, 'lc155.js')).read().strip() in open(_os.path.join(REPO, 'app.html')).read(), 'LC155.afterRender(route)' in open(_os.path.join(REPO, 'app.html')).read(), _js(pg, 'CONFIG.version')])
@@ -81,9 +81,9 @@ with sync_playwright() as p:
     ST['buy'] = {'ok': False, 'reason': 'changed'}; pg.click('[data-lc155-ok]'); pg.click('[data-lc155-buy]'); pg.wait_for_timeout(1200)
     out('A7 a changed price is said, no checkout', [_js(pg, "/just changed/.test(document.querySelector('[data-lc155-offer]').innerText)"), 'app.html' in pg.url])
     ST['buy'] = None; CALLS.clear(); pg.click('[data-lc155-ok]'); pg.click('[data-lc155-buy]'); pg.wait_for_timeout(1500); x = [k[1] for k in CALLS if k[0] == 'newyear'][0]
-    out('A8 the checkout [consent, prices shown, free days, Stripe]', [x['consent'], x['first_cents'], x['std_cents'], x['trial_days'], 'After 7 free days I pay €9.99 for my first month, then €19.99 a month' in x['consent_text'], 'checkout.stripe.com' in pg.url]); c.close()
+    out('A8 the checkout [consent, prices shown, free days, Stripe]', [x['consent'], x['first_cents'], x['std_cents'], x['trial_days'], 'After 7 free days I pay €9.99 for my first month, then €39 a month' in x['consent_text'], 'checkout.stripe.com' in pg.url]); c.close()
     ST['trial'] = False; c, pg = pageX('used', '#new-year', FREE); out('A9 trial already used: pay today', _js(pg, "[/already used/.test(document.querySelector('.lc155-status').innerText), document.querySelector('.lc155-bill td b').innerText]")); c.close()
-    ST['ny'] = False; c, pg = pageX('entry', '#new-year', FREE); out('A10 after 10 January [now 19.99, no countdown on the offer]', _js(pg, "[document.querySelector('.lc155-now b').innerText, !document.querySelector('[data-lc155-offer] [data-lc155-cd]')]")); c.close(); ST['ny'] = True; ST['trial'] = True
+    ST['ny'] = False; c, pg = pageX('entry', '#new-year', FREE); out('A10 after 10 January [the test month 19.99, then 39, no countdown on the offer]', _js(pg, "[document.querySelector('.lc155-now b').innerText, [...document.querySelectorAll('.lc155-bill td b')].map(x => x.innerText).slice(-1)[0], !document.querySelector('[data-lc155-offer] [data-lc155-cd]')]")); c.close(); ST['ny'] = True; ST['trial'] = True
     ST['why'] = 'used'; c, pg = pageX('claimed', '#new-year', FREE); out('A11 claimed before: said, no button', _js(pg, "[/once per account/.test(document.querySelector('.lc155-status').innerText), !document.querySelector('[data-lc155-buy]')]")); c.close()
     ST['why'] = 'off'; c, pg = pageX('off', '#new-year', FREE); out('A12 off: no prices for a player', _js(pg, "[!document.querySelector('.lc155-price'), !document.querySelector('[data-lc155-buy]')]")); c.close(); ST['why'] = None
     # the giveaway
@@ -118,7 +118,7 @@ with sync_playwright() as p:
     out('E2 the month after 31 January', _js(pg, "new Date(LC155._t.addMonth(Date.UTC(2027, 0, 31, 12))).toISOString().slice(0, 10)")); c.close()
     # the DM texts
     c, pg = pageX('dm', '#new-year', FREE); T = _js(pg, "LC155._t.dmText(0)"); print('DM\n' + T)
-    out('F1 the DM text [prices, real counts, the free days, what comes after, the link, no word that is not true]', ['€9.99 instead of €39' in T, '4 openings, 96 chapters, 1,239 lines' in T, 'pay €0 today' in T, '€19.99 a month' in T, T.count('/newyear') == 1, 'lifetime' not in T.lower()])
+    out('F1 the DM text [prices, real counts, the free days, what comes after, the link, no word that is not true]', ['€9.99 instead of €39' in T, '4 openings, 96 chapters, 1,239 lines' in T, 'pay €0 today' in T, '€39 a month' in T, T.count('/newyear') == 1, 'lifetime' not in T.lower()])
     out('F3 the giveaway in the DM text only while it is on', _js(pg, "[/most Elo/.test(LC155._t.dmText(0)), LC155._t.gwHTML({ gw: { on: false } })]"))
     out('F2 a Pro button leads to the New Year price', _js(pg, "(() => { location.hash = '#home'; LC90.open({ from: 'review' }); return location.hash; })()")); c.close()
     # after the first month
@@ -127,13 +127,13 @@ with sync_playwright() as p:
     out('G1 the pop-up opens by itself, marked first [feedback, marked]', [_js(pg, "!!document.querySelector('.lc155-sheet [data-lc155-fb]')"), [k[1] for k in CALLS if k[0] == 'lc155_follow'][:1]])
     pg.click('.lc155-stars label:nth-of-type(5)'); pg.fill('.lc155-sheet [name=praise]', 'The schedule'); pg.click('.lc155-sheet [data-lc155-fb] button[type=submit]'); pg.wait_for_timeout(900)
     out('G2 the feedback is sent', [k[1]['p'] for k in CALLS if k[0] == 'lc141_feedback_add'])
-    t = _js(pg, S9); out('G3 the founding year [199.50, 16.63 a month, saves 40.38, 97 places left, stay monthly, cancel]', ['€199.50' in t, '€16.63' in t, '€40.38' in t, '97' in t, 'Stay monthly at €19.99' in t, 'Manage or cancel' in t]); pg.screenshot(path='/tmp/r9122_after.png')
+    t = _js(pg, S9); out('G3 the founding year [199.50, 16.63 a month, saves 268.50, 97 places left, stay monthly, cancel]', ['€199.50' in t, '€16.63' in t, '€268.50' in t, '97' in t, 'Stay monthly at €39' in t, 'Manage or cancel' in t]); pg.screenshot(path='/tmp/r9122_after.png')
     pg.click('[data-lc155-af=year]'); out('G4 the pay step [box not ticked, button off, never twice]', [_js(pg, "[document.querySelector('[data-lc155-yok]').checked, document.querySelector('[data-lc155-af=pay]').disabled]"), 'you never pay twice' in _js(pg, S9)])
     pg.click('[data-lc155-yok]'); pg.click('[data-lc155-af=pay]'); pg.wait_for_timeout(1500); x = [k[1] for k in CALLS if k[0] == 'year'][0]; out('G5 the checkout [consent, price, Stripe]', [x['consent'], x['yearly_cents'], 'checkout.stripe.com' in pg.url]); c.close()
     AFT['v']['due'] = False; c, pg = pageX('notdue', '#home', PRO, wait=9500); out('G6 not due: no pop-up', _js(pg, "!document.querySelector('.lc155-sheet')")); c.close()
     # manage subscription
     CALLS.clear(); c, pg = pageX('manage', '#account', PRO, 390, 800, wait=4500); pg.click('[data-lc155-mcard] [data-lc155-manage]'); pg.wait_for_timeout(900); M9 = "document.querySelector('.lc155-msheet').innerText"
-    out('H1 Manage subscription [price, next payment, cancel button]', ['€19.99 a month' in _js(pg, M9), 'Next payment on' in _js(pg, M9), 'Cancel subscription' in _js(pg, M9)])
+    out('H1 Manage subscription [price, next payment, cancel button]', ['€39 a month' in _js(pg, M9), 'Next payment on' in _js(pg, M9), 'Cancel subscription' in _js(pg, M9)])
     pg.click('[data-lc155-ms=ask]'); pg.click('[data-lc155-ms=cancel]'); pg.wait_for_timeout(700); out('H2 cancelled in two taps [sent, said, can be undone]', [[k[1]['op'] for k in CALLS if k[0] == 'mysub'], 'Cancelled.' in _js(pg, M9), 'Keep my subscription' in _js(pg, M9)]); pg.screenshot(path='/tmp/r9122_manage.png')
     pg.click('[data-lc155-ms=portal]'); pg.wait_for_timeout(600); out('H3 no Stripe page yet: a way out is named', 'coach chat' in _js(pg, "document.querySelector('.lc155-msheet [data-lc155-err]').innerText")); c.close()
     out('H4 a free player has no such card', True); ST['why'] = None; AFT['v'] = None

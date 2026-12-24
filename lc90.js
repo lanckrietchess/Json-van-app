@@ -47,7 +47,7 @@ const LC90=(()=>{
   const DEF={on:true,
     eyebrow:"{rate_name} offer",title:"Your intro week is over",
     subtitle:"From today your account goes back to 1 token a day.",
-    body:"For 7 days you trained with 3 tokens a day. Keep that pace: lock in the {rate_name} rate while it is open. {pct}% off the yearly plan, and your rate stays the same for as long as your subscription stays active.",
+    body:"For 7 days you trained with 3 tokens a day. Keep that pace: lock in the {rate_name} rate while it is open. A year costs {yearly} now and {yearly_old} after the first 300 members, and your rate stays the same for as long as your subscription stays active.",
     badge:"First 100 members only · {left} places left",
     use_live:true,price_yearly:"€199.50",price_yearly_old:"€399",price_month_equiv:"€16.63",price_monthly:"€39",discount_pct:50,trial_days:7,
     stripe_price_yearly:"",stripe_price_monthly:"",
@@ -62,7 +62,7 @@ const LC90=(()=>{
     beginner_in_week:true,strict_lock:true,
     trial_line:"Try every Pro feature free for {days} days: €0 today, cancel any time before day {days_after} and nothing is charged. Or keep training on Free with 1 token a day.",
     cta_trial:"Start my {days}-day €0 Founding Trial",cta_buy:"Skip the trial: pay now",cta_later:"Not now, continue with 1 token a day",
-    consent:"I ask for Pro to start right away. €0 today, then the plan I picked from day {days_after} until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then pay only for the days I used and get the rest back.",
+    consent:"I ask for Pro to start right away. €0 today, then the plan I picked from day {days_after} until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back.",
     fine:"Your card is kept by Stripe (we never see it). Cancel any time before the trial ends in Account > Manage subscription and nothing is charged. The yearly launch rate stays the same for as long as your subscription stays active."};
   const TEXT=["eyebrow","title","subtitle","body","trial_line","badge","price_yearly","price_yearly_old","price_month_equiv","price_monthly","cta_trial","cta_buy","cta_later","consent","fine",
     "pro_name","pro_tag","vip_name","vip_tag","vip_lead","vip_price_yearly","vip_price_yearly_old","vip_price_month_equiv","vip_price_monthly","cta_vip","vip_note"];
@@ -149,7 +149,7 @@ const LC90=(()=>{
   /* ---------- the pop-up ---------- */
   function plans(name,y,yo,me,mo,pct,tr){
     return'<div class="lc90-plans" role="radiogroup" aria-label="Choose how to pay">'
-      +'<label class="lc90-plan is-on"><input type="radio" name="'+name+'" value="yearly" checked><span class="lc90-pl"><b>Yearly'+(tr<4&&pct>0?' <em>'+E(pct)+"% off</em>":"")+'</b><span class="lc90-price">'+(pct>0&&yo&&yo!==y?"<s>"+E(yo)+"</s> ":"")+"<strong>"+E(y)+'</strong> a year</span><small>About '+E(me)+" a month</small></span></label>"
+      +'<label class="lc90-plan is-on"><input type="radio" name="'+name+'" value="yearly" checked><span class="lc90-pl"><b>Yearly</b><span class="lc90-price"><strong>'+E(y)+'</strong> a year</span><small>About '+E(me)+" a month"+(tr<4&&pct>0&&yo&&yo!==y?". "+E(yo)+" a year after the first 300 members":"")+"</small></span></label>"
       +'<label class="lc90-plan"><input type="radio" name="'+name+'" value="monthly"><span class="lc90-pl"><b>Monthly</b><span class="lc90-price"><strong>'+E(mo)+"</strong> a month</span><small>No launch discount</small></span></label></div>";
   }
   const featList=(l,n)=>(l||[]).filter(x=>x.on).length?'<ul class="lc90-feats">'+(l||[]).filter(x=>x.on).map(x=>"<li>"+ic("check")+" <span>"+E(fill(x.t,n))+"</span></li>").join("")+"</ul>":"";
@@ -190,7 +190,7 @@ const LC90=(()=>{
        and it does not count as the Day-7 pop-up (that one still comes once, later) */
     if(man)c=Object.assign({},c,{title:c.trial_days>0?"Try Pro free for "+c.trial_days+" days":"Lock in the {rate_name} rate",
       subtitle:c.trial_days>0?"Cancel any time before the trial ends and you pay nothing.":"",
-      body:"Lock in the {rate_name} rate while it is open: {pct}% off the yearly plan, and your rate stays the same for as long as your subscription stays active.",cta_later:"Not now"});
+      body:"Lock in the {rate_name} rate while it is open: {yearly} a year now, {yearly_old} after the first 300 members, and your rate stays the same for as long as your subscription stays active.",cta_later:"Not now"});
     if(!preview&&!man)log("shown");
     let picked=false;
     return openSheet({title:fill(c.title,n),cls:"lc90-sheet",noFocus:true,html:html(c,n,preview),onClose(){if(!preview&&!picked&&!man)log("closed")},onMount(s){
@@ -210,7 +210,7 @@ const LC90=(()=>{
         if(ok&&!ok.checked){msg("Tick the box first: it confirms Pro may start right away.");return}
         if(!sess()){msg(WHY.sign_in);b.insertAdjacentHTML("afterend",'<a class="btn btn-primary" href="#account" data-close>Sign in</a>');return}
         b.disabled=true;msg("Opening secure checkout…");
-        const j=await stripeCall("trial",{token:await tok(),device:dev(),plan:pl,src:man?o.from:"day7",consent:!!(ok&&ok.checked),consent_v:"w2-2026-11-23",consent_text:fill(c.consent,n)});   /* 9.64.0: the ticked waiver, as shown (LC99) */
+        const j=await stripeCall("trial",{token:await tok(),device:dev(),plan:pl,src:man?o.from:"day7",consent:!!(ok&&ok.checked),consent_v:"w3-2026-12-24",consent_text:fill(c.consent,n)});   /* 9.64.0: the ticked waiver, as shown (LC99) */
         if(j.ok&&/^https:\/\/[a-z0-9.-]+\.stripe\.com\//i.test(j.url||"")){go(j.url);return}
         b.disabled=false;msg((WHY[j.reason]||"Checkout could not start. Nothing was charged. Try again."));
         if(j.reason==="trial_used"||j.reason==="no_trial"){const bb=Q('[data-lc90="buy"]',el);if(bb)bb.focus()}
@@ -239,7 +239,7 @@ const LC90=(()=>{
       +field("pro_name","Pro card: name")+field("pro_tag","Pro card: one line")
       +field("cta_trial","Trial button")+field("cta_buy","Pay-now button")+field("cta_later","“Not now” button")+field("consent","Consent checkbox (legal: keep the meaning)",true)+field("fine","Fine print",true)+"</div>"
       +'<div class="panel pad stack"><h2>Prices and trial</h2><label class="lc90-sw"><input type="checkbox" data-k="use_live"'+(ED.use_live?" checked":"")+"><span><b>Use the live prices</b><small>Recommended: the pop-up shows the rate Stripe really charges now (Founding, then Early Adopter, …).</small></span></label>"
-      +'<p class="small" data-lc90-live>Live prices loading…</p><div class="lc90-two">'+field("price_yearly","Yearly price shown")+field("price_yearly_old","Old yearly price (struck through)")+field("price_month_equiv","Per month, billed yearly")+field("price_monthly","Monthly price shown")
+      +'<p class="small" data-lc90-live>Live prices loading…</p><div class="lc90-two">'+field("price_yearly","Yearly price shown")+field("price_yearly_old","Later yearly price (after the first 300)")+field("price_month_equiv","Per month, billed yearly")+field("price_monthly","Monthly price shown")
       +'<label class="field"><span class="field-label">Discount %</span><input class="input" type="number" min="0" max="90" data-k="discount_pct" value="'+E(ED.discount_pct)+'"></label>'
       +'<label class="field"><span class="field-label">Trial length (days) <small class="muted">0 = no trial; the server uses this</small></span><input class="input" type="number" min="0" max="30" data-k="trial_days" value="'+E(ED.trial_days)+'"></label></div>'
       +'<p class="small muted lc90-mis" data-lc90-mis hidden></p>'
@@ -249,7 +249,7 @@ const LC90=(()=>{
       +'<div class="panel pad stack"><h2>Pro: features and bonuses</h2><p class="small muted">Ticked lines show in the pop-up, in this order. At most 12.</p><ol class="lc90-fl" data-lc90-fl="features">'+flHTML("features")+'</ol><div class="btn-row"><button type="button" class="btn btn-ghost" data-lc90e="fadd" data-fk="features">'+ic("plus")+" Add a line</button></div></div>"
       +'<div class="panel pad stack"><h2>VIP path</h2><label class="lc90-sw"><input type="checkbox" data-k="vip_on"'+(ED.vip_on?" checked":"")+"><span><b>Show VIP in the pop-up</b><small>A second card next to Pro. VIP has no trial: the bonus tokens arrive at once.</small></span></label>"
       +field("vip_name","VIP card: name")+field("vip_tag","VIP card: one line")+field("vip_lead","Line above the VIP extras")+field("cta_vip","VIP button")+field("vip_note","Note under the VIP extras",true)
-      +'<div class="lc90-two">'+field("vip_price_yearly","VIP yearly price shown")+field("vip_price_yearly_old","VIP old yearly price")+field("vip_price_month_equiv","VIP per month, billed yearly")+field("vip_price_monthly","VIP monthly price shown")+"</div>"
+      +'<div class="lc90-two">'+field("vip_price_yearly","VIP yearly price shown")+field("vip_price_yearly_old","VIP later yearly price")+field("vip_price_month_equiv","VIP per month, billed yearly")+field("vip_price_monthly","VIP monthly price shown")+"</div>"
       +'<p class="small muted">With “Use the live prices” on, the VIP prices come from Stripe too (VIP has its own launch ladder).</p>'
       +'<h3 class="lc90-h3">VIP extras</h3><ol class="lc90-fl" data-lc90-fl="vip_features">'+flHTML("vip_features")+'</ol><div class="btn-row"><button type="button" class="btn btn-ghost" data-lc90e="fadd" data-fk="vip_features">'+ic("plus")+" Add a line</button></div></div>"
       +'<div class="panel pad stack"><h2>Access to the levels</h2><p class="small muted">Level 1 (Free) is always open. Pro and VIP open every level.</p>'

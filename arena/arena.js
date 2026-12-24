@@ -295,8 +295,40 @@ async function askClaude(env, system, messages, maxTokens) {
   return text ? { text, usage: (j && j.usage) || {} } : { reason: 'empty' };
 }
 
+/* Account deletion, the Arena side of a device ("Delete my account" in the app, a person's right to erasure): every row keyed by this player goes. The
+   Supabase side (member, progress, chat, login) is deleted by the app through lc36_delete_member and lc36_delete_login. A table a deployment does not
+   have is skipped. A banned player keeps the ban (the row without the name), nothing else. Payments are never touched here.
+   9.126.0: like tokens_claim_email, only the removed functions/arena copy had this, so "Delete my account" always ended in "Not everything could be deleted". */
+const ACCOUNT_TABLES = [['ai_usage', 'pid'], ['elo_accounts', 'pid'], ['lb_attempts', 'pid'], ['lb_players', 'pid'], ['lb_scores', 'pid'], ['lb_vol', 'pid'], ['member_pids', 'pid'], ['pz_players', 'pid'],
+  ['quota', 'pid'], ['results', 'pid'], ['scores', 'pid'], ['tr_games', 'pid'], ['tr_solved', 'pid'], ['v6_arena_log', 'pid'], ['v6_bench', 'pid'], ['activations', 'pid'],
+  ['sync_accounts', 'owner'], ['sync_games', 'owner'], ['token_bonus', 'owner'], ['token_grant_log', 'owner'], ['token_ledger', 'owner'], ['token_spend', 'owner'],
+  ['arena.lc26_first_trim', 'pid'], ['arena.lc27_chat', 'pid'], ['arena.lc27_groups', 'pid'], ['arena.lc27_flags', 'flagger'],
+  ['arena.lc38_bet', 'pid'], ['arena.lc38_like', 'rater'], ['arena.lc38_member', 'pid'], ['arena.lc38_watch', 'pid'],
+  ['arena.lc39_comment', 'pid'], ['arena.lc39_like', 'pid'], ['arena.lc39_post', 'pid'], ['arena.lc39_pts', 'pid'],
+  ['arena.lc46_dm', 'a'], ['arena.lc46_dm', 'b'], ['arena.lc46_msgs', 'pid'], ['arena.lc46_votes', 'pid'], ['arena.lc46_guardians', 'pid'], ['arena.lc46_reports', 'reporter']];
+async function accountDelete(b, env) {
+  const me = await touch(env, b);
+  if (String(b.confirm || '').trim().toUpperCase() !== 'DELETE') throw err('bad_input');
+  await quota(env, me.pid, 'acctdel', 1, 5);
+  const t = await tierOf(env, b, me), owners = t.owner !== me.pid && t.owner.indexOf('lic:') === 0 ? [me.pid, t.owner] : [me.pid];
+  let n = 0, failed = 0;
+  for (const [tbl, col] of ACCOUNT_TABLES) {
+    for (const id of col === 'owner' ? owners : [me.pid]) {
+      try { n += (await env.DB.prepare('DELETE FROM ' + tbl + ' WHERE ' + col + ' = ?').bind(id).run()).meta.changes || 0; }
+      catch (e) { if (!e || (e.code !== '42P01' && e.code !== '42703')) { failed++; console.error('account_delete ' + tbl + ': ' + ((e && (e.code || e.message)) || e)); } }   // 42P01 / 42703: this deployment has no such table or column
+    }
+  }
+  try { await env.DB.prepare("UPDATE puzzles SET pid = NULL, name = '' WHERE pid = ?").bind(me.pid).run(); } catch (e) { failed++; }   // the puzzles a player submitted stay, without the name
+  if (me.banned) await env.DB.prepare("UPDATE players SET name = '', card = NULL WHERE pid = ?").bind(me.pid).run();
+  else n += (await env.DB.prepare('DELETE FROM players WHERE pid = ?').bind(me.pid).run()).meta.changes || 0;
+  if (failed) throw err('server', 500, { deleted: n });
+  return { deleted: n };
+}
+
 const ACTIONS = {
   async hello(b, env) { const me = await touch(env, b); return { pid: me.pid, week: isoWeek(now()), version: VERSION }; },
+  /* Account > Delete my account: this player's data in the Arena. See accountDelete(). */
+  async account_delete(b, env) { return accountDelete(b, env); },
 
   /* v19: what the voice can do for this caller (enabled, tier, today's character allowance). */
   async coach_voice_info(b, env) { return voiceInfo(b, env); },
@@ -1137,6 +1169,18 @@ const KEY_JUNK = /[\u0000-\u0020\u007f\u200b-\u200d\ufeff]/g;
 /* v19: the Arena has no accounts, only pids derived from a device. To show a rival group's standings, a member proves who they
    are to Supabase (lc7_auth, the same check the hub uses) and the Worker stores pid <-> member here, in D1. Scores stay the Worker's own,
    capped server-side numbers; the browser never sends a score for anyone else and never learns another player's pid. */
+/* The verified e-mail of a Supabase Auth session. The access token is checked WITH Supabase (/auth/v1/user), so the address cannot be made up
+   by the caller. Empty = not signed in, an unconfirmed address, or Supabase unreachable. AUTH_API_BASE exists only so tests can use a stand-in. */
+async function verifiedEmail(env, jwt) {
+  const url = String(env.AUTH_API_BASE || env.SUPABASE_URL || '').trim().replace(/\/+$/, ''), anon = String(env.SUPABASE_ANON_KEY || '').trim();
+  if (!anon || !(env.AUTH_API_BASE ? /^https?:\/\/[a-z0-9.:-]+$/i : /^https:\/\/[a-z0-9.-]+$/i).test(url)) return '';
+  try {
+    const r = await fetch(url + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + jwt }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return '';
+    const u = await r.json().catch(() => null), e = String((u && u.email) || '').toLowerCase();
+    return u && (u.email_confirmed_at || u.confirmed_at) && /^[^@\s]{1,64}@[^@\s]{1,120}\.[^@\s]{2,24}$/.test(e) ? e : '';
+  } catch (e) { return ''; }
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function supaRpc(env, name, args) {
   const url = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, ''), anon = String(env.SUPABASE_ANON_KEY || '').trim();
@@ -1520,6 +1564,28 @@ const V9_ACTIONS = {
     const r = await env.DB.prepare('INSERT INTO token_bonus (owner, n, updated) VALUES (?, ?, ?) ON CONFLICT (owner) DO UPDATE SET n = token_bonus.n + ?, updated = ? WHERE token_bonus.n + ? <= 100000 RETURNING n').bind(owner, n, now(), n, now(), n).first();
     if (!r) await undo('bonus_full', 400, t.admin ? [] : ['earn:' + owner]);
     return { granted: true, n, state: await view() };
+  },
+  /* Tokens that wait under an e-mail address (public.lc36_token_credits: token packs, VIP, the welcome, Sprint and launch bonuses) move into this
+     player's wallet once the member is signed in with that verified address. Each credit moves once, and in ONE statement: a hiccup can never mark a
+     credit as claimed without adding it.
+     9.126.0: the app has asked for this since LC36, but only the old functions/arena copy (removed in 9.103.0) answered it. The deployed Arena is
+     THIS folder: it said "unknown_action", so no bought or given token ever reached a wallet. tests/arena_actions.test.mjs now compares every
+     action the app asks for with the actions here. */
+  async tokens_claim_email(b, env) {
+    const me = await touch(env, b);
+    if (me.banned) throw err('revoked', 403);
+    await quota(env, me.pid, 'tokclaim', 1, 600);
+    const jwt = typeof b.jwt === 'string' ? b.jwt.trim() : '';
+    if (jwt.length > 4000 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jwt)) throw err('bad_input');
+    const email = await verifiedEmail(env, jwt);
+    if (!email) throw err('not_signed_in', 401);
+    const t = await tierOf(env, b, me);
+    await adoptBonus(env, t, me);
+    const r = await env.DB.prepare('WITH c AS (UPDATE public.lc36_token_credits SET claimed_at = now(), claimed_owner = ? WHERE lower(email) = ? AND claimed_at IS NULL AND tokens > 0 RETURNING tokens), '
+      + 's AS (SELECT COALESCE(SUM(tokens), 0)::int AS n FROM c), '
+      + 'w AS (INSERT INTO token_bonus (owner, n, updated) SELECT ?::text, s.n, ?::bigint FROM s WHERE s.n > 0 ON CONFLICT (owner) DO UPDATE SET n = token_bonus.n + excluded.n, updated = excluded.updated RETURNING n) '
+      + 'SELECT s.n AS granted FROM s').bind(t.owner, email, t.owner, now()).first();
+    return { granted: r ? r.granted : 0, state: tokenView(env, t, await tokenUsed(env, t.owner), await bonusOf(env, t.owner)) };
   },
   /* Admin (ADMIN_TOKEN): add or remove bonus tokens for a licence (key) or a player (pid). */
   async a5_token_grant(b, env) {
@@ -2082,6 +2148,22 @@ const LC35_ACTIONS = {
   async content_delete(b, env) { return lc35Delete(b, env); }
 };
 Object.assign(ACTIONS, LC35_ACTIONS);
+
+/* LC39: the walkthrough video's address (the owner pastes it on Home in admin mode; the app's "App walkthrough" sheet and the landing page's hero read it).
+   9.126.0: the root lc39.js had these two since 9.23.0, but nothing here ever called them, so "Save and use everywhere" always failed. */
+Object.assign(ACTIONS, {
+  async video_get(b, env) {
+    const r = await env.DB.prepare("SELECT val, updated FROM arena.lc39_cfg WHERE key = 'walkthrough_url'").first();
+    return { url: r ? String(r.val || '') : '', updated: r ? Number(r.updated) || 0 : 0 };
+  },
+  async video_set(b, env) {
+    if (!isAdmin(env, { token: b.secret })) throw err('forbidden', 403);
+    const url = String(b.url == null ? '' : b.url).trim();
+    if (url && !/^https:\/\/[^\s"'<>\\]{4,490}$/i.test(url)) throw err('bad_url');
+    await env.DB.prepare("INSERT INTO arena.lc39_cfg (key, val, updated) VALUES ('walkthrough_url', ?, ?) ON CONFLICT (key) DO UPDATE SET val = excluded.val, updated = excluded.updated").bind(url, now()).run();
+    return { url };
+  }
+});
 
 export default {
   async fetch(request, env) {

@@ -4,7 +4,7 @@
 <script>/*@@module lc87*/
 (function(){
   "use strict";
-  /* LC87 (build 9.47.0, soft since 9.58.0, 9.59.0: no Google button in an in-app browser): the in-app browser helper. Instagram, TikTok, Facebook, Messenger, Snapchat, X, LinkedIn, Pinterest
+  /* LC87 (build 9.47.0, soft since 9.58.0, 9.126.0: a Google button opens the real browser): the in-app browser helper. Instagram, TikTok, Facebook, Messenger, Snapchat, X, LinkedIn, Pinterest
      and LINE open links in their own browser, and those browsers cannot install a web app. This script runs first, in the <head> of BOTH the
      landing page (index.html) and the app (app.html), with the same text.
      9.58.0, value first: nothing is blocked any more. In such a browser the landing page and the app work as normal (window.__lcIab = "soft",
@@ -12,7 +12,8 @@
      when it helps:
        - on the landing page, a tap on an Install button: "Open in Chrome" (Android intent) / "Open in Safari" (iOS 17+, x-safari-https) /
          "Copy the link", plus "Review my last game here" (the app in this same browser) and a close button
-       - LC87.out(url): opens url in the real browser (the app's "Keep this review" step, LC94); where no app link exists it shows the copy screen
+       - LC87.out(url): opens url in the real browser (the app's "Keep this review" step, LC94; every Google button, LC39 googleStart); where no
+         app link exists, or when nothing opened within 2.5 seconds (9.126.0), it shows the screen with the link and the two taps
        - Android Instagram and Facebook still try Chrome once by themselves (they hand intent links to Chrome); if that does not happen the page simply works here.
      Not used in an installed app (standalone) or in a normal browser. ?lc_iab=0 switches it off for this tab (owner testing only).
      9.49.0, the install state (every browser, also when the helper is off): this script runs before anything else, so it catches Chrome's
@@ -21,7 +22,7 @@
      as soon as Chrome offers its prompt again, which Chrome only does when the app is NOT installed; it also runs out after 60 days without a launch). Android and desktop Chrome share
      that storage between the browser and the installed app, so the landing page can say "Open the app" instead of a dead Install button.
      LC87.installed(), LC87.bip(), LC87.standalone(), LC87.gate(), LC87.out(url). */
-  var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.59.0";
+  var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.126.0";
   var RE=/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|TikTok|musical_ly|BytedanceWebview|Bytedance|trill_|Snapchat|Twitter|LinkedInApp|Pinterest|Line\//i;
   function isIab(ua){return RE.test(String(ua||""))}
   function appOf(ua){ua=String(ua||"");return/Instagram/i.test(ua)?"Instagram":/TikTok|musical_ly|Bytedance|trill_/i.test(ua)?"TikTok":/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(ua)?"Facebook":/Snapchat/i.test(ua)?"Snapchat":/Twitter/i.test(ua)?"X":/LinkedIn/i.test(ua)?"LinkedIn":/Pinterest/i.test(ua)?"Pinterest":/Line\//i.test(ua)?"LINE":"this app"}
@@ -51,8 +52,10 @@
   if(!on)return;
   W.__lcIab="soft";
   var H=D.documentElement;H.classList.add("lc-iab");
-  /* 9.59.0: Google refuses sign-in inside in-app browsers ("disallowed_useragent"), so its button is hidden here; the e-mail code works */
-  var css="html.lc-iab [data-lc39-google],html.lc-iab .lc39-or{display:none!important}"
+  /* Google refuses a sign-in inside in-app browsers ("disallowed_useragent"). 9.59.0 hid its button here, which left only the e-mail, and that
+     mail does not reach everybody. 9.126.0: the button stays and says that it opens Chrome / Safari, where the sign-in goes on (?signin=1). */
+  try{H.style.setProperty("--lc-out",android?'"Chrome"':(ios&&iosV>=17)?'"Safari"':'"your browser"')}catch(e){}
+  var css="html.lc-iab [data-lc39-google]{flex-wrap:wrap;height:auto;row-gap:2px;padding-top:9px;padding-bottom:9px}html.lc-iab [data-lc39-google]::after{content:\"(opens \" var(--lc-out) \")\";white-space:nowrap;font-weight:600}"
     +"#lc87{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));background:rgba(15,23,42,.96);color:#e2e8f0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;overflow-y:auto}"
     +"#lc87[hidden]{display:none}"
     +"#lc87 .b{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px;border-radius:20px;background:radial-gradient(120% 80% at 50% 0%,#14304a 0%,#0f172a 60%);border:1px solid rgba(148,163,184,.22);box-sizing:border-box}"
@@ -78,7 +81,7 @@
     var here=o.here?'<a class="cp" id="lc87-here" href="'+esc(o.hereUrl)+'">Use the app here</a>':"";
     return'<div class="b" role="dialog" aria-modal="true" aria-labelledby="lc87-h"><button type="button" class="x" data-lc87-x aria-label="Close">×</button><img src="/icons/icon-192.png" alt="Lanckriet Chess" width="64" height="64">'
       +'<h1 id="lc87-h">'+(o.here?"Install from Chrome or Safari":"Open in Chrome or Safari")+'</h1>'
-      +'<p><b>The built-in browser of '+esc(app)+' cannot install apps.</b> '+(o.here?"Open this page in Chrome or Safari to install it, or try it right here first.":"Open the app in Chrome or Safari: your game comes along.")+'</p>'
+      +'<p><b>The built-in browser of '+esc(app)+' cannot '+(o.here?"install apps":"sign you in with Google or install apps")+'.</b> '+(o.here?"Open this page in Chrome or Safari to install it, or try it right here first.":"Open the app in Chrome or Safari: your game comes along.")+'</p>'
       +big+(android||(ios&&iosV>=17)?'<button type="button" class="cp" data-lc87-copy>Copy the link</button>':"")+here
       +'<p class="ok" id="lc87-ok" role="status" aria-live="polite"></p>'
       +'<ol>'+steps+"</ol></div>";
@@ -107,8 +110,16 @@
     try{var g=D.getElementById("lc87-go");setTimeout(function(){try{g.focus()}catch(e){}},50)}catch(e){}
   }
   /* open an address in the real browser: Chrome (Android intent), Safari (iOS 17+), otherwise the copy screen */
-  function out(x){var u=x||location.href;if(android)return nav(intentUrl(u));if(ios&&iosV>=17)return nav(safariUrl(u));gate({url:u})}
-  W.LC87.gate=gate;W.LC87.out=out;W.LC87.close=close;
+  function out(x){
+    var u=x||location.href,left=false,see=function(){if(D.hidden)left=true},gone=function(){left=true};
+    if(!android&&!(ios&&iosV>=17))return gate({url:u});
+    D.addEventListener("visibilitychange",see);W.addEventListener("pagehide",gone);W.addEventListener("blur",gone);
+    nav(android?intentUrl(u):safariUrl(u));
+    /* 9.126.0: some versions of these apps swallow the link and nothing happens: then the screen with the link and the two taps */
+    setTimeout(function(){D.removeEventListener("visibilitychange",see);W.removeEventListener("pagehide",gone);W.removeEventListener("blur",gone);
+      if(!left&&!D.hidden)gate({url:u})},2500);
+  }
+  W.LC87.gate=gate;W.LC87.out=out;W.LC87.close=close;W.LC87.where=android?"Chrome":(ios&&iosV>=17)?"Safari":"";
   /* the landing page: an Install button opens the screen (with "Review my last game here") instead of steps that cannot work in this browser */
   if(landing)D.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-install]");if(!a)return;e.preventDefault();e.stopImmediatePropagation();gate({here:true})},true);
   /* Android, Instagram and Facebook: try Chrome once by itself (they hand intent links to Chrome); when nothing happens, the page works here */
@@ -159,10 +170,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lanckrietchesstrainerhub.vercel.app/">
 <meta name="robots" content="index,follow">
-<link rel="icon" href="/icons/icon-192.png?v=9.125.1" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.125.1">
+<link rel="icon" href="/icons/icon-192.png?v=9.126.0" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.126.0">
 <!-- 9.33.0: the app's manifest, so Chrome, Edge and Samsung Internet can offer their own one-click install prompt on this page (start_url and scope: /app.html) -->
-<link rel="manifest" href="/manifest.webmanifest?v=9.125.1">
+<link rel="manifest" href="/manifest.webmanifest?v=9.126.0">
 <!-- the three public connections of this page: the Stripe function, and the Supabase project (the URL and anon key are public: the app has them too) -->
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <meta name="lc-arena" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/arena">
@@ -271,7 +282,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--mute);fo
 .fm-copy{max-width:1180px;margin:0 auto;padding:0 20px 12px;font-size:.86rem;color:var(--mute);line-height:1.45}.fm-copy b{color:#e2e8f0}
 .fm-dbg{max-width:1180px;margin:0 auto;padding:0 20px 8px;font-size:.78rem;color:#fca5a5}
 #promo{display:none!important}
-.vs-old{font-size:.5em;color:var(--mute);text-decoration:line-through;text-decoration-thickness:.1em;margin-right:.35em;font-weight:700}.vs-badge{margin:.3rem 0 0;font-size:.82rem;font-weight:700;color:#fde68a}
+.vs-old{font-size:.5em;color:var(--mute);text-decoration:line-through;text-decoration-thickness:.1em;margin-right:.35em;font-weight:700}.vs-safe{margin:.45rem 0 0;font-size:.92rem;color:#bbf7d0}.vs-badge{margin:.3rem 0 0;font-size:.82rem;font-weight:700;color:#fde68a}
 .vs.has3{grid-template-columns:1fr 1fr 1fr}@media (max-width:900px){.vs.has3{grid-template-columns:1fr}}.vs .card[hidden]{display:none}
 .acct-ov{position:fixed;inset:0;background:rgba(2,6,23,.74);display:grid;place-items:center;z-index:200;padding:16px}
 .acct-box{background:var(--card);border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
@@ -401,7 +412,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
 .seg-bar.lost-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 16px}.lost-bar .seg-b.seg-b{grid-column:auto}@media (max-width:760px){.seg-bar.lost-bar{grid-template-columns:1fr 1fr}}.lost-p[hidden]{display:none}.lost-big{display:flex;gap:16px;align-items:center;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}.lost-big b{font-size:clamp(2.2rem,8vw,3.2rem);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}.lost-big span strong{color:#fff}
 .lost-l{list-style:none;margin:0;padding:0;display:grid;gap:14px}.lost-t{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.lost-t em{font-style:normal;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums}.lost-l i{display:block;height:8px;border-radius:6px;background:linear-gradient(90deg,var(--blue2),var(--blue));margin:5px 0 4px}.lost-l small{color:var(--mute)}
 .ny{background:linear-gradient(90deg,#fbbf24,#fcd34d);color:#241a00;font-weight:600;font-size:.95rem;line-height:1.4}.ny a{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center;justify-content:center;color:inherit;text-decoration:none;padding:10px 18px;min-height:44px}.ny u{font-weight:800}.ny.hide{display:none}@media (max-width:760px){.ny{font-size:.88rem}.ny a{padding:8px 18px}.ny-gw{display:none}}
-.mission-k{display:block;margin:0 0 .5rem}.mcount.few .bar,.mcount.few b{display:none}
+.mission-k{display:block;margin:0 0 .5rem}
+/* 9.126.0: the headline is about the visitor, the mission is the second block */
+.hero-sub{margin:.6rem 0 0;font-size:clamp(1rem,2.6vw,1.15rem);color:#cbd5e1;max-width:56ch}
+.mission-2{padding:26px 0;border-bottom:1px solid var(--line)}.m2-in{display:grid;gap:16px}.mission-2 h2{margin:0;font-size:clamp(1.25rem,3.4vw,1.8rem);line-height:1.2}.mission-2 .mcount{margin:0;background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+@media(min-width:860px){.m2-in{grid-template-columns:1fr minmax(260px,340px);align-items:center}}.mcount.few .bar,.mcount.few b{display:none}
 </style>
 </head>
 <body>
@@ -419,16 +434,24 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
 </header>
 
 <main id="main">
-<section data-cms-sec="mission" class="mission-band" aria-labelledby="h-hero">
+<section data-cms-sec="hero" class="mission-band" aria-labelledby="h-hero">
   <div class="wrap mb-in">
     <div class="mission-h"><p data-cms="mission.2" class="eyebrow mission-k">The chess coaching app for players from 0 to 2000 Elo</p>
-    <h1 data-cms="mission.1" id="h-hero" class="mission" data-lc-key="hero_title">My goal is to save <span style="color:var(--blue)">20,000 people</span> out of the lies and chaos by the end of 2027.</h1></div>
-    <div class="mcount" id="mcount" role="status" aria-live="polite"><div class="mc-top"><b id="mc-n">…</b><span id="mc-t">of 20,000 players have started</span></div><div class="bar" aria-hidden="true"><i id="mc-bar" style="width:1%"></i></div></div>
+    <h1 data-cms="hero.2" id="h-hero" class="mission">Find the move that <span style="color:var(--blue)">keeps losing you games</span>.</h1>
+    <p data-cms="hero.3" class="hero-sub">Your last lost game, reviewed in seconds: the move that lost it, the better move, and one rule for your next game. Free.</p></div>
     <div class="qs lc140-dl" id="lc140-dl" data-cms-box="dl">
       <p data-cms="dl.1" class="qs-h">Your free game review and your personal training schedule are waiting for you in my DM, inside the app.</p>
       <div class="qs-row lc140-row"><a data-cms="dl.2" class="btn primary big" data-app data-install href="/app.html?install=1">Download the app</a></div>
       <p data-cms="dl.3" class="qs-f">Free to install. No store and no account needed: about 20 seconds on Android, iPhone, Windows and Mac.</p>
     </div>
+  </div>
+</section>
+
+<section data-cms-sec="mission" class="mission-2" aria-labelledby="h-mission">
+  <div class="wrap m2-in">
+    <div><p data-cms="mission.3" class="eyebrow mission-k">Why I built this</p>
+    <h2 data-cms="mission.1" id="h-mission" data-lc-key="hero_title">My goal is to save <span style="color:var(--blue)">20,000 people</span> out of the lies and chaos by the end of 2027.</h2></div>
+    <div class="mcount" id="mcount" role="status" aria-live="polite"><div class="mc-top"><b id="mc-n">…</b><span id="mc-t">of 20,000 players have started</span></div><div class="bar" aria-hidden="true"><i id="mc-bar" style="width:1%"></i></div></div>
   </div>
 </section>
 <!--@@example (tools/landing_example.mjs)-->
@@ -465,7 +488,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   <div class="wrap grid">
     <div class="hero-main">
       <div id="promo" class="promo hide" role="status" aria-live="polite"></div>
-      <h2 data-cms="story.1" id="h-story" class="story-h">Why I’m 100% confident you will see results</h2>
+      <h2 data-cms="story.1" id="h-story" class="story-h">Why I’m confident this works</h2>
       <div data-cms="story.body" class="story-t" id="story-t" data-lc-key="story">
         <p>I started at <b>304 ELO</b>. Like everybody, I drowned in contradictory advice: watch this course, grind these puzzles, memorize that opening, never memorize openings. It all contradicted itself.</p>
         <p>I got stuck around <b>500 ELO</b> — not because I lacked talent, but because I thought differently on every single move and kept repeating the exact same mistakes.</p>
@@ -642,7 +665,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
       <div class="vs-col vs-us">
         <p data-cms="contrast.39" class="vs-label is-good">The Lanckriet way</p>
         <article class="card hl vs-main">
-          <h3 data-cms="contrast.40">Lanckriet Chess</h3><p class="big-num" id="vs-price">€16.63<small> a month · €199.50 once a year</small></p><p class="micro" id="vs-micro">Only €0.55 a day</p><p class="vs-badge" id="vs-badge" hidden></p>
+          <h3 data-cms="contrast.40">Lanckriet Chess</h3><p class="big-num" id="vs-price">€16.63<small> a month · €199.50 once a year</small></p><p class="micro" id="vs-micro">Only €0.55 a day</p><p class="vs-badge" id="vs-badge" hidden></p><p data-cms="contrast.54" class="vs-safe">🛡️ <b>14 days to decide.</b> Not happy? You get all your money back.</p>
           <h4 data-cms="contrast.41" class="vs-h4">What changes for you</h4>
           <ul><li data-cms="contrast.42" class="yes">You think the same way on every move, so the blunder gets caught <b>before</b> you play it.</li>
           <li data-cms="contrast.43" class="yes">You know which habit costs you the most rating, from your own games, and you fix that one first.</li>
@@ -659,11 +682,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <p id="ds-founding" class="hide" style="margin-top:14px"><b>Founding Member rate: <span data-micro="month">€16.63 per month</span>, billed once a year (<span data-micro="year">€199.50 a year</span>)</b>, <span data-micro="day">only €0.55 a day</span>, for everything above. Your launch price stays the same for as long as your subscription stays active.</p>
     <aside id="fm-hero" class="fm-hero hide" role="status" aria-live="polite">
   <div class="fm-in">
-    <div class="fm-l"><span class="fm-tag" id="fm-tag">Founding Member rate</span><span class="fm-pct" id="fm-pct">50% off</span></div>
-    <div class="fm-m"><s class="fm-old" id="fm-old">€33.25</s><span class="fm-new" id="fm-new">€16.63</span><span class="fm-per" id="fm-per">a month · €199.50 once a year</span></div>
+    <div class="fm-l"><span class="fm-tag" id="fm-tag">Founding Member rate</span><span class="fm-pct" id="fm-pct">First 100 members</span></div>
+    <div class="fm-m"><span class="fm-new" id="fm-new">€16.63</span><span class="fm-per" id="fm-per">a month · €199.50 once a year</span></div>
     <div class="fm-r"><p class="fm-spots hide" id="fm-leftwrap"><b id="fm-left"></b> <span id="fm-left-t"></span></p><div class="bar fm-barw hide" id="fm-barwrap" aria-hidden="true"><i id="fm-bar" style="width:0"></i></div><a class="btn gold" data-app data-install href="/app.html?install=1">Start free, upgrade in the app</a></div>
   </div>
-  <p class="fm-copy"><b>The first 100 Founding Members</b> lock in 50% off the yearly Pro or VIP plan. <span id="fm-sub"></span> <b>The Free plan is always available</b>: start with level 1 of everything, no card needed. When you want more, you upgrade inside the app, in two taps.</p>
+  <p class="fm-copy"><b>The first 100 Founding Members</b> lock in the lowest price of the yearly Pro or VIP plan. <span id="fm-sub"></span> <b>The Free plan is always available</b>: start with level 1 of everything, no card needed. When you want more, you upgrade inside the app, in two taps.</p>
   <p class="fm-copy" id="lock-guarantee"><b style="color:var(--gold)">Launch Price Guarantee.</b> Your yearly launch rate (Pro or VIP) is locked for as long as your subscription stays active: the price on your first invoice is the price on every renewal. Cancel, and the launch rate ends. Monthly plans have no launch discount.</p>
   <p class="fm-dbg hide" id="fm-debug"></p>
 </aside>
@@ -706,7 +729,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <details data-cms-box="faq.q1"><summary data-cms="faq.2">Which devices does it work on?</summary><p data-cms="faq.3">Android, iPhone and iPad, Windows and Mac. Any modern browser (Chrome, Edge, Safari, Firefox) can run it. Installing is available in Chrome, Edge, Safari and most Android browsers.</p></details>
     <details open data-cms-box="faq.q6"><summary data-cms="faq.13">How does the review know what went wrong?</summary><p data-cms="faq.14">Stockfish, the strongest chess engine, finds the best move and the best reply. Then my coach reads the board and only writes what it can prove there: which piece lost its guard, what was forked, what their last move threatened. No guessing and no made-up advice. You play both lines on the board and see it for yourself.</p></details>
     <details data-cms-box="faq.q2"><summary data-cms="faq.4">What is the difference between Pro and VIP?</summary><p data-cms="faq.5"><b>Pro</b> gives you the whole library (every repertoire, the Masterclass and the Opening Vault), the MSPC drills and the full Trim report of every game. You get <b>10 tokens a day</b> for deep coaching, about 300 a month. Tokens refresh every day, so unused ones are lost.</p><p data-cms="faq.6"><b>VIP</b> is everything in Pro, with your tokens credited upfront: <b>500 tokens at once each month</b> on the monthly plan, or <b>7,000 tokens at once</b> on the yearly plan, so you can have 20 games deeply coached one day and 5 the next. VIP also gives you a blue profile banner, the <b>Lanckriet Chess Student</b> title, and priority in live streams and the community.</p></details>
-    <details data-cms-box="faq.q3"><summary data-cms="faq.7">How do I upgrade or cancel?</summary><p data-cms="faq.8">Everything happens inside the app: open <b>Account → Membership &amp; upgrades</b> to upgrade, buy tokens, gift a friend or manage and cancel your subscription. A subscription stays active until the end of the period you paid for.</p></details>
+    <details data-cms-box="faq.q3"><summary data-cms="faq.7">How do I upgrade or cancel?</summary><p data-cms="faq.8">Everything happens inside the app: open <b>Account → Membership &amp; upgrades</b> to upgrade, buy tokens, gift a friend or manage and cancel your subscription. A subscription stays active until the end of the period you paid for. Not happy with Pro or VIP in the first 14 days? You get all your money back.</p></details>
     <details data-cms-box="faq.q4"><summary data-cms="faq.9">Do I need to pay to start?</summary><p data-cms="faq.10">No. Install the app and start free: no card, no account needed for your first game review. If you want Pro or VIP later, you upgrade in the app and it switches on right away.</p></details>
     <details data-cms-box="faq.q5"><summary data-cms="faq.11">What happens to my data?</summary><p data-cms="faq.12">You can delete your account and the data linked to it any time: in the app under Account, or on the <a href="/delete-account.html">account deletion page</a>.</p></details>
   </div>
@@ -722,7 +745,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <!-- 9.84.0: the legal links outside the CMS too, so they are always visible on the website (Meta / TikTok app review ask for that) -->
     <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a></p>
   </div>
-<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.125.1</p></footer>
+<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.126.0</p></footer>
 <button type="button" class="lc72-edit" id="lc89-edit" hidden>✎ Edit this page</button>
 <script>
 /* 9.125.0: the example review: both lines play on the board, one plain sentence per move (texts and moves: tools/landing_example.mjs) */
@@ -839,7 +862,9 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   function main(){return D.getElementById("main")}
   function secOf(k){return D.querySelector('[data-cms-sec="'+k+'"]')}
   function order(list){
-    var m=main();if(!m)return;var want=list.filter(function(k){return ORDER0.indexOf(k)>=0}).concat(ORDER0.filter(function(k){return list.indexOf(k)<0}));
+    var m=main();if(!m)return;var want=list.filter(function(k){return ORDER0.indexOf(k)>=0});
+    /* 9.126.0: a section that is newer than the saved order goes after the one it follows on the page, not to the very end */
+    ORDER0.forEach(function(k,i){if(want.indexOf(k)>=0)return;var p=-1;for(var j=i-1;j>=0&&p<0;j--)p=want.indexOf(ORDER0[j]);want.splice(p+1,0,k)});
     var now=$$("[data-cms-sec]",m).map(function(s){return s.getAttribute("data-cms-sec")});
     if(now.join()===want.join())return;
     want.forEach(function(k){var s=secOf(k);if(s)m.appendChild(s)});
@@ -1371,7 +1396,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   syncLabels();
 
   /* the same service worker as the app (same address, so one registration): Chrome's install prompt wants one on the page */
-  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.125.1",{updateViaCache:"none"}).catch(function(){})}catch(e){}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.126.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
 
   /* 3. prices and checkout */
   function post0(path,body,hdr){
@@ -1432,7 +1457,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     if(!p||!p.ok){try{paintPrices(FALLBACK)}catch(e){}return}
     paintPrices(p);try{offer(p)}catch(e){}
     var t=p.tranche||4,py=p.yearly[t-1]||p.base;
-    var vb=$("vs-badge");if(vb){if(t<4){vb.textContent="Pro, billed yearly · "+(((p.discountPct&&p.discountPct[t-1])||Math.round((1-py/p.base)*100))+"% off the regular price");vb.hidden=false}else vb.hidden=true}
+    var vb=$("vs-badge");if(vb){if(t<4){vb.textContent=(t===1?"For the first 100 members · ":"")+eur(p.base)+" a year after the first 300";vb.hidden=false}else vb.hidden=true}
     var vu=$("vs-urgency"),lf=p.left&&p.left[t-1];if(vu)vu.hidden=t>=4||(lf!=null&&lf<=0); /* only while launch spots really exist */
     
   });
@@ -1441,11 +1466,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   function fmHero(p){
     var box=$("fm-hero");if(!box)return;var t=p.tranche||4;fmLive=true;window.__lcP=p;
     if(t>=4){box.className="fm-hero hide";return}
-    var cap=(p.caps&&p.caps[t-1])||100,left=p.left&&p.left[t-1],price=p.yearly[t-1],pct=(p.discountPct&&p.discountPct[t-1])||Math.round((1-price/p.base)*100);
+    var cap=(p.caps&&p.caps[t-1])||100,left=p.left&&p.left[t-1],price=p.yearly[t-1],cum=((p.caps||[]).slice(0,t).reduce(function(a,b){return a+(+b||100)},0))||t*100;
     if(left!=null&&left<=0){box.className="fm-hero hide";return}
-    $("fm-tag").textContent=FMN[t-1]||"Launch rate";$("fm-pct").textContent=pct+"% off";
-    $("fm-old").textContent=eur(Math.ceil(p.base/12));$("fm-new").textContent=eur(Math.ceil(price/12));$("fm-per").textContent="a month · "+eur(price)+" once a year";
-    $("fm-sub").textContent=t===1?"The next 100 members get 25% off, then 10%. Your price stays the same for as long as your subscription stays active.":t===2?"The next 100 members get 10% off. Your price stays the same for as long as your subscription stays active.":"Your price stays the same for as long as your subscription stays active.";
+    $("fm-tag").textContent=FMN[t-1]||"Launch rate";$("fm-pct").textContent=t===1?"First "+cum+" members":"Until member "+cum;
+    $("fm-new").textContent=eur(Math.ceil(price/12));$("fm-per").textContent="a month · "+eur(price)+" once a year";
+    $("fm-sub").textContent=(t===1?"The next 100 members pay "+eur(p.yearly[1])+" for Pro, the 100 after that "+eur(p.yearly[2])+", and then a year of Pro costs "+eur(p.base)+". ":t===2?"The next 100 members pay "+eur(p.yearly[2])+" for Pro, and then a year of Pro costs "+eur(p.base)+". ":"After this step a year of Pro costs "+eur(p.base)+". ")+"Your price stays the same for as long as your subscription stays active.";
     /* 9.125.0: "100 of 100 left" says that nobody bought: the counter shows once ten places are taken */
     if(left!=null&&cap-left<10){$("fm-left").textContent="Only for the first "+cap;$("fm-left-t").textContent=t===1?"Founding Members":"members at this step";$("fm-leftwrap").className="fm-spots"}
     else if(left!=null){$("fm-left").textContent=left+" of "+cap;$("fm-left-t").textContent="spots left at this price";$("fm-bar").style.width=Math.max(4,Math.round((1-left/cap)*100))+"%";$("fm-leftwrap").className="fm-spots";$("fm-barwrap").className="bar fm-barw"}
@@ -1455,11 +1480,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   function fmDebug(){if(!/[?&]debug/.test(location.search))return;var d=$("fm-debug");if(d){d.className="fm-dbg";d.textContent="Pricing call: "+(window.__lcDbg||[]).join(" | ")}}
   function fmFallback(){
     var box=$("fm-hero");if(!box||fmLive)return;
-    $("fm-tag").textContent="Founding Member rate";$("fm-pct").textContent="50% off";$("fm-old").textContent="€33.25";$("fm-new").textContent="€16.63";
-    $("fm-sub").textContent="The first 100 members get this rate; the next 100 get 25% off, then 10%. Your exact rate and the spots left are shown in the app.";
+    $("fm-tag").textContent="Founding Member rate";$("fm-pct").textContent="First 100 members";$("fm-new").textContent="€16.63";
+    $("fm-sub").textContent="A year of Pro costs €199.50 now and €399 after the first 300 members. Your exact price is shown in the app.";
     box.className="fm-hero";
     var vp=$("vs-price");if(vp&&!fmLive)vp.innerHTML='€16.63<small> a month · €199.50 once a year</small>';
-    var vb=$("vs-badge");if(vb&&!fmLive){vb.textContent="Pro, billed yearly · Founding Member rate, 50% off";vb.hidden=false}
+    var vb=$("vs-badge");if(vb&&!fmLive){vb.textContent="For the first 100 members · €399 a year after the first 300";vb.hidden=false}
   }
   (function fmLoad(n){pricingOnce().then(function(p){if(p){try{fmHero(p)}catch(e){}fmDebug();return}fmFallback();fmDebug();if(n<1){setTimeout(function(){fmLoad(n+1)},35000)}})})(0);
   /* 3e. (9.45.0) no checkout here: plans, tokens and gifts are bought inside the app (LC85). */

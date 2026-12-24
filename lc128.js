@@ -33,7 +33,7 @@ const LC128=(()=>{
   function endpoint(){let u="",k="";try{const c=CONFIG.features.supabase;u=c.url;k=c.anonKey}catch(e){}return/^https:\/\//.test(u||"")&&k?{u:String(u).replace(/\/+$/,""),k:k}:null}
   const eur=c=>{c=Math.round(+c||0);return"€"+(c%100===0?String(c/100):(c/100).toFixed(2))};
   const tier=()=>{try{if(typeof License!=="undefined"&&License.tier)return +License.tier()||0}catch(e){}try{return App.isPro&&App.isPro()?2:0}catch(e){return 0}};
-  const CONSENT_V="w2-2026-11-23";
+  const CONSENT_V="w3-2026-12-24";
   const VAULT_TXT="I want access to The Review Vault to start right away. I pay once; there is no subscription. I understand that my 14-day right of withdrawal ends once access starts.";
 
   /* ---------- 1. the price as a week (pure) ---------- */
@@ -75,21 +75,24 @@ const LC128=(()=>{
     let f=[];try{f=((LC90._t.DEF||{}).vip_features||[]).filter(x=>x.on).map(x=>x.t)}catch(e){f=[]}
     let price="€299.50",pm="€24.96";try{const d=LC90._t.DEF||{};price=d.vip_price_yearly||price;pm=d.vip_price_month_equiv||pm}catch(e){}
     return'<section class="lc128" data-lc128-vip><h1>'+ic("crown")+' VIP</h1><p>Everything in Pro, plus Kyenzo closer by.</p>'
-      +'<div class="panel lc128-card"><p class="lc128-k">What VIP adds</p><ul>'+f.map(x=>"<li>"+E(x)+"</li>").join("")+"<li><b>The Review Vault included</b>: every categorised VIP game review, video and game</li></ul>"
+      +'<div class="panel lc128-card"><p class="lc128-k">What VIP adds</p><ul>'+f.map(x=>"<li>"+E(x)+"</li>").join("")+"<li><b>The Review Vault included</b>"+(vaultEmpty()?" as soon as it opens: the first reviews are being recorded":": every categorised VIP game review, video and game")+"</li></ul>"
       +'<p><b>'+E(price)+"</b> a year <span class=\"muted small\">(about "+E(pm)+' a month)</span></p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc128="vip">Become VIP</button><a class="btn btn-ghost" href="#upgrades">Compare with Pro</a></div></div>'
       +gpsHTML()
       +'<section class="panel lc128-card" data-lc128-b2b><p class="lc128-k">'+ic("people-group")+' For clubs and coaches</p><h2>Bring the Hub to your club</h2><ul><li>A group price for your members</li><li>Your own partner link: you earn a share of every subscription it brings</li><li>A Business account with the Social Media Manager for your club’s Instagram</li></ul><div class="btn-row"><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc128="b2b">Ask Kyenzo about a club offer</a></div><p class="small muted">Tell him the club’s name and how many members play online.</p></section></section>';
   }
-  function mountVip(v){v.innerHTML=vipHTML();return null}
+  function mountVip(v){v.innerHTML=vipHTML();if(!RV)loadVault().then(()=>{if(route()==="vip"&&vaultEmpty()&&v.isConnected)v.innerHTML=vipHTML()}).catch(()=>{});return null}
 
   /* ---------- 2. #review-vault ---------- */
   let RV=null;
+  /* 9.126.0: nothing in it = nothing to sell. The page asked EUR 60 for an empty Vault */
+  const vaultEmpty=()=>!!(RV&&RV.ok!==false&&!(RV.items||[]).length);
   async function loadVault(){const r=await rpc("rv_list",{});RV=r&&r.data||{ok:false};return RV}
   function vaultHTML(){
     const d=RV;let h='<section class="lc128" data-lc128-vault><h1>'+ic("film")+' The Review Vault</h1><p>Kyenzo’s VIP game reviews, sorted by theme: the mistake, the plan he shows, the game.</p>';
     if(!d)return h+'<p class="muted">Loading…</p></section>';
     if(d.ok===false)return h+'<p class="muted">The Vault opens soon.</p></section>';
     const items=d.items||[],cats=Array.from(new Set(items.map(x=>x.category))).sort(),pick=ls.get("lc128-cat","");
+    if(!d.access&&!items.length)return h+'<div class="panel lc128-card" data-lc128-soon><p class="lc128-k">'+ic("film")+' Opens soon</p><p><b>The first reviews are being recorded.</b> You can get the Vault as soon as they are in. VIP members have it included.</p><p>Your own games are reviewed right now, for free: the move that lost the game, the better move and the rule for the next one.</p><div class="btn-row"><a class="btn btn-primary" href="#trim">Review my last game</a></div></div></section>';
     if(!d.access)h+='<div class="panel lc128-card lc128-buy" data-lc128-buy><p class="lc128-k">'+ic("lock")+' One payment, no subscription</p><p><b>€60</b> for every review in the Vault, including the ones Kyenzo adds later. VIP members have it included.</p>'
       +(sess()?'<label class="lc128-check"><input type="checkbox" data-lc128-ok> <span data-lc128-ctext>'+E(VAULT_TXT)+'</span></label><div class="btn-row"><button type="button" class="btn btn-gold" data-lc128="vault-buy" disabled>Get the Vault · €60</button><a class="btn btn-ghost" href="#vip">Or VIP</a></div><p class="small muted lc128-msg" data-lc128-vmsg></p>':'<p class="small">Sign in first: access goes to your e-mail address.</p><a class="btn btn-primary btn-sm" href="#account">Sign in</a>')+"</div>";
     else h+='<p class="small lc128-ok">'+ic("check")+" "+(d.why==="vip"?"Included with your VIP membership.":d.why==="owner"?"Owner view: everything is open.":"Yours: thank you!")+"</p>";
