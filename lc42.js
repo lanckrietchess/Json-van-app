@@ -46,7 +46,7 @@ const LC42=(()=>{
   const engineBusy=()=>{const h=hashNow();return h==="trim"?(reviewing()||Date.now()-lastTouch<8000):ENGINE.has(h)};
 
   /* ---------- state ---------- */
-  const blank=()=>({step:"",site:"",user:"",g1:null,base:null,base2:null,quiz:false,at:0,since:0,imported:0,scan:{done:0,tot:0,leaks:{},fin:false},pts:false});
+  const blank=()=>({ab:0,step:"",site:"",user:"",g1:null,base:null,base2:null,quiz:false,at:0,since:0,imported:0,scan:{done:0,tot:0,leaks:{},fin:false},pts:false});
   const st=()=>Object.assign(blank(),rd(KEY,{})||{});
   const put=p=>{const s=Object.assign(st(),p);wr(KEY,s);return s};
   const owns=()=>OWN.test(st().step);
@@ -68,7 +68,7 @@ const LC42=(()=>{
       try{LC19.quest._t.decorate()}catch(e){}
     }catch(e){}
   }
-  const abort=()=>{put({step:"done",doneAt:Date.now()});const x=Q("#lc42-strip");if(x)x.remove()};
+  const abort=()=>{put({step:"done",doneAt:Date.now(),ab:1});const x=Q("#lc42-strip");if(x)x.remove()};
 
   /* ---------- 0. entry: right after the first-run questions and the Chess.com / Lichess connection ---------- */
   function begin(h){

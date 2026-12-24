@@ -57,4 +57,12 @@ ok(val('select count(*) from public.lc94_report(14);', role='authenticated', uid
 ok(val('select count(*) from public.lc94_report(14);') .startswith('ERR'), 'anon cannot call the report')
 rep = run('select step||\'|\'||src||\'|\'||players from public.lc94_report(14);', role='authenticated', uid=OWNER).stdout.split(); rep = [x for x in rep if '|' in x]
 ok(rep[:1] == ['landing|mc_ig|1'] and 'paid|(none)|1' in rep, 'the owner gets the report, landing first, paid last: %s' % rep)
+# 9.125.0 (LC163): three more steps, additive, may run twice
+NEW = open(os.path.join(ROOT, 'sql', '20261224300000_lc163_review_seen.sql')).read()
+for n in (1, 2):
+    r = psql('-q -d lc94 -v ON_ERROR_STOP=1', NEW); ok(r.returncode == 0, 'the LC163 file runs (%d) %s' % (n, r.stderr.strip()[:120]))
+D2 = 'd-rev123def456gh'
+for st in ('review_seen', 'schedule_work', 'schedule_paid', 'dm_demo'): val("select public.lc94_step('%s','%s','yt');" % (D2, st))
+ok(count("aid='%s'" % D2) == '4', 'review_seen, schedule_work and schedule_paid are stored, the older steps still are')
+ok(val("select public.lc94_step('%s','hacked',null);" % D2) == '' and count("step='hacked'") == '0' and count("aid='%s'" % D1) == '3', 'an unknown step is still ignored; nothing older is lost')
 print('%d passed, %d failed' % (P, F)); raise SystemExit(1 if F else 0)

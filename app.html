@@ -17308,7 +17308,7 @@ const LC42=(()=>{
   const engineBusy=()=>{const h=hashNow();return h==="trim"?(reviewing()||Date.now()-lastTouch<8000):ENGINE.has(h)};
 
   /* ---------- state ---------- */
-  const blank=()=>({step:"",site:"",user:"",g1:null,base:null,base2:null,quiz:false,at:0,since:0,imported:0,scan:{done:0,tot:0,leaks:{},fin:false},pts:false});
+  const blank=()=>({ab:0,step:"",site:"",user:"",g1:null,base:null,base2:null,quiz:false,at:0,since:0,imported:0,scan:{done:0,tot:0,leaks:{},fin:false},pts:false});
   const st=()=>Object.assign(blank(),rd(KEY,{})||{});
   const put=p=>{const s=Object.assign(st(),p);wr(KEY,s);return s};
   const owns=()=>OWN.test(st().step);
@@ -17330,7 +17330,7 @@ const LC42=(()=>{
       try{LC19.quest._t.decorate()}catch(e){}
     }catch(e){}
   }
-  const abort=()=>{put({step:"done",doneAt:Date.now()});const x=Q("#lc42-strip");if(x)x.remove()};
+  const abort=()=>{put({step:"done",doneAt:Date.now(),ab:1});const x=Q("#lc42-strip");if(x)x.remove()};
 
   /* ---------- 0. entry: right after the first-run questions and the Chess.com / Lichess connection ---------- */
   function begin(h){
@@ -31082,7 +31082,8 @@ const LC94=(()=>{
   const W=window,D=document,VERSION="9.75.0";
   const STEPS=["landing","iab_open","first_open","name_entered","first_review_done","signed_in","install","day2_return","paywall_seen","checkout_started","paid",
     "day7_return","day30_return","kids_visit","kids_start","kids_active3","calm_start","calm_active3",   /* 9.103.0: return on day 7 / 30, Kids and Calm mode */
-    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","dm_demo"];   /* 9.113.0: dm_demo = the no-account road (LC148) */   /* 9.105.0: LC140, the DM-first road */
+    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","dm_demo",
+    "review_seen","schedule_work","schedule_paid"];   /* 9.125.0: the first mistake of their own game is on the screen; a tap on "Work on this" or the paid course in the schedule */   /* 9.113.0: dm_demo = the no-account road (LC148) */   /* 9.105.0: LC140, the DM-first road */
   const K_X="lc94-excluded",K_DONE="lc94-done",K_SRC="lc94-src",K_FIRST="lc94-first",K_DEEP="lc94-deep",K_IABX="lc94-iab-x",K_DEV="lc-hub-device";
   const NAME=/^[A-Za-z0-9_-]{2,30}$/,DEV_RE=/^d-[a-z0-9]{12,40}$/;
   const isApp=()=>/\/app(\.html)?$/.test(location.pathname);
@@ -31248,8 +31249,15 @@ const LC94=(()=>{
 
   /* ---------- the in-app browser step (LC88 source "iab"): keep this review, open it in Chrome / Safari ---------- */
   function reviewDone(){
-    try{if(typeof LC42!=="undefined"&&/^(sys|libq|second|done)$/.test(String(LC42._t.st().step||"")))return true}catch(e){}
+    /* 9.125.0: a first review that ended without a game (LC42's "ab") is not a finished review */
+    try{if(typeof LC42!=="undefined"){const s=LC42._t.st();if(!s.ab&&/^(sys|libq|second|done)$/.test(String(s.step||"")))return true}}catch(e){}
     return trimCount()>0;
+  }
+  /* 9.125.0: the moment that counts: a mistake of their own game stands on the screen (LC42's card, the review in the DM, the result under the Trim board) */
+  function reviewSeen(){
+    const vis=q=>{const e=D.querySelector(q);if(!e)return false;const r=e.getBoundingClientRect();return r.height>40&&r.bottom>0&&r.top<W.innerHeight};
+    try{if(typeof LC42!=="undefined"){const s=LC42._t.st();if(s.m&&s.m.list&&s.m.list.length&&vis(".lc42-tease [data-lc42-mb]"))return true}}catch(e){}
+    return vis(".lc135-rev")||vis("section[data-lc162] h2")||trimCount()>0;
   }
   function resumeUrl(){
     let site="",user="";
@@ -31318,6 +31326,7 @@ const LC94=(()=>{
     if(D.hidden)return;
     checkOwner();
     const s=sent();
+    if(!s.review_seen&&reviewSeen())step("review_seen");
     if(!s.first_review_done&&reviewDone())step("first_review_done");
     if(!s.paywall_seen&&D.querySelector(".lc90-sheet")&&!admin())step("paywall_seen");
   }
@@ -43867,8 +43876,8 @@ const LC140=(()=>{
     if(!owner())return"";
     const c=cfg(),o=(k,v,l)=>'<option value="'+v+'"'+(c[k]===v?" selected":"")+">"+E(l)+"</option>";
     const arms=REP&&REP.arms||{},stp=REP&&REP.steps||{};
-    const rows=["dm_open","dm_claim","first_review_done","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","checkout_started"];
-    const lab={dm_open:"DM opened",dm_claim:"Name given",first_review_done:"Review done",gate_seen:"Install step seen",gate_install:"Installed",gate_skip:"Went on in the browser",app_tour_done:"App tour done",plan_seen:"Schedule seen",pro_tour_done:"Pro Tour done",checkout_started:"Checkout started"};
+    const rows=["dm_open","dm_claim","review_seen","first_review_done","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","schedule_work","schedule_paid","pro_tour_done","checkout_started"];
+    const lab={review_seen:"Saw their first mistake",schedule_work:"Tapped Work on this",schedule_paid:"Tapped the paid course",dm_open:"DM opened",dm_claim:"Name given",first_review_done:"Went through the whole review",gate_seen:"Install step seen",gate_install:"Installed",gate_skip:"Went on in the browser",app_tour_done:"App tour done",plan_seen:"Schedule seen",pro_tour_done:"Pro Tour done",checkout_started:"Checkout started"};
     const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
     const table=REP?'<table class="lc140-rep"><thead><tr><th>Step</th><th>Straight into the app ('+(+arms.app||0)+')</th><th>Download page first ('+(+arms.landing||0)+")</th></tr></thead><tbody>"
       +rows.map(k=>{const a=+((stp.app||{})[k])||0,b=+((stp.landing||{})[k])||0;return"<tr><td>"+E(lab[k])+"</td><td>"+a+" <small>"+pct(a,+arms.app||0)+"</small></td><td>"+b+" <small>"+pct(b,+arms.landing||0)+"</small></td></tr>"}).join("")+"</tbody></table>"
@@ -44486,7 +44495,7 @@ const LC145=(()=>{
   }
   function paidTap(cat,elo){
     let trial=false;try{trial=typeof LC90!=="undefined"&&LC90.open&&!(typeof LC97!=="undefined"&&LC97.trialEligible&&LC97.trialEligible()===false)}catch(e){trial=false}
-    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid_"+cat)}catch(e){}
+    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid")}catch(e){}
     if(trial){try{LC90.open({from:"schedule-"+cat});return}catch(e){}}
     openSupport(cat,elo);
   }
@@ -44725,7 +44734,7 @@ const LC145=(()=>{
     const t=e.target;if(!t||!t.closest)return;
     const pk=t.closest("[data-lc145-payok]");if(pk){const box=pk.closest("[data-lc145-pay]"),g=box&&Q("[data-lc145-paygo]",box);if(g)g.disabled=!pk.checked;return}
     const pg=t.closest("[data-lc145-paygo]");if(pg){e.preventDefault();const box=pg.closest("[data-lc145-pay]"),ok=box&&Q("[data-lc145-payok]",box);if(ok&&ok.checked)payGo(box);return}
-    const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work_"+wk.getAttribute("data-lc145-work"))}catch(x){}return}
+    const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work")}catch(x){}return}
     const pd=t.closest("[data-lc145-paid]");if(pd){e.preventDefault();paidTap(pd.getAttribute("data-lc145-paid"),+pd.getAttribute("data-elo")||0);return}
     const sp=t.closest("[data-lc145-support]");if(sp){e.preventDefault();openSupport(sp.getAttribute("data-lc145-support"),+sp.getAttribute("data-elo")||0);return}
     if(t.closest("[data-lc145-tour]")){e.preventDefault();try{D.querySelectorAll(".sheet-wrap [data-close]").forEach(b=>b.click())}catch(x){}

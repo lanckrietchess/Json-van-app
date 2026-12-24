@@ -124,6 +124,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(4000)
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-lc42-abort], .sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(2500)
     out('N7 no games found [the DM comes back with the reason and the boxes]', [pg.evaluate(HAS('.lc129-sheet [data-lc140-claim]')), pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
+    pg.wait_for_timeout(5000)
+    out('N8 counting [no games: not a finished review, no mistake seen]', ['first_review_done' in steps(), 'review_seen' in steps()])
     c.close()
     # ---------- R. the review in the DM, the install step ----------
     CALLS.clear(); STATE['messages'] = list(WELCOME)
@@ -131,6 +133,10 @@ with sync_playwright() as p:
            " localStorage.setItem('lc136-start', JSON.stringify({ v: 1, at: Date.now(), source: 'ig_bio', platform: 'instagram', token: 'tokGENERAL01', kind: 'general', u: 'anna_b', site: 'chesscom', named: 'anna_b' }));") % _json.dumps(ONB)
     c, pg = fresh(br, 'review', APP, PRE, 390, 844, 5000)
     out('R1 back in the DM after the review [the DM opened by itself, the review card]', [pg.evaluate(HAS('.lc129-sheet')), pg.evaluate(HAS('.lc129-sheet [data-lc135-rev]'))])
+    for _i in range(12):
+        if 'review_seen' in steps(): break
+        pg.wait_for_timeout(700)
+    out('R1b counting [their first mistake is on the screen: review_seen]', 'review_seen' in steps())
     out('R2 only the biggest mistake is open [locked chips, the install step, no next step yet]', [pg.evaluate("document.querySelectorAll('.lc129-sheet .lc135-chip.is-locked').length"),
         pg.evaluate(TXT('.lc129-sheet [data-lc140-gate] .lc140-gk')), pg.evaluate(HAS('.lc129-sheet [data-lc135-next]')), 'gate_seen' in steps(), len(calls('lc138_step'))])
     out('R3 smart, no one-tap install here [Continue in the browser offered]', pg.evaluate(TXT('.lc129-sheet [data-lc140-skip]')))

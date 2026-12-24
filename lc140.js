@@ -512,8 +512,8 @@ const LC140=(()=>{
     if(!owner())return"";
     const c=cfg(),o=(k,v,l)=>'<option value="'+v+'"'+(c[k]===v?" selected":"")+">"+E(l)+"</option>";
     const arms=REP&&REP.arms||{},stp=REP&&REP.steps||{};
-    const rows=["dm_open","dm_claim","first_review_done","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","checkout_started"];
-    const lab={dm_open:"DM opened",dm_claim:"Name given",first_review_done:"Review done",gate_seen:"Install step seen",gate_install:"Installed",gate_skip:"Went on in the browser",app_tour_done:"App tour done",plan_seen:"Schedule seen",pro_tour_done:"Pro Tour done",checkout_started:"Checkout started"};
+    const rows=["dm_open","dm_claim","review_seen","first_review_done","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","schedule_work","schedule_paid","pro_tour_done","checkout_started"];
+    const lab={review_seen:"Saw their first mistake",schedule_work:"Tapped Work on this",schedule_paid:"Tapped the paid course",dm_open:"DM opened",dm_claim:"Name given",first_review_done:"Went through the whole review",gate_seen:"Install step seen",gate_install:"Installed",gate_skip:"Went on in the browser",app_tour_done:"App tour done",plan_seen:"Schedule seen",pro_tour_done:"Pro Tour done",checkout_started:"Checkout started"};
     const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
     const table=REP?'<table class="lc140-rep"><thead><tr><th>Step</th><th>Straight into the app ('+(+arms.app||0)+')</th><th>Download page first ('+(+arms.landing||0)+")</th></tr></thead><tbody>"
       +rows.map(k=>{const a=+((stp.app||{})[k])||0,b=+((stp.landing||{})[k])||0;return"<tr><td>"+E(lab[k])+"</td><td>"+a+" <small>"+pct(a,+arms.app||0)+"</small></td><td>"+b+" <small>"+pct(b,+arms.landing||0)+"</small></td></tr>"}).join("")+"</tbody></table>"

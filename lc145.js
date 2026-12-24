@@ -99,7 +99,7 @@ const LC145=(()=>{
   }
   function paidTap(cat,elo){
     let trial=false;try{trial=typeof LC90!=="undefined"&&LC90.open&&!(typeof LC97!=="undefined"&&LC97.trialEligible&&LC97.trialEligible()===false)}catch(e){trial=false}
-    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid_"+cat)}catch(e){}
+    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid")}catch(e){}
     if(trial){try{LC90.open({from:"schedule-"+cat});return}catch(e){}}
     openSupport(cat,elo);
   }
@@ -338,7 +338,7 @@ const LC145=(()=>{
     const t=e.target;if(!t||!t.closest)return;
     const pk=t.closest("[data-lc145-payok]");if(pk){const box=pk.closest("[data-lc145-pay]"),g=box&&Q("[data-lc145-paygo]",box);if(g)g.disabled=!pk.checked;return}
     const pg=t.closest("[data-lc145-paygo]");if(pg){e.preventDefault();const box=pg.closest("[data-lc145-pay]"),ok=box&&Q("[data-lc145-payok]",box);if(ok&&ok.checked)payGo(box);return}
-    const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work_"+wk.getAttribute("data-lc145-work"))}catch(x){}return}
+    const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work")}catch(x){}return}
     const pd=t.closest("[data-lc145-paid]");if(pd){e.preventDefault();paidTap(pd.getAttribute("data-lc145-paid"),+pd.getAttribute("data-elo")||0);return}
     const sp=t.closest("[data-lc145-support]");if(sp){e.preventDefault();openSupport(sp.getAttribute("data-lc145-support"),+sp.getAttribute("data-elo")||0);return}
     if(t.closest("[data-lc145-tour]")){e.preventDefault();try{D.querySelectorAll(".sheet-wrap [data-close]").forEach(b=>b.click())}catch(x){}
