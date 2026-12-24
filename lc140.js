@@ -130,16 +130,18 @@ const LC140=(()=>{
   function startDm(){
     if(STARTED)return true;STARTED=Date.now();
     let src="";try{src=(typeof LC94!=="undefined"&&LC94.src&&LC94.src())||""}catch(e){}
+    let early=false;try{early=!!(W.LC159&&W.LC159.state&&W.LC159.state().sent)}catch(e){}      /* 9.125.0: the name was typed before the app was there */
     if(!flowState()){
       const o={v:1,at:Date.now(),lead:"",platform:platformOf(src),source:slug(src)||"direct",bad:"",via:"lc140"};
       const d=ss.get(K_DEEP);if(d&&NAME.test(d.u||"")){o.u=d.u;o.site=d.site==="lichess"?"lichess":"chesscom"}
       /* an invite already on this device (?inv=, a DM continued in Chrome / Safari): the DM goes on in the same thread */
       const v=inv();if(v){o.token=v.t;o.kind="resume";o.ok=true}
       ls.set(K136,o);
+      if(o.u)try{if(typeof LC50!=="undefined")LC50.pre.start(o.site,o.u)}catch(e){}            /* the scan starts now, not after the DM session */
     }
     try{App.onboarded=true;App.save()}catch(e){}
     attribution(src);
-    funnel("dm_open");
+    funnel("dm_open");if(early)funnel("dm_claim");
     setTimeout(()=>{
       let p=null;try{if(typeof LC136!=="undefined")p=LC136.run("boot")}catch(e){console.error("lc140 dm",e)}
       Promise.resolve(p).then(r=>{
@@ -151,6 +153,15 @@ const LC140=(()=>{
       }).catch(()=>{});
     },0);
     return true;
+  }
+  /* 9.125.0: LC159 shows Kyenzo's welcome and the username box before the app is there; from here on it talks to this module */
+  function early(){
+    const E=W.LC159;if(!E||!E.on||!E.on())return;
+    if(/^(box|busy)$/.test(E.state().kind)&&(!on()||owner())){E.close();return}
+    const until=(ok,ms)=>new Promise(r=>{const t0=Date.now(),go=()=>{if(ok()||Date.now()-t0>ms)r();else setTimeout(go,100)};go()});
+    E.ready({type:v=>{if(waiting())prefetch(v)},claim:async(u,site)=>{
+      await until(()=>!!flowState()&&!!(Q(".lc129-sheet")||inv()),6000);
+      if(!claimWith(site==="lichess"?"":u,site==="lichess"?u:"",null))E.fail("That did not work. Try it once more.")}});
   }
   /* the DM flow is on and the name is still missing / the review is not there yet */
   const dmActive=()=>on()&&!!flowState()&&!reviewHas()&&!owner();
@@ -789,7 +800,7 @@ const LC140=(()=>{
     const b=Q("[data-lc140-sched]");if(!b)return;const y=W.scrollY||0;paintSystem().then(()=>{try{W.scrollTo(0,y)}catch(e){}}).catch(()=>{})},+W.__lc138RefreshMs||4000)}
   function init(){
     ["pointerdown","wheel","touchmove"].forEach(ev=>D.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest(".lc129-sheet,.lc135-rev,.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]"))W.__lcChatAt=Date.now()},{capture:true,passive:true}));
-    D.addEventListener("focusin",warm,true);
+    D.addEventListener("focusin",warm,true);setTimeout(early,0);
     holdCelebrate();setTimeout(holdCelebrate,0);
     W.addEventListener("lc119-game",()=>{if(route()==="system")sysRefresh()});   /* 9.111.0: a new analysed game updates the schedule in place */
     setInterval(()=>{planLock().catch(()=>{})},1000);

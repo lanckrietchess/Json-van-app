@@ -122,11 +122,13 @@ const LC129=(()=>{
   /* 9.110.0: the DM is a real page (#dm), never a pop-up. The page uses the same markup with .lc129-page, so every module that
      looks for .lc129-sheet (LC135, LC138, LC140, LC141) works on it unchanged. */
   const DMR="dm";
+  /* 9.125.0: his face next to his name (LC48: the small photo, 6 KB), the comments icon until the list of photos is known */
+  const face=()=>{try{return LC48.coach.img("happy",10,44,"lc129-face")||ic("comments")}catch(e){return ic("comments")}};
   function sheetHTML(page){
     if(page===undefined){const o=Q(".lc129-sheet");page=o?o.classList.contains("lc129-page"):route()===DMR}
     const v=inv(),m=(TH&&TH.messages)||[],claimed=!!(TH&&TH.claimed);
-    return(page?'<div class="lc129-sheet lc129-page" role="region" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><b>'+ic("comments")+' Kyenzo <small class="lc129-sub">Coach · usually answers within a day</small></b><a class="btn btn-ghost btn-sm" href="#feedback" data-lc129-fb>'+ic("star")+" Feedback</a></header>"
-      :'<div class="lc129-sheet" role="dialog" aria-modal="true" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><b>'+ic("comments")+" Kyenzo</b><button type=\"button\" class=\"btn btn-quiet btn-sm\" data-lc129-close aria-label=\"Close\">×</button></header>")
+    return(page?'<div class="lc129-sheet lc129-page" role="region" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+'<b>Kyenzo <small class="lc129-sub">Coach · usually answers within a day</small></b></span><a class="btn btn-ghost btn-sm" href="#feedback" data-lc129-fb>'+ic("star")+" Feedback</a></header>"
+      :'<div class="lc129-sheet" role="dialog" aria-modal="true" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+"<b>Kyenzo</b></span><button type=\"button\" class=\"btn btn-quiet btn-sm\" data-lc129-close aria-label=\"Close\">×</button></header>")
       +(typeof LC135!=="undefined"?LC135.topHTML():"")
       +'<div class="lc129-list" data-lc129-list>'+(typeof LC135!=="undefined"?LC135.listTop():"")+(m.length?m.map(bubble).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+(typeof LC140!=="undefined"?LC140.dmBottom():"")+"</div>"
       +(claimed?'<p class="small">Your chat is in the coach chat now. <a href="#coach-chat" data-lc129-close>Open it</a></p>'
@@ -282,7 +284,7 @@ const LC129=(()=>{
       +"#lc129-chip .lc129-n{background:#38bdf8;color:#0f172a;border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;padding:0 5px}"
       +".lc129-sheet{position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center}.lc129-box{width:min(560px,100%);height:min(88vh,880px);max-height:88vh;background:#1e293b;border:1px solid #334155;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:12px;gap:8px}"
       +".lc129-page{position:static;inset:auto;z-index:auto;background:none;display:block;padding:0}.lc129-page .lc129-box{width:min(760px,100%);margin:0 auto;height:calc(100dvh - 140px);min-height:440px;max-height:none;border-radius:16px}"
-      +".lc129-page header b{display:flex;flex-direction:column;gap:1px}.lc129-sub{font-weight:400;color:#94a3b8;font-size:12px}html.lc129-dmr #lc88,html.lc129-dmr #lc129-chip{display:none!important}"
+      +".lc129-page header b{display:flex;flex-direction:column;gap:1px}.lc129-sub{font-weight:400;color:#94a3b8;font-size:12px}html.lc129-dmr #lc88,html.lc129-dmr #lc129-chip{display:none!important}.lc129-who{display:flex;align-items:center;gap:10px;min-width:0}.lc129-face{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}"
       +"@media(max-width:560px){html.lc129-dmr .top-actions{display:none!important}:root.lc129-dmr{--head:98px}}"   /* the DM has its own Feedback button: the chat gets that row */
       +".lc129-box header{display:flex;justify-content:space-between;align-items:center}.lc129-list{overflow:auto;display:grid;align-content:start;gap:8px;padding:4px 2px;min-height:80px;flex:1 1 auto}@media (min-width:700px){.lc129-sheet{align-items:center}.lc129-box{border-radius:16px}}"
       +".lc129-m{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px 10px;max-width:92%;min-width:0}.lc129-m p{margin:0 0 4px;overflow-wrap:anywhere}.lc129-m small{color:#94a3b8;font-size:11px;display:block}.lc129-m.is-me{justify-self:end;background:#0c4a6e;border-color:#0369a1}"
