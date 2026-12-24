@@ -61,8 +61,8 @@ def all_pieces():
 
 CARDS = {
     "review": dict(k="Free game review", t="The move that lost your last game, explained.", s="Type your Chess.com or Lichess name. My coach shows you what went wrong and how to see it next time.", b=both),
-    "newyear": dict(k="New Year sale · until 10 January", t="Full Pro: first month €9.99", s="Then €19.99 a month until you cancel. And the most Elo gained until 31 January wins 3 extra months.", b=both, gold=1),
-    "kids": dict(k="Lanckriet Chess Kids", t="Screen time that teaches them to think.", s="The rules, the basics, puzzles and a friendly bot. And a report for you.", b=from_fen("8/8/2k5/8/3Q4/8/4K3/8")),
+    "newyear": dict(k="New Year sale · until 10 January", t="Full Pro: first month €9.99", s="Then €39 a month until you cancel. Not happy in 14 days? All your money back.", b=both, gold=1),
+    "kids": dict(k="Lanckriet Chess Kids", t="Screen time that teaches them to think.", s="The rules, the basics, puzzles and a friendly bot. You see how it goes.", b=from_fen("8/8/2k5/8/3Q4/8/4K3/8")),
     "seniors": dict(k="Calm mode", t="Chess for later life.", s="Big pieces, slow steps, and a movement break between games.", b=from_fen(START)),
     "clubs": dict(k="For clubs and coaches", t="Every student trains on their own mistakes.", s="The thinking system, the courses and a review of every game. One link per club.", b=both),
 }

@@ -3,7 +3,7 @@
 #     somebody whose DM is not finished yet, and after the Google sign-in; the DM is one tap away and still the start for a link without a page.
 #  Q. The onboarding quest never locks what somebody paid for, was asked to do (feedback) or came for; it still guides a free player.
 #  T. The top of the app on a phone is one row (71 px, before 153); two rows when they do not fit or while a stream is live; computers unchanged.
-#  R. One button per game in the library: "Review this game".
+#  (The one review button per game is checked in suites/release.py.)
 #  S. The app starts on the community for a DM player from the second day; a signed-in newcomer gets one question: the chess account.
 exec(open(TESTS + '/suites/r9126.py', encoding='utf-8').read().split('\nwith sync_playwright() as p:')[0])
 LV = lambda k: "localStorage.setItem('lc19-sw', JSON.stringify({ on: true, level: %d, base: 0, t0: Date.now() }))" % k
