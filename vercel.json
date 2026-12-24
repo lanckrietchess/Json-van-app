@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html|newyear\\.html|kids\\.html|seniors\\.html|stage\\.html)",
+      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html|newyear\\.html|gift\\.html|g\\.html|kids\\.html|seniors\\.html|stage\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -75,6 +75,18 @@
     {
       "source": "/newyear",
       "destination": "/newyear.html"
+    },
+    {
+      "source": "/gift",
+      "destination": "/gift.html"
+    },
+    {
+      "source": "/g",
+      "destination": "/g.html"
+    },
+    {
+      "source": "/g/:code",
+      "destination": "/g.html"
     },
     {
       "source": "/kids",

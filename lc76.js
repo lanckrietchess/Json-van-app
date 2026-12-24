@@ -42,7 +42,7 @@ const LC76=(()=>{
   }
   function thanksPop(list){
     const t=list[list.length-1];
-    try{openSheet({title:"Your gift made someone happy",noFocus:true,cls:"lc76-sheet lc36-consent",html:conf()+'<div class="lc74-pop"><span class="lc69-face">'+face(["happy","smile"],56)+'</span><div><h3>'+esc(t.name)+" says thank you</h3><p class=\"lc76-note\">“"+esc(t.body)+"”</p>"+(list.length>1?'<p class="small muted">and '+(list.length-1)+" more thank-you"+(list.length>2?"s":"")+".</p>":"")+'</div></div><div class="btn-row"><a class="btn btn-gold" href="/#gift" target="_blank" rel="noopener" data-close>Gift another friend</a><button type="button" class="btn btn-ghost" data-close>Close</button></div>',
+    try{openSheet({title:"Your gift made someone happy",noFocus:true,cls:"lc76-sheet lc36-consent",html:conf()+'<div class="lc74-pop"><span class="lc69-face">'+face(["happy","smile"],56)+'</span><div><h3>'+esc(t.name)+" says thank you</h3><p class=\"lc76-note\">“"+esc(t.body)+"”</p>"+(list.length>1?'<p class="small muted">and '+(list.length-1)+" more thank-you"+(list.length>2?"s":"")+".</p>":"")+'</div></div><div class="btn-row"><a class="btn btn-gold" href="/gift">Gift another friend</a><button type="button" class="btn btn-ghost" data-close>Close</button></div>',
       onMount:()=>{rpc("lc76_thanks_seen",{p_ids:list.map(x=>x.id)})}})}catch(e){}
   }
   function css(){if(Q("#lc76-css"))return;const s=document.createElement("style");s.id="lc76-css";s.textContent=".lc76-note{font-size:17px;font-style:italic;color:#fde68a;margin:6px 0}";document.head.appendChild(s)}

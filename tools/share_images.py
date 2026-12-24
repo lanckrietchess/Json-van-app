@@ -59,7 +59,12 @@ def all_pieces():
     return "<defs>" + s + "</defs>"
 
 
+_g = open(os.path.join(ROOT, "g.html"), encoding="utf8").read()         # LC171: the wrapped box of the gift page
+box = '<div style="width:470px;margin:0 auto">' + re.sub(r'<circle id="glow".*?/>', "", re.search(r"<svg viewBox=\"0 0 260 250\".*?</svg>", _g, re.S).group(0)).replace("<svg ", '<svg style="display:block;width:100%;height:auto;overflow:visible" ', 1) + "</div>"
+
 CARDS = {
+    "gift": dict(k="Pro as a gift", t="For the chess player in your life.", s="You pay once and get a card with a secret link. Their time only starts when they unwrap it.", b=box, gold=1),
+    "g": dict(k="Lanckriet Chess", t="There is a gift for you.", s="Tap to unwrap it.", b=box, gold=1),
     "review": dict(k="Free game review", t="The move that lost your last game, explained.", s="Type your Chess.com or Lichess name. My coach shows you what went wrong and how to see it next time.", b=both),
     "newyear": dict(k="New Year sale · until 10 January", t="Full Pro: first month €9.99", s="Then €39 a month until you cancel. Not happy in 14 days? All your money back.", b=both, gold=1),
     "kids": dict(k="Lanckriet Chess Kids", t="Screen time that teaches them to think.", s="The rules, the basics, puzzles and a friendly bot. You see how it goes.", b=from_fen("8/8/2k5/8/3Q4/8/4K3/8")),

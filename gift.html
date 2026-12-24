@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A gift for a chess player · Lanckriet Chess</title>
+<meta name="description" content="Give a month or a year of Lanckriet Chess Pro. You pay once and get a card with a secret link. They unwrap it when you want, and only then their time starts.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lanckriet Chess">
+<meta property="og:title" content="A gift for the chess player in your life">
+<meta property="og:description" content="You pay once and get a card with a secret link. Their time only starts when they unwrap it.">
+<meta property="og:image" content="https://lanckrietchesstrainerhub.vercel.app/assets/og/gift.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://lanckrietchesstrainerhub.vercel.app/gift">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://lanckrietchesstrainerhub.vercel.app/gift">
+<meta name="referrer" content="same-origin">
+<meta name="theme-color" content="#0f172a">
+<meta name="lc-sb-url" content="https://wllljllajadiwjdsageu.supabase.co">
+<meta name="lc-sb-key" content="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo">
+<link rel="icon" href="/icons/icon-192.png?v=9.110.0" sizes="192x192">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:#38bdf8}button,input,textarea{font:inherit}
+.w{max-width:1040px;margin:0 auto;padding:0 18px}
+header{border-bottom:1px solid #1e293b}header .w{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
+header a{display:inline-flex;align-items:center;min-height:44px}
+.brand{font-weight:800;color:#e2e8f0;text-decoration:none}.brand span{color:#38bdf8;margin-left:.3em}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:500;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,7.4vw,52px)}h2{font-size:27px}h3{margin:0 0 4px;font-size:17px}
+.lead{color:#cbd5e1;font-size:18px;margin:14px 0 0;max-width:36em}
+.two{display:grid;gap:26px;padding:28px 0 34px;align-items:start}
+.two>*{min-width:0}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:48px;padding-top:44px}.side{position:sticky;top:24px}}
+.pic{margin:22px 0 0}.pic canvas{display:block;width:100%;max-width:min(340px,64vw);height:auto;margin:0 auto;border-radius:18px;box-shadow:0 22px 60px rgba(2,6,23,.65)}
+.panel{background:#1e293b;border:1px solid #334155;border-radius:18px;padding:18px}
+form{display:grid;gap:16px}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend,.lb{font-weight:600;font-size:15px;padding:0;margin:0 0 7px;display:block}
+.opt{display:grid;gap:10px}
+.opt label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:#0f172a;border:2px solid #334155;border-radius:14px;padding:13px 14px;cursor:pointer}
+.opt input{width:20px;height:20px;margin:0;accent-color:#38bdf8}
+.opt b{font-size:17px}.opt .pr{font-size:22px;font-weight:800;color:#38bdf8;white-space:nowrap}.opt small{grid-column:2/-1;color:#94a3b8;font-size:14px;line-height:1.35}
+.opt label:has(input:checked){border-color:#38bdf8;background:#0b2234}
+.in{width:100%;color:#e2e8f0;background:#0f172a;border:1px solid #475569;border-radius:12px;padding:12px;font-size:16px}
+.in:focus-visible,.btn:focus-visible,summary:focus-visible,a:focus-visible,.chip:focus-visible,.opt label:focus-within{outline:3px solid #7dd3fc;outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{color:#94a3b8;font-size:14px;margin:6px 0 0;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.chip{border:1px solid #475569;background:none;color:#cbd5e1;border-radius:99px;padding:0 14px;min-height:40px;cursor:pointer;font-size:14px}
+details{border-top:1px solid #334155;padding-top:4px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";margin-left:auto;font-size:22px;color:#38bdf8;font-weight:400}details[open]>summary::after{content:"–"}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:12px;padding:0 20px;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;background:#38bdf8;color:#0f172a}
+.btn[disabled]{opacity:.55;cursor:default}.btn.big{width:100%;min-height:56px;font-size:18px}.btn.gh{background:none;border:1px solid #475569;color:#e2e8f0}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.btns .btn{padding:0 8px;font-size:15px}.btns .btn.full{grid-column:1/-1;min-height:56px;font-size:18px}
+.safe{font-size:14px;color:#cbd5e1;margin:0;line-height:1.45}
+.msg{min-height:1.3em;margin:0;font-weight:600}.bad{color:#fca5a5}.ok{color:#86efac}
+.steps{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:s}@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr);gap:22px}}
+.steps li{counter-increment:s;border-top:2px solid #38bdf8;padding-top:12px}.steps li::before{content:counter(s);font:500 30px/1 Newsreader,Georgia,serif;color:#38bdf8;display:block;margin-bottom:8px}.steps p{margin:0;color:#cbd5e1}
+section.b{padding:34px 0;border-top:1px solid #1e293b}section.b>h2{margin-bottom:18px}
+.inside{display:grid;gap:10px;margin:0;padding:0;list-style:none}.inside li{padding-left:30px;position:relative}.inside li::before{content:"♞";position:absolute;left:0;top:-2px;color:#38bdf8;font-size:20px}
+.faq details{border-top:1px solid #334155}.faq p{margin:0 0 14px;color:#cbd5e1}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:6px 14px;font-weight:600;font-size:15px;background:#0b2234;color:#7dd3fc;border:1px solid #0e7490}.pill.on{background:#052e1a;color:#86efac;border-color:#166534}.pill.off{background:#3f1d1d;color:#fca5a5;border-color:#7f1d1d}
+blockquote{margin:0;font:italic 400 22px/1.4 Newsreader,Georgia,serif;overflow-wrap:anywhere}.stack{display:grid;gap:14px;min-width:0}
+.link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.tog{display:flex;justify-content:center;gap:8px;margin:12px 0 0}.tog .chip[aria-pressed=true]{border-color:#38bdf8;color:#e2e8f0;background:#0b2234}
+footer{border-top:1px solid #1e293b;padding:14px 0 calc(18px + env(safe-area-inset-bottom));color:#94a3b8;font-size:14px}footer a{color:#cbd5e1;display:inline-flex;min-height:44px;align-items:center;margin-right:16px}
+#err:empty{display:none}#mine .pic canvas{max-width:380px}
+.has #buy{display:none}
+.me{gap:18px}.hd{grid-area:h;display:grid;gap:12px;justify-items:start}#cardbox{grid-area:c}.rest{grid-area:r}.me{grid-template-areas:"h" "c" "r"}@media(min-width:900px){.two.me{grid-template-columns:minmax(0,440px) minmax(0,1fr);grid-template-areas:"c h" "c r";grid-template-rows:auto 1fr;gap:20px 48px}}
+#paper{display:none}
+@media print{body>*:not(#paper){display:none!important}body{background:#fff}#paper{display:block;text-align:center}#paper img{width:148mm;height:auto}@page{margin:12mm}}
+</style>
+<script>if(/[?&]k=[0-9a-f]{40}/i.test(location.search))document.documentElement.className="has"</script>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="/">Lanckriet<span>Chess</span></a><a href="/app.html">Open the app</a></div></header>
+<main class="w" id="main">
+
+<div id="buy">
+<div class="two">
+<div class="side">
+<h1>A gift for the chess player in your life</h1>
+<p class="lead">You pay once and you get a card with a secret link. They unwrap it when you want. Their time only starts at that moment.</p>
+<div class="pic"><canvas id="pre" width="1080" height="1350" role="img" aria-label="Preview of the gift card"></canvas></div>
+</div>
+<form class="panel" id="f" novalidate>
+<p class="msg" id="back" hidden>Nothing was charged. Your card is still here.</p>
+<fieldset><legend>What do you give?</legend><div class="opt">
+<label><input type="radio" name="plan" value="month" checked><b>1 month of Pro</b><span class="pr" id="p-m">…</span><small id="s-m">Everything open for a month.</small></label>
+<label><input type="radio" name="plan" value="year"><b>1 year of Pro</b><span class="pr" id="p-y">…</span><small id="s-y">Everything open for a whole year.</small></label>
+</div></fieldset>
+<div class="row"><label><span class="lb">Who is it for?</span><input class="in" name="to_name" maxlength="40" placeholder="Tom" autocomplete="off"></label><label><span class="lb">From</span><input class="in" name="from_name" maxlength="40" placeholder="Anna" autocomplete="given-name"></label></div>
+<div><label><span class="lb">Your message</span><textarea class="in" name="note" rows="3" maxlength="300" placeholder="Merry Christmas! See you on the board."></textarea></label>
+<div class="chips" role="group" aria-label="Ideas for a message"><button type="button" class="chip" data-idea="Merry Christmas! See you on the board.">Christmas</button><button type="button" class="chip" data-idea="Happy birthday! This is the year you beat me.">Birthday</button><button type="button" class="chip" data-idea="You keep saying you want to get better. Here you go.">Just because</button></div></div>
+<label><span class="lb">Your e-mail address</span><input class="in" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="130" required><span class="hint">For the receipt and the way back to your card. Nothing else.</span></label>
+<details><summary>Add their e-mail address (optional)</summary><label><input class="in" name="to" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="130" aria-label="Their e-mail address"><span class="hint">Then the gift also waits for them when they sign in with this address. I send them nothing: it stays your surprise.</span></label></details>
+<p class="msg bad" id="err" role="alert"></p>
+<button class="btn big" type="submit" id="go" disabled>Loading the price…</button>
+<p class="safe"><b>One payment.</b> Nothing renews, for you or for them. Not happy in the first 14 days? You get all your money back. <a href="/terms.html">Terms</a></p>
+</form>
+</div>
+<section class="b"><h2>How it works</h2><ol class="steps">
+<li><h3>You pay once</h3><p>On the page of Stripe. The receipt comes to your e-mail address, never to theirs.</p></li>
+<li><h3>You get the card</h3><p>Ready within a minute. Send the link, share the picture or print it.</p></li>
+<li><h3>They unwrap it</h3><p>They sign in with their own e-mail address and their time starts right then. From that moment every message goes to them, and you see that it was opened.</p></li></ol></section>
+<section class="b"><h2>What is inside</h2><ul class="inside">
+<li>Every course I have: openings, middlegame and endgame, at every level</li>
+<li>A training schedule made from their own Chess.com or Lichess games</li>
+<li>Every day 10 tokens for deep coaching on the games they played</li>
+<li>For players from 0 to 2000 Elo, by Kyenzo: from 304 to 2105 on Chess.com in 2 years and 10 months</li></ul></section>
+<section class="b faq"><h2>Good to know</h2>
+<details><summary>Do they hear anything before I give it?</summary><p>No. I send them nothing. You decide when they see the link.</p></details>
+<details><summary>When does their time start?</summary><p>When they unwrap it and sign in. Not when you pay. A card that stays closed is valid for at least two years.</p></details>
+<details><summary>Do they have to pay or fill in a card?</summary><p>No. They only sign in. It stops by itself at the end.</p></details>
+<details><summary>What if they already have Pro?</summary><p>Then your gift starts after the time they already paid for. They lose nothing.</p></details>
+<details><summary>Can I still change the name or the message?</summary><p>Yes, on your gift page, until they open it.</p></details>
+<details><summary>What if I lose the link?</summary><p>The way back to your gift page is in the receipt. Did you use the address of your account? Then your gifts are also under Account in the app.</p></details>
+<details><summary>Another question?</summary><p>Write to me at <a href="mailto:lanckrietchess@gmail.com">lanckrietchess@gmail.com</a> or in the chat of the app.</p></details></section>
+</div>
+
+<div id="mine" hidden>
+<div class="two me">
+<div class="hd"><span class="pill" id="st" role="status">One moment…</span><h1 id="h">Your gift</h1><p class="lead" id="say" style="margin:0"></p></div>
+<div id="cardbox" hidden><div class="pic" style="margin:0"><canvas id="card" width="1080" height="1350" role="img" aria-label="Your gift card"></canvas></div>
+<div class="tog" role="group" aria-label="Look of the card"><button type="button" class="chip" data-look="dark" aria-pressed="true">Dark</button><button type="button" class="chip" data-look="light" aria-pressed="false">Light, saves ink</button></div></div>
+<div class="stack rest">
+<div id="send" class="stack" hidden>
+<div class="btns"><button type="button" class="btn full" id="share">Share the card</button><button type="button" class="btn gh" id="dl">Download</button><button type="button" class="btn gh" id="pr">Print</button><a class="btn gh" id="wa" target="_blank" rel="noopener">WhatsApp</a></div>
+<div class="panel"><span class="lb">The secret link</span><div class="link"><input class="in" id="url" readonly aria-label="The secret link"><button type="button" class="btn" id="copy">Copy</button></div><p class="hint" id="care"></p></div>
+<details class="ed"><summary>Change the name or the message</summary><form id="e" novalidate><div class="row"><label><span class="lb">For</span><input class="in" name="to_name" maxlength="40"></label><label><span class="lb">From</span><input class="in" name="from_name" maxlength="40"></label></div><label><span class="lb">Message</span><textarea class="in" name="note" rows="3" maxlength="300"></textarea></label><label><span class="lb">Their e-mail address (optional)</span><input class="in" name="to_email" type="email" maxlength="130" autocapitalize="off" spellcheck="false"><span class="hint">Then the gift also waits for them when they sign in with it. I send them nothing.</span></label><button class="btn" type="submit">Save</button></form></details></div>
+<div class="panel" id="th" hidden><span class="lb">Their thank-you</span><blockquote id="tq"></blockquote></div>
+<p class="msg" id="m2" role="status"></p>
+<p class="safe" id="keep"></p>
+</div></div></div>
+</main>
+<footer><div class="w"><a href="/gift">Give another gift</a><a href="/g">I have a card</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/app.html#withdraw">Money back</a></div></footer>
+<div id="paper" aria-hidden="true"></div>
+<script>
+/* LC171 (9.128.0): giving Pro as a surprise. This page sells the gift (the `gift` route of the stripe function decides the price) and is the giver's own page
+   afterwards (/gift?k=<key>): the card to share, print or change, and whether it was opened. The receiver's page is g.html. No account needed. */
+(function(){"use strict";
+var $=function(i){return document.getElementById(i)},meta=function(n){return document.querySelector('meta[name="'+n+'"]').content},U=meta("lc-sb-url"),A=meta("lc-sb-key"),SITE="https://lanckrietchesstrainerhub.vercel.app",P=new URLSearchParams(location.search),KEY=(P.get("k")||"").toLowerCase();
+var ls={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+var eur=function(c){return"€"+(c%100?(c/100).toFixed(2):c/100)},day=function(t){return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Brussels"})};
+var AU=ls.get("lc26-auth",null),TOK=AU&&AU.access_token&&+AU.exp>Date.now()+6e4?AU.access_token:"";
+function pay(path,b){return fetch(U+"/functions/v1/stripe/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({token:TOK},b||{}))}).then(function(r){return r.json()}).catch(function(){return{ok:false,reason:"network"}})}
+function rpc(fn,b){return fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:A,Authorization:"Bearer "+A},body:JSON.stringify(b||{})}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+
+/* ---------- the QR code (byte mode, level M, versions 3 to 6: enough for every address here) ---------- */
+function qr(text){
+  var B=[].slice.call(new TextEncoder().encode(text)),V=[[3,26,1,44],[4,18,2,32],[5,24,2,43],[6,16,4,27]].filter(function(v){return v[2]*v[3]-2>=B.length})[0];if(!V)return null;
+  var ec=V[1],nb=V[2],dl=V[3],n=17+4*V[0],tot=nb*dl,bits=[],put=function(v,l){while(l--)bits.push(v>>l&1)},i,j,x,y;
+  put(4,4);put(B.length,8);B.forEach(function(b){put(b,8)});put(0,Math.min(4,tot*8-bits.length));while(bits.length%8)bits.push(0);
+  var D=[];for(i=0;i<bits.length;i+=8)D.push(parseInt(bits.slice(i,i+8).join(""),2));for(i=0;D.length<tot;i++)D.push(i%2?17:236);
+  var X=[],L=[];for(i=0,x=1;i<255;i++){X[i]=x;L[x]=i;x<<=1;if(x>255)x^=285}var mul=function(a,b){return a&&b?X[(L[a]+L[b])%255]:0};
+  var g=[1];for(i=0;i<ec;i++){var h=g.concat(0);g.forEach(function(c,k){h[k+1]^=mul(c,X[i])});g=h}
+  var K=[],R=[];for(i=0;i<nb;i++){var d=D.slice(i*dl,i*dl+dl),r=d.concat(new Array(ec).fill(0));for(j=0;j<dl;j++)if(r[j]){var c0=r[j];g.forEach(function(c,k){r[j+k]^=mul(c,c0)})}K.push(d);R.push(r.slice(dl))}
+  var out=[];for(i=0;i<dl;i++)K.forEach(function(d){out.push(d[i])});for(i=0;i<ec;i++)R.forEach(function(d){out.push(d[i])});
+  var M=[],F=[];for(i=0;i<n;i++){M.push(new Array(n).fill(0));F.push(new Array(n).fill(false))}
+  var set=function(r,c,v){if(r>=0&&c>=0&&r<n&&c<n){M[r][c]=v?1:0;F[r][c]=true}};
+  [[0,0],[0,n-7],[n-7,0]].forEach(function(p){for(var a=-1;a<8;a++)for(var b=-1;b<8;b++)set(p[0]+a,p[1]+b,a>=0&&a<7&&b>=0&&b<7&&(a===0||a===6||b===0||b===6||(a>1&&a<5&&b>1&&b<5)))});
+  for(i=-2;i<3;i++)for(j=-2;j<3;j++)set(n-7+i,n-7+j,Math.max(Math.abs(i),Math.abs(j))!==1);
+  for(i=8;i<n-8;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  var fmt=function(m){var r=m<<10;for(var a=14;a>=10;a--)if(r>>a&1)r^=1335<<(a-10);var f=(m<<10|r)^21522,b=function(k){return f>>k&1},k;
+    for(k=0;k<6;k++)set(k,8,b(k));set(7,8,b(6));set(8,8,b(7));set(8,7,b(8));for(k=9;k<15;k++)set(8,14-k,b(k));for(k=0;k<8;k++)set(8,n-1-k,b(k));for(k=8;k<15;k++)set(n-15+k,8,b(k));set(n-8,8,1)};
+  fmt(0);var p=0;for(var c=n-1;c>0;c-=2){if(c===6)c=5;for(i=0;i<n;i++)for(j=0;j<2;j++){x=c-j;y=(c+1&2)===0?n-1-i:i;if(!F[y][x]){M[y][x]=p<out.length*8?out[p>>3]>>(7-(p&7))&1:0;p++}}}
+  var MK=[function(r,c){return(r+c)%2},function(r){return r%2},function(r,c){return c%3},function(r,c){return(r+c)%3},function(r,c){return((r>>1)+Math.floor(c/3))%2},function(r,c){return r*c%2+r*c%3},function(r,c){return(r*c%2+r*c%3)%2},function(r,c){return((r+c)%2+r*c%3)%2}];
+  var cost=function(Z){var s=0,dark=0,a,b;for(a=0;a<n;a++){[0,1].forEach(function(t){var run=0,last=-1;for(b=0;b<n;b++){var v=t?Z[b][a]:Z[a][b];if(v===last){run++;if(run===5)s+=3;else if(run>5)s++}else{last=v;run=1}}});for(b=0;b<n;b++){dark+=Z[a][b];if(a&&b&&Z[a][b]===Z[a-1][b]&&Z[a][b]===Z[a][b-1]&&Z[a][b]===Z[a-1][b-1])s+=3}}return s+Math.floor(Math.abs(dark*20/(n*n)-10))*10};
+  var best=null;MK.forEach(function(f,m){var Z=M.map(function(r,a){return r.map(function(v,b){return F[a][b]?v:v^(f(a,b)===0?1:0)})}),s=cost(Z);if(!best||s<best.s)best={s:s,m:m,Z:Z}});
+  M=best.Z;fmt(best.m);return M}
+
+/* ---------- the card ---------- */
+function drawCard(cv,g,look,url){
+  var x=cv.getContext("2d"),W=1080,H=1350,L=look==="light",T=L?{a:"#ffffff",b:"#eaf4fc",ink:"#0f172a",mu:"#475569",ck:"rgba(15,23,42,.035)",box:"#0f172a",on:"#ffffff",os:"#cbd5e1"}:{a:"#1c2b45",b:"#0b1220",ink:"#f8fafc",mu:"#a9b8cc",ck:"rgba(148,197,255,.045)",box:"#f8fafc",on:"#0f172a",os:"#475569"};
+  x.clearRect(0,0,W,H);var bg=x.createLinearGradient(0,0,W*.7,H);bg.addColorStop(0,T.a);bg.addColorStop(1,T.b);x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.fillStyle=T.ck;for(var r=0;r<10;r++)for(var c=0;c<8;c++)if((r+c)%2)x.fillRect(c*135,r*135,135,135);
+  var band=function(X,Y,w,h,v){var q=v?x.createLinearGradient(X,0,X+w,0):x.createLinearGradient(0,Y,0,Y+h);[[0,"#0284c7"],[.16,"#38bdf8"],[.5,"#7dd3fc"],[.84,"#38bdf8"],[1,"#0284c7"]].forEach(function(s){q.addColorStop(s[0],s[1])});x.save();x.shadowColor="rgba(2,6,23,.45)";x.shadowBlur=26;x.shadowOffsetY=8;x.fillStyle=q;x.fillRect(X,Y,w,h);x.restore()};
+  band(0,232,W,96,false);band(132,0,96,H,true);
+  /* the bow */
+  var bx=180,by=280,loop=function(s){x.save();x.translate(bx,by);x.scale(s,1);x.shadowColor="rgba(2,6,23,.5)";x.shadowBlur=24;x.shadowOffsetY=10;
+    var q=x.createLinearGradient(0,-120,170,60);q.addColorStop(0,"#bae6fd");q.addColorStop(.5,"#38bdf8");q.addColorStop(1,"#0369a1");x.fillStyle=q;x.beginPath();x.moveTo(8,0);x.bezierCurveTo(40,-150,190,-190,206,-84);x.bezierCurveTo(214,-20,96,22,8,0);x.fill();x.shadowColor="transparent";
+    x.fillStyle="rgba(3,63,99,.55)";x.beginPath();x.moveTo(34,-14);x.bezierCurveTo(70,-104,156,-136,166,-80);x.bezierCurveTo(168,-40,98,-10,34,-14);x.fill();x.restore()};
+  [1,-1].forEach(function(s){x.save();x.translate(bx,by);x.scale(s,1);var q=x.createLinearGradient(0,0,130,190);q.addColorStop(0,"#0ea5e9");q.addColorStop(1,"#7dd3fc");x.shadowColor="rgba(2,6,23,.45)";x.shadowBlur=20;x.shadowOffsetY=8;x.fillStyle=q;x.beginPath();x.moveTo(-6,6);x.bezierCurveTo(56,50,68,120,88,190);x.lineTo(118,164);x.lineTo(144,180);x.bezierCurveTo(124,92,92,30,22,-6);x.fill();x.restore()});
+  loop(1);loop(-1);x.save();x.shadowColor="rgba(2,6,23,.5)";x.shadowBlur=16;x.shadowOffsetY=6;var k=x.createRadialGradient(bx-12,by-16,4,bx,by,44);k.addColorStop(0,"#e0f2fe");k.addColorStop(.5,"#38bdf8");k.addColorStop(1,"#0369a1");x.fillStyle=k;x.beginPath();x.ellipse(bx,by,40,34,0,0,7);x.fill();x.restore();
+  /* the words */
+  var S='Newsreader,Georgia,"Times New Roman",serif',N='"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif',LX=346,RW=W-LX-72;x.textBaseline="alphabetic";x.textAlign="right";x.fillStyle=T.mu;x.font="600 27px "+N;x.fillText("Lanckriet Chess",W-72,96);
+  x.textAlign="left";var to=(g.to_name||"").trim(),fr=(g.from_name||"").trim();x.fillStyle=T.mu;x.font="400 40px "+N;x.fillText(to?"For":"For you",LX,470);
+  var y=470;if(to){var z=132;do{x.font="500 "+z+"px "+S;z-=6}while(x.measureText(to).width>RW&&z>40);x.fillStyle=T.ink;y=470+Math.max(74,z*1.02);x.fillText(to,LX-4,y)}
+  if(fr){x.fillStyle=T.mu;x.font="400 40px "+N;var f="from "+fr;while(x.measureText(f).width>RW&&f.length>8)f=f.slice(0,-2);y+=74;x.fillText(f,LX,y)}
+  var note=(g.note||"").trim();if(note){var fs=46,lines;do{x.font="italic 400 "+fs+"px "+S;lines=[];var cur="";note.split(/\s+/).forEach(function(w){while(x.measureText(w).width>RW){var q=w.length;while(q>1&&x.measureText(w.slice(0,q)).width>RW)q--;if(cur){lines.push(cur);cur=""}lines.push(w.slice(0,q));w=w.slice(q)}var t=cur?cur+" "+w:w;if(x.measureText(t).width>RW){lines.push(cur);cur=w}else cur=t});if(cur)lines.push(cur);fs-=2}while(y+70+lines.length*fs*1.34>980&&fs>22);
+    x.fillStyle=T.ink;y+=84;lines.forEach(function(l,i){x.fillText(l,LX,y+i*(fs+2)*1.32)})}
+  /* the way in */
+  x.save();x.shadowColor="rgba(2,6,23,.4)";x.shadowBlur=30;x.shadowOffsetY=12;x.fillStyle=T.box;x.beginPath();if(x.roundRect)x.roundRect(72,1022,W-144,262,30);else x.rect(72,1022,W-144,262);x.fill();x.restore();
+  x.fillStyle="#ffffff";x.fillRect(96,1046,214,214);var m=url?qr(url):null;if(m){var cell=Math.floor(198/m.length),o=(214-cell*m.length)/2;x.fillStyle="#0b1220";m.forEach(function(r,a){r.forEach(function(v,b){if(v)x.fillRect(96+o+b*cell,1046+o+a*cell,cell,cell)})})}
+  else{x.fillStyle="#cbd5e1";x.font="150px "+S;x.textAlign="center";x.fillText("♞",203,1206);x.textAlign="left"}
+  x.fillStyle=T.on;x.font="800 50px "+N;x.fillText("Scan it to unwrap",346,1106);x.fillStyle=T.os;x.font="400 25px "+N;x.fillText("or go to lanckrietchesstrainerhub.vercel.app/g",346,1160);x.fillText("and type:",346,1196);
+  x.fillStyle=T.on;x.font="800 42px ui-monospace,Menlo,Consolas,monospace";x.fillText(g.code?dash(g.code):"····-····-····",346,1250)}
+var dash=function(c){return c.slice(0,4)+"-"+c.slice(4,8)+"-"+c.slice(8)};
+var fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all(["500 90px Newsreader","italic 400 40px Newsreader","400 40px 'Schibsted Grotesk'","800 40px 'Schibsted Grotesk'"].map(function(f){return document.fonts.load(f)})),new Promise(function(r){setTimeout(r,2500)})]).catch(function(){}):Promise.resolve();
+
+/* ---------- the shop ---------- */
+var f=$("f"),Q=null,DR="lc171-draft";
+function vals(){var o={};["to_name","from_name","note","email","to"].forEach(function(n){o[n]=f.elements[n].value.trim()});o.plan=f.elements.plan.value;return o}
+function paint(){var v=vals();if(!v.to_name&&!v.from_name&&!v.note)v={to_name:"Tom",from_name:"Anna",note:"Merry Christmas! See you on the board."};drawCard($("pre"),v,"dark","")}   /* an example until the first letter */
+function label(){var b=$("go"),p=f.elements.plan.value,c=Q&&(p==="month"?Q.month:Q.year);b.disabled=!c;b.textContent=c?"Give 1 "+p+" for "+eur(c):"Loading the price…"}
+function prices(q){if(!q||!q.ok||!(+q.amount>0)||!(+q.month_cents>0))return false;Q={year:+q.amount,month:+q.month_cents,std:+q.month_std_cents||0};$("p-m").textContent=eur(Q.month);$("p-y").textContent=eur(Q.year);
+  $("s-m").textContent=Q.std>Q.month?"Everything open for a month. My normal price is "+eur(Q.std)+".":"Everything open for a month.";$("s-y").textContent="Everything open for a whole year. That is "+eur(Math.round(Q.year/12))+" a month.";label();return true}
+function quote(n){pay("gift_quote").then(function(q){if(prices(q))return;if(n<3)return setTimeout(function(){quote(n+1)},1500*(n+1));$("go").textContent="The shop does not answer";$("err").textContent="Check your connection and load this page again. Nothing was charged."})}
+function shop(){
+  $("buy").hidden=false;var d=ls.get(DR,{});["to_name","from_name","note","email","to"].forEach(function(n){if(d[n])f.elements[n].value=d[n]});if(d.plan==="year"||P.get("plan")==="year")f.elements.plan.value="year";
+  if(!f.elements.email.value&&AU&&AU.email)f.elements.email.value=AU.email;if(f.elements.to.value)f.querySelector("details").open=true;if(P.get("cancel"))$("back").hidden=false;
+  var t=0;f.addEventListener("input",function(){ls.set(DR,vals());clearTimeout(t);t=setTimeout(paint,120);label()});f.addEventListener("change",label);
+  f.addEventListener("click",function(e){var c=e.target.closest("[data-idea]");if(!c)return;f.elements.note.value=c.getAttribute("data-idea");ls.set(DR,vals());paint()});
+  f.addEventListener("submit",function(e){e.preventDefault();var v=vals(),er=$("err"),ok=/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,24}$/;er.textContent="";
+    if(!ok.test(v.email)){er.textContent="Fill in your e-mail address: the receipt and the way to your card go there.";f.elements.email.focus();return}
+    if(v.to&&!ok.test(v.to)){er.textContent="Check their e-mail address, or leave it empty.";f.elements.to.focus();return}
+    var b=$("go"),c=v.plan==="month"?Q.month:Q.year;b.disabled=true;b.textContent="Opening the payment…";
+    pay("gift",Object.assign({cents:c},v)).then(function(r){
+      if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){location.href=r.url;return}
+      var w={changed:"The price just changed. Look at the new price and tap again.",bad_email:"Check your e-mail address.",bad_recipient:"Check their e-mail address, or leave it empty.",slow_down:"Too many tries. Wait a minute and tap again.",network:"No connection. Nothing was charged."}[r&&r.reason]||"The payment did not open. Nothing was charged. Try again in a minute.";
+      er.textContent=w;if(r&&r.reason==="changed")quote(0);label()})});
+  fonts.then(paint);paint();quote(0)}
+
+/* ---------- my gift ---------- */
+var G=null,LOOK="dark";
+var link=function(){return SITE+"/g/"+G.code},who=function(){return G.to_name||"your friend"};
+function show(g){
+  G=g;$("mine").hidden=false;var st=$("st"),one=g.plan==="year"?"year":"month";
+  var on=g.status==="paid";$("send").hidden=!on;$("cardbox").hidden=!g.code||g.status==="refunded";
+  document.title=(g.to_name?"Gift for "+g.to_name:"Your gift")+" · Lanckriet Chess";
+  if(g.status==="new"){st.textContent="Waiting for the payment";$("h").textContent="Almost there";$("say").textContent="Your payment is not in yet. Some banks take a little longer. This page shows your card as soon as it is.";return}
+  if(g.status==="refunded"){st.className="pill off";st.textContent="Money back";$("h").textContent="This gift was refunded";$("say").textContent="You got your money back and the card does not work any more.";return}
+  var L=ls.get("lc171-mine",[]).filter(function(x){return x&&x.k!==g.key});L.unshift({k:g.key,to:g.to_name,plan:g.plan});ls.set("lc171-mine",L.slice(0,30));try{localStorage.removeItem(DR)}catch(e){}
+  if(g.status==="opened"){st.className="pill on";st.textContent="Opened on "+day(g.opened_at);$("h").textContent=(g.to_name||"Your friend")+" opened your gift";$("say").textContent="Their "+one+" of Pro runs until "+day(g.until)+". It stops by itself, nothing renews. Thank you for giving chess.";$("keep").textContent="";if(g.thanks){$("th").hidden=false;$("tq").textContent=g.thanks}}
+  else{st.className="pill";st.textContent=g.seen?"Somebody looked at the card, not started yet":"Still wrapped";$("h").textContent="Your gift for "+who()+" is ready";$("say").textContent="One "+one+" of Pro. It only starts when they unwrap it, so there is no hurry.";
+    $("url").value=link();$("care").textContent="Whoever has this link can open the gift. Show it only to "+who()+".";$("wa").href="https://wa.me/?text="+encodeURIComponent(text());
+    var e=$("e").elements;["to_name","from_name","note","to_email"].forEach(function(n){e[n].value=g[n]||""});
+    $("keep").innerHTML="Keep this page: the way back is also in your receipt. <a>Send it to myself</a>";$("keep").querySelector("a").href="mailto:"+encodeURIComponent(g.from_email||"")+"?subject="+encodeURIComponent("My gift for "+who())+"&body="+encodeURIComponent("My gift page: "+SITE+"/gift?k="+g.key)}
+  if(g.code)fonts.then(function(){drawCard($("card"),g,LOOK,link())})}
+function text(){return(G.to_name?G.to_name+", I":"I")+" have something for you. Tap to unwrap it: "+link()}
+function said(t,bad){var m=$("m2");m.className="msg "+(bad?"bad":"ok");m.textContent=t;clearTimeout(said.t);said.t=setTimeout(function(){m.textContent=""},6000)}
+function blob(){return new Promise(function(r){$("card").toBlob(r,"image/png")})}
+function mine(){
+  var ok=P.get("ok"),n=0;if(ok){history.replaceState(null,"","/gift?k="+KEY)}
+  $("mine").hidden=false;$("say").textContent=ok?"Checking your payment. This takes a few seconds.":"";
+  (function look(){rpc("lc171_card",{p_key:KEY}).then(function(r){
+    if(!r){if(n++<4)return setTimeout(look,2000);$("st").className="pill off";$("st").textContent="No connection";$("h").textContent="I cannot reach your gift right now";$("say").textContent="Your gift is safe. Check your connection and load this page again.";return}
+    if(!r.ok){$("st").className="pill off";$("st").textContent="Not found";$("h").textContent="This gift page does not exist";$("say").textContent="Use the link from your receipt, the whole address.";return}
+    if(r.gift.status!=="new")return show(r.gift);
+    show(r.gift);if(n<(ok?12:1)){n++;pay("gift_check",{key:KEY}).then(function(c){setTimeout(look,c&&c.paid?0:2500)})}})})();
+  $("copy").onclick=function(){var i=$("url");i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(function(){said("Copied.")}).catch(function(){try{document.execCommand("copy");said("Copied.")}catch(e){said("Press and hold the link to copy it.",true)}})};
+  $("share").onclick=function(){blob().then(function(b){var file=b?new File([b],"gift-card.png",{type:"image/png"}):null,d={text:text()};if(file&&navigator.canShare&&navigator.canShare({files:[file]}))d.files=[file];if(navigator.share)return navigator.share(d).catch(function(e){if(e&&e.name!=="AbortError"){$("dl").click();said("Your phone does not share this here. The picture is saved instead.")}});$("dl").click();$("copy").click();said("The picture is saved and the link is copied. Paste it in your message.")})};
+  $("dl").onclick=function(){blob().then(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gift-card.png";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)})};
+  $("pr").onclick=function(){var c=document.createElement("canvas");c.width=1080;c.height=1350;drawCard(c,G,"light",link());var i=new Image();i.alt="";i.onload=function(){$("paper").textContent="";$("paper").appendChild(i);window.print()};i.src=c.toDataURL("image/png")};
+  [].forEach.call(document.querySelectorAll("[data-look]"),function(b){b.onclick=function(){LOOK=b.getAttribute("data-look");[].forEach.call(document.querySelectorAll("[data-look]"),function(q){q.setAttribute("aria-pressed",String(q===b))});drawCard($("card"),G,LOOK,link())}});
+  $("e").onsubmit=function(ev){ev.preventDefault();var e=ev.target.elements,o={};["to_name","from_name","note","to_email"].forEach(function(k){o[k]=e[k].value.trim()});rpc("lc171_edit",{p_key:KEY,p:o}).then(function(r){if(r&&r.ok){show(r.gift);said("Saved. Your card is new.");return}if(r&&r.error==="opened"){said("It was opened already, so it cannot change any more.",true);return rpc("lc171_card",{p_key:KEY}).then(function(x){if(x&&x.ok)show(x.gift)})}said(r&&r.error==="bad_recipient"?"Check their e-mail address, or leave it empty.":"Not saved. Try again.",true)})}}
+if(/^[0-9a-f]{40}$/.test(KEY)){mine()}else shop();
+window.LC171G={qr:qr,drawCard:drawCard};
+})();
+</script>
+</body>
+</html>

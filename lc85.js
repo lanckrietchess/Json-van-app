@@ -147,22 +147,7 @@ const LC85=(()=>{
   }
 
   /* ---------- Gift a friend, in the app (the same Stripe route the landing page used; the receipt comes back to #upgrades) ---------- */
-  function gift(){
-    openSheet({title:"Gift a friend",cls:"lc85-giftsheet",noFocus:true,html:'<form class="stack lc85-gift" data-lc85-gift novalidate autocomplete="off">'
-      +'<p class="small muted">One year of Pro for someone else, at the launch rate that is live now (or your own yearly rate when that is lower). Paid once, no renewal. Your friend signs in with their email and Pro switches on.</p>'
-      +'<label class="field"><span class="field-label">Your friend’s email</span><input class="input" name="to" type="email" inputmode="email" autocapitalize="off" spellcheck="false" required placeholder="friend@example.com"></label>'
-      +'<label class="field"><span class="field-label">Your first name <small class="muted">(your friend sees it)</small></span><input class="input" name="name" maxlength="40" placeholder="Anna"></label>'
-      +'<label class="field"><span class="field-label">A short message <small class="muted">(optional)</small></span><input class="input" name="note" maxlength="200" placeholder="Let’s both hit 1500 this year!"></label>'
-      +'<p class="form-msg" data-lc85-gmsg aria-live="polite"></p><div class="btn-row"><button class="btn btn-primary" type="submit">'+ic("gift")+' Gift one year of Pro</button></div></form>',
-      onMount(s){const f=Q("[data-lc85-gift]",s.el),m=Q("[data-lc85-gmsg]",f),b=Q('button[type="submit"]',f);
-        f.addEventListener("submit",async e=>{e.preventDefault();const to=String(f.elements.to.value||"").trim().toLowerCase();
-          if(!EMAIL.test(to)){m.className="form-msg is-bad";m.textContent="Check your friend’s email address.";f.elements.to.focus();return}
-          b.disabled=true;m.className="form-msg";m.textContent="Opening secure checkout…";
-          let r=null;try{r=await LC36.support.api("gift",{to:to,email:mail()||undefined,from_name:String(f.elements.name.value||"").trim()||undefined,note:String(f.elements.note.value||"").trim()||undefined,token:(await tok())||undefined})}catch(x){r=null}
-          if(r&&r.ok&&typeof r.url==="string"&&/^https:\/\/[a-z0-9.-]+\.stripe\.com\//i.test(r.url)){try{LC36.support.go(r.url)}catch(x){location.href=r.url}return}
-          b.disabled=false;m.className="form-msg is-bad";m.textContent=(r&&r.reason&&LC36.support.WHY[r.reason])||"Checkout could not start. Nothing was charged. Try again."});
-      }});
-  }
+  function gift(){location.href="/gift"}   /* 9.128.0 (LC171): its own page, a card with a secret link, the time starts when it is opened */
 
   /* ---------- token triggers: the packs inside the Tokens Exhausted wall ---------- */
   function packsHTML(){
@@ -303,7 +288,7 @@ const LC85=(()=>{
     if(sp){e.preventDefault();e.stopImmediatePropagation();const a=sp.getAttribute("data-lc36"),host=sp.closest(".sheet-wrap"),x=host&&Q(".sheet-head [data-close]",host);
       if(x){x.click();setTimeout(()=>upgrade({tier:a==="vip"?3:2,src:a}),280)}else upgrade({tier:a==="vip"?3:2,src:a});return}
     const a=t.closest('a[href^="/#pricing"],a[href^="/#tokens"],a[href^="/#gift"],a[href="/?plans=1"]');
-    if(a){e.preventDefault();e.stopImmediatePropagation();const h=a.getAttribute("href");plans(/tokens/.test(h)?"tokens":/gift/.test(h)?"gift":"")}
+    if(a){e.preventDefault();e.stopImmediatePropagation();const h=a.getAttribute("href");if(/gift/.test(h))return gift();plans(/tokens/.test(h)?"tokens":"")}
   }
   function css(){
     if(Q("#lc85-css"))return;const s=document.createElement("style");s.id="lc85-css";

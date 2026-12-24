@@ -88,6 +88,16 @@ ok("a scanner that opens the link changes nothing", (await call("/off?t=" + tk, 
 ok("one tap and he is out", (await call("/off?t=" + tk, { method: "POST" })).status === 200 && (await sql`select 1 from public.lc170_mail where email = 'one@example.com'`).length === 0); ok("a made-up token tells nothing", (await call("/off?t=" + "0".repeat(8) + "-0000-0000-0000-" + "0".repeat(12), { method: "POST" })).status === 200 && (await call("/off?t=x", { method: "POST" })).status === 400);
 ok("the switch in the app does the same", (await as(2, "public.lc170_set(false)")).on === false && (await as(2, "public.lc170_get()")).on === false);
 
+/* single messages of other features (LC171: "Tom opened your gift"), before the weekly list */
+const GIFT = readFileSync(ROOT + "sql/20261225200000_lc171_gifts.sql", "utf8"), cut = (a, b) => GIFT.slice(GIFT.indexOf(a), GIFT.indexOf(b, GIFT.indexOf(a)));
+await sql.unsafe(cut("create table if not exists public.lc170_out", "create or replace function public._lc171_txt") + cut("create or replace function public._lc170_out_due", "-- a removed account"));
+await sql`insert into public.lc170_out (to_email, subject, body, href, label) values ('giver@example.com', 'Tom opened your gift', ${"Tom <b> opened it.\nIt runs until 25 January."}, '/gift?k=abc', 'See my gift'), ('gone@example.com', 'x', 'y', '#system', 'z')`;
+r = await M.run(ctx({ now: WED })); let z = INBOX[INBOX.length - 1], zt = (t) => Buffer.from(z.raw.split("Content-Type: " + t)[1].split("\r\n\r\n")[1].split("\r\n--")[0], "base64").toString();
+ok("a single message goes out in the next round, on any day", r.sent === 1 && z.to === "giver@example.com" && /Subject: Tom opened your gift/.test(z.raw) && !/List-Unsubscribe/.test(z.raw), r);
+ok("its words, its button, no tags", zt("text/plain").includes("See my gift: https://lanckrietchesstrainerhub.vercel.app/gift?k=abc") && zt("text/html").includes("Tom &lt;b&gt; opened it.<br>It runs"), zt("text/plain"));
+const n9 = INBOX.length; r = await M.run(ctx({ now: WED })); ok("once; the address that does not exist is not tried again", r.sent === 0 && INBOX.length === n9 && (await sql`select tries from public.lc170_out where to_email = 'gone@example.com'`)[0].tries === 99, r);
+mood = "auth"; await sql`insert into public.lc170_out (to_email, subject, body) values ('late@example.com', 's', 'b')`; await M.run(ctx({ now: WED })).catch(() => {}); mood = "ok"; await sql`update public.lc170_out set next_at = now()`; r = await M.run(ctx({ now: WED })); ok("the mail server refused: it goes out later, not lost", r.sent === 1 && INBOX[INBOX.length - 1].to === "late@example.com", r);
+
 /* the other functions */
 const K = { "x-lc170-key": "k".repeat(24), "content-type": "application/json" }; ok("sending needs the key", (await call("/send", { method: "POST", body: "{}" })).status === 401);
 r = await call("/send", { method: "POST", headers: K, body: JSON.stringify({ to: "parent@example.com", subject: "Lou’s week ♞\r\nBcc: x@evil.example", text: "Hallo\n.\nPunt", html: "<p>Hallo</p>" }) }); const y = INBOX[INBOX.length - 1];

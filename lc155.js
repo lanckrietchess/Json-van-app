@@ -117,11 +117,11 @@ const LC155=(()=>{
   /* 9.124.1: nobody is pulled off the offer page. Someone whose DM road is not finished was sent to #dm on every start and after signing in,
      right before paying. While #new-year is open, or the sign-in that started there comes back, the DM opens only from their own tap
      outside the page (the Kyenzo chip, a note, the menu). Asked by LC129.openSheet, LC140.openDm and LC140.afterSign. */
-  let TAP=0,GO=0;
+  let TAP=0,GO=0;const own=()=>["new-year","my-gift"].indexOf(route())>=0;W.__lcOwnPage=own;   /* 9.128.0: nothing opens by itself in front of these two pages */
   D.addEventListener("click",e=>{const t=e.target;if(e.isTrusted!==false&&t&&t.closest&&!t.closest("#view,.sheet-wrap"))TAP=Date.now()},true);
   const onCame=()=>{try{const c=LC26.pop.came();return !!c&&c===route()}catch(e){return false}};   /* 9.126.0: a link to a page shows that page, not the DM */
-  W.__lcHoldDm=()=>(route()==="new-year"||onCame()||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
-  const comeBack=()=>put({back:Date.now()});   /* after the sign-in: back to the offer */
+  W.__lcHoldDm=()=>(own()||onCame()||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
+  const comeBack=to=>put({back:Date.now(),to:to||"new-year"});   /* after the sign-in: back to the page it started on (9.128.0: also #my-gift) */
   function signIn(){comeBack();try{LC40._t.openAuth()}catch(e){location.hash="#account"}}
 
   /* what the plan renews into, for LC73's trial reminder */
@@ -298,7 +298,7 @@ const LC155=(()=>{
       +'</ul><p class="small muted">Counted live from the app. One example game can show up in more than one part.</p></section>'}
 
   /* ---------------- the page and the small cards ---------------- */
-  function pageHTML(s){return'<div class="lc155-page">'+offerHTML(s)+gwHTML(s)+valueHTML()+'<p class="small muted"><a href="#upgrades">All plans and prices</a> · <a href="/terms.html">Terms</a> · <a href="#withdraw">Withdraw from contract here</a></p></div>'}
+  function pageHTML(s){return'<div class="lc155-page">'+offerHTML(s)+'<a class="lc155-mini" href="/gift"><b>'+ic("gift")+' For somebody else?</b><small>Give Pro as a surprise: you get a card with a secret link, and their time only starts when they unwrap it.</small></a>'+gwHTML(s)+valueHTML()+'<p class="small muted"><a href="#upgrades">All plans and prices</a> · <a href="/terms.html">Terms</a> · <a href="#withdraw">Withdraw from contract here</a></p></div>'}
   function paintPage(){const v=Q("#view");if(!v||route()!=="new-year")return;const f=Q("[data-lc155-gwform]",v);if(f&&f.contains(D.activeElement))return;v.innerHTML=pageHTML(S)}
   function mount(v){v.innerHTML='<p class="muted">Loading…</p>';load().then(()=>{if(route()==="new-year")v.innerHTML=pageHTML(S)})}
   function quiet(){try{if(window.__lcSim||sessionStorage.getItem("lc150-film"))return true}catch(e){}
@@ -344,6 +344,7 @@ const LC155=(()=>{
       +'<button type="button" class="btn btn-ghost btn-sm" data-lc155-afpv>'+ic("eye")+" See the pop-up after their first month</button>"
       +'<p class="small muted">Claimed: '+nf(H.claims.paid)+" ("+nf(H.claims.newyear)+" at the New Year price). Checkouts open now: "+nf(H.claims.open)+".</p>"
       +"<h4>Checkout: fixed links</h4>"+dmRow("pro","Founding year (Pro)")+dmRow("vip","VIP year")+dmRow("ebook","Book: The 2000+ Blueprint")
+      +(typeof LC171!=="undefined"?LC171.hubHTML():"")
       +"<h4>Giveaway: the most Elo gained wins 3 extra months</h4>"+linkRow("Giveaway",PROD+"/newyear",gw?badge("Open until "+lastDay(c.gw_ends),"ok"):badge("Closed","bad"))
       +'<details class="lc122-det"><summary class="small">Players in the race: '+nf(en.filter(x=>x.race_at).length)+"</summary><div data-lc155-racelist>"+raceList()+"</div></details>"
       +"<h4>Giveaway: e-mail and promo prizes</h4>"+linkRow("Link for your e-mail (marks it as read)",PROD+"/app.html?src=mail&gw=mail#new-year",gw&&c.gw_mail?badge("Open until "+lastDay(c.gw_ends),"ok"):badge("Closed","bad"))
@@ -401,11 +402,11 @@ const LC155=(()=>{
       /* while the New Year price is open, a Pro button leads to it: never a worse price than the one in the message */
       try{const op=LC90.open;LC90.open=function(o){if(o&&o.from&&o.from!=="vip"&&!o.preview&&best()){location.hash="#new-year";return}return op.apply(LC90,arguments)}}catch(e){}
       /* 9.124.1: someone new who came for the offer (or comes back from Stripe) gets that page: the first-run questions and the DM start wait for their next visit */
-      const START=String(location.hash||""),here=()=>route()==="new-year"||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){return here()?v:f.apply(this,arguments)}}catch(e){}};
+      const START=String(location.hash||""),here=()=>own()||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){return here()?v:f.apply(this,arguments)}}catch(e){}};
       if(typeof LC94!=="undefined")skip(LC94,"deepStart",true);skip(W.LC80,"firstRun",true);skip(W,"openOnboarding");if(typeof LC30!=="undefined")skip(LC30.level0,"ask");
       const q=new URLSearchParams(location.search);if(q.get("gw")==="mail"){put({mailLink:true});q.delete("gw");const s=q.toString();history.replaceState(history.state,"",location.pathname+(s?"?"+s:"")+location.hash)}
       D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("submit",onSubmit);setInterval(tick,1000);
-      W.addEventListener("lc39-signed-in",()=>{const back=Date.now()-(+st().back||0)<18e5;if(back){GO=Date.now();put({back:0})}setTimeout(()=>load(true).then(()=>{if(back&&route()!=="new-year")location.hash="#new-year";paintAll()}),900)});
+      W.addEventListener("lc39-signed-in",()=>{const back=Date.now()-(+st().back||0)<18e5?st().to||"new-year":"";if(back){GO=Date.now();put({back:0})}setTimeout(()=>load(true).then(()=>{if(back&&route()!==back)location.hash="#"+back;paintAll()}),900)});
     }catch(e){console.error("lc155",e)}
   }
   /* #upgrades, Home and Community draw themselves again after their own data arrives: keep the cards, without a loop */
