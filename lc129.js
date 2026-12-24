@@ -87,7 +87,20 @@ const LC129=(()=>{
     const v=inv();if(!v||!fresh(v)||owner())return;
     if(v.done&&v.result==="ok")return;            /* signed in: the coach chat has it all */
     const r=await anon("lc129_arrive",{p_token:v.t,p_device:dev()});
+    if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}
     if(r&&r.ok){TH=r;v.arrived=v.arrived||Date.now();ls.set(K_INV,v);chip();if(r.first)setTimeout(()=>{if(!(typeof LC132!=="undefined"&&LC132.running())&&!(typeof LC140!=="undefined"&&LC140.holdDm()))openSheet()},1400)}
+  }
+  /* 9.125.1: this device still holds the code of a conversation that is gone on the server (a tester's thread is wiped after 6 hours, somebody
+     had his data deleted). Before, the DM then stayed empty for good: no welcome, no answer. Forget the code and start a new one, once per visit. */
+  let lost=false;
+  function gone(t){
+    if(lost)return;lost=true;TH=null;
+    try{
+      const v=inv();if(v&&v.t===t)ls.set(K_INV,null);
+      const s=ls.get("lc136-start",null)||{v:1,platform:"",source:"direct",via:"lc129"};
+      if(!s.token||s.token===t||s.lead===t){Object.assign(s,{at:Date.now(),done:0,token:"",lead:"",ok:false,kind:"general",named:"",limited:0});ls.set("lc136-start",s)}
+      setTimeout(()=>{try{if(typeof LC136!=="undefined")LC136.run("again")}catch(e){}},0);
+    }catch(e){}
   }
   async function sendCard(){
     const v=inv();if(!v||v.cardSent||!v.arrived||!fresh(v))return false;
@@ -99,7 +112,7 @@ const LC129=(()=>{
   }
   async function refresh(){
     const v=inv();if(!v||busy)return;busy=true;
-    try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet(true)}}finally{busy=false}
+    try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet(true)}}finally{busy=false}
   }
   const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
   function chip(){

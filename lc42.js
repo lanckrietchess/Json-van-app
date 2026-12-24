@@ -322,13 +322,13 @@ const LC42=(()=>{
     if(m.idx>=n){
       if(!m.fin){                                   /* the next mistake is still being looked for */
         MR.waiting=true;
-        el.innerHTML='<div class="lc42-m"><p class="lc52-kick">Mistake '+(n+1)+'</p><h3 class="lc52-h">Looking through the rest of your game…</h3><div class="lc39-prog"><span style="width:'+(+m.pct||0)+'%"></span></div><p class="small muted" data-lc42-mstat>Stockfish replays every move on this device. The next mistake shows up the moment it is found.</p></div>';
+        el.innerHTML=XB+'<div class="lc42-m"><p class="lc52-kick">Mistake '+(n+1)+'</p><h3 class="lc52-h">Looking through the rest of your game…</h3><div class="lc39-prog"><span style="width:'+(+m.pct||0)+'%"></span></div><p class="small muted" data-lc42-mstat>Stockfish replays every move on this device. The next mistake shows up the moment it is found.</p></div>';
         return;
       }
       MR.waiting=false;
       const L=m.leaks||{},keys=Object.keys(L).filter(k=>LETTER[k]).sort((a,b)=>L[b]-L[a]);
       let signed=false;try{signed=!!LC26.sync.session()}catch(e){}
-      el.innerHTML='<div class="lc42-m lc42-mend"><p class="lc52-kick">Game done</p><h3 class="lc52-h">You went through '+(n===1?"the one big mistake":"all "+n+" big mistakes")+' of this game.</h3>'
+      el.innerHTML=XB+'<div class="lc42-m lc42-mend"><p class="lc52-kick">Game done</p><h3 class="lc52-h">You went through '+(n===1?"the one big mistake":"all "+n+" big mistakes")+' of this game.</h3>'
         +'<ul class="lc42-ov">'+keys.map(k=>'<li><b>'+PLAIN[k]+'</b> · '+L[k]+(L[k]===1?" mistake":" mistakes")+'<small>'+E(WHY[k])+'</small></li>').join("")+'</ul>'
         +(keys.length?'<p>The habit that cost you the most in this game: <b>'+PLAIN[keys[0]].toLowerCase()+'</b>. The app trains it with you from now on.</p>':"")
         +((()=>{try{return typeof LC140!=="undefined"&&LC140.oneStep&&LC140.oneStep()}catch(e){return""}})()||((()=>{try{return typeof LC107!=="undefined"&&LC107.giftHTML?LC107.giftHTML():""}catch(e){return""}})()
@@ -345,7 +345,7 @@ const LC42=(()=>{
     const k=d?d.k:r.k||"S",best=d&&d.best||r.bestSan||"";
     const step=(q,txt)=>txt?'<li class="lc42-ml'+(k===q?" is-k":"")+'"><b>'+PLAIN[q]+'</b>'+(k===q?' <span class="lc42-here">this is where it went wrong</span>':"")+'<p>'+E(plain(txt))+'</p></li>':"";
     const sec=(h,t,cls)=>t?'<div class="lc42-sec'+(cls||"")+'"><h4>'+h+"</h4><p>"+E(plain(t))+"</p></div>":"";
-    el.innerHTML='<div class="lc42-m">'
+    el.innerHTML=XB+'<div class="lc42-m">'
       +'<p class="lc52-kick">Mistake '+(m.idx+1)+(m.fin?" of "+n:"")+' · move '+r.no+'</p>'
       +'<h3 class="lc52-h">You played <b>'+E(r.played.san)+'</b>. '+E(costLine(r))+'</h3>'
       +(d&&d.state?'<p class="lc42-state">'+E(d.state)+"</p>":"")
@@ -375,6 +375,8 @@ const LC42=(()=>{
     try{V6.addXp("think",10,{noBench:true,noFw:true})}catch(e){}
     mPaint();
   }
+  /* 9.125.1: the cards of the first review replace the sheet's own head, so they bring their own way out (before: only a tap next to the sheet) */
+  const XB='<button type="button" class="lc42-x" data-close aria-label="Close this review">×</button>';
   function closeSheetOf(t){try{const w=t&&t.closest&&t.closest(".sheet-wrap"),c=w&&w.querySelector("[data-close],.sheet-close");if(c)c.click();else if(w)w.remove()}catch(e){}}
   function mClaim(t){
     const s=st();if(s.step!=="tease"||!s.m)return;
@@ -626,7 +628,8 @@ const LC42=(()=>{
   }
   function css(){
     if(Q("#lc42-css"))return;const s=document.createElement("style");s.id="lc42-css";
-    s.textContent='.lc42-strip{margin:0 0 12px;padding:12px;border:1px solid rgba(56,189,248,.45);background:rgba(56,189,248,.08);border-radius:12px;display:grid;gap:8px}.lc42-strip p{margin:0}.lc42-strip .btn,.lc42-sheet .btn{min-height:44px}'
+    s.textContent='.lc42-tease.sheet,.lc42-tease .sheet{padding-top:16px}.lc42-tease .lc45-coachrow{padding-right:44px}.lc42-x{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#94a3b8;font-size:1.5rem;line-height:1;cursor:pointer}.lc42-x:hover,.lc42-x:focus-visible{color:#e2e8f0;background:rgba(148,163,184,.14)}.lc42-tease .lc42-m>.lc52-kick{padding-right:44px}'
+      +'.lc42-strip{margin:0 0 12px;padding:12px;border:1px solid rgba(56,189,248,.45);background:rgba(56,189,248,.08);border-radius:12px;display:grid;gap:8px}.lc42-strip p{margin:0}.lc42-strip .btn,.lc42-sheet .btn{min-height:44px}'
     +'.lc42-code{margin:0}.lc42-code summary,.lc42-save summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#38bdf8}.lc42-codeform{margin-top:6px}.lc42-codeform .btn{min-height:44px}.lc42-save{margin-top:10px}'
     +'.lc42-ov{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.lc42-ov li{padding:8px 10px;border:1px solid rgba(148,163,184,.3);border-radius:10px}.lc42-ov small{display:block;opacity:.8}'
     +'.lc42-m{display:grid;gap:10px}.lc42-mspc{list-style:none;padding:0;margin:0;display:grid;gap:8px}.lc42-ml{padding:10px 12px;border-radius:12px;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.22)}'

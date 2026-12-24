@@ -49,6 +49,7 @@ def sb(r):
         if fn == 'lc136_session':
             return J(r, {'ok': True, 'token': 'tokGENERAL01', 'made': not args.get('p_token'), 'source': args.get('p_source'), 'platform': args.get('p_platform') or '',
                          'username': args.get('p_username') or '', 'site': args.get('p_site') or '', 'lead': bool(args.get('p_username')), 'claimed': False})
+        if fn in ('lc129_arrive', 'lc129_thread') and args.get('p_token') == 'goneTOKEN001': return J(r, {'ok': False, 'error': 'unknown'})   # a conversation that no longer exists
         if fn in ('lc129_arrive', 'lc129_thread'): return J(r, {'ok': True, 'first': fn == 'lc129_arrive', 'name': '', 'claimed': False, 'feedback': False, 'card': False, 'messages': STATE['messages']})
         if fn == 'lc138_step':
             e = args.get('p_event')
@@ -78,6 +79,17 @@ def click(pg, sel, ms=900):
     pg.evaluate("(() => { const b = document.querySelector(%s); if (b) b.click(); })()" % _json.dumps(sel)); pg.wait_for_timeout(ms)
 TXT = lambda sel: "(() => { const e = document.querySelector(%s); return e ? e.innerText : ''; })()" % _json.dumps(sel)
 HAS = lambda sel: "!!document.querySelector(%s)" % _json.dumps(sel)
+_G5 = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3#'
+def games5(r):   # one lost game of "tester" on Chess.com
+    u = r.request.url; H = {'access-control-allow-origin': '*', 'content-type': 'application/json'}
+    if '/pub/player/tester' not in u: return r.fulfill(status=404, headers=H, body='{}')
+    if u.endswith('/archives'): return r.fulfill(status=200, headers=H, body=_json.dumps({'archives': ['https://api.chess.com/pub/player/tester/games/2026/12']}))
+    if '/games/2026/12' in u:
+        g = {'uuid': 'g1', 'url': 'https://www.chess.com/game/live/901', 'rules': 'chess', 'rated': True, 'time_class': 'rapid', 'end_time': 1797900000, 'white': {'username': 'tester', 'result': 'checkmated', 'rating': 1010},
+             'black': {'username': 'rival', 'result': 'win', 'rating': 1022}, 'pgn': '[White "tester"]\n[Black "rival"]\n[Result "0-1"]\n\n' + _G5}
+        return r.fulfill(status=200, headers=H, body=_json.dumps({'games': [g]}))
+    if u.endswith('/stats'): return r.fulfill(status=200, headers=H, body=_json.dumps({'chess_rapid': {'last': {'rating': 1010}, 'record': {'win': 5, 'loss': 5, 'draw': 0}}}))
+    return r.fulfill(status=200, headers=H, body=_json.dumps({'username': 'tester'}))
 with sync_playwright() as p:
     br = p.chromium.launch()
     # ---------- L. the landing page ----------
@@ -217,6 +229,22 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = '@Anna_B'; f.requestSubmit(); })()"); pg.wait_for_timeout(5000)
     s = last('lc136_session') or {}
     out('P3 a username typed in the chat box [it starts the review: the name, dm_claim, not sent as a message]', [s.get('p_username'), 'dm_claim' in steps(), any('Anna_B' in _json.dumps(a) for a in calls('lc129_say'))])
+    c.close()
+    # ---------- Q. 9.125.1: a device whose conversation is gone on the server (a tester's thread is wiped after 6 hours, deleted data) ----------
+    CALLS.clear(); STATE['messages'] = list(WELCOME)
+    GONE = NEW + "; localStorage.setItem('lc126-inv', JSON.stringify({ t: 'goneTOKEN001', at: Date.now() - 9 * 36e5, arrived: Date.now() - 9 * 36e5, via: 'general' })); localStorage.setItem('lc136-start', JSON.stringify({ v: 1, at: Date.now() - 9 * 36e5, lead: '', platform: '', source: 'direct', token: 'goneTOKEN001', ok: true, kind: 'general' }))"
+    c, pg = fresh(br, 'gone', APP + '#dm', GONE, 390, 844, 5000)
+    out('Q1 a conversation that is gone [a new one is started, the welcome is there, the username box too]', [[a.get('p_token') for a in calls('lc136_session')], pg.evaluate("(JSON.parse(localStorage.getItem('lc126-inv')) || {}).t"),
+        pg.evaluate(TXT('.lc129-sheet .lc129-m p')).startswith('So happy that you made it!'), pg.evaluate(HAS('.lc129-sheet [data-lc140-claim] input'))])
+    # the first review: a way out on the card, the DM comes back
+    pg.route('https://api.chess.com/**', games5)
+    pg.evaluate("(() => { const f = document.querySelector('[data-lc140-claim]'); f.elements.cc.value = 'tester'; f.requestSubmit(); })()")
+    try: pg.wait_for_selector('.lc42-tease .lc42-x', timeout=60000)
+    except Exception: pass
+    pg.wait_for_timeout(1200)
+    out('Q2 the card of the first review [a close button of 44 px on the screen, air above the first line]', pg.evaluate("(() => { const x = document.querySelector('.lc42-tease .lc42-x'); if (!x) return 'none'; const r = x.getBoundingClientRect(), s = x.closest('.sheet') || x.closest('.lc42-tease'), f = s.querySelector('.lc45-coachrow, .lc42-m').getBoundingClientRect(); return [Math.round(r.width) >= 44 && Math.round(r.height) >= 44, r.top >= 0 && r.right <= innerWidth, f.top - s.getBoundingClientRect().top >= 14]; })()"))
+    pg.evaluate("(document.querySelector('.lc42-tease .lc42-x') || {click() {}}).click()"); pg.wait_for_timeout(3500)
+    out('Q3 closed [the card is gone, Kyenzo\'s DM with the review]', [pg.evaluate("!document.querySelector('.lc42-tease')"), pg.evaluate("location.hash"), pg.evaluate("!!document.querySelector('.lc129-sheet .lc135-rev, .lc129-sheet [data-lc135]') || /Mistake/.test((document.querySelector('.lc129-sheet') || {}).textContent || '')")])
     c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]   # a toast vibrates before the first tap
