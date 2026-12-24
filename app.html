@@ -42200,7 +42200,7 @@ const LC135=(()=>{
   function title(){const t=Math.max(0,KN)+Math.max(0,FN);const base=D.title.replace(/^\(\d+\)\s*/,"");D.title=t>0?"("+t+") "+base:base;
     try{if(navigator.setAppBadge){t>0?navigator.setAppBadge(t):navigator.clearAppBadge&&navigator.clearAppBadge()}}catch(e){}}
   function note(kind,label){
-    if(tourOn()){QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
+    if(tourOn()||route()==="new-year"){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
     if(kind==="kyenzo"&&Q(".lc129-sheet"))return;          /* the DM is open: the message is on screen already */
     const old=Q("#lc135-note");if(old)old.remove();
     const n=D.createElement("div");n.id="lc135-note";n.className="lc135-note-pop";n.setAttribute("role","status");n.setAttribute("aria-live","polite");
@@ -42291,6 +42291,7 @@ const LC135=(()=>{
     D.head.appendChild(s);
   }
   function afterRender(){
+    if(QUEUE.length&&!tourOn()&&route()!=="new-year")setTimeout(flush,900);
     if(route()==="coach-chat"){/* the coach chat paints itself; its top is built by chatTop() */}
     if(!FPOLL&&sess()){FPOLL=setInterval(pollFriends,60000);setTimeout(pollFriends,4000)}
   }
@@ -48106,7 +48107,7 @@ const LC155=(()=>{
       +(["ok","sign_in","off"].indexOf(o.why)>=0?(o.why==="sign_in"?billHTML(plan(Object.assign({},o,{trial_ok:true}),nowMs()),true):billHTML(p)):"");
     if(o.why==="ok"||prev)h+='<label class="lc99-ok"><input type="checkbox" data-lc155-ok> <span data-lc155-words>'+E(words(p))+'</span></label><button type="button" class="btn btn-primary lc155-go" data-lc155-buy disabled>'+ic("lock")+" "+(p.days?"Start free, then "+E(eur(p.first)):"Get Pro for "+E(eur(p.first)))+'</button><p class="lc155-safe">'+ic("shield-halved")+' <b>14 days to decide.</b> Not happy? You get all your money back.</p><p class="small muted">Stripe handles the payment. I never see your card.</p><p class="lc155-err" data-lc155-err role="alert"></p>';
     else if(o.why==="sign_in")h+='<button type="button" class="btn btn-primary lc155-go" data-lc155-signin>'+ic("user")+" Sign in and claim it</button>";
-    return h+"</section>"}
+    return h+'<p class="lc155-ask'+(o.why==="sign_in"?"":" is-in")+'"><button type="button" class="btn btn-ghost btn-sm" data-lc155-ask>'+ic("comments")+" A question first? Ask me</button></p></section>"}   /* 9.127.0: the floating Kyenzo button lay over the buy button; here it stands under it */
   async function buy(b){
     const box=b.closest("[data-lc155-offer]"),err=Q("[data-lc155-err]",box);if(S&&S.offer&&S.offer.why==="off"){if(err)err.textContent="Preview only: switch the offer on first.";return}
     if(!Q("[data-lc155-ok]",box).checked)return;const p=plan(S.offer,nowMs());b.disabled=true;if(err)err.textContent="";
@@ -48326,7 +48327,7 @@ const LC155=(()=>{
   function dmText(i){
     const c=counts()||{},o=(H&&H.offer)||{},ny=eur(+o.ny_cents||999),std=eur(+o.renew_cents||+o.std_cents||3900),m=eur(monthly()),yy=yr(),Y=eur(yy.y)+" a year ("+eur(Math.round(yy.y/12))+" a month)",last=o.ny_ends?lastDay(o.ny_ends):"10 January",L=PROD+"/newyear",gwOn=o.gw_on===true&&(!o.gw_ends||Date.now()<new Date(o.gw_ends).getTime()),gwL=o.gw_ends?lastDay(o.gw_ends):"31 January";
     const GWT=gwOn?"\n\n🏆 And there's a giveaway: whoever gains the most Elo until "+gwL+" wins 3 extra months of Pro. Free to join on the same page.":"";
-    if(i===1)return"Hey, did you see my New Year sale? A full month of Pro for "+ny+" instead of "+m+", and if you never had the free trial you pay €0 today and get 7 days on top. Not happy? You get your money back."+GWT+"\n\nWhat do you want to fix first this year: openings, middlegame or endgames? Then I tell you where to start.\n\n"+L;
+    if(i===1)return"Hey, did you see my New Year sale? A full month of Pro for "+ny+" instead of "+m+", and if you never had the free trial you pay €0 today and get 7 days on top. Not happy? You get your money back."+GWT+"\n\nWhat do you want to fix first this year: openings, middlegame or endgames? Then I tell you where to start.\n\n"+L+"\n\nAfter that month it's "+std+" a month, and you can cancel any time in the app.";
     if(i===2)return"Hey, last day for the New Year sale. Tonight at midnight the "+ny+" price for your first month of Pro is gone.\n\n"+L+GWT+"\n\nAfter that month it's "+std+" a month or "+Y+", and you can cancel any time. Not happy in the first 14 days? You get all your money back.";
     return"Hey! Big New Year sale to start the year strong 🎉\n\nYour first month of Pro: "+ny+" instead of "+m+".\n\nYou get everything I use myself:\n♟️ My full opening repertoire: "+nf(c.groups)+" openings, "+nf(c.op)+" chapters, "+nf(c.lines)+" lines\n♟️ "+nf(c.mg)+" middlegame chapters, so you always have a plan\n♟️ "+nf(c.eg)+" endgame chapters, so you know how to finish a winning game\n♟️ "+nf(c.games)+" of my own games as examples, with positions to solve\n♟️ My MSPC thinking system and a training schedule made from YOUR games\n\nOne hour with a private coach costs about €80. This is a whole month for "+ny+".\n\nNever had the free trial? Then you get 7 free days on top and pay €0 today."+GWT+"\n\n👉 "+L+"\n\nNot happy in the first 14 days? You get all your money back, no questions.\n\nOnly until "+last+", once per person. After the first month it's "+std+" a month or "+Y+", and you can cancel any time in the app.\n\nQuestions? Just reply, I answer myself."}
   const badge=(t,k)=>'<em class="lc155-b is-'+k+'">'+E(t)+"</em>";
@@ -48368,6 +48369,7 @@ const LC155=(()=>{
     const t=e.target;if(!t||!t.closest)return;let b;
     if((b=t.closest("[data-lc155-buy]")))return void buy(b);
     if(t.closest("[data-lc155-signin]"))return signIn();
+    if(t.closest("[data-lc155-ask]")){TAP=Date.now();const c=Q("#lc129-chip");if(c)c.click();else location.hash="#coach-chat";return}
     if(t.closest("[data-lc155-manage]")){e.preventDefault();return void manage()}
     if(t.closest("[data-lc155-toyear]")){e.preventDefault();return void openAfter({step:"year"})}
     if(t.closest("[data-lc155-afpv]")){e.preventDefault();return void openAfter({preview:true})}
@@ -48386,7 +48388,7 @@ const LC155=(()=>{
     else if(f.matches("[data-lc155-exform]")){e.preventDefault();save({extra:rows().filter(x=>x.label&&x.value)})}
   }
   function css(){if(Q("#lc155-css"))return;const s=D.createElement("style");s.id="lc155-css";
-    s.textContent="#view:has(.lc155-page)>#lc88,#view:has(.lc155-page)>.lc88{display:none!important}.lc155-page{display:grid;gap:16px;max-width:760px;margin:0 auto}.lc155-card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;min-width:0}.lc155-offer{border-color:#38bdf8}.lc155-gw{border-color:#fbbf24}.lc155-card h2{font-size:22px;line-height:1.25;margin:4px 0 10px}.lc155-card h3{font-size:16px;margin:0 0 6px}.lc155-k{color:#38bdf8;font-weight:700;margin:0}.lc155-gw .lc155-k{color:#fbbf24}"
+    s.textContent="#view:has(.lc155-page)>#lc88,#view:has(.lc155-page)>.lc88,html:has(.lc155-page) #lc129-chip{display:none!important}.lc155-ask{display:none;text-align:center;margin:12px 0 0}.lc155-ask.is-in,html:has(#lc129-chip) .lc155-ask{display:block}.lc155-page{display:grid;gap:16px;max-width:760px;margin:0 auto}.lc155-card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;min-width:0}.lc155-offer{border-color:#38bdf8}.lc155-gw{border-color:#fbbf24}.lc155-card h2{font-size:22px;line-height:1.25;margin:4px 0 10px}.lc155-card h3{font-size:16px;margin:0 0 6px}.lc155-k{color:#38bdf8;font-weight:700;margin:0}.lc155-gw .lc155-k{color:#fbbf24}"
       +".lc155-price{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin:0 0 12px}.lc155-price span{display:grid}.lc155-price small{color:#94a3b8;font-size:12px}.lc155-was s{font-size:20px;color:#94a3b8}.lc155-std b{font-size:22px}.lc155-now b{font-size:40px;line-height:1;color:#38bdf8}.lc155-cd{display:inline-block;font-size:14px;color:#cbd5e1}.lc155-cd b{color:#fbbf24;font-variant-numeric:tabular-nums}"
       +".lc155-status{margin:12px 0;padding:10px 12px;border-radius:10px;background:#0f172a}.lc155-status.is-ok i{color:#4ade80}.lc155-bill table{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:14px}.lc155-bill th{text-align:left;font-weight:500;white-space:nowrap}.lc155-bill th,.lc155-bill td{padding:7px 8px 7px 0;border-bottom:1px solid #334155;vertical-align:top}.lc155-rules{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;font-size:14px;list-style:disc}ol.lc155-rules{list-style:decimal}.lc155-more{margin:0 0 12px}.lc155-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#38bdf8;font-size:14px}.lc155-safe{margin:10px 0 0;color:#bbf7d0}.lc155-go{width:100%;min-height:48px;margin-top:12px}.lc155-err{color:#f87171;margin:8px 0 0}.lc155-err:empty{display:none}.lc155-prev{background:#422006;color:#fbbf24;border-radius:8px;padding:8px 10px;margin:0 0 10px}"
       +".lc155-gw form{display:grid;gap:10px;margin-top:12px}.lc155-gw form label:not(.lc99-ok){display:grid;gap:4px;font-size:14px}.lc155-gw input:not([type=checkbox]),.lc155-gw textarea,.lc155-f input,.lc155-f select,.lc155-l input{width:100%;min-width:0;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:10px;font-size:16px}"

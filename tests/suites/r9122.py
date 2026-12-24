@@ -166,7 +166,8 @@ with sync_playwright() as p:
     out('I4 on the DM road: the link shows the offer, and signing in comes back to it [route, route after, the buy button]', [h1, _js(pg, "location.hash"), _js(pg, "!!document.querySelector('[data-lc155-buy]')")])
     pg.goto(BASE + '/version.json'); _js(pg, "localStorage.setItem('lc155', JSON.stringify({ back: Date.now() }))"); pg.goto(BASE + '/app.html#home'); pg.wait_for_timeout(4000); _js(pg, "window.dispatchEvent(new Event('lc39-signed-in'))"); pg.wait_for_timeout(6000)
     out('I5 back from the Google page: the offer again', _js(pg, "location.hash"))
-    pg.locator('[data-lc129-open]').first.click() if pg.locator('[data-lc129-open]').count() else _js(pg, "location.hash = '#coach-chat'"); pg.wait_for_timeout(1500); out('I6 their own tap still opens the messages', _js(pg, "/^#(dm|coach-chat)$/.test(location.hash)")); c.close()
+    out('I10 nothing lies over the offer, a question has its own button under it [the floating button, the ask button]', _js(pg, "[(c => c ? getComputedStyle(c).display : 'not there')(document.querySelector('#lc129-chip')), (b => !!b && b.offsetHeight > 0)(document.querySelector('[data-lc155-ask]'))]"))
+    pg.locator('[data-lc155-ask]').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/r9122_ask.png'); pg.click('[data-lc155-ask]'); pg.wait_for_timeout(1500); out('I6 their own tap still opens the messages', _js(pg, "/^#(dm|coach-chat)$/.test(location.hash)")); c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]
 print('ERRORS', len(errs))

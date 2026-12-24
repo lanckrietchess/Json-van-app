@@ -1974,6 +1974,7 @@ EXPECT['r9122'] = [
     re.escape('I4a their first visit opens the DM: #dm'),
     re.escape("I4 on the DM road: the link shows the offer, and signing in comes back to it [route, route after, the buy button]: ['#new-year', '#new-year', True]"),
     re.escape('I5 back from the Google page: the offer again: #new-year'),
+    re.escape("I10 nothing lies over the offer, a question has its own button under it [the floating button, the ask button]: ['none', True]"),
     re.escape('I6 their own tap still opens the messages: True'),
     re.escape("I3b a guest sees the new account prices, and the tab has a name: [['€0', '€9.99', '€39'], True]"),
     re.escape('I2 the sign-in opens: True'),
