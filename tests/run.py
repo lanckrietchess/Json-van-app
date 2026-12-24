@@ -1362,7 +1362,7 @@ EXPECT['r9100'] = [
   "E1\\ embedded\\ copies\\ \\[lc136,\\ lc122,\\ lc129\\]\\ \\+\\ build:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-2][0-9]\\.[0-9]+',\\ '9\\.1[0-2][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0']
 EXPECT['r9101'] = [
-  "G1\\ the\\ page\\ \\[title,\\ asked\\ for\\ the\\ owner\\ workspace,\\ 30\\ days\\]:\\ \\['Growth\\ dashboard💬',\\ True,\\ 30\\]",
+  "G1\\ the\\ page\\ \\[title,\\ asked\\ for\\ the\\ owner\\ workspace,\\ 30\\ days\\]:\\ \\['Growth\\ dashboard💬?',\\ True,\\ 30\\]",
   "G2\\ the\\ KPI\\ cards:\\ \\['Reels\\ today\\ 0\\ /\\ 1\\ This\\ week\\ 3\\ /\\ 7\\ ·\\ 2\\ days\\ in\\ a\\ row\\ Log\\ a\\ reel',\\ 'Outreach\\ today\\ 12\\ /\\ 40\\ Queue:\\ 45\\ open\\ ·\\ 9\\ from\\ the\\ queue\\ today\\ ·\\ 60\\ this\\ week\\ Open\\ the\\ queue',\\ 'Leads\\ reached\\ 160\\ 150\\ outreach\\ messages\\ in\\ 30\\ days',\\ 'Pro\\ this\\ week\\ 1\\ /\\ 4\\ Behind:\\ 2\\ by\\ today',\\ 'Pro\\ this\\ month\\ 3\\ /\\ 16\\ Behind:\\ 5\\ by\\ today\\ ·\\ 0\\.6\\ a\\ day\\ from\\ now\\ ·\\ €598\\.50',\\ 'Book\\ downsells\\ \\(€9\\.99\\)\\ 1\\ this\\ week\\ 2\\ this\\ month\\ ·\\ €19\\.98\\ ·\\ 2\\ through\\ the\\ DM\\ funnel'\\]",
   "G3\\ the\\ funnel\\ \\[six\\ steps,\\ the\\ worst\\ marked\\ once,\\ its\\ sentence\\]:\\ \\[6,\\ 1,\\ 'Link\\ clicks',\\ 'Biggest\\ drop:\\ Replies\\ →\\ Link\\ clicks:\\ 22\\.9%\\ go\\ on,\\ 37\\ stop\\ here\\.\\ Send\\ the\\ personal\\ app\\ link\\ sooner\\ \\(Automations\\ >\\ App\\ link\\),\\ right\\ after\\ their\\ first\\ answer\\.'\\]",
   "G4\\ few\\ people\\ at\\ a\\ step\\ are\\ flagged,\\ the\\ general\\ link\\ line:\\ \\[2,\\ 'General\\ link\\ \\(TikTok,\\ bio\\):\\ 14\\ clicks\\ →\\ 6\\ accounts\\ linked\\ →\\ 3\\ tours\\ →\\ 1\\ paid'\\]",
