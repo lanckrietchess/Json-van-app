@@ -48698,7 +48698,10 @@ const LC162=(()=>{
 
   /* ================= the panel ================= */
   let T=null,mode="",cur=-1,MO=null,rev=null,who="";
-  const owns=()=>{try{return typeof LC42!=="undefined"&&LC42.owns()}catch(e){return false}};
+  /* the first review (LC42) tells the story itself while its sheet is open. The moment it closes this panel takes over: someone who left the
+     first review early and opened another game saw no progress and no result under the board */
+  const owns=()=>{try{return typeof LC42!=="undefined"&&LC42.owns()&&!!Q(".lc42-sheet")}catch(e){return false}};
+  let ow=0;function later(f){clearTimeout(ow);ow=setTimeout(()=>{if(route()!=="trim")return;if(owns())later(f);else f()},700)}
   function box(make){
     const v=T&&T.view;if(!v||!v.isConnected)return null;let b=Q("[data-lc162]",v);if(b||!make)return b;
     const nav=Q(".an-main>.nav-row",v)||Q(".nav-row",v);if(!nav||!nav.parentNode)return null;
@@ -48706,7 +48709,7 @@ const LC162=(()=>{
   }
   function clear(){const b=box(false);if(b)b.remove();mode="";cur=-1}
   function running(){
-    const v=T&&T.view,bar=v&&Q("#an-review-bar",v),st=v&&Q("#an-review-status",v);if(!bar||!st||owns())return;
+    const v=T&&T.view,bar=v&&Q("#an-review-bar",v),st=v&&Q("#an-review-status",v);if(!bar||!st)return;if(owns()){later(running);return}
     if(bar.hidden){if(mode==="run")clear();return}
     const b=box(true);if(!b)return;mode="run";
     const w=(Q("span",bar)||{style:{}}).style.width||"0%",t=String(st.textContent||"");
@@ -48714,7 +48717,7 @@ const LC162=(()=>{
     const x=Q("[data-lc162-t]",b);if(x&&x.textContent!==t)x.textContent=t;const f=Q(".lc162-bar span",b);if(f)f.style.width=w;
   }
   function result(){
-    const A=T&&T.A;if(!A||!A.review||owns()){clear();return}
+    const A=T&&T.A;if(!A||!A.review){clear();return}if(owns()){clear();later(result);return}
     if(mode==="walk"&&rev===A.review&&who===A.user&&box(false))return;   /* the report was drawn again: the walk stays where it is */
     const fresh=mode==="run";rev=A.review;who=A.user;const b=box(true);if(!b)return;const V=verdict(A.review.items,A.user,(A.headers||{}).Result);mode="done";cur=-1;
     b.innerHTML='<p class="lc162-k">Your review is ready</p><h2>'+E(V.h)+'</h2><p class="lc162-sub">'+E(V.sub)+"</p>"
