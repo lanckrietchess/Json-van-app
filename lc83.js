@@ -716,8 +716,15 @@ const LC83=(()=>{
         else{c.text="You had a line that wins "+(w||"material")+", starting with "+bs+".";c.label="A winning line for you";c.say=sanLine(best,Math.min(best.length,e+1))+".";c.ask="what are my checks, captures and attacks? "+bs+" is on that list"}
       }else{
         /* ---- nothing is won or lost by force: only what really changed ---- */
+        /* the count of the line comes out even, but the evaluation fell two pawns or more and their best answer is a double attack, a skewer or a
+           trapped piece: then that answer is the reason, and when it was on the board already it is a threat that was missed */
+        const shot=!storm&&known&&drop>=2&&R&&!R.mate&&!checked(B0,me)?(()=>{const T=/^(fork|skewer|discovered|trapped)$/,b=tricksAt(R,them,me).filter(t=>T.test(t.id))[0];if(!b)return null;
+          const s0=walk(withSide(fen,them),[R.m.from+R.m.to+(R.m.promotion||"")],1)[0],a=s0&&tricksAt(s0,them,me).filter(t=>t.id===b.id&&b.targets.filter(q=>t.targets.indexOf(q)>=0).length>=Math.min(2,b.targets.length))[0];return{b:b,old:!!a}})():null;
         c.id="positional";c.ply=-1;c.late=okR0;const f=quietOf(x);c.facts=f;const a=f[0],b=f.filter(q=>a&&q.k!==a.k)[0];
-        if(storm){c.id="missedTactic";c.text="You had a winning line: "+sanLine(best,Math.min(best.length,7))+".";c.label="A run of checks and captures";c.say=bs+" starts a run of checks and captures.";c.ask="what are my checks and captures? "+bs+" is on that list. Look one move further"}
+        if(shot){const mk=opp&&Y.fresh!==false?opp.san:"";c.motif=Object.assign({ply:0},shot.b);c.ply=0;c.say=shot.b.text;
+          if(shot.old){c.id="ignoredThreat";c.text=(mk?mk+" made "+rs+" possible. ":rs+" was already possible before your move. ")+ps+" does not stop it: "+shot.b.text;c.label=mk?"Their last move made a threat":"A threat still on the board";c.ask="what do they want to play next? "+rs}
+          else{c.id=shot.b.id;c.text="After "+ps+", "+shot.b.text;c.label=shot.b.label;c.ask="what is their most annoying reply to "+ps+"? "+rs}}
+        else if(storm){c.id="missedTactic";c.text="You had a winning line: "+sanLine(best,Math.min(best.length,7))+".";c.label="A run of checks and captures";c.say=bs+" starts a run of checks and captures.";c.ask="what are my checks and captures? "+bs+" is on that list. Look one move further"}
         else if(a){c.text=a.t+(b?" "+b.t:"");c.label=a.label;c.say=a.t;c.ask=a.ask;c.wp=a.wp;c.quiet=a.k}
         else{c.text=known&&drop>=2&&ref.length>=3?"No single move punishes this. Stockfish needs a few moves to show it.":"Nothing is lost by force here. "+(rs?"Stockfish answers "+ps+" with "+rs+".":"");c.label="A quiet moment";c.say="No capture or check decides this position: compare moves.";c.ask="what is their best answer to "+ps+"?"+(rs?" Stockfish says "+rs:"")}
         if(okR0&&costTxt&&c.id==="positional")c.text+=" "+costTxt.replace("That costs you","A few moves later it costs you");

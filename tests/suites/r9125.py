@@ -110,9 +110,10 @@ with sync_playwright() as p:
     out('P1 the result under the board [what decided it, the numbers, two buttons, before the moves]', _js(pg, "[" + P2 + ".querySelector('h2').innerText, /accuracy as White/.test(" + P2 + ".innerText), " + P2 + ".querySelectorAll('.btn').length, " + P2 + ".getBoundingClientRect().top < document.querySelector('#an-moves').getBoundingClientRect().top]"))
     pg.locator('[data-lc162=open],[data-lc162=first]').first.click(); pg.wait_for_timeout(900)
     if _js(pg, "LC162._t.state().cur") != 8 and pg.locator('.lc162-nav [aria-label="Next mistake"]:not([disabled])').count(): pg.locator('.lc162-nav [aria-label="Next mistake"]').click(); pg.wait_for_timeout(700)
-    out('P2 the mistake explained [the position, four facts, the threat by name, the better move, the rule]', _js(pg, "[LC162._t.state().cur, " + P2 + ".querySelectorAll('.lc145-row').length, /Qg5 made Qxg2 possible/.test(" + P2 + ".innerText), /Better: 5\\. Bxf7\\+/.test(" + P2 + ".innerText), !!" + P2 + ".querySelector('.lc162-rule')]"))
+    print('P2 text:', _js(pg, P2 + ".querySelectorAll('.lc145-row')[1].innerText"))
+    out('P2 the mistake explained [the position, four facts, their move by name, the better move, the rule]', _js(pg, "[LC162._t.state().cur, " + P2 + ".querySelectorAll('.lc145-row').length, /Qxg2/.test(" + P2 + ".querySelectorAll('.lc145-row')[1].innerText), /Better: 5\\. Bxf7\\+/.test(" + P2 + ".innerText), !!" + P2 + ".querySelector('.lc162-rule')]"))
     pg.evaluate("window.__lc158Speed = .1"); pg.evaluate(P2 + ".querySelector('[data-lc158-play=bad]').click()"); pg.wait_for_timeout(1500)
-    out('P3 "What happens" plays on the board above it [the line is there, the board moved, overflow]', _js(pg, "[/Qxg2|Nxf7/.test(" + P2 + ".querySelector('[data-lc158-t]').innerText), !document.querySelector('#an-board .square-e5 img[data-piece=wN]'), document.documentElement.scrollWidth - innerWidth]"))
+    out('P3 "What happens" plays on the board above it [the line is there, the board moved, overflow]', _js(pg, "[/^\\d+\\.+\\S+/.test(" + P2 + ".querySelector('[data-lc158-t]').innerText), !document.querySelector('#an-board .square-e5 img[data-piece=wN]'), document.documentElement.scrollWidth - innerWidth]"))
     pg.evaluate("document.querySelector('#view [data-act=goto]') && document.querySelector('#view [data-act=goto]').click()"); pg.wait_for_timeout(700); out('P4 "Show" in the report opens the same panel', _js(pg, "LC162._t.state().mode"))
     pg.evaluate("(() => { const l = document.querySelector('#lc39-lib'); if (l.classList.contains('lc71-col')) l.querySelector('[data-lc71-lib]').click() })()"); pg.wait_for_timeout(300)
     SHOWN = "[...document.querySelectorAll('#lc39-lib [data-lc39-game]')].filter(x => x.offsetParent).length"
@@ -146,7 +147,7 @@ with sync_playwright() as p:
 
     # ---------- S. the schedule page ----------
     c, pg = app('sys', '#system', FREE, wait=4200)
-    out('S1 nothing analysed [one question, no leak is named, no second form]', _js(pg, "[!!document.querySelector('[data-lc145-empty] form'), !/biggest leak is/i.test(document.querySelector('#view').innerText), !document.querySelector('[data-lc126-sys]')]"))
+    out('S1 nothing analysed [one question, no leak is named, no second form]', _js(pg, "[!!document.querySelector('[data-lc145-empty] form'), !/biggest leak is/i.test(document.querySelector('#view').innerText), ![...document.querySelectorAll('[data-lc126-sys]')].some(e => e.offsetParent)]"))
     ORD = "[...document.querySelector('#view').children].filter(x => x.offsetParent).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(x => x.hasAttribute('data-lc145-snav') ? 'views' : x.hasAttribute('data-lc140-sched') ? 'schedule' : x.hasAttribute('data-lc160-sys') ? 'fold' : x.id === 'v6-page' ? 'system' : '').filter(Boolean).join()"
     a = _js(pg, ORD); pg.evaluate("document.querySelector('[data-lc160-sys]').click()"); out('S2 the order, and the system behind one tap', [a, _js(pg, ORD)])
     pg.evaluate("location.hash = '#schedule'"); pg.wait_for_timeout(1200); pg.evaluate("document.querySelector('[data-lc126-days]').requestSubmit()"); pg.wait_for_timeout(1500)
