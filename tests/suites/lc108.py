@@ -56,7 +56,7 @@ with sync_playwright() as p:
         pg.wait_for_function("(() => { const P = LC108._t.po(); return P && !P.busy && (P.over || P.g.turn() === P.side); })()", timeout=30000)
         if pg.evaluate("LC108._t.po().over"): break
         pg.evaluate("m => LC108._t.move(m)", {'from': fr, 'to': to})
-    for i in range(6):
+    for i in range(16):   # how long the pawn lives depends on the engine's moves
         pg.wait_for_function("(() => { const P = LC108._t.po(); return P && !P.busy && (P.over || P.g.turn() === P.side); })()", timeout=30000)
         if pg.evaluate("LC108._t.po().over"): break
         mv = pg.evaluate("""(() => { const P = LC108._t.po(); const g = new Chess(P.g.fen()); const ms = g.moves({verbose: true}); const pw = (() => { for (const r of g.board()) for (const q of r) if (q && q.type === 'p' && q.color === 'b') return q.square; return null; })();
