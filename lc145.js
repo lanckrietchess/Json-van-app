@@ -14,15 +14,14 @@
    3. The empty state: the schedule without games or a linked account is never empty or broken: ONE clear step (your Chess.com or
       Lichess name -> LC140.framework / LC126.makeFramework import and analyse the last games in the background), then quietly an
       example schedule (one real position, labelled as an example) and the options (the book EUR 9.99, the free trial, Pro).
-   4. The review in plain chess (no AI, no guessing): concrete(x) reads one mistake with chess.js and the engine numbers LC42 stored
-      (fen, played, bestUci, replyUci, before, after, loss) and says (1) what you played and what Stockfish thought of it, (2) the
-      concrete punishment (mate, a hanging piece, a fork, a bad trade, the threat you ignored) and (3) the better move and the MSPC
-      step that finds it. Tags: Allowed mate, Hanging piece, Allowed fork, Bad trade, Ignored their threat, Missed mate, Missed free
-      piece, Missed fork, King safety down. LC135's review card and LC42's mistake card show it; LC83's words are the fallback only.
+   4. The review in plain chess (no AI, no guessing; 9.125.0: one coach for every screen): concrete(x) gives one mistake of LC42's list
+      to LC83.diagnose (the verified coach) and returns what you played with Stockfish's numbers, what happens after it, the better
+      move and what it does, the question that finds it, the short tag and how easy it is to see. Shown by LC135's review card and
+      the framework video (LC147); LC42's mistake card uses the same diagnosis.
    Suites: node tests/lc145_unit.test.js, python tests/run.py r9111. */
 const LC145=(()=>{
   "use strict";
-  const VERSION="9.120.0",K="lc145";
+  const VERSION="9.125.0",K="lc145";
   const D=typeof document!=="undefined"?document:null,W=typeof window!=="undefined"?window:{};
   const Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -100,7 +99,7 @@ const LC145=(()=>{
   }
   function paidTap(cat,elo){
     let trial=false;try{trial=typeof LC90!=="undefined"&&LC90.open&&!(typeof LC97!=="undefined"&&LC97.trialEligible&&LC97.trialEligible()===false)}catch(e){trial=false}
-    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid_"+cat)}catch(e){}
+    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid")}catch(e){}
     if(trial){try{LC90.open({from:"schedule-"+cat});return}catch(e){}}
     openSupport(cat,elo);
   }
@@ -213,13 +212,18 @@ const LC145=(()=>{
   }
 
   /* ================= 3. the empty state ================= */
+  /* the name we already know (the linked account, the profile): the box is filled in, one tap is enough */
+  function knownName(){
+    for(const x of["chesscom","lichess"]){try{const a=Elo.acct(x);if(a&&a.user)return(x==="lichess"?"lichess.org/@/":"")+a.user}catch(e){}}
+    try{const p=App.profile||{};if(p.chess_com_username)return p.chess_com_username;if(p.lichess_username)return"lichess.org/@/"+p.lichess_username}catch(e){}
+    return""}
   function emptyHTML(o){
     o=o||{};const st=ls.get(K,{})||{},busy=st.u&&Date.now()-(+st.at||0)<20*6e4;
     return'<section class="lc145-empty" data-lc145-empty><p class="lc145-k">'+ic("calendar-check")+" Your personal training schedule</p>"
       +"<h2>It is built from your own games</h2>"
       +"<p>Give me your Chess.com or Lichess name: I analyse your last games and your schedule shows where you stand, the mistakes you repeat and exactly what to train first.</p>"
       +(busy?'<p class="lc145-busy" data-lc145-busy>'+ic("spinner")+" Importing and analysing the games of <b>"+E(st.u)+"</b>. Your schedule fills in by itself: keep the app open.</p>"
-        :'<form class="lc145-form" data-lc145-form autocomplete="off"><label class="sr-only" for="lc145-u">Your Chess.com or Lichess username</label><input id="lc145-u" class="input" name="u" maxlength="60" placeholder="Chess.com or Lichess username" autocapitalize="off" spellcheck="false" required>'
+        :'<form class="lc145-form" data-lc145-form autocomplete="off"><label class="sr-only" for="lc145-u">Your Chess.com or Lichess username</label><input id="lc145-u" class="input" name="u" maxlength="60" placeholder="Chess.com or Lichess username" autocapitalize="off" spellcheck="false" required value="'+E(knownName())+'">'
           +'<button type="submit" class="btn btn-primary">'+ic("bolt")+" Build my schedule</button></form>"
           +'<p class="small muted" data-lc145-err aria-live="polite"></p>')
       +'<details class="lc145-more"'+(o.open?" open":"")+'><summary>Not ready yet? See an example and the options</summary>'
@@ -268,107 +272,55 @@ const LC145=(()=>{
   }
 
   /* ================= 4. the review in plain chess ================= */
-  const VAL={p:1,n:3,b:3,r:5,q:9,k:0},PIECE={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"};
   const MATE=9000;
   const other=c=>c==="w"?"b":"w";
-  const withTurn=(fen,c)=>{const f=String(fen).split(" ");f[1]=c;f[3]="-";return f.join(" ")};
   const pw=cp=>(Math.abs(cp)/100).toFixed(1);
   /* loss in pawns: LC42 stores centipawns (150+), older fixtures pawns */
   const pawnsOf=l=>{l=Math.abs(+l||0);return l>=20?l/100:l};
   const evalText=cp=>{cp=+cp||0;return cp>=MATE?"mate for you":cp<=-MATE?"mate against you":(cp>0?"+":cp<0?"−":"")+pw(cp)};
   function ctor(Ch){return Ch||(typeof Chess!=="undefined"?Chess:null)}
-  /* the pieces of colour c that can take on sq (legal moves, pins respected); a piece of c on sq itself counts its defenders */
-  function takers(Ch,fen,sq,c){
-    try{const b=new Ch(withTurn(fen,c));const own=b.get(sq);
-      if(own&&own.color===c){b.remove(sq);b.put({type:own.type==="k"?"q":own.type,color:other(c)},sq)}
-      else if(!own)return[];
-      const seen={};return b.moves({verbose:true}).filter(m=>m.to===sq&&!seen[m.from]&&(seen[m.from]=1)).map(m=>({from:m.from,piece:m.piece}))}catch(e){return[]}
-  }
-  /* the pieces of colour `them` worth 3+ (or the king by check) that the piece on sq attacks after a move */
-  function hits(Ch,fen,sq,by){
-    try{const b=new Ch(withTurn(fen,by));return b.moves({verbose:true}).filter(m=>m.from===sq&&m.captured&&VAL[m.captured]>=3).map(m=>({sq:m.to,piece:m.captured}))}catch(e){return[]}
-  }
   const label=(no,c,san)=>san?(no?no+(c==="b"?"...":". "):"")+san:"";
-  function moveOf(b,u){if(!u)return null;u=String(u);try{return b.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u.slice(4,5)||"q"})}catch(e){return null}}
-  function concrete(x,Ch){
-    Ch=ctor(Ch);if(!Ch||!x||!x.fen)return null;
-    let b0;try{b0=new Ch(x.fen)}catch(e){return null}
-    const me=String(x.fen).split(" ")[1]==="b"?"b":"w",them=other(me),no=+x.no||+String(x.fen).split(" ")[5]||0;
-    const pu=x.played&&(x.played.from?x.played.from+x.played.to+(x.played.promotion||""):x.played.uci||"")||"";
-    const b1=new Ch(x.fen),mv=pu?moveOf(b1,pu):(x.played&&x.played.san?(()=>{try{return b1.move(x.played.san,{sloppy:true})}catch(e){return null}})():null);
-    if(!mv)return null;
-    const fen1=b1.fen(),tags=[],out={me:me,played:label(no,me,mv.san),tags:tags,kind:"",punish:"",fix:"",k:x.k||""};
-    const bf=+x.before,af=+x.after,lossP=x.loss!=null?pawnsOf(x.loss):(isFinite(bf)&&isFinite(af)?Math.max(0,bf-af)/100:0);
-    out.swing=isFinite(bf)&&isFinite(af)&&(bf||af)?"Stockfish: "+evalText(bf)+" → "+evalText(af):"";
-    out.loss=lossP?(lossP>=60?"mate":"−"+lossP.toFixed(1)+" pawns"):"";
-    /* the better move */
-    const bb=new Ch(x.fen),bm=moveOf(bb,x.bestUci)||(x.bestSan?(()=>{try{return bb.move(x.bestSan,{sloppy:true})}catch(e){return null}})():null);
-    out.best=bm?label(no,me,bm.san):"";
-    /* the reply: Stockfish's best answer after the move */
-    const br=new Ch(fen1),rm=moveOf(br,x.replyUci)||(x.replySan?(()=>{try{return br.move(x.replySan,{sloppy:true})}catch(e){return null}})():null);
-    const rno=me==="w"?no:no+1,reply=rm?label(rno,them,rm.san):"";
-    out.reply=reply;
-    const L=x.k||"";
-    if(rm&&/#$/.test(rm.san)){out.kind="allowedMate";tags.push("Allowed mate");out.punish=reply+" is checkmate.";out.k="C";
-      out.fix="C · Calculation: before you play "+mv.san+", list their checks. "+rm.san.replace(/#$/,"")+" is one of them, and it is mate."}
-    else if(af<=-MATE){out.kind="allowedMate";tags.push("Allowed mate");out.punish=(reply?reply+" starts a forced mate.":"It allows a forced mate.");out.k="C";
-      out.fix="C · Calculation: check their checks and captures first. "+(reply?rm.san+" starts a mating attack.":"")}
-    else if(rm&&rm.captured){
-      const v=VAL[rm.captured],moved=rm.to===mv.to,def=takers(Ch,fen1,rm.to,me).length,before=takers(Ch,x.fen,moved?"":rm.to,them);
-      const net=v-(def?VAL[rm.piece]:0);
-      if(!def){out.kind="hanging";tags.push("Hanging piece");
-        const wasAttacked=!moved&&before.length>0;
-        if(wasAttacked){tags.push("Ignored their threat");out.k="M";
-          out.punish="Your "+PIECE[rm.captured]+" on "+rm.to+" had no defender: "+reply+" simply takes it (−"+v+")."
-            +(x.oppSan?" It was already attacked after their move "+label(me==="w"?no-1:no,them,x.oppSan).replace(/^0\.\.\./,"")+".":"");
-          out.fix="M · Move: ask first what their last move attacks. Your "+PIECE[rm.captured]+" on "+rm.to+" was attacked and you played "+mv.san+" instead of saving it."}
-        else{out.k="S";
-          out.punish=(moved?"You put your "+PIECE[rm.captured]+" on "+rm.to+" with no defender: ":"Your "+PIECE[rm.captured]+" on "+rm.to+" was left without a defender: ")+reply+" takes it for free (−"+v+").";
-          out.fix="S · Specifics: before you move, count attackers and defenders. After "+mv.san+" the "+PIECE[rm.captured]+" on "+rm.to+" had 0 defenders."}}
-      else if(net>=2){out.kind="badTrade";tags.push("Bad trade");out.k="C";
-        out.punish=reply+" takes your "+PIECE[rm.captured]+" on "+rm.to+" with a "+PIECE[rm.piece]+": even after you take back you lose "+net+" points.";
-        out.fix="C · Calculation: count the exchange on "+rm.to+" to the end: a "+PIECE[rm.captured]+" ("+v+") for a "+PIECE[rm.piece]+" ("+VAL[rm.piece]+")."}
-    }
-    if(!out.kind&&rm){
-      const h=hits(Ch,br.fen(),rm.to,them),chk=/\+$/.test(rm.san);
-      if((chk&&h.length>=1)||h.length>=2){out.kind="fork";tags.push("Allowed fork");out.k="C";
-        const what=(chk?["your king"]:[]).concat(h.slice(0,2).map(t=>"your "+PIECE[t.piece]+" on "+t.sq));
-        out.punish=reply+" attacks "+what.join(" and ")+" at the same time.";
-        out.fix="C · Calculation: after "+mv.san+", check their checks and knight jumps. "+rm.san+" hits two targets and you can only save one."}
-    }
-    /* what the better move would have done */
-    if(bm){
-      if(/#$/.test(bm.san)){tags.push("Missed mate");if(!out.kind){out.kind="missedMate";out.k="P"}
-        out.bestWhy=bm.san+" was checkmate.";if(out.kind==="missedMate")out.fix="P · Priorities: checks first. Look at every check before any other move."}
-      else if(bm.captured){
-        const d=takers(Ch,x.fen,bm.to,them).length;
-        if(!d){tags.push("Missed free piece");out.bestWhy=bm.san+" takes a free "+PIECE[bm.captured]+" on "+bm.to+" (+"+VAL[bm.captured]+").";
-          if(!out.kind){out.kind="missedFree";out.k="P";out.fix="P · Priorities: captures first. Before a quiet move, see which of their pieces has no defender."}}
-        else if(VAL[bm.captured]-VAL[bm.piece]>=2)out.bestWhy=bm.san+" wins material: a "+PIECE[bm.captured]+" for a "+PIECE[bm.piece]+".";
-      }
-      if(!out.bestWhy){const h=hits(Ch,bb.fen(),bm.to,me),chk=/\+$/.test(bm.san);
-        if((chk&&h.length)||h.length>=2){tags.push("Missed fork");out.bestWhy=bm.san+" attacks "+(chk?"the king and ":"")+h.slice(0,2).map(t=>"the "+PIECE[t.piece]+" on "+t.sq).join(" and ")+" at once.";
-          if(!out.kind){out.kind="missedFork";out.k="P";out.fix="P · Priorities: your checks and attacks first, before any quiet move."}}
-        else if(chk)out.bestWhy=bm.san+" is a check: the forcing move Stockfish wants here.";}
-    }
-    /* king safety: a pawn in front of your own castled king, or a king walk that gives up castling */
-    try{const kSq=(()=>{const bd=b0.board();for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=bd[r][f];if(p&&p.type==="k"&&p.color===me)return"abcdefgh"[f]+(8-r)}return""})();
-      const fileK=kSq?kSq[0]:"",side=/[fgh]/.test(fileK)?"fgh":/[abc]/.test(fileK)?"abc":"";
-      const cast=String(x.fen).split(" ")[2]||"",lost=mv.piece==="k"&&!/[kq]/.test(mv.flags||"")&&(me==="w"?/[KQ]/.test(cast):/[kq]/.test(cast));
-      if((mv.piece==="p"&&side&&side.indexOf(mv.from[0])>=0&&Math.abs(+mv.from[1]-+kSq[1])<=1&&(lossP>=1||(rm&&/\+/.test(rm.san))))||lost)tags.push("King safety down")}catch(e){}
-    if(!out.kind){out.kind="positional";
-      out.punish="No direct tactic"+(reply?": Stockfish answers "+reply:"")+(out.swing?" and the evaluation goes "+out.swing.replace(/^Stockfish: /,"from ").replace(" → "," to ")+".":", but your position gets worse"+(out.loss?" ("+out.loss+").":"."));
-      out.fix=(L&&LETTERS[L]?L+" · "+LETTERS[L]+": ":"")+"compare "+mv.san+" with "+(bm?bm.san:"Stockfish's move")+" against their best reply before you play.";}
-    if(!out.punish)out.punish=out.bestWhy?"Nothing is lost by force, but you let it slip: "+out.bestWhy:"No direct tactic, but your position gets worse"+(out.loss?" ("+out.loss+").":".");
-    return out;
+  /* one mistake in plain chess (9.125.0): LC83.diagnose reads the board and both Stockfish lines, every sentence is checked. x = an item
+     of LC42's list, or a stored mistake with only the names of the moves (then the answer is not known and nothing is claimed about it). */
+  const deepWord=n=>!(n>0)?"":n===1?"1 move deep":n<=4?n+" moves deep":"5+ moves deep";
+  function uciOf(Ch,fen,v){
+    if(!v)return"";if(typeof v==="object")return v.from?v.from+v.to+(v.promotion||""):uciOf(Ch,fen,v.san);
+    if(/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(v))return v;
+    try{const m=new Ch(fen).move(String(v),{sloppy:true});return m?m.from+m.to+(m.promotion||""):""}catch(e){return""}
   }
+  function concrete(x,Ch){
+    Ch=ctor(Ch);if(!Ch||!x||!x.fen||typeof LC83==="undefined"||!LC83.diagnose)return null;
+    const me=String(x.fen).split(" ")[1]==="b"?"b":"w",them=other(me),no=+x.no||+String(x.fen).split(" ")[5]||0;
+    const pu=uciOf(Ch,x.fen,x.played),bu=uciOf(Ch,x.fen,x.bestUci||x.bestSan);if(!pu)return null;
+    let ru=x.replyUci||"";if(!ru&&x.replySan){try{const b=new Ch(x.fen);b.move({from:pu.slice(0,2),to:pu.slice(2,4),promotion:pu[4]||"q"});ru=uciOf(Ch,b.fen(),x.replySan)}catch(e){ru=""}}
+    const d=LC83.diagnose(Object.assign(LC83.item(x,me),{played:{from:pu.slice(0,2),to:pu.slice(2,4),promotion:pu[4]||"q"},bestUci:bu,replyUci:ru}));if(!d)return null;
+    const bf=+x.before,af=+x.after,lossP=x.loss!=null?pawnsOf(x.loss):(isFinite(bf)&&isFinite(af)?Math.max(0,bf-af)/100:0);
+    return{me:me,played:label(no,me,d.played),best:d.best?label(no,me,d.best):"",reply:d.reply?label(me==="w"?no:no+1,them,d.reply):"",tags:[d.tag],level:deepWord(d.depth),kind:d.id,k:d.k,
+      punish:d.what,bestWhy:d.better,ask:d.ask,rule:d.wp.text,state:d.state,miss:d.blind?d.blind.text:"",diag:d,fix:(LETTERS[d.k]?d.k+" · "+LETTERS[d.k]+": ":"")+d.ask,
+      swing:isFinite(bf)&&isFinite(af)&&(bf||af)?"Stockfish: "+evalText(bf)+" → "+evalText(af):"",loss:lossP?(lossP>=60?"mate":"−"+lossP.toFixed(1)+" pawns"):""};
+  }
+  /* 9.125.0: "I know this one": how often this kind of mistake was the biggest one in Kyenzo's own lost games at the player's rating
+     (counted, never guessed: tools/lost_games.mjs on his analysed Chess.com games) */
+/*@@lost (tools/lost_games.mjs)*/
+  const LOST={"all":{"n":2340,"one":1042,"g":{"win":244,"line":105,"piece":559,"mate":305,"quiet":413,"threat":436,"two":278}},"bands":{"0-800":{"n":425,"one":277,"g":{"win":58,"line":15,"piece":128,"mate":73,"quiet":28,"threat":88,"two":35}},"800-1200":{"n":189,"one":92,"g":{"win":20,"threat":45,"mate":33,"two":23,"quiet":28,"piece":36,"line":4}},"1200-1600":{"n":801,"one":337,"g":{"threat":157,"win":82,"mate":98,"line":32,"two":92,"piece":197,"quiet":143}},"1600-2000":{"n":897,"one":329,"g":{"win":82,"mate":95,"quiet":207,"threat":143,"two":124,"line":51,"piece":195}},"2000-plus":{"n":28,"one":7,"g":{"mate":6,"two":4,"quiet":7,"piece":3,"threat":3,"win":2,"line":3}}}};
+  const LOSTG={"piece":["Hanging piece","Bad trade","Piece under attack","Left something loose","Guard left","Guard taken","Guard pulled away","Trapped piece"],"threat":["Ignored their threat","Missed a threat"],"mate":["Allowed mate"],"two":["Allowed fork","Two threats at once","Allowed pin","Allowed skewer","Discovered attack","Check with a point","In-between check","Opened a line"],"win":["Missed win","Missed chance","Missed mate","Missed free piece","Missed fork"],"line":["Forced line","Pawn gets through"],"quiet":["Their move with a point","Quiet mistake","King safety","Pawn structure","Development","Passed pawn","King activity","Rook activity"]};
+/*@@end lost*/
+  function mineLine(tag,rating){
+    const k=Object.keys(LOSTG).find(x=>LOSTG[x].indexOf(tag)>=0);if(!k)return"";
+    let r=+rating||0;if(!r)try{r=+(App.profile&&App.profile.elo)||0}catch(e){}
+    const b=r>=100?(r<800?"0-800":r<1200?"800-1200":r<1600?"1200-1600":r<2000?"1600-2000":""):"",o=b&&LOST.bands[b]&&LOST.bands[b].n>=100?LOST.bands[b]:LOST.all,s=(o.g[k]||0)/o.n;
+    if(s<.05)return"";
+    return"I know this one. "+(o===LOST.all?"It":"When I was rated "+b.replace("-"," to ")+", it")+" was the biggest mistake in 1 of every "+Math.round(1/s)+" games I lost."}
   function concreteHTML(c,o){
-    if(!c)return"";o=o||{};
+    if(!c)return"";o=o||{};const row=(n,h)=>'<p class="lc145-row"><span class="lc145-n">'+n+"</span><span>"+h+"</span></p>";
     return'<div class="lc145-fx" data-lc145-fx="'+E(c.kind)+'">'
-      +'<p class="lc145-row"><span class="lc145-n">1</span><span><b>You played '+E(c.played)+"</b>"+(c.swing||c.loss?' <small class="lc145-ev">'+E([c.swing,c.loss].filter(Boolean).join(" · "))+"</small>":"")+"</span></p>"
-      +'<p class="lc145-row"><span class="lc145-n">2</span><span><b>The punishment:</b> '+E(c.punish)+"</span></p>"
-      +'<p class="lc145-row"><span class="lc145-n">3</span><span><b>Better: '+E(c.best||"Stockfish's move")+".</b> "+(c.bestWhy&&String(c.punish).indexOf(c.bestWhy)<0?E(c.bestWhy)+" ":"")+E(c.fix)+"</span></p>"
-      +(c.tags.length?'<p class="lc145-tags">'+c.tags.filter((t,i,a)=>a.indexOf(t)===i).map(t=>'<span class="lc145-chip">'+E(t)+"</span>").join("")+"</p>":"")
+      +row(1,"<b>You played "+E(c.played)+".</b> "+(c.state?E(c.state):"")+(c.swing||c.loss?' <small class="lc145-ev">'+E([c.swing,c.loss==="mate"&&/mate/.test(c.swing)?"":c.loss].filter(Boolean).join(" · "))+"</small>":""))
+      +row(2,"<b>What happens:</b> "+E(c.punish))
+      +row(3,"<b>Better: "+E(c.best||"Stockfish's move")+".</b>"+(c.bestWhy?" "+E(c.bestWhy):""))
+      +row(4,"<b>Ask yourself:</b> "+E(c.ask))
+      +(c.miss?'<p class="lc145-miss small">Easy to miss: '+E(c.miss)+"</p>":"")
+      +(m=>m?'<p class="lc145-mine small">'+E(m)+"</p>":"")(mineLine(c.tags[0]))
+      +'<p class="lc145-tags">'+c.tags.filter((t,i,a)=>t&&a.indexOf(t)===i).map(t=>'<span class="lc145-chip">'+E(t)+"</span>").join("")+(c.level?'<span class="lc145-chip is-lv">'+E(c.level)+"</span>":"")+"</p>"
       +"</div>";
   }
   /* the opening line of the reviewed game: where it left the course (LC126's openingExit on the course trees) */
@@ -376,8 +328,8 @@ const LC145=(()=>{
     try{if(typeof Chess==="undefined"||typeof LC126==="undefined"||typeof Trees==="undefined")return"";
       const c=new Chess();if(!c.load_pgn(String(pgn||"")))return"";
       const ex=LC126._t.openingExit(c.history(),color,Trees.all());if(!ex||!ex.course||!ex.course.length)return"";
-      return(ex.mine?"Opening: you left the "+ex.group+" course at move "+ex.label+(ex.played?" with "+ex.played:"")+". The course plays "+ex.course.join(" or ")+" there."
-        :"Opening: your opponent left the "+ex.group+" course at move "+ex.label+(ex.played?" with "+ex.played:"")+".")}catch(e){return""}
+      return(ex.mine?"Opening: at move "+ex.no+" you played "+(ex.played||"another move")+". In my "+ex.group+" course I play "+ex.course.join(" or ")+" there."
+        :"Opening: your opponent left my "+ex.group+" course at move "+ex.no+(ex.played?" with "+ex.played:"")+".")}catch(e){return""}
   }
 
   /* ================= runtime ================= */
@@ -386,7 +338,7 @@ const LC145=(()=>{
     const t=e.target;if(!t||!t.closest)return;
     const pk=t.closest("[data-lc145-payok]");if(pk){const box=pk.closest("[data-lc145-pay]"),g=box&&Q("[data-lc145-paygo]",box);if(g)g.disabled=!pk.checked;return}
     const pg=t.closest("[data-lc145-paygo]");if(pg){e.preventDefault();const box=pg.closest("[data-lc145-pay]"),ok=box&&Q("[data-lc145-payok]",box);if(ok&&ok.checked)payGo(box);return}
-    const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work_"+wk.getAttribute("data-lc145-work"))}catch(x){}return}
+    const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work")}catch(x){}return}
     const pd=t.closest("[data-lc145-paid]");if(pd){e.preventDefault();paidTap(pd.getAttribute("data-lc145-paid"),+pd.getAttribute("data-elo")||0);return}
     const sp=t.closest("[data-lc145-support]");if(sp){e.preventDefault();openSupport(sp.getAttribute("data-lc145-support"),+sp.getAttribute("data-elo")||0);return}
     if(t.closest("[data-lc145-tour]")){e.preventDefault();try{D.querySelectorAll(".sheet-wrap [data-close]").forEach(b=>b.click())}catch(x){}
@@ -415,7 +367,7 @@ const LC145=(()=>{
       +".lc145-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.lc145-opt{display:grid;gap:2px;text-align:left;font:inherit;color:#e2e8f0;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px 12px;min-height:56px;text-decoration:none;cursor:pointer}.lc145-opt small{color:#94a3b8}.lc145-opt.is-pro{border-color:#38bdf8}"
       +".lc145-example{margin-top:12px;border-top:1px dashed #475569;padding-top:10px}.lc145-exk{color:#fde68a;font-size:13px;margin:0 0 8px}"
       +".lc145-fx{display:grid;gap:6px;margin:0 0 8px}.lc145-row{display:flex;gap:8px;margin:0;align-items:flex-start}.lc145-row>span:last-child{min-width:0;overflow-wrap:anywhere}.lc145-n{flex:none;width:22px;height:22px;border-radius:50%;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}"
-      +".lc145-ev{color:#94a3b8}.lc145-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}.lc145-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.5)}"
+      +".lc145-chip.is-lv{background:rgba(148,163,184,.12);color:#cbd5e1;border-color:#475569}.lc145-miss{margin:0;color:#94a3b8}.lc145-mine,.lc42-mine{margin:0;padding:8px 10px;border-radius:10px;background:rgba(251,191,36,.08);border-left:3px solid #fbbf24;color:#e2e8f0}.lc145-ev{color:#94a3b8}.lc145-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}.lc145-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.5)}"
       +".lc135-mspc li.is-here{border-left:3px solid #f87171;padding-left:6px}.lc135-here{color:#fca5a5;font-weight:800}"
       +".lc145-leak{border:1px solid #334155;border-left:3px solid #f87171;border-radius:10px;padding:8px 10px;margin:6px 0;background:#0f172a}.lc145-leak p{margin:0 0 4px}.lc145-pain{color:#fecaca;font-weight:700}.lc145-cost{color:#fbbf24;font-weight:700;font-size:13px}.lc145-fix .lc145-tag{margin-left:0}"
       +".lc145-ttt{margin:6px 0;padding-left:18px;display:grid;gap:4px}.lc145-ttt li.is-mine{color:#e0f2fe}.lc145-ttt b{color:#38bdf8}.lc145-gain{margin:8px 0;color:#bbf7d0}.lc145-gain small{display:block;color:#94a3b8;font-weight:400}.lc145-inside{margin:10px 0;padding:10px;border-radius:12px;background:#0f172a;border:1px solid #334155}.lc145-inside ul{margin:4px 0 0;padding-left:18px}.lc145-btns{display:flex;gap:6px;flex-wrap:wrap}.lc145-lnk{background:none;border:0;padding:0 4px;color:#38bdf8;font:inherit;text-decoration:underline;cursor:pointer;min-height:36px}.lc145-res{margin:4px 0 0;color:#94a3b8}.lc145-res.is-better{color:#4ade80;font-weight:700}.lc145-sample{margin:2px 0 0;font-size:14px}.lc145-sample a{color:#38bdf8}.lc145-pay{display:grid;gap:8px;margin:10px 0}.lc145-pay .lc99-ok{display:flex;gap:8px;align-items:flex-start;font-size:14px}.lc145-pay .lc99-ok input{min-width:22px;min-height:22px;margin-top:2px}.lc145-anchor{font-size:13px;color:#cbd5e1;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:8px 10px}"
@@ -442,7 +394,7 @@ const LC145=(()=>{
   function watchView(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined")return;if(MO&&MO.__v===v)return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(SNAV.some(x=>x[0]===route())&&!Q("[data-lc145-snav]",v))snav()});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){try{snav();watchView();setTimeout(snav,600);setTimeout(paintResults,700)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,payHTML:payHTML,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
-    _t:{leakOf:leakOf,SOL:SOL,CATS:CATS,takers:takers,hits:hits,parseName:parseName,pawnsOf:pawnsOf,exampleModel:exampleModel,EX_FEN:EX_FEN}};
+  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,mineLine:mineLine,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,payHTML:payHTML,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
+    _t:{leakOf:leakOf,SOL:SOL,CATS:CATS,parseName:parseName,pawnsOf:pawnsOf,exampleModel:exampleModel,EX_FEN:EX_FEN}};
 })();
 /*@@end lc145*/

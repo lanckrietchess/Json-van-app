@@ -136,6 +136,7 @@ with sync_playwright() as p:
     c.close()
     # ---------- the Level 2 sheet, the opening exit, the note after a game ----------
     c, pg = fresh(br, 'trim', APP + '#home', MEMBER)
+    pg.evaluate("Store.set('lc42-onb', Object.assign({}, Store.get('lc42-onb', {}), { m: { leaks: { M: 3, C: 1 }, list: [] } }))")   # 9.125.0: a tendency is only named when a review found one
     pg.evaluate("openSheet({ title: 'Level 2', html: '<ul data-lc42-ovlist><li>x</li></ul>' })"); pg.wait_for_timeout(700)
     out('L1 Level 2 sheet [tendency, MSPC Learn, Make my training schedule]', pg.evaluate("(() => { const b = document.querySelector('[data-lc126-l2]'); return b ? [/biggest tendency/i.test(b.innerText), !!b.querySelector('a[href=\"#learn-mspc\"]'), !!b.querySelector('a[href=\"#schedule\"]')] : null; })()"))
     pg.evaluate(CLOSE); pg.wait_for_timeout(200)
@@ -145,7 +146,7 @@ with sync_playwright() as p:
         const sans = h.slice(0, 7).concat([alt]); const html = V34.reportExtra({ A: { moves: sans.map(s => ({ san: s })), user: 'b', review: null } });
         return { sans: sans, html: html }; } return null; })()""")
     pg.evaluate("(h) => { const d = document.createElement('div'); d.id = 'lc126-test'; d.innerHTML = h; document.querySelector('#view').prepend(d); }", (ex or {}).get('html', ''))
-    out('O1 opening exit under the Trim report [card, the move, the course move, the line button]', pg.evaluate("(() => { const b = document.querySelector('#lc126-test [data-lc126-exit]'); return b ? [/You left/.test(b.innerText), /move 4\\.\\.\\./.test(b.innerText), /The course plays/.test(b.innerText), !!b.querySelector('[data-lc126-line]')] : null; })()"))
+    out('O1 opening exit under the Trim report [card, the move, the course move, the line button]', pg.evaluate("(() => { const b = document.querySelector('#lc126-test [data-lc126-exit]'); return b ? [/Your opening/i.test(b.innerText), /move 4/.test(b.innerText) && /you played/.test(b.innerText), /In my .* course I play/.test(b.innerText), !!b.querySelector('[data-lc126-line]')] : null; })()"))
     pg.click('#lc126-test [data-lc126-line]'); pg.wait_for_timeout(1200)
     out('O2 Learn the right move [the course trainer on that line, learn mode]', pg.evaluate("[location.hash, App.ui.op.screen, App.ui.op.mode, !!App.ui.op.lineId]"))
     pg.evaluate("""window.dispatchEvent(new CustomEvent('lc119-game', { detail: { x: { id: 'cc:new1', t: Date.now() - 600000, color: 'w', opp: 'bob', res: 'loss', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. Ng5 Nh6 *',

@@ -28,7 +28,9 @@ function loadBrain() {
     document: {querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {}, readyState: 'complete'},
     window: {addEventListener: () => {}}, location: {hash: ''}, navigator: {userAgent: ''}, localStorage: {getItem: () => null, setItem: () => {}}};
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'lc83.js'), 'utf8') + ';this.LC83=LC83;', ctx);
+  /* the counting of whole exchanges (deal, forWhat) is private to the module: this tool uses the same functions */
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'lc83.js'), 'utf8').replace(/return\{init:init,/, 'return{deal:deal,forWhat:forWhat,init:init,') + ';this.LC83=LC83;', ctx);
+  if (!ctx.LC83.deal) throw new Error('lc83.js: deal is not where this tool expects it');
   return ctx.LC83;
 }
 export const B = loadBrain();
@@ -55,6 +57,7 @@ function material(fen, me) {
 
 /* the strongest motif in your line, and what it is about */
 const STRONG = ['smothered', 'backRank', 'mateNet', 'fork', 'skewer', 'pin', 'discovered', 'removal', 'deflection', 'trapped', 'promotion'];
+const CHANCE = {fork: 'a fork', skewer: 'a skewer', pin: 'a pin', discovered: 'a discovered attack', removal: 'a guard you can take', deflection: 'a guard you can pull away', trapped: 'a piece of theirs without a safe square', promotion: 'a promotion'};
 function mainMotif(mot) { for (const id of STRONG) { const m = mot.find(x => x.id === id); if (m) return m; } return null; }
 
 const RULE = {
@@ -68,7 +71,7 @@ const RULE = {
     alarm: 'Two of their pieces stand where one of yours could hit both at once.', act: 'For every piece, picture the squares it can reach and ask: does one of them hit two targets?'},
   skewer: {label: 'Skewer', principle: 'When their king or queen stands in front of another piece on one line, attack the front piece: what stands behind falls.',
     alarm: 'Their king (or a big piece) and another piece share one line.', act: 'When two of their pieces share a line, look for a check or attack along it.'},
-  pin: {label: 'Pin', principle: 'A piece in front of its king cannot move: pin it, then attack it again.',
+  pin: {label: 'Pin', principle: 'A piece pinned to its king may not leave the line: pin it, then attack it again.',
     alarm: 'One of their pieces stands in front of its king or queen on an open line.', act: 'Look for pieces lined up with their king or queen, then attack the front piece twice.'},
   discovered: {label: 'Discovered attack', principle: 'Moving a piece out of the way can unmask a second attacker: two threats in one move.',
     alarm: 'One of your pieces stands between your own long-range piece and their target.', act: 'When your piece blocks your own line, move it with a threat of its own.'},
@@ -91,31 +94,54 @@ const RULE = {
   draw: {label: 'Holding the draw', principle: 'In a worse endgame, find the one move that keeps the draw: often the king in front of the pawn, or a check from far away.',
     alarm: 'You are worse, but the material left may not be enough to win.', act: 'When you are worse, ask what drawn position you are aiming for, then find the move that reaches it.'},
   win: {label: 'Converting', principle: 'Ahead in the endgame: activate the king, push the passed pawn, and trade pieces, not pawns.',
-    alarm: 'You are ahead and the position is quiet.', act: 'Ask which of your pieces does the least, and give it a job.'}
+    alarm: 'You are ahead and the position is quiet.', act: 'Ask which of your pieces does the least, and give it a job.'},
+  /* 9.125.0: "ahead in the endgame" was also said of a middlegame with level material */
+  only: {label: 'The only move', principle: 'When one move holds everything together, find it by asking what each other move allows.',
+    alarm: 'One move is much better than all the others here.', act: 'Take your first idea, look at their best reply, and only then compare it with your second idea.'},
+  plan: {label: 'A move with a job', principle: 'Without a check or capture that works, the best move is the one that gives a piece a job or takes a square away from them.',
+    alarm: 'No check and no capture wins here: compare quiet moves.', act: 'Ask which of your pieces does the least, and give it a job.'}
 };
+/* an engine number from `me`'s side, in centipawns (mate = 9999) */
+const pov = (l, me) => (l.mate != null ? ((me === 'w' ? 1 : -1) * l.mate > 0 ? 9999 : -9999) : (me === 'w' ? 1 : -1) * (l.cp || 0));
+/* the solution, and behind it the rest of Stockfish's own line (many solutions are one move long: the point comes later) */
+function fullLine(e) {
+  const p0 = (e.lines[0] && e.lines[0].pv) || [], o = e.ours;
+  if (o.every((u, i) => p0[i] === u)) return p0.length > o.length ? p0.slice() : o.slice();
+  return o.length === 1 && e.after && e.after.pv && e.after.pv.length ? o.concat(e.after.pv) : o.slice();
+}
+/* the key move against Stockfish's next best moves, with the coach that checks every sentence on the board (LC83.diagnose):
+   what the key move does (better) and what goes wrong after the other move (what). A concrete reason beats a quiet one. */
+function versus(d, e, me) {
+  const L = fullLine(e), mv = u => ({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q'}), out = [];
+  e.lines.slice(1).forEach((l, i) => {
+    if (!l.pv || !l.pv.length || l.pv[0] === e.ours[0]) return;
+    const x = B.diagnose({fen: e.P0, color: me, played: mv(l.pv[0]), bestUci: L[0], bestPv: L, replyUci: l.pv[1] || '', replyPv: l.pv.slice(1), replyMate: l.mate,
+      evBefore: pov(e.lines[0], me), evAfter: pov(l, me), prevFen: e.setup ? d.puzzle_fen : null, oppUci: e.setup || null});
+    if (x) out.push({i, san: san(e.P0, l.pv[0]), x, drop: pov(e.lines[0], me) - pov(l, me)});
+  });
+  const weak = z => z.x.id === 'positional' || /^(missedTactic|missedMate)$/.test(z.x.id);
+  return {better: (out.find(z => z.x.better) || {x: {}}).x.better || '', not: out.filter(z => !weak(z))[0] || null, next: out[0] || null};
+}
 
 /* the outcome of the line, in words, from `me`'s side */
-function outcome(e, me, steps, sw) {
+function outcome(e, me, steps, sw, mg) {
   const last = steps[steps.length - 1];
   if (last && last.mate && last.m.color === me) { const n = Math.ceil(steps.length / 2); return {kind: 'mate', n, text: n === 1 ? 'It is mate.' : 'It is mate in ' + n + '.'}; }
   const pov = (l) => (l.mate != null ? {mate: (me === 'w' ? 1 : -1) * l.mate} : {cp: (me === 'w' ? 1 : -1) * (l.cp || 0)});
   const ev = pov(e.lines[0]);
-  if (sw.net >= 1) {
-    const V = n => ({pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9})[n] || 0, plain = a => a.filter(x => !/new/.test(x)).sort((x, y) => V(y) - V(x));
-    let won = plain(sw.won), lost = plain(sw.lost);
-    lost.slice().forEach(x => { const i = won.indexOf(x); if (i >= 0) { won.splice(i, 1); lost.splice(lost.indexOf(x), 1); } });
-    const cnt = a => { const o = {}; a.forEach(x => { o[x] = (o[x] || 0) + 1; }); return Object.keys(o).sort((x, y) => V(y) - V(x)).map(k => (o[k] > 1 ? o[k] + ' ' + k + 's' : 'a ' + k)); };
-    const promo = sw.won.some(x => /new/.test(x));
-    let text;
-    if (!won.length) text = promo ? 'You get a new ' + sw.won.find(x => /new/.test(x)).replace('a new ', '') + '.' : 'You come out ahead in material.';
-    else if (!lost.length) text = 'You win ' + list(cnt(won)).replace(/^a /, 'the ') + '.';
-    else text = 'You win ' + list(cnt(won)) + ' for ' + list(cnt(lost)) + '.';
-    return {kind: 'material', net: sw.net, text: text.replace(/You win a ([a-z]+) for/, 'You win the $1 for')};
+  /* what the whole line wins, every exchange counted to its end; a new queen is named as what it is */
+  const dl = B.deal(steps, me);
+  if (dl.net >= 1) {
+    const won = dl.won.slice(), lost = dl.lost.slice(), pr = steps.filter(st => st.m.color === me && st.m.promotion).map(st => st.m.promotion)[0];
+    const promo = pr && won.includes(pr) && lost.includes('p') ? pr : ''; if (promo) { won.splice(won.indexOf(promo), 1); lost.splice(lost.indexOf('p'), 1); }
+    const w = B.forWhat(won, lost), a = NAME[promo] ? 'You get a new ' + NAME[promo] : '';
+    return {kind: 'material', net: dl.net, promo, rest: w, won, text: (a ? a + (w ? ' and win ' + w : lost.length ? ' for ' + B.forWhat(lost, []) : '') : w ? 'You win ' + w : 'You come out ahead in material') + '.'};
   }
-  if (ev.mate != null && ev.mate > 0) return {kind: 'mating', text: 'The attack leads to mate.'};
-  if (ev.cp != null && Math.abs(ev.cp) < 60) return {kind: 'draw', text: 'It holds the draw.'};
-  if (ev.cp != null && ev.cp >= 200) return {kind: 'win', text: 'The position is winning.'};
-  return {kind: 'better', text: 'It keeps the advantage.'};
+  if (ev.mate != null && ev.mate > 0) return {kind: 'mating', text: 'It leads to mate.'};
+  const c = ev.cp || 0;
+  if (Math.abs(c) < 60) return {kind: 'draw', text: mg ? 'It keeps the game level.' : 'It holds the draw.'};
+  if (c >= 60) return {kind: c >= 150 ? 'win' : 'better', text: 'You are ' + (c >= 900 ? 'completely winning' : c >= 300 ? 'winning' : c >= 150 ? 'clearly better' : 'a bit better') + ' after it.'};
+  return {kind: 'worse', text: 'You are still ' + (c > -150 ? 'a bit worse' : c > -300 ? 'clearly worse' : 'losing') + ', but every other move is worse.'};
 }
 
 /* a short note on each of your moves: the motif it makes, else the threat it creates, else what it does */
@@ -131,7 +157,7 @@ function notesFor(P0, steps, me, mot, oc) {
     else {
       const th = B.threatOf(st.after, me);
       if (!st.m.captured && !st.check && th) note = st.m.san + ' threatens ' + (th.kind === 'mate' ? th.san + ', mate' : th.text.replace(/ would /, ' to ')) + '.';
-      else { const f = B.factText(B.moveFacts(st.before, st.m.from + st.m.to + (st.m.promotion || ''), me), 1); if (f) note = f.replace(/^It /, st.m.san + ' '); }
+      else { const f = B.factText(B.moveFacts(st.before, st.m.from + st.m.to + (st.m.promotion || ''), me), 1); if (f) note = f.replace(/^It /, st.m.san + ' ').replace(/ took their /, ' takes their '); }
     }
     if (i === steps.length - 1 && !st.mate && oc.kind === 'material') note = (note ? note + ' ' : '') + oc.text;
     if (note) ann[key] = {note: note.replace(/\s+/g, ' ').trim()};
@@ -143,7 +169,7 @@ export function rewrite(d, e, ctx) {
   const me = d.side, them = other(me), P0 = e.P0;
   const steps = B.walk(P0, e.ours, 24), sw = B.swingOf(P0, steps, me), mot = B.motifsOf(P0, steps, me, me);
   const key = steps[0], keySan = key.m.san;
-  const oc = outcome(e, me, steps, sw);
+  const mg = /^mg-/.test(d.id), oc = outcome(e, me, steps, sw, mg), V = versus(d, e, me);
   const main = mainMotif(mot);
   /* the quiet move with a threat */
   const keyThreat = !key.check && !key.m.captured ? B.threatOf(key.after, me) : null;
@@ -153,7 +179,7 @@ export function rewrite(d, e, ctx) {
   const runaway = !main && oc.kind !== 'mate' && runner && evMe >= 400 && sw.net < 3;
   const traded = !main && !runaway && evMe >= 250 && steps.some((st, i) => st.m.color === them && st.m.captured && steps[i + 1] && steps[i + 1].m.color === me && steps[i + 1].m.to === st.m.to && VAL[st.m.captured] >= 3);
   const breakthrough = runaway && !B.passed(B.parse(P0), runner[0] + (me === 'w' ? '2' : '7')) && !Object.keys(B.parse(P0)).some(q => q[0] === runner[0] && B.parse(P0)[q].t === 'p' && B.parse(P0)[q].c === me && B.passed(B.parse(P0), q));
-  let kind = runaway ? 'runaway' : main ? main.id : traded ? 'trade' : keyThreat ? 'quietThreat' : oc.kind === 'draw' ? 'draw' : oc.kind === 'material' ? 'material' : 'win';
+  let kind = runaway ? 'runaway' : main ? main.id : traded ? 'trade' : keyThreat ? 'quietThreat' : oc.kind === 'draw' ? (mg ? 'only' : 'draw') : oc.kind === 'material' ? 'material' : oc.kind === 'worse' ? 'only' : mg || material(P0, me).d < 1 ? 'plan' : 'win';
   if (oc.kind === 'mate' && !/smothered|backRank/.test(kind)) kind = 'mateNet';
   if (runaway) oc.text = (breakthrough ? keySan + ' is a breakthrough: it opens the way, and ' : '') + (breakthrough ? 'your ' : 'Your ') + runner[0] + '-pawn on ' + runner + ' runs through: their king cannot catch it.';
   if (kind === 'trade') oc.text = 'After the trade the endgame is won for you.';
@@ -171,7 +197,7 @@ export function rewrite(d, e, ctx) {
   let M;
   if (e.setup) {
     const f = B.factText(B.moveFacts(d.puzzle_fen, e.setup, me), 2);
-    M = SIDE[them] + ' just played ' + setupSan + '. ' + (f ? f + ' ' : '') + (main ? 'It walks into a ' + R.label.toLowerCase() + '.' : keyThreat ? 'It leaves a quiet threat on the board for you.' : oc.kind === 'mate' ? 'It leaves their king without enough defenders.' : 'Ask what it gave up before you look at your own moves.');
+    M = SIDE[them] + ' just played ' + setupSan + '. ' + (f ? f + ' ' : '') + (oc.kind === 'mate' ? 'After it there is a forced mate on the board.' : main && main.ply === 0 && CHANCE[main.id] ? 'After it there is ' + CHANCE[main.id] + '.' : keyThreat ? 'After it a quiet move with a threat works.' : 'Ask what it gave up before you look at your own moves.');
   } else M = 'No last move to read here: the position itself is the question. ' + (oc.kind === 'draw' ? 'Ask first whether you are fighting to win or to hold.' : '');
   /* S: the specifics that the solution uses */
   const Bd = B.parse(P0), mat = material(P0, me);
@@ -194,18 +220,29 @@ export function rewrite(d, e, ctx) {
   let C = 'The line: ' + lineTxt + '. ';
   if (steps.length > 1) {
     const g1 = new Chess(key.after), n = g1.moves().length, reply = steps[1].m.san, top = e.after && e.after.pv && e.after.pv[0] ? san(key.after, e.after.pv[0]) : '';
-    C += n === 1 ? reply + ' is their only legal reply. ' : 'After ' + keySan + ' they have ' + n + ' legal replies; ' + (top && top.replace(/[+#]/g, '') === reply.replace(/[+#]/g, '') ? 'Stockfish\'s best defence is ' + reply + ', and it still fails. ' : 'check the others too, not only ' + reply + '. ');
+    C += n === 1 ? reply + ' is their only legal reply. ' : 'After ' + keySan + ' they have ' + n + ' legal replies' + (top && top.replace(/[+#]/g, '') === reply.replace(/[+#]/g, '') ? '; Stockfish\'s best defence is ' + reply + '. ' : '. Check the others too, not only ' + reply + '. ');
+  } else if (!key.mate) {
+    const more = B.walk(key.after, (e.after && e.after.pv) || [], 5);   /* the solution is one move long: this is how Stockfish goes on */
+    if (more.length > 1) C += 'Stockfish goes on ' + B.sanLine(more, 5) + '. ';
   }
+  if (V.next && oc.kind !== 'mate') { const l = e.lines[V.next.i + 1], v = pov(l, me), dr = Math.round(V.next.drop / 10) / 10;
+    C += v <= -9000 ? 'The next best move, ' + V.next.san + ', runs into a forced mate. ' : pov(e.lines[0], me) < 9000 && dr >= 1 && dr < 30 ? 'The next best move, ' + V.next.san + ', is ' + dr + ' pawns worse. ' : ''; }
   C += oc.text + (under ? ' ' + under : '');
   /* explanation: one or two sentences, the motif and the result */
   const keyFact = B.factText(B.moveFacts(P0, e.ours[0], me), 1);
-  const explanation = oc.kind === 'mate' && steps.length > 1 ? lineTxt + ': mate in ' + oc.n + '.' + (main && main.id !== 'mateNet' ? ' ' + main.text : '') + (under ? ' ' + under : '') : runaway && breakthrough ? oc.text : (main ? main.text : keyThreat ? keySan + ' is quiet, but it threatens ' + keyThreat.san + (keyThreat.kind === 'mate' ? ', mate' : '') + '.' : key.mate ? keySan + ' is mate.' : keyFact ? keyFact.replace(/^It /, keySan + ' ') : 'The key move is ' + keySan + '.') + (oc.kind !== 'mate' || !key.mate ? ' ' + oc.text : '') + (under ? ' ' + under : '');
+  const first = main && main.ply === 0 ? main : null, later = main && main.ply > 0 ? main : null;
+  const begin = first ? first.text : later ? 'It is the start of a line: ' + B.sanLine(steps, later.ply + 1) + '. ' + later.text : '';
+  const does = key.m.promotion ? 'The pawn promotes with ' + keySan + '.' : oc.promo && begin || V.better || (first ? first.text : keyThreat ? keySan + ' is quiet, but it threatens ' + keyThreat.san + (keyThreat.kind === 'mate' ? ', mate' : '') + '.' : later ? begin : keyFact ? keyFact.replace(/^It /, keySan + ' ').replace(/ took their /, ' takes their ') : '');
+  const tail = key.m.promotion && oc.kind === 'material' && oc.promo ? (oc.rest ? 'You also win ' + oc.rest + '.' : '') : oc.text;
+  const said = !tail || oc.kind === 'material' && / wins /.test(does) || oc.kind === 'mating' && / forced mate| checkmate/.test(does) || / perpetual check/.test(does);
+  const why = V.not && oc.kind !== 'mate' ? ' Why not ' + V.not.san + '? ' + V.not.x.what : '';
+  const explanation = oc.kind === 'mate' && steps.length > 1 ? lineTxt + ': mate in ' + oc.n + '.' + (main && main.id !== 'mateNet' ? ' ' + main.text : '') + (under ? ' ' + under : '')
+    : key.mate ? keySan + ' is mate.' + (under ? ' ' + under : '')
+    : runaway && breakthrough ? oc.text
+    : (does || keySan + ' is the only move that works here.') + (said ? '' : ' ' + tail) + (under ? ' ' + under : '') + why;
   /* title, brief */
   /* the biggest piece you win, after equal trades cancel out, and where you take it */
-  const VV = n => ({pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9})[n] || 0;
-  const wonL = sw.won.filter(x => !/new/.test(x)), lostL = sw.lost.filter(x => !/new/.test(x)).slice();
-  const netWon = wonL.filter(x => { const k = lostL.indexOf(x); if (k >= 0) { lostL.splice(k, 1); return false; } return true; }).sort((a, b) => VV(b) - VV(a));
-  const won = netWon[0] || '';
+  const won = oc.kind === 'material' && oc.won.length ? NAME[oc.won.slice().sort((a, b) => VAL[b] - VAL[a])[0]] : '';
   const where = won ? (steps.filter(st => st.m.color === me && st.m.captured && NAME[st.m.captured] === won).pop() || {m: {}}).m.to : '';
   const lastSt = steps[steps.length - 1], promoSt = steps.find(st => st.m.color === me && st.m.promotion);
   let title;
@@ -213,12 +250,12 @@ export function rewrite(d, e, ctx) {
   else if (runaway) title = (breakthrough ? 'Breakthrough: the ' : 'The runaway ') + runner[0] + '-pawn' + (breakthrough ? ' runs' : '');
   else if (kind === 'trade') title = 'Trade into a won endgame';
   else if (main && main.id === 'promotion' && promoSt) title = 'Promote the ' + promoSt.m.from[0] + '-pawn' + (won && won !== 'pawn' ? ' and win the ' + won : '');
-  else if (main) title = R.label + (won ? ' wins the ' + won : oc.kind === 'draw' ? ' holds the draw' : ' with the ' + NAME[steps[main.ply].m.piece]);
+  else if (main) title = R.label + (won ? ' wins the ' + won : oc.kind === 'draw' && !mg ? ' holds the draw' : ' with the ' + NAME[steps[main.ply].m.piece]);
   else if (keyThreat) title = 'A quiet move ' + (won ? 'wins the ' + won : 'with a threat');
-  else if (oc.kind === 'draw') title = 'Find the drawing move';
+  else if (oc.kind === 'draw') title = mg ? 'The move that keeps the balance' : 'Find the drawing move';
   else if (won) title = 'Win the ' + won + (where ? ' on ' + where : '');
   else title = d.title;
-  const goal = runaway ? 'Find the way to make a passed pawn.' : oc.kind === 'mate' ? 'Find the mate in ' + oc.n + '.' : oc.kind === 'draw' ? 'Find the move that holds the draw.' : oc.kind === 'material' ? 'Find the forcing way to win material.' : 'Find the strongest move.';
+  const goal = runaway ? 'Find the way to make a passed pawn.' : oc.kind === 'mate' ? 'Find the mate in ' + oc.n + '.' : oc.kind === 'draw' ? (mg ? 'Find the move that keeps the game level.' : 'Find the move that holds the draw.') : oc.kind === 'material' ? 'Find the forcing way to win material.' : 'Find the strongest move.';
   const brief = SIDE[me] + ' to play. ' + (setupSan ? SIDE[them] + ' just played ' + setupSan + '. ' : '') + goal;
   /* insight blocks */
   const alarm = 'Alarm Signal · ' + R.label + ': ' + R.alarm;
@@ -264,7 +301,9 @@ export function run(content, engine, opts) {
       continue;
     }
     const r = rewrite(d, e);
-    const bad = claimsCheck(textsOf(r), fensOf(d.puzzle_fen || d.fen, d.solution_moves), [], 1);
+    /* everything a text may name: the solution, the rest of Stockfish's line, and the lines of the next best moves */
+    const seen = [...new Set([...fensOf(d.puzzle_fen || d.fen, d.solution_moves), ...fensOf(e.P0, fullLine(e)), ...fensOf(e.P0, e.ours.slice(0, 1).concat((e.after && e.after.pv) || [])), ...e.lines.slice(1).flatMap(l => fensOf(e.P0, l.pv || []))])];
+    const bad = claimsCheck(textsOf(r), seen, B.walk(e.P0, e.ours, 24).map(x => x.m.san), 1);   /* the line itself: an en passant capture is not in the list of a position with the side switched */
     if (bad.length) { report.audit.push({id: d.id, msg: 'generated text failed the check: ' + bad.join(', ') + ' (kept the old text)'}); continue; }
     const topic = (d.tag || '') + ' ' + (d.topic || '');
     report.fit.push({id: d.id, grp, kind: r._kind, topic: d.topic || d.tag || '', title: r.title, line: r._line});

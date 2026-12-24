@@ -66,15 +66,16 @@ const LC119=(()=>{
   }
   /* one analysed game -> its summary (only the player's own moves are in items: g.color is set) */
   function summarise(items,g,color){
-    const lk={M:0,S:0,P:0,C:0,T:0},wl={M:0,S:0,P:0,C:0,T:0},ph={opening:{bl:0,mi:0},middlegame:{bl:0,mi:0},endgame:{bl:0,mi:0}};let bl=0,mi=0,ina=0,best=0,good=0;const acc=[],worst=[];
+    const lk={M:0,S:0,P:0,C:0,T:0},wl={M:0,S:0,P:0,C:0,T:0},ph={opening:{bl:0,mi:0,n:0},middlegame:{bl:0,mi:0,n:0},endgame:{bl:0,mi:0,n:0}};let bl=0,mi=0,ina=0,best=0,good=0;const acc=[],worst=[];
     (items||[]).forEach(it=>{
       if(!it||(color&&it.color!==color))return;
-      if(Number.isFinite(+it.acc))acc.push(+it.acc);
+      if(Number.isFinite(+it.acc))acc.push(+it.acc);if(ph[it.phase])ph[it.phase].n++;   /* 9.125.0: how many own moves in each phase: "0 errors" in an endgame that never came is no strength */
       if(it.cls==="blunder")bl++;else if(it.cls==="mistake")mi++;else if(it.cls==="inaccuracy")ina++;else if(it.cls==="best")best++;else good++;
       if(it.cls==="blunder"||it.cls==="mistake"){
         const k=LETTERS[it.k]?it.k:"S";lk[k]+=it.cls==="blunder"?2:1;wl[k]+=Math.max(0,Math.min(100,+it.loss||0));   /* 9.94.0: the win chance given away, for LC126's Elo cost */
         const p=ph[it.phase]||ph.middlegame;if(it.cls==="blunder")p.bl++;else p.mi++;
-        worst.push({i:it.i,san:it.san,best:it.bestSan||"",k:k,cls:it.cls,ph:it.phase||"",loss:Math.round(+it.loss||0),fen:g&&g.fens?g.fens[it.i]:""});
+        worst.push({i:it.i,san:it.san,best:it.bestSan||"",k:k,cls:it.cls,ph:it.phase||"",loss:Math.round(+it.loss||0),fen:g&&g.fens?g.fens[it.i]:"",
+          t:it.diag&&it.diag.what?String(it.diag.what).slice(0,260):"",b:it.diag&&it.diag.better?String(it.diag.better).slice(0,160):"",l:it.diag&&it.diag.line?{u:(it.diag.line.refU||[]).slice(0,it.diag.line.refN||4),v:(it.diag.line.bestU||[]).slice(0,it.diag.line.bestN||4)}:null});
       }
     });
     worst.sort((a,b)=>b.loss-a.loss);
@@ -94,13 +95,15 @@ const LC119=(()=>{
   /* every analysed game -> the profile */
   function profile(games){
     const done=(games||[]).filter(x=>x&&x.ana&&x.ana.v).sort((a,b)=>(a.t||0)-(b.t||0));
-    const P={games:done.length,lk:{M:0,S:0,P:0,C:0,T:0},wl:{M:0,S:0,P:0,C:0,T:0},bl:0,mi:0,in:0,acc:null,ph:{opening:0,middlegame:0,endgame:0},ops:{},recent:null,older:null,with:{M:0,S:0,P:0,C:0,T:0},half:{a:{M:0,S:0,P:0,C:0,T:0},b:{M:0,S:0,P:0,C:0,T:0}}};
+    const P={games:done.length,lk:{M:0,S:0,P:0,C:0,T:0},wl:{M:0,S:0,P:0,C:0,T:0},bl:0,mi:0,in:0,acc:null,ph:{opening:0,middlegame:0,endgame:0},phg:{opening:0,middlegame:0,endgame:0},ops:{},recent:null,older:null,with:{M:0,S:0,P:0,C:0,T:0},half:{a:{M:0,S:0,P:0,C:0,T:0},b:{M:0,S:0,P:0,C:0,T:0}}};
     if(!done.length)return P;
     const accs=[];
     done.forEach((x,i)=>{const a=x.ana,h=i<done.length/2?"a":"b";
       Object.keys(P.lk).forEach(k=>{P.lk[k]+=a.lk[k]||0;if(a.lk[k])P.with[k]++;P.half[h][k]+=a.lk[k]||0;P.wl[k]+=a.wl?(+a.wl[k]||0):(+a.lk[k]||0)*15});
       P.bl+=a.bl||0;P.mi+=a.mi||0;P.in+=a.in||0;if(a.acc!=null)accs.push(a.acc);
-      Object.keys(P.ph).forEach(p=>{const q=a.ph&&a.ph[p];if(q)P.ph[p]+=(q.bl||0)*2+(q.mi||0)});
+      Object.keys(P.ph).forEach(p=>{const q=a.ph&&a.ph[p];if(q)P.ph[p]+=(q.bl||0)*2+(q.mi||0);
+        /* the games that really reached this phase (5 own moves in it); older summaries have no count: by the length of the game */
+        const e=q&&((q.bl||0)+(q.mi||0))>0;if(e||(q&&q.n!=null?q.n>=5:p==="opening"||(+a.n||0)>=(p==="middlegame"?17:40)))P.phg[p]++});
       const o=a.op||"Other";const r=P.ops[o]||(P.ops[o]={n:0,win:0,loss:0,draw:0,err:0});r.n++;if(x.res)r[x.res]=(r[x.res]||0)+1;r.err+=(a.bl||0)*2+(a.mi||0);
     });
     P.acc=accs.length?Math.round(accs.reduce((s,x)=>s+x,0)/accs.length):null;

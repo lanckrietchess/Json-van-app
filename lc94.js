@@ -22,7 +22,8 @@ const LC94=(()=>{
   const W=window,D=document,VERSION="9.75.0";
   const STEPS=["landing","iab_open","first_open","name_entered","first_review_done","signed_in","install","day2_return","paywall_seen","checkout_started","paid",
     "day7_return","day30_return","kids_visit","kids_start","kids_active3","calm_start","calm_active3",   /* 9.103.0: return on day 7 / 30, Kids and Calm mode */
-    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","dm_demo"];   /* 9.113.0: dm_demo = the no-account road (LC148) */   /* 9.105.0: LC140, the DM-first road */
+    "arm_app","arm_landing","dm_open","dm_claim","gate_seen","gate_install","gate_skip","app_tour_done","plan_seen","pro_tour_done","dm_demo",
+    "review_seen","schedule_work","schedule_paid"];   /* 9.125.0: the first mistake of their own game is on the screen; a tap on "Work on this" or the paid course in the schedule */   /* 9.113.0: dm_demo = the no-account road (LC148) */   /* 9.105.0: LC140, the DM-first road */
   const K_X="lc94-excluded",K_DONE="lc94-done",K_SRC="lc94-src",K_FIRST="lc94-first",K_DEEP="lc94-deep",K_IABX="lc94-iab-x",K_DEV="lc-hub-device";
   const NAME=/^[A-Za-z0-9_-]{2,30}$/,DEV_RE=/^d-[a-z0-9]{12,40}$/;
   const isApp=()=>/\/app(\.html)?$/.test(location.pathname);
@@ -67,7 +68,9 @@ const LC94=(()=>{
   }
   const sent=()=>lsGet(K_DONE,{})||{};
   const preview=h=>/-lanckrietchess\.vercel\.app$/i.test(String(h==null?location.hostname:h));
-  const excluded=()=>{try{return!!lsGet(K_X,0)||preview()||/[?&]lc94=0(&|$)/.test(location.search)}catch(e){return false}};
+  /* 9.125.0: page checkers and crawlers are no players (a browser driven by a script counts only outside the live address: the tests) */
+  const robot=(ua,drv,host)=>/bot\b|crawl|spider|lighthouse|pagespeed|vercel|preview\b/i.test(String(ua||""))||(!!drv||/headless/i.test(String(ua||"")))&&/(^|\.)lanckrietchesstrainerhub\.vercel\.app$/i.test(String(host||""));
+  const excluded=()=>{try{return!!lsGet(K_X,0)||preview()||robot(navigator.userAgent,navigator.webdriver,location.hostname)||/[?&]lc94=0(&|$)/.test(location.search)}catch(e){return false}};
   let xAsked=0;
   /* the owner's device: never counted again; with a session token the server also drops its old rows (admin only) */
   function excludeMe(token){
@@ -91,9 +94,22 @@ const LC94=(()=>{
     if(t)excludeMe(t);else lsSet(K_X,Date.now());
   }
   const pending={};
+  /* 9.125.0: Android Instagram and Facebook hand the page to Chrome by themselves (LC87, after 0.6 s), and one person was counted twice:
+     once here and once in Chrome. In those apps the steps wait until this page has stayed on screen for 2.5 seconds. */
+  let HOLD=null;
+  function held(name){
+    if(HOLD===false)return false;
+    if(HOLD===null){
+      let a=false;try{a=!!(W.LC87&&W.LC87.on&&W.LC87.android&&/Instagram|Facebook/.test(W.LC87.app)&&sessionStorage.getItem("lc87-auto"))}catch(e){}
+      if(!a){HOLD=false;return false}
+      HOLD=[];let seen=0;const t=setInterval(()=>{seen=D.visibilityState==="hidden"?0:seen+500;if(seen<2500)return;clearInterval(t);const q=HOLD;HOLD=false;q.forEach(n=>step(n))},500);
+    }
+    if(HOLD.indexOf(name)<0)HOLD.push(name);return true;
+  }
   function step(name){
     try{
       if(STEPS.indexOf(name)<0||name==="paid"||admin()||excluded())return false;
+      if(!sent()[name]&&held(name))return true;
       if(sent()[name]||pending[name])return false;
       const ep=endpoint();if(!ep||typeof fetch!=="function")return false;
       pending[name]=1;
@@ -173,8 +189,15 @@ const LC94=(()=>{
 
   /* ---------- the in-app browser step (LC88 source "iab"): keep this review, open it in Chrome / Safari ---------- */
   function reviewDone(){
-    try{if(typeof LC42!=="undefined"&&/^(sys|libq|second|done)$/.test(String(LC42._t.st().step||"")))return true}catch(e){}
+    /* 9.125.0: a first review that ended without a game (LC42's "ab") is not a finished review */
+    try{if(typeof LC42!=="undefined"){const s=LC42._t.st();if(!s.ab&&/^(sys|libq|second|done)$/.test(String(s.step||"")))return true}}catch(e){}
     return trimCount()>0;
+  }
+  /* 9.125.0: the moment that counts: a mistake of their own game stands on the screen (LC42's card, the review in the DM, the result under the Trim board) */
+  function reviewSeen(){
+    const vis=q=>{const e=D.querySelector(q);if(!e)return false;const r=e.getBoundingClientRect();return r.height>40&&r.bottom>0&&r.top<W.innerHeight};
+    try{if(typeof LC42!=="undefined"){const s=LC42._t.st();if(s.m&&s.m.list&&s.m.list.length&&vis(".lc42-tease [data-lc42-mb]"))return true}}catch(e){}
+    return vis(".lc135-rev")||vis("section[data-lc162] h2")||trimCount()>0;
   }
   function resumeUrl(){
     let site="",user="";
@@ -243,6 +266,7 @@ const LC94=(()=>{
     if(D.hidden)return;
     checkOwner();
     const s=sent();
+    if(!s.review_seen&&reviewSeen())step("review_seen");
     if(!s.first_review_done&&reviewDone())step("first_review_done");
     if(!s.paywall_seen&&D.querySelector(".lc90-sheet")&&!admin())step("paywall_seen");
   }
@@ -297,6 +321,6 @@ const LC94=(()=>{
     }catch(e){console.error("lc94",e)}
   }
   return{VERSION:VERSION,STEPS:STEPS,init:init,step:step,excludeMe:excludeMe,excluded:excluded,deepStart:deepStart,iabStep:iabStep,src:src,
-    _t:{preview:preview,ownerHere:ownerHere,readHand:readHand,captureSource:captureSource,platformOf:platformOf,attrFromSource:attrFromSource,quickStart:quickStart,readDeep:readDeep,resumeUrl:resumeUrl,reviewDone:reviewDone,dev:dev,watch:watch}};
+    _t:{robot:robot,held:()=>HOLD,preview:preview,ownerHere:ownerHere,readHand:readHand,captureSource:captureSource,platformOf:platformOf,attrFromSource:attrFromSource,quickStart:quickStart,readDeep:readDeep,resumeUrl:resumeUrl,reviewDone:reviewDone,dev:dev,watch:watch}};
 })();
 /*@@end lc94*/

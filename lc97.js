@@ -142,7 +142,7 @@ const LC97=(()=>{
   const WHY={sign_in:"Sign in first: the offer is tied to your account.",consent:"Tick the box first: it confirms Pro may start right away.",used:"You already used this one-time offer.",already_member:"You already have Pro.",
     dismissed:"This offer was closed.",offer_expired:"This offer has ended.",not_offered:"This offer is not open on your account.",trial_running:"Your trial is still running.",
     no_trial:"This offer is for members whose trial ended.",in_progress:"A checkout for this offer is already being opened. Try again in a moment.",
-    not_ready:"The offer is not switched on on the server yet (sql/20261119100000_lc97_trial_downsell.sql).",slow_down:"Too many tries. Wait a minute.",
+    not_ready:"This offer is not open right now. Nothing was charged.",slow_down:"Too many tries. Wait a minute.",
     network:"No connection reached the payment server. Nothing was charged.",not_configured:"Checkout is not set up on this build."};
   async function stripeCall(path,body){
     const c=cfgSB();if(!c.url)return{ok:false,reason:"not_configured",status:0};

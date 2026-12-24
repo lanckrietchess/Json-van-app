@@ -1,6 +1,7 @@
 # Keep the server code, the tests, the build scripts and the notes off the public site.
-# The site itself is: index.html (landing), app.html (the app), reset.html, privacy.html, delete-account.html, sw.js,
-# manifest.webmanifest, version.json, content.json, json, mspc-notes.json, puzzle-alts.json, short-texts.json, icons/, assets/, engine/.
+# The site itself is: index.html (landing), app.html (the app), kids / seniors / clubs / newyear / buy / l / stage / 404.html, reset.html,
+# privacy.html, terms.html, delete-account.html, sw.js, robots.txt, sitemap.xml, data/,
+# manifest.webmanifest, version.json, content.json, mspc-notes.json, puzzle-alts.json, short-texts.json, icons/, assets/, engine/.
 server/
 server-lc34/
 server-lc35/
@@ -12,6 +13,9 @@ browser/
 build/
 tools/
 scripts/
+# the raw course exports, the book's manuscript and internal documents
+sources/
+docs/
 lc31-tests/
 lc32-tests/
 lc34-tests/

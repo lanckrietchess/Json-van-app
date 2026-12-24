@@ -29,12 +29,14 @@ const LC93=(()=>{
     const B=LC83.parse(fen),sum=c=>Object.keys(B).reduce((t,q)=>t+(B[q].c===c&&B[q].t!=="k"?VAL[B[q].t]:0),0),d=sum(me)-sum(other(me));
     return d===0?"Material is level.":d>0?"You are "+(d===1?"a pawn":d+" pawns' worth")+" up.":"You are "+(d===-1?"a pawn":-d+" pawns' worth")+" down.";
   }
-  function factsM(fen,lm,me){
+  function factsM(fen,lm,me,real){
     const out=[],them=other(me);
-    const pf=prevFen(fen,lm);
+    /* the real position before their move when it is known (then a capture is known too), else the piece put back on its square */
+    let pf=null;if(real&&lm)try{const g=new Chess(real);if(g.move({from:lm.from||lm[0],to:lm.to||lm[1],promotion:lm.promotion||"q"})&&g.fen().split(" ")[0]===String(fen).split(" ")[0])pf=real}catch(e){}
+    pf=pf||prevFen(fen,lm);
     if(pf){const from=lm.from||lm[0],to=lm.to||lm[1];const f=LC83.moveFacts(pf,from+to,me);const t=f?LC83.factText(f,3):"";
-      const B=LC83.parse(fen),p=B[to];out.push("Their "+(p?NAME[p.t]:"piece")+" went from "+from+" to "+to+(t?": "+t.replace(/^It /,"it ").replace(/\. It /g,"; it "):"."))}
-    const th=LC83.threatOf(fen,them);
+      const B=LC83.parse(fen),p=B[to];out.push("Their "+(p?NAME[p.t]:"piece")+" went from "+from+" to "+to+(t?": "+t.replace(/^It /,"it ").replace(/^The /,"the ").replace(/\. It /g,"; it ").replace(/\. The /g,"; the "):"."))}
+    const th=LC83.threatOf(fen,them,1);   /* a pawn counts too */
     out.push(th?"Their threat now: "+th.text+".":"They threaten nothing concrete right now: no mate and no capture that wins material.");
     return out;
   }
@@ -65,14 +67,14 @@ const LC93=(()=>{
     const last=st[st.length-1];
     if(last&&last.mate&&last.m.color===me)out.push("The line ends in mate.");
     else if(sw&&sw.net>0){const w=sw.net>=9?"about a queen":sw.net>=5?"about a rook":sw.net>=3?"a piece":sw.net===1?"a pawn":sw.net+" pawns";out.push("The line wins "+w+".")}
-    else if(sw&&sw.net<0)out.push("The line gives "+(-sw.net)+" pawn"+(sw.net===-1?"":"s")+"' worth of material: the point is the position, not the count.");
+    else if(sw&&sw.net<0)out.push("The line gives "+(-sw.net)+(sw.net===-1?" pawn’s":" pawns’")+" worth of material: the point is the position, not the count.");
     return out;
   }
   function facts(k,o){
     if(!ok()||!o||!o.fen)return[];
     const me=o.side||sideOf(o.fen);
     try{
-      if(k==="M")return factsM(o.fen,o.lastMove,me);
+      if(k==="M")return factsM(o.fen,o.lastMove,me,o.prevFen||"");
       if(k==="S")return factsS(o.fen,me);
       if(k==="P")return factsP(o.fen,o.ucis||lineUcis(o.fen,o.pgn));
       if(k==="C")return factsC(o.fen,o.ucis||lineUcis(o.fen,o.pgn),me);

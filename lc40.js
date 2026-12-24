@@ -30,7 +30,7 @@ const LC40=(()=>{
   /* an exercise was finished (the XP award is the common end of a puzzle, drill or lesson step): show what waited, after the result had a moment */
   function complete(){
     if(!queue.length)return;
-    clearTimeout(ct);ct=setTimeout(()=>flush(true),1400);
+    clearTimeout(ct);ct=setTimeout(()=>flush(hashNow()!=="trim"),1400); /* 9.36.0: on Trim they wait until the person leaves the result */
   }
   const classify=o=>{
     const t=String(o&&o.title||""),c=" "+String(o&&o.cls||"")+" ";
@@ -88,7 +88,9 @@ const LC40=(()=>{
   function paintNudge(route){
     const v=Q("#view");if(!v)return;
     const on=Q("#lc40-nudge",v);
-    const want=NUDGE.has(route)&&!sess()&&!admin()&&Date.now()-(+rd("lc40-nudge",0)||0)>3*864e5&&!Q(".board-host,.trainer",v);
+    /* 9.27.0 value first: no sign-in hint before the first finished review (LC53 asks once, right after it) */
+    const reviewed=(()=>{try{const t=Store.get("lc-hub-trim-stats-v1",{})||{};return Object.keys(t.games||{}).length>0}catch(e){return true}})();
+    const want=NUDGE.has(route)&&reviewed&&!sess()&&!admin()&&Date.now()-(+rd("lc40-nudge",0)||0)>3*864e5&&!Q(".board-host,.trainer",v);
     if(!want){if(on)on.remove();return}
     if(on)return;
     const a=document.createElement("aside");a.id="lc40-nudge";a.className="lc40-nudge";a.setAttribute("role","note");

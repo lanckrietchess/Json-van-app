@@ -213,5 +213,5 @@ const LC59=(()=>{
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)afterRender()});
     setTimeout(()=>{try{run(false)}catch(e){}},12000);
   }
-  return{init:init,afterRender:afterRender,run:run,verify:verify,status:status,openAdmin:openAdmin,openFor:openFor,cardHTML:cardHTML,NICE:NICE,version:"9.32.0"};
+  return{init:init,afterRender:afterRender,run:run,verify:verify,status:status,openAdmin:openAdmin,openFor:openFor,cardHTML:cardHTML,NICE:NICE,version:"9.33.0"};
 })();

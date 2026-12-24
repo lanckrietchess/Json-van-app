@@ -101,7 +101,7 @@ const LC120=(()=>{
   }
   function panel(html){const p=Q("#lc120-panel");if(p)p.innerHTML='<div class="lc120-step">'+html+'</div>'}
   const head=(k,t)=>'<p class="lc120-k"><span class="lc120-letter l-'+k+'">'+k+'</span> '+E(t)+'</p>';
-  const facts=k=>{try{const p=cur();return LC93.html(k,{fen:p.fen,side:p.side,lastMove:mv(p.prev),ucis:k==="P"?[]:(p.solution||[p.best])})}catch(e){return""}};
+  const facts=k=>{try{const p=cur();return LC93.html(k,{fen:p.fen,side:p.side,lastMove:mv(p.prev),prevFen:p.prev_fen||"",ucis:k==="P"?[]:(p.solution||[p.best])})}catch(e){return""}};
   function verdict(ok,txt){return'<p class="lc120-v '+(ok===true?"ok":ok===false?"no":"half")+'">'+(ok===true?ic("check")+" Right. ":ok===false?ic("xmark")+" Not quite. ":ic("circle-half-stroke")+" Partly. ")+E(txt||"")+'</p>'}
   function nextBtn(label,act){return'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc120="'+act+'">'+E(label)+' '+ic("arrow-right")+'</button></div>'}
 

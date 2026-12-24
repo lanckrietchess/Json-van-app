@@ -58,7 +58,7 @@ with sync_playwright() as p:
     out('deep link [no first-run sheet, no source question, onboarded, Chess.com name, road step, site, user]', pg.evaluate("[!document.querySelector('.lc80-onb'), !document.querySelector('.lc30-ask-box'), App.onboarded, App.profile.chess_com_username, LC42._t.st().step, LC42._t.st().site, LC42._t.st().user]"))
     out('deep link [address keeps only the source, attribution from the source, first-run answer]', pg.evaluate("[location.search, (LC30.state().attr || {}).detail, (Store.get('lc80-onb', {}) || {}).via]"))
     out('deep link [the latest games were fetched from Chess.com]', len([x for x in CALLS if x[0] == 'chesscom']) > 0)
-    out('deep link [steps]', sorted(set(steps())))
+    out('deep link [steps: the app opened and the name is in; the first mistake may already be on the screen (9.125.0: review_seen), the review is not finished yet]', [[x for x in ('arm_app', 'first_open', 'name_entered') if x in steps()], sorted(set(steps()) - {'arm_app', 'first_open', 'name_entered', 'review_seen'})])
     try: pg.wait_for_function("!!LC42._t.st().g1 && !!LC42._t.st().g1.pgn", timeout=60000)
     except Exception: pass
     out('deep link [the latest game is on the device, the first-mistake sheet is open]', pg.evaluate("[!!(LC42._t.st().g1 && LC42._t.st().g1.pgn), !!document.querySelector('.lc42-tease')]"))
@@ -86,7 +86,7 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:8765/app.html#upgrades'); pg.wait_for_timeout(3000)
     out('upgrades [first button, nav label]', [pg.evaluate("(b => b ? b.textContent.trim() : '')(document.querySelector('[data-up-try]'))"), pg.evaluate("[...document.querySelectorAll('#tabs [data-n5]')].map(a => a.innerText.trim())[0]")])
     del CALLS[:]
-    pg.click('[data-up-try]'); pg.wait_for_timeout(1500)
+    pg.click('[data-lc160="trial"]'); pg.wait_for_timeout(1500)   # 9.125.0: the page starts with one question (LC160); the old row of buttons is hidden
     out('Try Pro free [offer title, no intro-week line, not counted as the Day-7 pop-up]', [pg.evaluate("(s => s ? s.innerText.split('\\n').filter(Boolean)[0] : '')(document.querySelector('.lc90-sheet'))"), pg.evaluate("!/intro week is over|goes back to 1 token/.test((document.querySelector('.lc90-sheet') || {}).innerText || '')"), [x[1].get('p_kind') for x in CALLS if x[0] == 'pwlog']])
     c.close()
     # C. Instagram on Android: nothing blocked, Install opens the screen with "Review my last game here", the app boots
@@ -95,6 +95,8 @@ with sync_playwright() as p:
     c = ctx(br, UA_IG_A, init=nav); pg = c.new_page(); watch(pg, 'ig-a')
     pg.goto('http://127.0.0.1:8765/index.html?src=mc_ig'); pg.wait_for_timeout(1500)
     out('ig-android landing [soft, page visible, no screen yet, hero visible, auto-try Chrome once]', pg.evaluate("[window.__lcIab, document.documentElement.classList.contains('lc-iab'), !document.getElementById('lc87'), !!document.querySelector('.hero') && getComputedStyle(document.querySelector('.hero')).display !== 'none', window.__navs.filter(u => u.indexOf('intent://') === 0).length]"))
+    out('ig-android landing [no step yet: the page may still move to Chrome by itself, one person counts once]', sorted(set(steps())))
+    pg.wait_for_timeout(2600)
     out('ig-android landing [steps]', sorted(set(steps())))
     pg.click('.hero [data-install]'); pg.wait_for_timeout(400)
     out('ig-android Install [screen, title, big button, scheme, here link, still on the landing page]', pg.evaluate("[!!document.getElementById('lc87'), document.getElementById('lc87-h').textContent, document.getElementById('lc87-go').textContent, document.getElementById('lc87-go').getAttribute('href').split(':')[0], document.getElementById('lc87-here').getAttribute('href'), location.pathname]"))

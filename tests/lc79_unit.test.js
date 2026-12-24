@@ -1,6 +1,8 @@
 const fs=require('fs');const {Chess}=require('chess.js');global.Chess=Chess;
 global.Store={m:{},get(k,d){return k in this.m?this.m[k]:d},set(k,v){this.m[k]=v}};global.toast=()=>{};
 global.window=global;global.location={hash:"",host:"lanckrietchesstrainerhub.vercel.app"};global.document={querySelector:()=>null,querySelectorAll:()=>[]};
+/* 9.125.0: the motif of a mistake comes from the verified coach (LC83.diagnose) */
+global.LC83=new Function(fs.readFileSync(require('path').join(__dirname,'..','lc83.js'),'utf8')+';return LC83;')();
 const src=fs.readFileSync(require('path').join(__dirname,'..','lc79.js'),'utf8');const LC79=new Function(src.replace('/*@@module lc79*/','').replace('/*@@end lc79*/','')+';return LC79;')();
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+m)};
 // alignLive: speech 1.0-2.5s and 3.0-4.0s; captions start in silence
@@ -20,11 +22,13 @@ let it={i:8,color:"w",san:"Nxf7",num:5,best:"e5f3",reply:"g5g2",replySan:"Qxg2",
 let mo=LC79.motifOf(g,it);ok(!!mo&&!!mo.id,'motif found: '+mo.id+' / '+mo.text);
 // fork test: position where reply Nc2+ forks king and rook
 g=G("1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5 Qg5 5.Bxf7+ Ke7 6.d4 Qxg2 7.Rf1 Qxe4+ 8.Be2 Nf3#");
-// simpler: craft by FEN-free: White Ke1 Ra1, Black knight can go to c2. Use direct fens
-const f1="r3k2r/8/8/8/3n4/8/8/R3K2R w KQkq - 0 1";const a=new Chess(f1);const m1=a.move("Rh2");
-const g2={moves:[{san:"Rh2",color:"w",from:"h1",to:"h2",num:1}],fens:[f1,a.fen()],headers:{}};
-mo=LC79.motifOf(g2,{i:0,color:"w",san:"Rh2",num:1,best:null,reply:"d4c2",replySan:"Nc2+"});
-ok(mo.id==="fork",'knight check+attack recognised: '+mo.id+' / '+mo.text);
+// the rook steps into a knight fork; only their first move is known, so LC83 plays the fork out itself and proves it
+const f1="4k3/8/8/8/3n4/8/7P/3RK3 w - - 0 1";const a=new Chess(f1);const m1=a.move("Ra1");
+const g2={moves:[{san:"Ra1",color:"w",from:"d1",to:"a1",num:1}],fens:[f1,a.fen()],headers:{}};
+mo=LC79.motifOf(g2,{i:0,color:"w",san:"Ra1",num:1,best:null,reply:"d4c2",replySan:"Nc2+"});
+ok(mo.id==="fork"&&/Nc2\+ forks your king on e1 and your rook on a1/.test(mo.text),'knight fork proven from one move: '+mo.id+' / '+mo.text);
+const e1=LC79.motifOf({moves:[{san:"h3",color:"w",from:"h2",to:"h3",num:1}],fens:["4k3/8/8/8/3n4/8/7P/3RK3 w - - 0 1","4k3/8/8/8/3n4/7P/8/3RK3 b - - 0 1"],headers:{}},{i:0,color:"w",san:"h3",num:1,best:"d1d4",reply:"d4c2",replySan:"Nc2+"});
+ok(e1.id==="missedTactic"&&/Rxd4/.test(e1.text),'a check that wins nothing is not called a fork; the free knight is named: '+e1.id+' / '+e1.text);
 // hanging piece
 const f3="4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1";const b3=new Chess(f3);b3.move("Qd4");
 mo=LC79.motifOf({moves:[{san:"Qd4",color:"w",from:"d1",to:"d4",num:1}],fens:[f3,b3.fen()],headers:{}},{i:0,color:"w",san:"Qd4",num:1,reply:"d5d4",replySan:"Qxd4"});
@@ -32,7 +36,7 @@ ok(mo.id==="hanging",'hanging piece: '+mo.id);
 // mate missed
 const f4="6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1";const b4=new Chess(f4);b4.move("Kf1");
 mo=LC79.motifOf({moves:[{san:"Kf1",color:"w",from:"g1",to:"f1",num:1}],fens:[f4,b4.fen()],headers:{}},{i:0,color:"w",san:"Kf1",num:1,best:"a1a8",reply:null});
-ok(mo.id==="mate",'missed mate in 1: '+mo.label);
+ok(mo.id==="missedMate",'missed mate in 1: '+mo.label);
 // trimmed pgn
 g=G("1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5 Qg5 5.Nxf7 Qxg2 6.Rf1");
 const tp=LC79.trimmedPgn(g,{i:8,color:"w",san:"Nxf7",num:5,cls:"blunder",bestSan:"Nf3",replySan:"Qxg2"});

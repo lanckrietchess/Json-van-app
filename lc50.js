@@ -26,6 +26,7 @@ const LC50=(()=>{
     const p=rd(PRE,null);
     return p&&p.k===pkey(site,user)&&p.r&&p.g&&p.g.pgn&&Date.now()-(+p.at||0)<PRE_TTL?p:null;
   }
+  let LIVE=null;   /* where the early scan is: the waiting screen (LC42.teaser) shows it */
   function preStart(site,user){
     try{
       site=site==="lichess"||site==="li"?"lichess":"chesscom";user=String(user||"").trim();
@@ -34,7 +35,8 @@ const LC50=(()=>{
       if(preReady(site,user))return Promise.resolve(preReady(site,user));
       if(preP&&preK===k)return preP;
       if(!firstTime())return null;
-      preK=k;
+      preK=k;LIVE=null;
+      const mine=()=>preK===k;                   /* 9.125.0: another name was typed: this scan stops instead of fighting for the engine */
       preP=(async()=>{
         try{
           /* 9.75.0: the last LOST game first, then the others, up to 3 games until one has a real mistake (LC42._t.gameOrder) */
@@ -42,11 +44,12 @@ const LC50=(()=>{
           const list=ord(gs).slice(0,3);if(!list.length)return null;
           const fm=(LC42._t&&LC42._t.firstMistake)||LC42.firstMistake;if(typeof fm!=="function")return null;
           let g=null,r=null;
-          for(const x of list){const rr=await fm(x,()=>{},()=>true);if(!rr)return null;if(!r){g=x;r=rr}if(!rr.none){g=x;r=rr;break}}
+          for(const x of list){if(!mine())return null;window.__lc42Busy=true;
+            const rr=await fm(x,(p,i,fens,pass)=>{if(mine())LIVE={g:x,color:x.color,frac:p,i:i,fens:fens,pass:pass}},mine);if(!rr)return null;if(!r){g=x;r=rr}if(!rr.none){g=x;r=rr;break}}
           if(!r)return null;
           const rec={k:k,at:Date.now(),g:{pgn:String(g.pgn).slice(0,60000),color:g.color==="b"?"b":"w",res:g.res||"",opp:g.opp||"",t:+g.t||0},r:r};
           wr(PRE,rec);return rec;
-        }catch(e){return null}
+        }catch(e){return null}finally{if(mine())window.__lc42Busy=false}
       })();
       preP.then(()=>{if(preK===k)preP=null},()=>{preP=null});
       return preP;
@@ -296,5 +299,5 @@ const LC50=(()=>{
       window.addEventListener("lc39-signed-in",()=>{adoptP=null;adoptNow()});
     }catch(e){console.error("lc50",e)}
   }
-  return{init:init,afterRender:afterRender,pre:{start:preStart,ready:preReady,wait:preWait,firstTime:firstTime},batch:{silent:silent},profile:{collect:collect,apply:apply,save:save,adopt:adoptNow,fetchMeta:fetchMeta},metrics:{mount:mountMetrics},_t:{stripTools:stripTools,mergeBag:mergeBag,sig:sig}};
+  return{init:init,afterRender:afterRender,pre:{start:preStart,ready:preReady,wait:preWait,firstTime:firstTime,live:()=>LIVE},batch:{silent:silent},profile:{collect:collect,apply:apply,save:save,adopt:adoptNow,fetchMeta:fetchMeta},metrics:{mount:mountMetrics},_t:{stripTools:stripTools,mergeBag:mergeBag,sig:sig}};
 })();

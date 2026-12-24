@@ -160,7 +160,7 @@ const LC53=(()=>{
   }
 
   /* ======================= 5. review feel: badges and sounds ======================= */
-  const KIND={brilliant:["!!","Brilliant"],great:["!","Great move"],best:["★","Best move"],good:["✓","Good move"],inaccuracy:["?!","Inaccuracy"],mistake:["?","Mistake"],blunder:["??","Blunder"],missed:["✕","Missed win"]};
+  const KIND={brilliant:["!!","Brilliant"],great:["!","Great move"],best:["★","Best move"],good:["✓","Good move"],inaccuracy:["?!","Inaccuracy"],mistake:["?","Mistake"],blunder:["??","Blunder"],missed:["✕","Missed chance"]};
   function kindOf(mv){const k=mv&&Q(".v6-k",mv);if(!k)return"";const m=String(k.className).match(/v6-k-([a-z]+)/);return m&&KIND[m[1]]?m[1]:""}
   function sanOf(mv){const c=mv.cloneNode(true);QA(".t,.v6-k",c).forEach(x=>x.remove());return String(c.textContent||"").trim()}
   function destOf(san,ply){

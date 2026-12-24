@@ -18,14 +18,14 @@ ROWS = [
   ('r1b1q1k1/pp1n1pbp/6p1/4N3/3QP3/2N4P/PPP2PP1/R4RK1 w - - 1 15', 'f2f4', False),
   ('r1b1kbnr/pp2pppp/2p5/q7/1n6/P1NB1N2/1PPP1PPP/R1BQK2R w KQkq - 0 7', 'a3b4', True),
   ('1n5k/2p4p/1p1p2p1/1P1B2P1/3P2r1/7q/2PN1P2/R2QR1K1 w - - 2 25', 'd1g4', True),
-  ('r4rk1/4bppp/pqp1p3/3pP3/1P6/P1NQBn2/4KP1P/R6R b - - 1 18', 'd5d4', True),
+  ('r4rk1/4bppp/pqp1p3/3pP3/1P6/P1NQBn2/4KP1P/R6R b - - 1 18', 'd5d4', False),   # 9.125.0: they take the knight, the pawn takes the bishop: a trade
   ('2Q5/p3r1pk/1p5p/4N3/P2P4/2n1P2P/5PPK/4q3 b - - 3 37', 'e1f2', True),
   ('r2qr3/pppk1ppp/2np4/3N4/3N4/8/PPP1QPPP/R3K2R w KQ - 1 13', 'd5e3', True),
   ('r1bq1rk1/ppppnppp/2n5/4P3/3P4/2PB1N2/P1PB2PP/R2QK2R w KQ - 3 11', 'd3h7', True),
   ('r2q3r/1p5p/pn4k1/4QRb1/P2PNn2/8/1P3PPP/R5K1 b - - 7 24', 'h7h6', False),
   ('2Q3k1/1p2bppp/4p3/p2pP3/N5P1/P2qPn2/6KP/5R2 b - - 0 26', 'e7f8', True),
   ('rnb2r1k/ppp2Bp1/7p/2N3NQ/1q6/3P4/PPP3PP/R3KR2 w Q - 1 16', 'c2c3', True),
-  ('r1b1r1k1/ppN3pp/2n5/3p4/8/7P/PPP1BPq1/R2QKR2 b Q - 1 16', 'c8h3', True),
+  ('r1b1r1k1/ppN3pp/2n5/3p4/8/7P/PPP1BPq1/R2QKR2 b Q - 1 16', 'c8h3', False),   # 9.125.0: the exchange for a pawn, one point: the engine's line decides (lineSacrifice)
   ('2kr4/5p2/p6p/1pP5/P2Q1P2/8/6PP/1R2r1K1 w - - 0 30', 'b1e1', True),
   ('r1bq1rk1/ppp1b2p/2n2pp1/3pP2Q/3P4/2PB4/P1P1N1PP/R1B1K2R w KQ - 0 11', 'd3g6', True),
   ('r4rk1/pp2pppp/8/8/8/8/PPP2PPP/R4RK1 w - - 0 1', 'a2a3', False),
@@ -52,8 +52,9 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(300)
     got = pg.evaluate("(rows => rows.map(r => isSacrifice(r[0], r[1])))(%s)" % json.dumps([[a, b] for a, b, _ in ROWS]))
     out('sacrifice rule [the same answer as master_games.py on 16 positions]', [g == e for g, (_, _, e) in zip(got, ROWS)].count(True))
-    out('sacrifice details [Bxh7+ the moved bishop, d4 leaves the knight on f3, Qb8+ the queen]', pg.evaluate("""[JSON.stringify(sacrificeOf('r1bq1rk1/ppppnppp/2n5/4P3/3P4/2PB1N2/P1PB2PP/R2QK2R w KQ - 3 11', 'd3h7')),
-      JSON.stringify(sacrificeOf('r4rk1/4bppp/pqp1p3/3pP3/1P6/P1NQBn2/4KP1P/R6R b - - 1 18', 'd5d4')), JSON.stringify(sacrificeOf('4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16', 'b3b8'))]"""))
+    out('sacrifice details [Bxh7+ the moved bishop, axb4 leaves the rook on a1, Qb8+ the queen; a queen trade and a rook taken back are none]', pg.evaluate("""[JSON.stringify(sacrificeOf('r1bq1rk1/ppppnppp/2n5/4P3/3P4/2PB1N2/P1PB2PP/R2QK2R w KQ - 3 11', 'd3h7')),
+      JSON.stringify(sacrificeOf('r1b1kbnr/pp2pppp/2p5/q7/1n6/P1NB1N2/1PPP1PPP/R1BQK2R w KQkq - 0 7', 'a3b4')), JSON.stringify(sacrificeOf('4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16', 'b3b8')),
+      sacrificeOf('r1bk2nr/ppNp1ppp/2n3q1/4p3/1bB1P1Q1/8/PPPP1PPP/R1B1K1NR w KQ - 1 7', 'g4g6'), sacrificeOf('r1bk3r/ppN2p1p/3p2p1/4p3/2B1P1nq/5Q1P/PPPP1bP1/R1B2RK1 w - - 0 13', 'f1f2')]"""))
     out('LC103 [a quiet move before a later sacrifice is not one; Qb8+ is; a capture line where they take 2+ is]', pg.evaluate("""(() => { const T = LC103._t;
       const quiet = T.sacOf('r2q3r/1p5p/pn4k1/4QRb1/P2PNn2/8/1P3PPP/R5K1 b - - 7 24', ['h7h6', 'f5f4', 'g5f4', 'e5f4', 'h8f8'], 'b', 'h7h6');
       const opera = T.sacOf('4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16', ['b3b8', 'd7b8', 'd1d8'], 'w', 'b3b8');

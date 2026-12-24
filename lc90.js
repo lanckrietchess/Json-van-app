@@ -53,7 +53,7 @@ const LC90=(()=>{
     stripe_price_yearly:"",stripe_price_monthly:"",
     pro_name:"Pro · {rate_name}",pro_tag:"Everything unlocked, every day",
     features:[{t:"10 tokens a day instead of 1 (more than the 3 of your intro week)",on:true},{t:"Every level unlocked: the Intermediate, Advanced and Master openings and courses",on:true},
-      {t:"The 24/7 AI coach and the full Trim report on your own games",on:true},{t:"The {rate_name} badge on your profile",on:true}],
+      {t:"Deep coaching on 10 of your own games a day",on:true},{t:"The {rate_name} badge on your profile",on:true}],
     vip_on:true,vip_name:"VIP",vip_tag:"For the real fans",vip_lead:"Everything in Pro, plus:",
     vip_features:[{t:"500 bonus tokens every month, or 7,000 at once on the yearly plan",on:true},{t:"The Test Panel: first access to new paid courses and features",on:true},
       {t:"The “Lanckriet Chess Student” title and a blue profile border",on:true},{t:"Priority in the community and in live streams",on:true}],
@@ -129,7 +129,7 @@ const LC90=(()=>{
   /* due: the intro week is over, or it is its last day and today's tokens (and bonus tokens) are used up. The device must also be at least
      6 (last day) / 7 days old, so a server that does not run the intro week yet (week1 always false) never shows it to a brand-new player. */
   function due(w,l,b,a){return !!w&&((w.on===false&&+a>=7)||(w.on===true&&+w.left<=1&&+l<=0&&+b<=0&&+a>=6))}
-  const CALM=/^(|home|dashboard|trim|upgrades|account|quests|system|games)$/;
+  const CALM=/^(|home|dashboard|trim|account|quests|system|games)$/;   /* 9.125.0: not on the Upgrades page: that page asks the same question already */
   let busy=false,checkT=0;
   async function check(why){
     if(busy||rd(SEEN,0)||typeof window.__lcIab!=="undefined"&&window.__lcIab)return;

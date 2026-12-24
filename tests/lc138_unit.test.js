@@ -45,6 +45,17 @@ t("strengths come from the data (strongest phase, accuracy, a winning opening, f
 t("weaknesses come from the data (the costliest letters, the leak phase, a losing opening; at most 4)", sw.w.some(x => /^Specifics/.test(x)) && sw.w.some(x => /middlegame/.test(x)) && sw.w.some(x => /Italian Game: 0%/.test(x)) && sw.w.length === 4, sw.w);
 t("strengths with no data at all: empty lists, no crash", (() => { const s = L.strengths(null, [], [], []); return s.s.length === 0 && s.w.length === 0; })());
 
+/* 9.125.0: a phase counts only for the games that reached it */
+const PG = Object.assign({}, P, { ph: { opening: 2, middlegame: 22, endgame: 0 }, phg: { opening: 10, middlegame: 9, endgame: 1 } }), phG = L.phases(PG, []);
+t("phases: no endgame reached = no \"Strong\" endgame", phG[2].verdict === "Too few games" && phG[2].n === 1, phG[2]);
+t("phases: the middlegame is counted per game that reached it", phG[1].perGame === Math.round(22 / 9 * 10) / 10, phG[1]);
+t("strengths: never \"your endgame is your strongest phase\" without endgames", !L.strengths(PG, phG, C, []).s.some(x => /endgame is your strongest/.test(x)) && L.strengths(PG, phG, C, []).s.some(x => /opening is your strongest/.test(x)), L.strengths(PG, phG, C, []).s);
+const SHORT = "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3#", rS = L.reachOf(SHORT, "w", Chess);
+t("reachOf: a game of 7 moves has an opening and nothing else", rS && rS.opening && !rS.middlegame && !rS.endgame, rS);
+const phS = L.phases(null, [{ fen: "r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5", k: "M" }], rS);
+t("one short game: the endgame was not reached, it is not \"no mistake\"", phS[0].count === 1 && /Not reached/.test(phS[2].verdict) && /Not reached/.test(phS[1].verdict), phS);
+t("one short game: no praise for phases that never came", L.strengths(null, phS, [], [{ fen: "r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5", k: "M" }], rS).s.length === 0);
+
 /* 3. mistakes: never an invented move */
 const FEN = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 3 3";
 const review = [{ fen: FEN, played: { san: "Nf6", from: "g8", to: "f6" }, bestSan: "Qf6", loss: 40, k: "M" },

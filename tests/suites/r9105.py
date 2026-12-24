@@ -124,6 +124,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(4000)
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-lc42-abort], .sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(2500)
     out('N7 no games found [the DM comes back with the reason and the boxes]', [pg.evaluate(HAS('.lc129-sheet [data-lc140-claim]')), pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
+    pg.wait_for_timeout(5000)
+    out('N8 counting [no games: not a finished review, no mistake seen]', ['first_review_done' in steps(), 'review_seen' in steps()])
     c.close()
     # ---------- R. the review in the DM, the install step ----------
     CALLS.clear(); STATE['messages'] = list(WELCOME)
@@ -131,6 +133,10 @@ with sync_playwright() as p:
            " localStorage.setItem('lc136-start', JSON.stringify({ v: 1, at: Date.now(), source: 'ig_bio', platform: 'instagram', token: 'tokGENERAL01', kind: 'general', u: 'anna_b', site: 'chesscom', named: 'anna_b' }));") % _json.dumps(ONB)
     c, pg = fresh(br, 'review', APP, PRE, 390, 844, 5000)
     out('R1 back in the DM after the review [the DM opened by itself, the review card]', [pg.evaluate(HAS('.lc129-sheet')), pg.evaluate(HAS('.lc129-sheet [data-lc135-rev]'))])
+    for _i in range(12):
+        if 'review_seen' in steps(): break
+        pg.wait_for_timeout(700)
+    out('R1b counting [their first mistake is on the screen: review_seen]', 'review_seen' in steps())
     out('R2 only the biggest mistake is open [locked chips, the install step, no next step yet]', [pg.evaluate("document.querySelectorAll('.lc129-sheet .lc135-chip.is-locked').length"),
         pg.evaluate(TXT('.lc129-sheet [data-lc140-gate] .lc140-gk')), pg.evaluate(HAS('.lc129-sheet [data-lc135-next]')), 'gate_seen' in steps(), len(calls('lc138_step'))])
     out('R3 smart, no one-tap install here [Continue in the browser offered]', pg.evaluate(TXT('.lc129-sheet [data-lc140-skip]')))
@@ -204,6 +210,10 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = 'hello Kyenzo, what does it cost'; f.requestSubmit(); })()"); pg.wait_for_timeout(800)
     out('P2 a normal message while waiting [no review started, it goes to Kyenzo, the hint]', [pg.evaluate("LC140._t.st().claim || null"), any('hello Kyenzo' in _json.dumps(a) for a in calls('lc129_say')),
         pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
+    # 9.125.0: a name that neither site knows is said at once (no review that cannot work)
+    pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = 'nosuchname99'; f.requestSubmit(); })()"); pg.wait_for_timeout(900)
+    out('P2b a typo in the chat box [no review, not sent, the words]', [pg.evaluate("LC140._t.st().claim || null"), any('nosuchname99' in _json.dumps(a) for a in calls('lc129_say')), pg.evaluate(TXT('.lc129-sheet [data-lc140-err]'))])
+    pg.route('https://api.chess.com/pub/player/anna_b', lambda r: r.fulfill(status=200, content_type='application/json', body='{"username":"anna_b"}'))
     pg.evaluate("(() => { const f = document.querySelector('.lc129-sheet form[data-lc129-say]'); f.elements.t.value = '@Anna_B'; f.requestSubmit(); })()"); pg.wait_for_timeout(5000)
     s = last('lc136_session') or {}
     out('P3 a username typed in the chat box [it starts the review: the name, dm_claim, not sent as a message]', [s.get('p_username'), 'dm_claim' in steps(), any('Anna_B' in _json.dumps(a) for a in calls('lc129_say'))])

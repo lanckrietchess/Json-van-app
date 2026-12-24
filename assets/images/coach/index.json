@@ -12,11 +12,12 @@
   8
  ],
  "tough_love": [
-  7
+  3,
+  8
  ],
  "skeptical": [
   5,
   8
  ],
- "_default": "default.png"
+ "_small": "webp"
 }

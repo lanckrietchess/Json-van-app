@@ -44,8 +44,9 @@ with sync_playwright() as p:
     out('working points [filled by the scan, 3 at most, a toast told the member]', [pg.evaluate("Framework.active().length"), pg.evaluate("Framework.active().length") <= 3, 'filled in your Working Points' in pg.evaluate("document.body.innerText")])
     pg.evaluate("location.hash = '#system'"); pg.wait_for_timeout(1500)
     out('MSPC System page [shows the new working points]', ['Priorities' in pg.evaluate("document.body.innerText")])
-    n0 = pg.evaluate("window.__scans"); pg.evaluate("LC58.run(false)"); pg.wait_for_timeout(800)
-    out('a second visit inside the cool-down does not scan again', pg.evaluate("window.__scans") == n0); c.close()
+    # the game import (LC119) analyses with the same engine call, so the scan's own clock is read here, not the number of calls
+    n0 = pg.evaluate("LC58.state().at"); pg.evaluate("LC58.run(false)"); pg.wait_for_timeout(800)
+    out('a second visit inside the cool-down does not scan again', pg.evaluate("LC58.state().at") == n0 and pg.evaluate("LC58.state().fin") is True); c.close()
     # ---- 2. the Game Library shows the graphs instead of "no graph yet"
     c, pg = _open(br, 'home', wait=2500); pg.evaluate("LC58.run(true)"); pg.wait_for_function("LC58.state().fin === true", timeout=20000)
     pg.evaluate("location.hash = '#trim'"); pg.wait_for_selector('#lc39-lib [data-lc39-game]', timeout=10000); pg.wait_for_timeout(2500)

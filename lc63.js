@@ -72,15 +72,17 @@
     let c=Q("[data-lc63-modes]");
     const t=topAlarm();
     const html='<div class="lc63-row"><button type="button" class="btn btn-primary" data-lc63="plain">Normal bot game · Free</button><button type="button" class="btn btn-gold" data-lc63="spar">Weakness Challenger · 1 token</button></div>'
-      +'<p class="small muted">A normal game against the bot is free and unlimited. The Weakness Challenger targets '+(t.point?'your top Working Point “'+esc(t.point)+'”':'your detected weaknesses')+': a solid game until “'+esc(t.label)+'” is on the board, then one chance to punish it. 1 token per game, checked before it starts.'+(mode==="spar"?' <b>Active now.</b>':'')+'</p>';
+      +'<details class="lc63-why"'+(window.innerWidth>=960?" open":"")+'><summary>What is the Weakness Challenger?</summary><p class="small muted">A normal game against the bot is free and unlimited. The Weakness Challenger targets '+(t.point?'your top Working Point “'+esc(t.point)+'”':'your detected weaknesses')+': a solid game until “'+esc(t.label)+'” is on the board, then one chance to punish it. 1 token per game, checked before it starts.'+(mode==="spar"?' <b>Active now.</b>':'')+'</p></details>';
     if(c&&c.parentNode!==bt){c.remove();c=null}
     if(!c){c=document.createElement("section");c.className="panel pad lc63-modes";c.setAttribute("data-lc63-modes","");const ref=bt.firstElementChild;if(ref)ref.insertAdjacentElement("afterend",c);else bt.appendChild(c)}
-    if(c.innerHTML!==html)c.innerHTML=html;
+    if(c.__h!==html){c.__h=html;c.innerHTML=html}   /* compared as text: an opened explanation stays open, and no repaint loop */
   }
   function css(){
     if(Q("#lc63-css"))return;
     const s=document.createElement("style");s.id="lc63-css";
-    s.textContent=".lc63-modes{order:-1;display:grid;gap:6px;padding:10px 12px}.lc63-modes .btn{min-height:44px;flex:1 1 140px;white-space:normal;text-align:center;line-height:1.2}.lc63-row{display:flex;gap:8px;flex-wrap:wrap}.lc63-modes p{margin:0}";
+    s.textContent=".lc63-modes{order:-1;display:grid;gap:6px;padding:10px 12px}.lc63-modes .btn{min-height:44px;flex:1 1 140px;white-space:normal;text-align:center;line-height:1.2}.lc63-row{display:flex;gap:8px;flex-wrap:wrap}.lc63-modes p{margin:0}.lc63-why summary{cursor:pointer;color:#94a3b8;font-size:.86rem;min-height:24px}@media(min-width:960px){.lc63-why summary{display:none}}"
+      /* 9.125.0, phone: the board comes first. "New game" above is the free game already, so only the Challenger stays, and the guide banner steps aside while you play */
+      +"@media(max-width:959px){.lc63-modes{padding:8px 12px;gap:4px}.lc63-modes [data-lc63=plain]{display:none}#view:has(#bt)>#lc88{display:none}#bt-bar .bt-meta{display:none}}";
     document.head.appendChild(s);
   }
   let timer=0;

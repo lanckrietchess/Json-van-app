@@ -214,7 +214,7 @@ const LC126=(()=>{
     };
     draw();
     return{g:g,draw:draw,
-      set:f=>{g.load(f);sel="";last=[];pre=null;draw()},
+      set:(f,l)=>{g.load(f);sel="";last=Array.isArray(l)?l:[];pre=null;draw()},
       move:m=>{const r=g.move(m,{sloppy:true});if(r)last=[r.from,r.to];draw();return r},
       premove:()=>pre,clearPre:()=>{pre=null;draw()},
       /* play the queued premove when it is legal now, else drop it */
@@ -235,7 +235,7 @@ const LC126=(()=>{
     }catch(e){}
   }
   function firstCard(){
-    try{const s=Store.get("lc42-onb",null)||{},b=bestOf(s.m&&s.m.list);if(b){let text="";try{const d=LC83.diagnose(Object.assign({color:b.fen.split(" ")[1]},b));text=d&&(d.error||d.why)||""}catch(e){}
+    try{const s=Store.get("lc42-onb",null)||{},b=bestOf(s.m&&s.m.list);if(b){let text="";try{const d=LC83.diagnose(LC83.item(b));text=d&&d.what||""}catch(e){}
       return cardOf(Object.assign({},b,{text:text}),b.fen.split(" ")[1])}}catch(e){}
     try{const p=Store.get("lc50-pre",null);if(p&&p.r&&p.r.fen)return cardOf(p.r,p.g&&p.g.color)}catch(e){}
     return null;
@@ -261,8 +261,8 @@ const LC126=(()=>{
     v.innerHTML='<section class="lc126-page"><h1>'+ic("chess-board")+" Find the better move</h1><p>"+E(card.title||"")+(card.text?"<br><span class=\"muted small\">"+E(card.text)+"</span>":"")+'</p><p class="small">You are '+(card.side==="w"?"White":"Black")+". You played <b>"+E(card.san||"")+'</b>. What is better?</p><div class="lc126-bw" data-lc126-fixb></div><p class="lc126-fb" data-lc126-fb></p><div class="btn-row" data-lc126-fixrow><button type="button" class="btn btn-ghost btn-sm" data-lc126="fix-hint">'+ic("lightbulb")+' Hint</button><button type="button" class="btn btn-quiet btn-sm" data-lc126="fix-show">Show me</button></div></section>';
     let tries=0;const fb=Q("[data-lc126-fb]",v);
     const done=async(solved)=>{
-      const k=topLetter();const tendency=(LET[k]||"Specifics")+": "+(topWp()&&topWp().text||"");
-      fb.className="lc126-fb is-good";fb.innerHTML=(solved?"<b>Yes: "+E(card.best)+".</b> ":"<b>The better move: "+E(card.best)+".</b> ")+"This is not bad luck: it is a pattern in your games ("+E(tendency)+").";
+      const hb=habit(await profile()),k=topLetter();const tendency=hb?hb.text:(LET[k]?LET[k]+(topWp()&&topWp().text?": "+topWp().text:""):"one move, one lesson");
+      fb.className="lc126-fb is-good";fb.innerHTML=(solved?"<b>Yes: "+E(card.best)+".</b> ":"<b>The better move: "+E(card.best)+".</b> ")+(hb?"This is not bad luck: "+E(hb.text)+".":"Your training schedule checks if this mistake keeps coming back in your other games.");
       Q("[data-lc126-fixrow]",v).innerHTML='<a class="btn btn-primary" href="#schedule">'+ic("calendar-check")+' Make my training schedule</a><a class="btn btn-ghost" href="#learn-mspc">'+ic("graduation-cap")+" What is MSPC?</a>";
       try{if(sess())await rpc("lc126_dm",{p_event:"inv_fixed",p_ctx:{tendency:tendency},p_name:myName()})}catch(e){}
       try{if(solved&&typeof V6!=="undefined"&&V6.addXp)V6.addXp("think",10,{noBench:true,noFw:true})}catch(e){}
@@ -280,7 +280,13 @@ const LC126=(()=>{
   /* ================= 1. framework helpers ================= */
   const lists=()=>{try{return{mgthemes:CONTENT.mgthemes||[],egthemes:CONTENT.egthemes||[]}}catch(e){return{}}};
   function topWp(){try{const a=Framework.active().filter(p=>!p.arch);if(!a.length)return null;const sc=p=>(+p.sev||0)+(+p.freq||0)+(+p.pers||0);return a.slice().sort((x,y)=>sc(y)-sc(x))[0]}catch(e){return null}}
-  function topLetter(){const w=topWp();if(w&&w.cat)return w.cat;try{const s=Store.get("lc42-onb",null),l=s&&s.m&&s.m.leaks;if(l){const k=Object.keys(l).sort((a,b)=>l[b]-l[a])[0];if(k)return k}}catch(e){}return"M"}
+  function topLetter(){const w=topWp();if(w&&w.cat)return w.cat;try{const s=Store.get("lc42-onb",null),l=s&&s.m&&s.m.leaks;if(l){const k=Object.keys(l).sort((a,b)=>l[b]-l[a])[0];if(k&&l[k])return k}}catch(e){}return""}
+  /* 9.125.0: "a pattern" needs more than one mistake: the analysed games when there are 5 or more, else the mistakes of the one reviewed game */
+  function habit(P){
+    const c=costs(P)[0];if(c&&P.games>=5)return{k:c.k,text:"in your last "+P.games+" analysed games, "+(LET[c.k]||c.k)+" cost you the most"};
+    try{const l=(Store.get("lc42-onb",null)||{}).m.leaks||{},ks=Object.keys(l).sort((a,b)=>l[b]-l[a]),n=ks.reduce((a,k)=>a+(+l[k]||0),0);if(+l[ks[0]]>=2)return{k:ks[0],text:l[ks[0]]+" of the "+n+" mistakes in this game are the same step, "+(LET[ks[0]]||ks[0])}}catch(e){}
+    return null;
+  }
   let profC={at:0,P:null};
   async function profile(){
     if(profC.P&&Date.now()-profC.at<60e3)return profC.P;
@@ -288,10 +294,13 @@ const LC126=(()=>{
   }
   function phaseOf(P){if(!P||!P.ph)return"";const ph=P.ph,k=Object.keys(ph).sort((a,b)=>ph[b]-ph[a])[0];return ph[k]>0?k:""}
   async function recommendation(){
-    const P=await profile(),k=topLetter();
-    const c=costs(P),lead=c[0];
+    /* 9.125.0: without one analysed game or reviewed mistake nothing is known yet: a first lesson for everyone, never "your biggest leak" */
+    const P=await profile(),k0=topLetter();
+    const c=costs(P),lead=c[0],known=!!(lead||k0),k=k0||"M";
     const ch=chapterFor(lead&&lead.k||k,rating(),P&&P.games>=5&&phaseOf(P)==="endgame"&&(P.ph.endgame>(P.ph.middlegame||0)*1.2)?"endgame":"",lists());
-    return{k:lead&&lead.k||k,ch:ch,costs:c,P:P};
+    if(!known&&ch)ch.why="A good first lesson at every rating. Once your games are analysed, the lesson for your own biggest leak stands here.";
+    else if(ch&&ch.kind==="mg"&&!(P&&P.games>=5))ch.why="Most mistakes in the "+(P&&P.games>1?P.games+" games":"game")+" you had reviewed so far are on "+(LET[k]||k)+" ("+k+" of MSPC). This lesson trains exactly that.";
+    return{k:lead&&lead.k||k,ch:ch,costs:c,P:P,known:known};
   }
   function openLesson(ch){
     if(!ch)return;
@@ -304,8 +313,9 @@ const LC126=(()=>{
   function exitHTML(ex){
     if(!ex)return"";
     let line=null;try{line=exitLine(ex,Trees.lines(),csan)}catch(e){}
-    const who=ex.mine?"You left":"Your opponent left";
-    return'<div class="panel lc126-exit" data-lc126-exit><p class="lc126-k">'+ic("book-open")+" Your opening course</p><p><b>"+who+" "+E(ex.group)+" at move "+E(ex.label)+"</b> "+(ex.played?"with "+E(ex.played)+". ":"")+(ex.course.length?"The course plays <b>"+E(ex.course.join(" or "))+"</b> here.":"")+'</p><p class="small muted">'+E(ex.title||"")+"</p>"
+    /* 9.125.0: somebody who never took the course did not "leave" it: say what he played and what the course plays there */
+    const head=ex.mine&&ex.played?"At move "+ex.no+" you played "+ex.played:"Your opponent left my "+ex.group+" course at move "+ex.no+(ex.played?" with "+ex.played:"");
+    return'<div class="panel lc126-exit" data-lc126-exit><p class="lc126-k">'+ic("book-open")+" Your opening</p><p><b>"+E(head)+".</b> "+(ex.course.length?(ex.mine?"In my "+E(ex.group)+" course I play <b>"+E(ex.course.join(" or "))+"</b> there.":"The course expects <b>"+E(ex.course.join(" or "))+"</b> there."):"")+'</p><p class="small muted">'+E(ex.title||"")+"</p>"
       +(line?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc126-line="'+E(line.id)+'">'+ic("graduation-cap")+" Learn the right move</button></div>":"")+"</div>";
   }
 
@@ -334,6 +344,7 @@ const LC126=(()=>{
     let R=null;try{R=await recommendation()}finally{sysBusy=false}
     const v=Q("#view");if(!v||route()!=="system"||!R)return;
     let box=Q("[data-lc126-sys]",v);
+    if(!R.known&&!ls.get("lc126-mf",null)&&Q("[data-lc145-empty],[data-lc145-form]",v)){if(box)box.remove();return}   /* the empty schedule on this page already asks for the name */
     if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc126-sys","");box.style.marginBottom="12px";const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild)}
     const L=linked(),mf=ls.get("lc126-mf",null),c=R.costs,max=c.length?Math.max.apply(null,c.map(x=>x.elo)):0;
     let h='<div class="panel lc126-card"><p class="lc126-k">'+ic("bullseye")+" Your primary Working Point</p>";
@@ -352,14 +363,14 @@ const LC126=(()=>{
   function paintLevel2(){
     QA(".sheet-wrap").forEach(w=>{const ov=Q("[data-lc42-ovlist]",w);if(!ov||Q("[data-lc126-l2]",w))return;
       const k=topLetter(),wp=topWp();
-      ov.insertAdjacentHTML("afterend",'<div class="lc126-l2" data-lc126-l2><p class="lc126-k">'+ic("compass")+" Your biggest tendency</p><p><b>"+E(LET[k])+" ("+k+")</b>"+(wp&&wp.text?": "+E(wp.text):"")+'</p><div class="btn-row"><a class="btn btn-ghost btn-sm" href="#learn-mspc" data-close>'+ic("graduation-cap")+' What MSPC means (2 min)</a><a class="btn btn-primary btn-sm" href="#schedule" data-close>'+ic("calendar-check")+" Make my training schedule</a></div></div>")});
+      ov.insertAdjacentHTML("afterend",'<div class="lc126-l2" data-lc126-l2><p class="lc126-k">'+ic("compass")+(LET[k]?" Your biggest tendency</p><p><b>"+E(LET[k])+" ("+k+")</b>"+(wp&&wp.text?": "+E(wp.text):""):" Your next step</p><p>Four short questions before every move, trained three times a week.")+'</p><div class="btn-row"><a class="btn btn-ghost btn-sm" href="#learn-mspc" data-close>'+ic("graduation-cap")+' What MSPC means (2 min)</a><a class="btn btn-primary btn-sm" href="#schedule" data-close>'+ic("calendar-check")+" Make my training schedule</a></div></div>")});
   }
 
   /* ================= #schedule ================= */
   const K_PLAN="lc126-plan";
   const plan=()=>ls.get(K_PLAN,null);
   async function makePlan(days){
-    const R=await recommendation(),wp=topWp(),p=planFor({k:R.k,text:wp&&wp.text||""},R.ch,days);
+    const R=await recommendation(),wp=topWp(),p=planFor({k:R.k,text:wp&&wp.text||""},R.ch,days);if(!R.known)p.gen=1;
     const old=plan();if(old&&old.done)p.done=old.done;
     ls.set(K_PLAN,p);
     try{if(sess())rpc("lc126_dm",{p_event:"schedule",p_ctx:{schedule:planLine(p)},p_name:myName()})}catch(e){}
@@ -369,11 +380,12 @@ const LC126=(()=>{
     const today=dayKey2(),ses=sessionOn(p);
     let h='<section class="lc126-page" data-lc126-plan><h1>'+ic("calendar-check")+" My training schedule</h1>";
     if(!p){h+='<p>Three short sessions a week, built around your biggest leak. Pick your three days:</p>'}
+    else if(p.gen)h+="<p>Three sessions that work at every rating, starting with <b>Move</b>: what did their last move change? Once your games are analysed, tap “Update my days” and it is built around your own biggest leak.</p>";
     else h+="<p>Built around <b>"+E(LET[p.k]||p.k)+"</b>"+(p.wp?": "+E(p.wp):"")+'. <span class="muted small">Made '+new Date(p.at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+".</span></p>";
     const days=p?p.days:[1,3,6];
     h+='<form class="lc126-days" data-lc126-days>'+[1,2,3,4,5,6,0].map(d=>'<label><input type="checkbox" value="'+d+'"'+(days.indexOf(d)>=0?" checked":"")+"><span>"+DAYN[d]+"</span></label>").join("")+'<button class="btn btn-'+(p?"ghost":"primary")+' btn-sm" type="submit">'+(p?"Update my days":"Make my training schedule")+"</button></form>";
     if(p){
-      h+='<div class="lc126-ses">'+p.s.map((s,i)=>{const isT=ses&&ses.id===s.id,doneT=p.done[today]===s.id;return'<article class="panel'+(isT?" is-today":"")+'"><header><b>'+DAYN[p.days[i]]+" · "+E(s.title)+"</b><small>"+s.min+" min</small></header><ol>"+s.steps.map(x=>"<li>"+E(x)+"</li>").join("")+'</ol><div class="btn-row">'+(s.id==="B"&&p.ch?'<button type="button" class="btn btn-primary btn-sm" data-lc126="rec">Open the lesson</button>':'<a class="btn btn-primary btn-sm" href="'+E(s.href)+'">Start</a>')+(isT?'<button type="button" class="btn btn-ghost btn-sm" data-lc126-done="'+s.id+'"'+(doneT?" disabled":"")+">"+(doneT?ic("check")+" Done today":"Mark done")+"</button>":"")+"</div></article>"}).join("")+"</div>";
+      h+='<div class="lc126-ses">'+p.s.map((s,i)=>{const isT=ses&&ses.id===s.id,doneT=p.done[today]===s.id;return'<article class="panel'+(isT?" is-today":"")+'"><header><b>'+DAYN[p.days[i]]+" · "+E(s.title)+"</b><small>"+s.min+" min</small></header><ol>"+s.steps.map(x=>"<li>"+E(x)+"</li>").join("")+'</ol><div class="btn-row">'+(s.id==="B"&&p.ch?'<button type="button" class="btn btn-primary btn-sm" data-lc126="rec">Open the lesson</button>':'<a class="btn btn-primary btn-sm" href="'+E(s.href)+'">Start</a>'+(s.id==="A"?'<a class="btn btn-ghost btn-sm" href="#my-mistakes" data-lc161-start>5 of my mistakes</a>':""))+(isT?'<button type="button" class="btn btn-ghost btn-sm" data-lc126-done="'+s.id+'"'+(doneT?" disabled":"")+">"+(doneT?ic("check")+" Done today":"Mark done")+"</button>":"")+"</div></article>"}).join("")+"</div>";
       const wk=Object.keys(p.done).filter(d=>Date.now()-Date.parse(d)<7*864e5).length;
       h+='<p class="small muted">This week: '+wk+" of 3 sessions done. Kyenzo checks in on how it goes.</p>";
     }
@@ -432,12 +444,12 @@ const LC126=(()=>{
       onMount(sh){sh.el.addEventListener("click",e=>{if(e.target.closest('[data-lc126="played"]'))ls.set("lc126-played",{at:Date.now(),k:f.k})})}})}catch(e){}
   }
   function homeHTML(){
-    const p=plan(),ses=sessionOn(p),today=dayKey2();let n=0;try{n=MistakeLog.all().length}catch(e){}
+    const p=plan(),ses=sessionOn(p),today=dayKey2();let n=0,w=0;try{const c=LC161.count();n=c.due;w=c.wait}catch(e){try{n=MistakeLog.all().length}catch(x){}}   /* 9.125.0 (LC161): the ones that are due, and the button really starts them */
     let h='<div class="panel lc126-home" data-lc126-homecard><div class="lc126-hrow">';
     if(ses){const done=p.done[today]===ses.id;h+='<div><small class="muted">Today\'s session</small><b>'+E(ses.title)+"</b><small>"+ses.min+" min"+(done?" · done":"")+'</small></div><a class="btn btn-primary btn-sm" href="#schedule">'+(done?"See schedule":"Start")+"</a>"}
     else if(!p)h+='<div><small class="muted">Your week</small><b>3 short sessions around your biggest leak</b></div><a class="btn btn-primary btn-sm" href="#schedule">Make my schedule</a>';
     else h+='<div><small class="muted">Rest day</small><b>Next: '+E(DAYN[p.days.filter(d=>d>new Date().getDay())[0]!=null?p.days.filter(d=>d>new Date().getDay())[0]:p.days[0]])+"</b></div><a class=\"btn btn-ghost btn-sm\" href=\"#schedule\">Schedule</a>";
-    h+='</div><div class="lc126-hrow"><div><small class="muted">My Mistakes</small><b>'+(n?n+" of your own mistakes to fix":"Your own mistakes, as puzzles")+'</b></div><a class="btn btn-ghost btn-sm" href="#my-mistakes">'+(n?"Fix 5 now":"Open")+"</a></div>"
+    h+='</div><div class="lc126-hrow"><div><small class="muted">My Mistakes</small><b>'+(n?n+" of your own mistakes to fix":w?"All fixed for today":"Your own mistakes, as puzzles")+'</b></div><a class="btn btn-ghost btn-sm" href="#my-mistakes"'+(n?" data-lc161-start":"")+">"+(n?n===1?"Fix it now":"Fix "+Math.min(5,n)+" now":"Open")+"</a></div>"
       +'<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-lc126="pregame">'+ic("chess-knight")+' I\'m going to play a game</button><a class="btn btn-quiet btn-sm" href="#progress">'+ic("chart-line")+" My progress</a></div></div>";
     return h;
   }
@@ -463,7 +475,7 @@ const LC126=(()=>{
     if(x.res==="win"&&wk&&LET[wk]&&!(+((x.ana.lk||{})[wk])||0)){text="Congrats on the win! Your Working Point held this game: "+String(wp.text||LET[wk]).slice(0,90)+".";kind="held"}
     else if(w&&(w.cls==="blunder"||w.cls==="mistake")){const no=Math.floor((+w.i||0)/2)+1,side=(+w.i||0)%2===0?".":"...",mv="move "+no+side+w.san+" ("+(w.cls==="blunder"?"a blunder":"a mistake")+" on "+(LET[w.k]||"Specifics")+")"+(w.best?": "+w.best+" was better":"");
       text=(x.res==="loss"?"You lost because of "+mv+". Fix it in today's puzzle.":x.res==="win"?"Congrats on the win! One moment to fix: "+mv+".":"The moment to fix: "+mv+".");kind="move"}
-    else if(ex&&ex.mine){text="You left your opening course at move "+ex.label+(ex.played?" with "+ex.played:"")+". Learn the right move here.";kind="exit"}
+    else if(ex&&ex.mine){text="Your opening: at move "+ex.no+(ex.played?" you played "+ex.played:"")+(ex.course.length?", my course plays "+ex.course.join(" or "):"")+". Learn the right move here.";kind="exit"}
     else return null;
     return{id:x.id,t:Date.now(),text:text,kind:kind,vs:x.opp||"",res:x.res||"",exit:ex?{tree:ex.tree}:null,pgn:String(x.pgn||"").slice(0,60000),color:x.color||"w",seen:false};
   }
@@ -497,7 +509,7 @@ const LC126=(()=>{
     try{const g=(await LC119._t.all()).filter(x=>x.ana&&x.ana.v).sort((a,b)=>(b.t||0)-(a.t||0))[0];const w=g&&(g.ana.worst||[])[0];if(w){card=cardOfWorst(w,g);move=card?card.no+(card.side==="w"?".":"...")+card.san:"";mistake=card?card.text:""}}catch(e){}
     if(!card){const c=firstCard();if(c){card=c;move=c.no+(c.side==="w"?".":"...")+c.san;mistake=c.text||""}}
     const p=plan(),R=await recommendation();
-    const P=R.P,progress=P&&P.games?P.games+" games analysed, your biggest leak is "+(LET[R.k]||R.k)+(R.costs[0]?" (about "+R.costs[0].elo+" Elo)":"")+".":"Your first review is done and your Working Points are set.";
+    const P=R.P,progress=P&&P.games&&!R.known?P.games+" games analysed, no repeating mistake found yet.":P&&P.games?P.games+" games analysed, your biggest leak is "+(LET[R.k]||R.k)+(R.costs[0]?" (about "+R.costs[0].elo+" Elo)":"")+".":"Your first review is done and your Working Points are set.";
     const ctx={move:move,mistake:mistake,card:card,schedule:p?planLine(p):"Make it in one tap under My schedule.",progress:progress};
     const evs=["day2","day3","day7"];
     for(const ev of evs){const r=await rpc("lc126_dm",{p_event:ev,p_ctx:ctx,p_name:myName()});const d=r&&r.data;if(d&&d.sent)break}
@@ -599,7 +611,7 @@ const LC126=(()=>{
     try{new MutationObserver(()=>{if(mo)return;mo=setTimeout(()=>{mo=0;try{hydrate();paintLevel2();waitPuzzle();const h=route();if(h==="home"&&!Q("[data-lc126-home]")||h==="community"&&Q("[data-lc153-today] [data-lc126-home]:empty"))paintHome();if(h==="system"&&!Q("[data-lc126-sys]"))paintSystem().catch(()=>{})}catch(x){}},250)}).observe(D.body,{childList:true,subtree:true})}catch(e){}
     setTimeout(()=>{dmCheck(false).catch(()=>{})},20000);
   }
-  return{init:init,afterRender:afterRender,version:VERSION,daily:paintHome,guide:guide,preGame:preGame,makeFramework:makeFramework,paintSystem:paintSystem,cardPng:cardPng,board:miniBoard,recommendation:recommendation,
+  return{init:init,afterRender:afterRender,version:VERSION,daily:paintHome,guide:guide,preGame:preGame,makeFramework:makeFramework,paintSystem:paintSystem,cardPng:cardPng,board:miniBoard,recommendation:recommendation,habit:habit,
     _t:{eloCost:eloCost,costs:costs,chapterFor:chapterFor,openingExit:openingExit,exitLine:exitLine,planFor:planFor,sessionOn:sessionOn,planLine:planLine,cardOf:cardOf,bestOf:bestOf,cardOfWorst:cardOfWorst,
       firstCard:firstCard,r:()=>route_,boardSvg:boardSvg,windowStats:windowStats,noteOf:noteOf,focusOf:focusOf,claim:claim,dmCheck:dmCheck,hydrate:hydrate,readInvite:readInvite,challenges:challenges,MG:MG,puzzles:puzzles}};
 })();

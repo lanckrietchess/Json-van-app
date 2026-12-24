@@ -47,10 +47,10 @@ const LC92=(()=>{
     const me=o.color==="b"?"Black":"White";
     return{
       student_plays:me,move_played:(o.num?o.num+(o.color==="b"?"...":". "):"")+(d.played||o.san||""),position_before_the_move:o.fen,pieces_before_the_move:pieces(o.fen),
-      stockfish:{better_move:d.best||"",better_line:d.line&&d.line.best||"",what_the_better_line_wins:d.line&&d.line.won||"",
+      evaluation_in_words:d.state||"",stockfish:{better_move:d.best||"",what_the_better_move_does:d.better||"",better_line:d.line&&d.line.best||"",what_the_better_line_wins:d.line&&d.line.won||"",
         their_best_answer:d.reply||"",line_after_the_mistake:d.line&&d.line.ref||"",what_the_mistake_costs:d.line&&d.line.lost||""},
       coach_brain_diagnosis:{cause:d.id,mspc_letter:d.k,what_went_wrong:d.error,their_last_move:d.why||"",alarm_signal:d.alarm?d.alarm.label+". "+d.alarm.say:"",
-        working_point:d.wp?d.wp.text:"",action_step:d.action||"",how_a_human_finds_the_better_move:d.find||"",
+        working_point:d.wp?d.wp.text:"",action_step:d.action||"",question_that_would_have_found_it:d.ask||"",
         blind_spot:d.blind?d.blind.label+". "+d.blind.text:"",motifs_in_the_lines:(d.motifs||[]).map(m=>m.text).slice(0,4),recurring_pattern:d.pattern||""},
       student:{rating:o.rating||null}
     };
@@ -103,20 +103,23 @@ const LC92=(()=>{
   /* o.text: a plain-text answer (the coach chat, the bots, scripts); otherwise Gemini is asked for JSON (the ✨ explanation). o.max: output tokens */
   async function complete(c,sys,user,o){
     o=o||{};const P=PROV[c.prov];if(!P)throw new Error("Pick a provider first.");
+    /* 9.125.0: o.image, a data address (jpeg / png / webp): the photo goes along with the question, straight to the player's own provider (LC56's board scan) */
+    const im=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(o.image||""));if(o.image&&!im)throw new Error("This picture cannot be read.");
+    if(im&&P.kind==="chrome")throw new Error("Chrome’s built-in AI cannot read photos here. Add a free Google key instead.");
     if(P.kind==="gemini"){
       const b=await http("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.model||P.model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key},
-        body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:user}]}],generationConfig:Object.assign({temperature:0.3,maxOutputTokens:Math.max(4096,o.max||0)},o.text?{}:{responseMimeType:"application/json"})})});
+        body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:(im?[{inlineData:{mimeType:im[1],data:im[2]}}]:[]).concat([{text:user}])}],generationConfig:Object.assign({temperature:0.3,maxOutputTokens:Math.max(4096,o.max||0)},o.text?{}:{responseMimeType:"application/json"})})});
       const parts=b&&b.candidates&&b.candidates[0]&&b.candidates[0].content&&b.candidates[0].content.parts||[];return parts.map(x=>x.text||"").join("");
     }
     if(P.kind==="anthropic"){
       const b=await http("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":c.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-        body:JSON.stringify({model:c.model||P.model,max_tokens:o.max||1200,system:sys,messages:[{role:"user",content:user}]})});
+        body:JSON.stringify({model:c.model||P.model,max_tokens:o.max||1200,system:sys,messages:[{role:"user",content:im?[{type:"image",source:{type:"base64",media_type:im[1],data:im[2]}},{type:"text",text:user}]:user}]})});
       return(b&&b.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("");
     }
     if(P.kind==="openai"){
       if(!(c.model||P.model))throw new Error("Press Test first so the app can pick a model.");
       const h={"Content-Type":"application/json","Authorization":"Bearer "+c.key};if(c.prov==="openrouter"){h["X-Title"]="Lanckriet Chess"}
-      const b=await http(P.base+"/chat/completions",{method:"POST",headers:h,body:JSON.stringify({model:c.model||P.model,temperature:0.3,messages:[{role:"system",content:sys},{role:"user",content:user}]})});
+      const b=await http(P.base+"/chat/completions",{method:"POST",headers:h,body:JSON.stringify({model:c.model||P.model,temperature:0.3,messages:[{role:"system",content:sys},{role:"user",content:im?[{type:"text",text:user},{type:"image_url",image_url:{url:o.image}}]:user}]})});
       return b&&b.choices&&b.choices[0]&&b.choices[0].message&&b.choices[0].message.content||"";
     }
     if(P.kind==="chrome"){

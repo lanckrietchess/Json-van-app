@@ -93,7 +93,8 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'claim2', APP + '?src=ig_bio', NEW, 390, 844, 5000)
     pg.evaluate("(() => { const f = document.querySelector('[data-lc140-claim]'); f.elements.cc.value = 'only_here'; f.requestSubmit(); })()"); pg.wait_for_timeout(2500)
     s = last('lc136_session') or {}
-    out('A5 a name found on neither site [Chess.com, as before; no question]', [s.get('p_username'), s.get('p_site'), pg.evaluate("document.querySelectorAll('[data-lc140-site]').length")])
+    # 9.125.0: a name that neither site knows is a typo: said at once, no review that cannot work
+    out('A5 a name found on neither site [no review, no question, the words]', [s.get('p_username') or '', pg.evaluate("document.querySelectorAll('[data-lc140-site]').length"), pg.evaluate(TXT('.lc129-sheet [data-lc140-claim] [data-lc140-err]'))])
     c.close()
     # ---------- B. no account ----------
     CALLS.clear(); STATE['messages'] = list(WELCOME)

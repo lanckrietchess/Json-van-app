@@ -175,7 +175,7 @@ const LC96=(()=>{
   }
   function boardFacts(k){
     const p=X.p;if(!p)return"";const pm=p.prev?{from:p.prev.slice(0,2),to:p.prev.slice(2,4)}:null;
-    try{return LC93.html(k,{fen:p.fen,lastMove:pm,side:p.side,ucis:k==="P"?[]:p.solution})}catch(e){return""}
+    try{return LC93.html(k,{fen:p.fen,lastMove:pm,prevFen:p.prev_fen||"",side:p.side,ucis:k==="P"?[]:p.solution})}catch(e){return""}
   }
   function nextStep(){
     const e=D.cfg.examples[X.i],p=X.p,w=Q("[data-lc96-walk]",view);if(!e||!p||!w)return;

@@ -214,7 +214,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__lcSegAdmin()")
     out('landing owner link (after the server confirms an admin)', pg.evaluate("document.getElementById('seg-admin').getAttribute('href')"))
     c.close()
-    # ---------- the giveaway ends on 9 December ----------
+    # ---------- the release giveaway ended on 9 December (9.125.0: the old address says so and points at the race) ----------
     c, pg, calls, box = fresh(br, 390, 844, True, 'gw', hash='#giveaway')
     pg.evaluate("location.hash = '#giveaway'"); pg.wait_for_timeout(1200)
     out('giveaway page heading', pg.evaluate("(document.querySelector('.lc82-page h1') || {}).textContent || ''"))

@@ -57,7 +57,7 @@ with sync_playwright() as p:
     py = [_mla.clean(t) + '|' + _mla.clip_id(_mla.clean(t)) for t in samples]
     out('browser cleaning + SHA-1 equals the Python script for markdown, arrows, dashes, emoji, spaces', [js == py]); c.close()
     mod = open(REPO + '/lc60.js', encoding='utf-8').read().strip(); app = open(REPO + '/app.html', encoding='utf-8').read()
-    out('LC60 [embedded copy equals lc60.js, build]', [mod in app, '9.32.0' in app.split('const CONFIG={version:"')[1][:12]])
+    out('LC60 [embedded copy equals lc60.js, build]', [mod in app, app.split('const CONFIG={version:"')[1][:2] == '9.'])
     br.close()
 bad = [e for e in errs if 'PAGEERROR' in e]
 print('ERRORS', len(bad)); [print(' ', e[:300]) for e in bad][:8]

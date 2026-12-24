@@ -38,7 +38,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
     /* allSettled: one missing icon must not stop the worker from installing */
-    await Promise.allSettled(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
+    /* 9.125.0: 'no-cache' asks the server whether the copy the browser just loaded is still the newest (a 304, no download). 'reload' fetched the
+       whole app a second time during the first visit. Icons carry the version in their address. */
+    await Promise.allSettled(SHELL.map((url) => cache.add(new Request(url, { cache: 'no-cache' }))));
   })());
 });
 

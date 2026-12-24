@@ -4,9 +4,10 @@ const fs = require("fs"), vm = require("vm"), path = require("path");
 let pass = 0, fail = 0; const t = (n, c, x) => { if (c) { pass++; console.log("  ok  " + n); } else { fail++; console.log("  FAIL " + n + (x !== undefined ? " " + JSON.stringify(x).slice(0, 300) : "")); } };
 const Chess = require("./node_modules/chess.js").Chess;
 const store = {};
-const ctx = { console, window: {}, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem(k, v) { store[k] = String(v); } }, setTimeout, clearTimeout, Date, Math, JSON, Chess, App: { access: { tier: "free" } }, icon: () => "" };
+const ctx = { console, window: {}, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem(k, v) { store[k] = String(v); } }, setTimeout, clearTimeout, Date, Math, JSON, Chess, App: { access: { tier: "free" } }, icon: () => "",
+  document: { querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {} }, navigator: { userAgent: "" }, location: { hash: "" }, Store: { get: (k, d) => d, set() {} } };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "lc145.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "..", "lc147.js"), "utf8") + "\n;this.LC147=LC147;this.LC145=LC145;", ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "lc83.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "..", "lc145.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "..", "lc147.js"), "utf8") + "\n;this.LC147=LC147;this.LC145=LC145;", ctx);
 const T = ctx.LC147._t;
 const pgn = '[Event "Live"]\n[White "anna_b"]\n[Black "SomeOpponent"]\n[WhiteElo "1180"]\n[BlackElo "1210"]\n[Result "0-1"]\n\n1. e4 {[%clk 0:09:58]} e5 {[%clk 0:09:57]} 2. Nf3 Nc6 0-1';
 const g = { id: "cc:123", site: "chesscom", color: "w", res: "loss", t: 1765900000000, pgn: pgn,
@@ -35,7 +36,7 @@ const s = T.snapshot(M);
 t("snapshot: small, no PGN, the leaks with their Elo cost, the mistakes", s.name === "Anna" && s.wps.length === 2 && s.wps[0].elo === 105 && s.mistakes.length === 1 && !("pgn" in s) && JSON.stringify(s).length < 3000);
 const sl = T.slides(s, "Anna");
 t("slides: intro with the leaks and their pain + tag, one per mistake, then how Pro fixes it", sl.length === 3 && sl[0].kind === "intro" && sl[0].leaks[0].pain.length > 10 && sl[0].leaks[0].tag === "Fully covered in Pro" && sl[1].kind === "mistake" && sl[2].kind === "pro");
-t("slides: the mistake says what happened in plain chess", sl[1].lines.some((l) => /Qxf7# was checkmate/.test(l)), sl[1].lines);
+t("slides: the mistake says what happened in plain chess", sl[1].lines.some((l) => /You had checkmate: Qxf7#/.test(l)), sl[1].lines);
 t("slides: no snapshot = the Pro slide still works", T.slides(null, "x").length === 2);
 t("video address: only the public lc147-videos bucket of a Supabase project", T.VID.test("https://wllljllajadiwjdsageu.supabase.co/storage/v1/object/public/lc147-videos/tok12345/abcdef0123.webm") && !T.VID.test("https://evil.com/x.webm") && !T.VID.test("https://x.supabase.co/storage/v1/object/public/other/x.webm"));
 t("videoHTML: a playable video, nothing for a bad address", /<video class="lc147-vid" controls playsinline/.test(ctx.LC147.videoHTML({ video: "https://a.supabase.co/storage/v1/object/public/lc147-videos/tok12345/x1234567.webm" })) && ctx.LC147.videoHTML({ video: "javascript:alert(1)" }) === "");

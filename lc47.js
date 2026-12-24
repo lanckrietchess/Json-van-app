@@ -25,7 +25,7 @@ const LC47=(()=>{
     let url="";try{url=arenaUrl()}catch(e){}
     if(!url){console.log("arena: no address configured");return null}
     try{
-      const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ping",app:"lanckrietchess-hub",device:(()=>{try{return deviceId()}catch(e){return""}})()})});
+      const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"hello",app:"lanckrietchess-hub",device:(()=>{try{return deviceId()}catch(e){return""}})()})});
       const txt=await r.text();console.log("arena",r.status,txt.slice(0,500));return{status:r.status,text:txt.slice(0,500)};
     }catch(e){console.log("arena: not reachable (offline, blocked by CORS or not deployed)",String(e&&e.message||e));return null}
   }
