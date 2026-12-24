@@ -24,7 +24,7 @@ EXPECT = {
               r"guest left the lesson \[sheets open, ask text, Google, email form\]: \[1, 'To save your progress and personalized feedback, connect your email\.', True, True\]",
               r"signed in \[ask closed, message\]: \[True, \"Awesome, your progress is saved! Let's set up your personalized feedback in the MSPC Framework & Working Points\.\"\]",
               r"MSPC guide \[route, the \? pulses\]: \['#system', True\]", r"after the \? \[route, Game Library on the page\]: \['#trim', True\]",
-              r"LC80 \[welcome, first step, steps, rating found, next step, done, elo, leak asked\]: \['Welcome', 'Connect your games', 2, 'Found kyenzotest: 1234\.', 'Do you know and use the MSPC system\?', True, 1234, False\]",
+              r"LC80 \[welcome, first step, steps, rating found, next step, done, elo, leak asked\]: \['Welcome', 'Connect your games', 2, 'Found kyenzotest: 1234 \(Chess\.com\)\.', 'Do you know and use the MSPC system\?', True, 1234, False\]",
               r"owner tiers \[buttons, Pro, kept on a new tab, Free, Owner again\]: \[\['Owner\*', 'Pro', 'Free'\], \['pov:b2c-paid', True\], \['pov:b2c-paid', True\], 'pov:b2c-free', 'all'\]", r"owner switcher in a POV view \[reachable, not covered\]: \[True, True\]",
               r"studio phone record button \[label, height, inside the screen, nothing on top\]: \['Record', 48, True, True\]", r"studio desktop record button \[label, height, inside the screen, nothing on top\]: \['Record', 48, True, True\]",
               r"studio phone settings \[folded by default, opens, folds again\]: \[True, True, True\]", r"studio desktop settings \[folded by default, opens, folds again\]: \[True, True, True\]",

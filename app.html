@@ -48694,10 +48694,13 @@ const LC162=(()=>{
   function result(){
     const A=T&&T.A;if(!A||!A.review||owns()){clear();return}
     if(mode==="walk"&&rev===A.review&&who===A.user&&box(false))return;   /* the report was drawn again: the walk stays where it is */
-    rev=A.review;who=A.user;const b=box(true);if(!b)return;const V=verdict(A.review.items,A.user,(A.headers||{}).Result);mode="done";cur=-1;
+    const fresh=mode==="run";rev=A.review;who=A.user;const b=box(true);if(!b)return;const V=verdict(A.review.items,A.user,(A.headers||{}).Result);mode="done";cur=-1;
     b.innerHTML='<p class="lc162-k">Your review is ready</p><h2>'+E(V.h)+'</h2><p class="lc162-sub">'+E(V.sub)+"</p>"
       +'<div class="btn-row">'+(V.n?'<button type="button" class="btn btn-primary" data-lc162="'+(V.n>1?"first":"open")+'" data-n="'+V.first+'">'+(V.n>1?"Walk through my "+V.n+" mistakes":"Show me what happened")+"</button>":'<button type="button" class="btn btn-primary" data-lc162="lib">Review another game</button>')
       +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>';
+    if(fresh)setTimeout(()=>{try{   /* a review that just finished: the result has to be on the screen, the board above it as far as it fits */
+      const r=b.getBoundingClientRect(),h=window.innerHeight;if(!b.isConnected||mode!=="done"||r.top>=100&&r.bottom<=h-12)return;
+      window.scrollBy({top:r.bottom-(h-16)>0&&r.height<h-140?r.bottom-(h-16):r.top-130,behavior:"smooth"})}catch(e){}},700);
   }
   /* jump the board (the page's own "Show": arrows, position, coach chat); LC66.onGoto calls walk() for it */
   function jump(i){
