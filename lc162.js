@@ -92,8 +92,8 @@ const LC162=(()=>{
     mode="walk";cur=i;const n=L.length,last=k>=0&&k===n-1,ids=L.map(x=>x.i).join(",");
     b.innerHTML='<div class="lc162-top"><p class="lc162-k">'+(k>=0?(n>1?"Mistake "+(k+1)+" of "+n:"Your mistake"):"A small inaccuracy")+(it.phase?" · "+E(it.phase):"")+"</p>"
       +(n>1&&k>=0?'<span class="lc162-nav"><button type="button" data-lc162="go" data-n="'+(k>0?L[k-1].i:"")+'"'+(k>0?"":" disabled")+' aria-label="Previous mistake">‹</button><button type="button" data-lc162="go" data-n="'+(last?"":L[k+1].i)+'"'+(last?" disabled":"")+' aria-label="Next mistake">›</button></span>':"")+"</div>"
+      +(c&&typeof LC158!=="undefined"?LC158.bar(c.diag,{fen:A.fens[i],flip:A.user==="b",played:{from:it.from,to:it.to,promotion:(A.moves[i]||{}).promotion||""}}):"")   /* right under the board: the lines play on it */
       +(c?LC145.concreteHTML(c,{}):"<p>"+E(it.text||"")+"</p>")
-      +(c&&typeof LC158!=="undefined"?LC158.bar(c.diag,{fen:A.fens[i],flip:A.user==="b",played:{from:it.from,to:it.to,promotion:(A.moves[i]||{}).promotion||""}}):"")
       +(c&&c.rule?'<p class="lc162-rule"><b>For your next game:</b> '+E(c.rule)+"</p>":"")
       +'<div class="btn-row">'+(k>=0&&!last?'<button type="button" class="btn btn-primary" data-lc162="go" data-n="'+L[k+1].i+'">Next mistake</button>':k>=0?'<button type="button" class="btn btn-primary" data-lc162="fix" data-ids="'+ids+'">'+(n>1?"Now fix them on the board":"Now fix it on the board")+"</button>":"")
       +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>';

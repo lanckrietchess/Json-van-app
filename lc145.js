@@ -302,7 +302,7 @@ const LC145=(()=>{
   /* 9.125.0: "I know this one": how often this kind of mistake was the biggest one in Kyenzo's own lost games at the player's rating
      (counted, never guessed: tools/lost_games.mjs on his analysed Chess.com games) */
 /*@@lost (tools/lost_games.mjs)*/
-  const LOST={"all":{"n":2340,"one":886,"g":{"win":245,"line":131,"piece":521,"mate":305,"quiet":496,"threat":366,"two":276}},"bands":{"0-800":{"n":425,"one":256,"g":{"win":58,"line":18,"piece":128,"mate":73,"quiet":37,"threat":75,"two":36}},"800-1200":{"n":189,"one":82,"g":{"win":20,"threat":40,"quiet":32,"mate":33,"two":26,"piece":32,"line":6}},"1200-1600":{"n":801,"one":279,"g":{"threat":132,"win":83,"mate":98,"line":43,"two":94,"piece":178,"quiet":173}},"1600-2000":{"n":897,"one":263,"g":{"win":82,"mate":95,"quiet":246,"threat":116,"two":117,"line":61,"piece":180}},"2000-plus":{"n":28,"one":6,"g":{"mate":6,"two":3,"quiet":8,"piece":3,"threat":3,"win":2,"line":3}}}};
+  const LOST={"all":{"n":2340,"one":960,"g":{"win":244,"line":105,"piece":541,"mate":305,"quiet":495,"threat":399,"two":251}},"bands":{"0-800":{"n":425,"one":268,"g":{"win":58,"line":15,"piece":127,"mate":73,"quiet":37,"threat":82,"two":33}},"800-1200":{"n":189,"one":88,"g":{"win":20,"threat":43,"quiet":32,"mate":33,"two":22,"piece":35,"line":4}},"1200-1600":{"n":801,"one":307,"g":{"threat":143,"win":82,"mate":98,"line":32,"two":85,"piece":188,"quiet":173}},"1600-2000":{"n":897,"one":291,"g":{"win":82,"mate":95,"quiet":245,"threat":128,"two":108,"line":51,"piece":188}},"2000-plus":{"n":28,"one":6,"g":{"mate":6,"two":3,"quiet":8,"piece":3,"threat":3,"win":2,"line":3}}}};
   const LOSTG={"piece":["Hanging piece","Bad trade","Piece under attack","Left something loose","Guard left","Guard taken","Guard pulled away","Trapped piece"],"threat":["Ignored their threat","Missed a threat"],"mate":["Allowed mate"],"two":["Allowed fork","Two threats at once","Allowed pin","Allowed skewer","Discovered attack","Check with a point","In-between check","Opened a line"],"win":["Missed win","Missed chance","Missed mate","Missed free piece","Missed fork"],"line":["Forced line","Pawn gets through"],"quiet":["Their move with a point","Quiet mistake","King safety","Pawn structure","Development","Passed pawn","King activity","Rook activity"]};
 /*@@end lost*/
   function mineLine(tag,rating){
@@ -314,7 +314,7 @@ const LC145=(()=>{
   function concreteHTML(c,o){
     if(!c)return"";o=o||{};const row=(n,h)=>'<p class="lc145-row"><span class="lc145-n">'+n+"</span><span>"+h+"</span></p>";
     return'<div class="lc145-fx" data-lc145-fx="'+E(c.kind)+'">'
-      +row(1,"<b>You played "+E(c.played)+".</b> "+(c.state?E(c.state):"")+(c.swing||c.loss?' <small class="lc145-ev">'+E([c.swing,c.loss].filter(Boolean).join(" · "))+"</small>":""))
+      +row(1,"<b>You played "+E(c.played)+".</b> "+(c.state?E(c.state):"")+(c.swing||c.loss?' <small class="lc145-ev">'+E([c.swing,c.loss==="mate"&&/mate/.test(c.swing)?"":c.loss].filter(Boolean).join(" · "))+"</small>":""))
       +row(2,"<b>What happens:</b> "+E(c.punish))
       +row(3,"<b>Better: "+E(c.best||"Stockfish's move")+".</b>"+(c.bestWhy?" "+E(c.bestWhy):""))
       +row(4,"<b>Ask yourself:</b> "+E(c.ask))

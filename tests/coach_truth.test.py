@@ -516,7 +516,10 @@ def f(R,m,ctx): b,k,a,s=R.best[0]; return s==m[4] and at(b,not R.me,m[1],m[2]) a
 @rule('No capture or check decides this position: compare moves')
 def f(R,m,ctx): return True
 @rule('On '+Q+' you give (.*?)(?: and get (.*))?')
-def f(R,m,ctx): return cost_ok(R,m[2],m[3],R.ref[:1],R.me,R.b0.piece_type_at(R.mv.to_square)) or m[2]=='more'
+def f(R,m,ctx):
+    k=0   # the whole exchange on that square, as Stockfish plays it out
+    while k<len(R.ref) and R.ref[k][1].to_square==sq(m[1]) and R.ref[k][0].is_capture(R.ref[k][1]): k+=1
+    return cost_ok(R,m[2],m[3],R.ref[:max(1,k)],R.me,R.b0.piece_type_at(R.mv.to_square)) or m[2]=='more'
 @rule('After ('+S+') your '+P+' on '+Q+' can be taken')
 def f(R,m,ctx): return m[1]==R.ps and is_winnable(R.b1,R.me,m[3])
 @rule('('+S+') is possible after ('+S+')')

@@ -5,6 +5,7 @@
 #  U. Upgrades is one question with real prices (LC160), VIP opens with VIP, Home starts with today, Account with the plan.
 #  R. pages keep their own address after a reload, page titles, the race in the Social menu.
 #  T. Trim: the newest game loads and reviews itself, the result right under the moves, six games, the way to the puzzles.
+#  P. LC162: the result and the explanation of every mistake right under the board, the lines play on that board.
 #  F. LC161: the player's own mistakes are really trained (his own move, a hint, another good move, the way back, fixed for good).
 #  S. #system: the schedule first, one question when it is empty, no leak without data, the system behind one tap.
 #  M. "I know this one" from counted games.
@@ -101,6 +102,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     out('T1 the newest game reviews itself [moves, a report]', _js(pg, "[document.querySelectorAll('#an-moves .mv').length, /Accuracy/.test(document.getElementById('an-report').innerText)]"))
     out('T2 the result right under the moves, the coach after it', _js(pg, "(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('#an-moves') < y('#an-report') && y('#an-report') < y('#coach') })()"))
+    # LC162: the result and the mistakes right under the board
+    P2 = "document.querySelector('[data-lc162]')"
+    out('P1 the result under the board [what decided it, the numbers, two buttons, before the moves]', _js(pg, "[" + P2 + ".querySelector('h2').innerText, /accuracy as White/.test(" + P2 + ".innerText), " + P2 + ".querySelectorAll('.btn').length, " + P2 + ".getBoundingClientRect().top < document.querySelector('#an-moves').getBoundingClientRect().top]"))
+    pg.locator('[data-lc162=open],[data-lc162=first]').first.click(); pg.wait_for_timeout(900)
+    if _js(pg, "LC162._t.state().cur") != 8 and pg.locator('.lc162-nav [aria-label="Next mistake"]:not([disabled])').count(): pg.locator('.lc162-nav [aria-label="Next mistake"]').click(); pg.wait_for_timeout(700)
+    out('P2 the mistake explained [the position, four facts, the threat by name, the better move, the rule]', _js(pg, "[LC162._t.state().cur, " + P2 + ".querySelectorAll('.lc145-row').length, /Qg5 made Qxg2 possible/.test(" + P2 + ".innerText), /Better: 5\\. Bxf7\\+/.test(" + P2 + ".innerText), !!" + P2 + ".querySelector('.lc162-rule')]"))
+    pg.evaluate("window.__lc158Speed = .1"); pg.evaluate(P2 + ".querySelector('[data-lc158-play=bad]').click()"); pg.wait_for_timeout(1500)
+    out('P3 "What happens" plays on the board above it [the line is there, the board moved, overflow]', _js(pg, "[/Qxg2|Nxf7/.test(" + P2 + ".querySelector('[data-lc158-t]').innerText), !document.querySelector('#an-board .square-e5 img[data-piece=wN]'), document.documentElement.scrollWidth - innerWidth]"))
+    pg.evaluate("document.querySelector('#view [data-act=goto]') && document.querySelector('#view [data-act=goto]').click()"); pg.wait_for_timeout(700); out('P4 "Show" in the report opens the same panel', _js(pg, "LC162._t.state().mode"))
     pg.evaluate("(() => { const l = document.querySelector('#lc39-lib'); if (l.classList.contains('lc71-col')) l.querySelector('[data-lc71-lib]').click() })()"); pg.wait_for_timeout(300)
     SHOWN = "[...document.querySelectorAll('#lc39-lib [data-lc39-game]')].filter(x => x.offsetParent).length"
     n1 = _js(pg, SHOWN); t1 = _js(pg, "document.querySelector('[data-lc160-games]').textContent"); pg.evaluate("document.querySelector('[data-lc160-games]').click()"); out('T3 six games, the rest behind one button', [n1, t1, _js(pg, SHOWN)])
@@ -143,7 +153,7 @@ with sync_playwright() as p:
     c, pg = app('mine', '#home', FREE)
     out('M1 "I know this one" only from counted games [a line for a hanging piece, none for an unknown tag]', _js(pg, "[/^I know this one\\. When I was rated 800 to 1200, it was the biggest mistake in 1 of every \\d+ games I lost\\.$/.test(LC145.mineLine('Hanging piece', 950)), LC145.mineLine('Nonsense', 950)]")); c.close()
     s = open(_os.path.join(REPO, 'app.html'), encoding='utf-8').read(); rd = lambda n: open(_os.path.join(REPO, n), encoding='utf-8').read().strip()
-    out('B1 build [inline equal, wired, one version]', [all(rd(n + '.js') in s for n in ('lc83', 'lc126', 'lc138', 'lc145', 'lc158', 'lc160', 'lc161')), all('LC%d.init()' % n in s and 'LC%d.afterRender(route)' % n in s for n in (158, 160, 161)), _json.loads(rd('version.json'))['build'] in s and _json.loads(rd('version.json'))['build'] in rd('index.html')])
+    out('B1 build [inline equal, wired, one version]', [all(rd(n + '.js') in s for n in ('lc83', 'lc126', 'lc138', 'lc145', 'lc158', 'lc160', 'lc161', 'lc162')), all('LC%d.init()' % n in s and 'LC%d.afterRender(route)' % n in s for n in (158, 160, 161, 162)), _json.loads(rd('version.json'))['build'] in s and _json.loads(rd('version.json'))['build'] in rd('index.html')])
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]
 print('ERRORS', len(errs))

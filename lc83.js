@@ -588,6 +588,10 @@ const LC83=(()=>{
       const full=+String(fen).split(" ")[5]||1,same=z=>z&&(z===P.m.san||best[0]&&z===best[0].m.san);
       if(ref[0]&&same(ref[0].m.san))ref[0].m=Object.assign({},ref[0].m,{raw:ref[0].m.san,san:(me==="w"?full+"...":full+1+".")+ref[0].m.san});
       const R=ref[0]||null,Bm=best[0]||null,sR=story(ref,them,-b0),sB=story(best,me,b0);
+      /* their first move simply takes a piece and keeps it: that is the story, whatever the line does five moves later */
+      if(R&&R.m.captured&&sR.ply>0&&sR.net>=1&&B1[R.m.to]&&VAL[R.m.captured]>=3&&gainOf(B1,R.m.from,R.m.to)>=Math.min(2,sR.net)){
+        let c0=0;while(ref[c0+1]&&ref[c0+1].m.captured&&ref[c0+1].m.to===R.m.to)c0++;   /* counted to the end of the exchange on that square */
+        const q0=deal(ref.slice(0,c0+1),me,P.m.captured);if(q0.net<=-1){sR.ply=0;sR.cut=c0}}
       const num=v=>v===null||v===undefined||v===""||!isFinite(+v)?null:+v,eb=num(r.evBefore),ea=num(r.evAfter),known=eb!==null&&ea!==null,drop=known?(eb-ea)/100:99;
       const rm=num(r.replyMate),theyMate=sR.mate||(rm!==null&&rm!==0&&(me==="w"?rm<0:rm>0)?Math.abs(rm):0)||(known&&ea<=-9000&&eb>-9000?-1:0),iMate=sB.mate||(known&&eb>=9000&&ea<9000?-1:0);
       /* the engine's numbers have to agree with the count: a piece that "falls" while the evaluation hardly moves is no cause */
@@ -630,6 +634,7 @@ const LC83=(()=>{
             :gd&&R.m.captured?"Your "+mover+" on "+P.m.from+" guarded "+R.m.to+". "+ps+" takes that guard away and"+fm+(sR.mate?ln:", starting with "+rs+"."):ps+fm+". It starts with "+rs+ln}
         const mk=ref.length&&ref[ref.length-1].mate?mateLook(ref[ref.length-1],me):null;c.motif=mk&&mk.id!=="mateNet"?mk:null;
         c.label=mk&&mk.id==="backRank"?"A back rank with no way out":"Your king is in danger";c.say=rs+(R.mate?" is mate":R.check?" comes with check and leads to mate":" is quiet, and it leads to mate")+".";
+        if(c.k!=="M"&&!R.check)c.wp="Before I let go of the piece, I ask what their queen and rooks can do next to my king, also without a check.";   /* the mate starts with a quiet move: "look at every check" would not have found it */
         c.ask=(c.k==="M"?"what does their last move threaten? "+rs:R.check?"which checks do they have after "+ps+"? "+rs+" is one of them":"what do they threaten after "+ps+"? "+rs+" starts a mate");
       }else if(iMate&&Bm){
         /* ---- my mate ---- */
