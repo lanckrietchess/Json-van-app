@@ -120,5 +120,5 @@ const LC60=(()=>{
     window.addEventListener("hashchange",()=>{stop();soon()});
     try{const v=Q("#view");if(v&&typeof MutationObserver==="function"){mo=new MutationObserver(soon);mo.observe(v,{childList:true,subtree:true})}}catch(e){}
   }
-  return{init:init,afterRender:soon,clean:clean,hashOf:hashOf,play:play,stop:stop,paint:paint,version:"9.32.0"};
+  return{init:init,afterRender:soon,clean:clean,hashOf:hashOf,play:play,stop:stop,paint:paint,version:"9.33.0"};
 })();

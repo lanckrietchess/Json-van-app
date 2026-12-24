@@ -28,11 +28,13 @@ const LC43=(()=>{
     if(r.status===0||r.status===401||r.status===403){const k=cfg().key;if(k){const r2=await raw(path,body,{Authorization:"Bearer "+k,apikey:k});if(r2.status===200)return r2}}
     return r;
   }
-  let mem=null;
-  async function pricing(){
-    if(mem&&Date.now()-mem.at<60e3)return mem.p;
-    const r=await api("pricing",{});
-    const p=r&&r.ok&&Array.isArray(r.yearly)?r:null;mem={p:p,at:Date.now()};return p;
+  let mem=null,flight=null;
+  /* one call at a time, and the answer (good or bad) is kept for 2 minutes: this can never fire in a burst */
+  function pricing(force){
+    if(!force&&mem&&Date.now()-mem.at<120e3)return Promise.resolve(mem.p);
+    if(flight)return flight;
+    flight=api("pricing",{}).then(r=>{const p=r&&r.ok&&Array.isArray(r.yearly)?r:null;mem={p:p,at:Date.now()};return p}).catch(()=>{mem={p:null,at:Date.now()};return null}).finally(()=>{flight=null});
+    return flight;
   }
   /* does an account exist for this email? true / false, or null when the check is not available (the SQL function is not installed, no connection) */
   async function exists(em){
