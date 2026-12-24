@@ -214,7 +214,7 @@ const LC42=(()=>{
       m.innerHTML="<b>Reading "+E(gameLine(g,s0.site))+".</b> "+(pass===2?"Step 2 of 2: checking the biggest mistakes deeper.":"Step 1 of 2: a quick pass over every move.")+(left?" About "+left+" s left.":"")};
     const finish=(g,r)=>{shown=true;if(r&&r.none)failWhy("clean_games",String(s0.site||""));const gg={pgn:String(g.pgn).slice(0,60000),color:g.color==="b"?"b":"w"};put({g1:gg});if(r&&r.none)el.innerHTML='<p class="lc39-qwh">Clean games.</p><p>No big blunder in your latest games. Nice. Now let me show you the whole picture.</p><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button></div>'+saveBlock();else{marathon(el,gg,r);return}startBackground(gg)};
     if(ready){finish(ready.g,ready.r);return}
-    const pt=setInterval(()=>{try{const L=LC50.pre.live&&LC50.pre.live();if(L&&L.fens&&el.isConnected){pv.set(L.fens,L.i,L.color);bar(L.i/Math.max(1,L.fens.length-1))}}catch(e){}},300);
+    const pt=setInterval(()=>{try{const L=LC50.pre.live&&LC50.pre.live();if(L&&L.fens&&el.isConnected){pv.set(L.fens,L.i,L.color);bar(L.frac);say(L.g,L.frac,L.pass)}}catch(e){}},300);
     try{const w=await LC50.pre.wait(s0.site,s0.user);if(w&&w.g&&w.r&&alive&&el.isConnected){clearInterval(pt);finish(w.g,w.r);return}}catch(e){}    /* a scan that is already running: wait for it, do not start a second one */
     clearInterval(pt);
     let gs=[],netErr=false;stage="games";

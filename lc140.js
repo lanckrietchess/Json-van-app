@@ -208,7 +208,7 @@ const LC140=(()=>{
       if(name){
         const site=(s.site||(x.claim&&x.claim.site))==="lichess"?"Lichess":"Chess.com";
         return'<div class="lc140-busy" data-lc140-busy><p>'+ic("spinner")+" <b>Reading the games of "+E(name)+" on "+site+"…</b></p>"
-          +'<p class="small muted">Your last lost game opens in a moment. Try to find the better move yourself first.</p>'
+          +'<p class="small muted">Your last lost game opens in a moment, mistake by mistake.</p>'
           +(Q(".sheet-wrap")?"":'<button type="button" class="btn btn-ghost btn-sm" data-lc140-again>Start my review again</button>')+"</div>";
       }
       return claimHTML("");
@@ -223,18 +223,21 @@ const LC140=(()=>{
     if(!p||li||/lichess\.org|chess\.com/i.test(cc))return claimWith(cc,li,er);
     const b=Q("[data-lc140-submit]",f)||Q("button[type=submit]",f);if(b)b.disabled=true;if(er)er.textContent="Looking you up…";
     whichSite(p.u).then(w=>{if(b)b.disabled=false;
+      if(w==="none"){if(er)er.textContent=noName(p.u);return}
       if(w==="both"){if(er)er.textContent="";bothAsk(f,p.u);return}
       claimWith(w==="lichess"?"":p.u,w==="lichess"?p.u:"",er)});
     return true;
   }
   /* 9.113.0: the name on Chess.com, on Lichess, on both, or not found (then Chess.com, as before; LC42 says it if there are no games) */
   const SITES={};
+  const noName=u=>"I can't find “"+u+"” on Chess.com or Lichess. Check the spelling, or paste the link of your profile.";
   async function whichSite(u){
     const k=String(u).toLowerCase();if(SITES[k])return SITES[k];
     const get=async url=>{try{const c=typeof AbortController!=="undefined"?new AbortController():null,t=setTimeout(()=>{try{c&&c.abort()}catch(e){}},1800);
-      const r=await fetch(url,c?{signal:c.signal}:{});clearTimeout(t);return r.ok}catch(e){return false}};
+      const r=await fetch(url,c?{signal:c.signal}:{});clearTimeout(t);return r.ok?1:r.status===404?-1:0}catch(e){return 0}};
     const [a,b]=await Promise.all([get("https://api.chess.com/pub/player/"+encodeURIComponent(k)),get("https://lichess.org/api/user/"+encodeURIComponent(u))]);
-    return SITES[k]=a&&b?"both":b?"lichess":"chesscom";
+    if(a<0&&b<0)return"none";                                   /* 9.125.0: both sites say that this name does not exist: a typo, said before a review that cannot work */
+    return SITES[k]=a>0&&b>0?"both":b>0?"lichess":"chesscom";
   }
   function bothAsk(host,u){
     const box=Q("[data-lc140-both]",host)||Q("[data-lc140-both]");if(!box)return;
@@ -244,8 +247,12 @@ const LC140=(()=>{
   /* 9.113.0 (1.5): a name typed in the box or the chat box is looked up and its games fetched while they are still typing / reading */
   let preT=0;
   function prefetch(v){clearTimeout(preT);preT=setTimeout(async()=>{try{const p=parseName(v,"chesscom");if(!p)return;let site=p.site;
-      if(!/lichess\.org|chess\.com/i.test(v)){const w=await whichSite(p.u);if(w==="both")return;site=w}
-      if(typeof LC39!=="undefined"&&LC39._t&&LC39._t.games)LC39._t.games(site,p.u,10).catch(()=>{})}catch(e){}},900)}
+      if(!/lichess\.org|chess\.com/i.test(v)){const w=await whichSite(p.u);if(w==="both"||w==="none")return;site=w}
+      /* 9.125.0: with the name known, the scan of the last lost game starts too: the first mistake is often ready at the tap */
+      if(typeof LC39!=="undefined"&&LC39._t&&LC39._t.games)LC39._t.games(site,p.u,10).then(g=>{try{if(g&&g.length&&waiting()&&typeof LC50!=="undefined")LC50.pre.start(site,p.u)}catch(e){}}).catch(()=>{})}catch(e){}},900)}
+  /* Stockfish (1.2 MB) is fetched the moment somebody starts to type a name, not after the tap */
+  let warmed=false;
+  function warm(e){const t=e.target;if(warmed||!t||!t.closest||!(t.closest("[data-lc140-claim]")||t.closest("form[data-lc129-say]")&&waiting()))return;warmed=true;try{if(typeof Engine!=="undefined"&&Engine.load)Engine.load().catch(()=>{})}catch(x){}}
   function claimWith(ccRaw,liRaw,er){
     const r=pickClaim(ccRaw,liRaw);
     if(!r.ok){if(er)er.textContent=r.error==="bad"?"That does not look like a username: letters, numbers, - and _ only.":"Type your Chess.com or your Lichess username (one is enough).";return false}
@@ -274,6 +281,7 @@ const LC140=(()=>{
     const form=Q("[data-lc140-claim]"),er=form&&Q("[data-lc140-err]",form);
     if(!p){if(er)er.textContent="To start your free review, type your Chess.com or Lichess username.";return false}
     let site=p.site;if(!/lichess\.org|chess\.com/i.test(v))site=await whichSite(p.u);
+    if(site==="none"){if(er){er.textContent=noName(p.u);try{er.scrollIntoView({block:"nearest"})}catch(e){}}return false}
     if(inp)inp.value="";
     if(site==="both"){bothAsk(Q("[data-lc140-claim]")||D,p.u);if(er)er.textContent="";return false}
     return claimWith(site==="lichess"?"":p.u,site==="lichess"?p.u:"",er);
@@ -781,6 +789,7 @@ const LC140=(()=>{
     const b=Q("[data-lc140-sched]");if(!b)return;const y=W.scrollY||0;paintSystem().then(()=>{try{W.scrollTo(0,y)}catch(e){}}).catch(()=>{})},+W.__lc138RefreshMs||4000)}
   function init(){
     ["pointerdown","wheel","touchmove"].forEach(ev=>D.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest(".lc129-sheet,.lc135-rev,.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]"))W.__lcChatAt=Date.now()},{capture:true,passive:true}));
+    D.addEventListener("focusin",warm,true);
     holdCelebrate();setTimeout(holdCelebrate,0);
     W.addEventListener("lc119-game",()=>{if(route()==="system")sysRefresh()});   /* 9.111.0: a new analysed game updates the schedule in place */
     setInterval(()=>{planLock().catch(()=>{})},1000);

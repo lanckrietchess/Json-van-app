@@ -26,6 +26,7 @@ def route(r):
     if 'api.github.com' in u: return r.fulfill(status=404, body='')
     return r.abort()
 INIT="""
+window.__lcGhNow = 1;   /* 9.125.0: the fixture content comes from the (mocked) GitHub pass, at once as before */
 try { if (!localStorage.getItem('lc-hub-v2')) localStorage.setItem('lc-hub-v2', JSON.stringify({ v: 2, onboarded: true, settings: { sound: false, board: false, autoVault: true }, profile: {}, access: { tier: 'free' } })); } catch (e) {}
 window.__cls = 0; window.__shifts = [];
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (!e.hadRecentInput) { window.__cls += e.value; window.__shifts.push([Math.round(performance.now()), +e.value.toFixed(4)]); } } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
