@@ -1990,7 +1990,7 @@ EXPECT['r9125'] = [
     'L7\\ no\\ offer\\ =\\ no\\ sale\\ in\\ the\\ bar;\\ phone\\ \\[overflow\\]:\\ \\[True,\\ 0\\]',
     'L8\\ link\\ previews\\ \\[landing,\\ app,\\ short\\ link,\\ new\\ year,\\ kids,\\ calm,\\ clubs\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ True\\]',
     "W1\\ 404\\ \\[text,\\ the\\ way\\ on,\\ overflow\\]:\\ \\['This\\ square\\ is\\ empty\\.',\\ '/app\\.html',\\ 0\\]",
-    'W2\\ robots,\\ sitemap,\\ no\\ sources\\ on\\ the\\ site:\\ \\[True,\\ 6,\\ True\\]',
+    'W2\\ robots,\\ sitemap,\\ no\\ sources\\ on\\ the\\ site:\\ \\[True,\\ 7,\\ True\\]',
     "W3\\ privacy\\ says\\ what\\ the\\ app\\ does\\ \\[sections,\\ content\\ switch,\\ kids,\\ giveaways,\\ inbox,\\ dark\\]:\\ \\[19,\\ True,\\ True,\\ True,\\ True,\\ 'rgb\\(15,\\ 23,\\ 42\\)'\\]",
     "U1\\ one\\ question\\ \\[heading,\\ cards,\\ the\\ offer\\ price,\\ folds\\ shut\\]:\\ \\['How\\ do\\ you\\ want\\ to\\ start\\?',\\ 2,\\ True,\\ True\\]",
     'U2\\ a\\ fold\\ opens\\ \\[longer\\ page,\\ overflow\\]:\\ \\[True,\\ 0\\]',
