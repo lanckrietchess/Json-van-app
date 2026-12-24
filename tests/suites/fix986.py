@@ -72,6 +72,7 @@ with sync_playwright() as p:
       const set = [{ id: 'A' }, { id: 'B' }, { id: 'C' }], log = []; let line = set[0];
       for (let n = 0; n < 6; n++) { const c = { topic: 'x', set: set, line: line, panel: panel, learn: true, v: { finished: true }, start: (l, lrn) => { log.push(l.id + (lrn ? 'L' : 'D')); line = l } };
         LC67.flow.cur = c; LC67.flow.chapterLearn(c); await new Promise(r => setTimeout(r, 800)); document.querySelectorAll('.sheet-wrap').forEach(x => x.remove()); }
+      for (let k = 0; k < 8 && log.length < 6; k++) { document.querySelectorAll('.sheet-wrap').forEach(x => x.remove()); await new Promise(r => setTimeout(r, 500)); }   // a pop-up of another module may stand in the way for a moment
       panel.remove(); return [log.join(' '), log.every((x, i) => !i || x !== log[i - 1])]; })()"""))
     c.close()
     # (4) Endgame Instant Train and the theory screen
