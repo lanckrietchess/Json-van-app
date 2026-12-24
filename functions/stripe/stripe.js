@@ -224,8 +224,12 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
     const email = await userEmail(body.token);
     if (!email) return { status: 401, body: { ok: false, reason: 'sign_in' } };
+    return newyearFor(email, body, ip);
+  }
+  async function newyearFor(email, body, ip, test) {   /* test: only from ops `selftest` */
     const row = await q1('SELECT public._lc155_offer(?) AS o', email); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
     if (!o || o.why !== 'ok') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
+    if (test) o.trial_ok = test.trial;
     const std = Math.round(+o.std_cents), first = Math.round(+o.first_cents), days = Math.min(20, o.trial_ok === true ? await trialDays() : 0);
     if (!(std >= 500 && std <= 10000 && first >= 100 && first <= std)) return { status: 409, body: { ok: false, reason: 'not_ready' } };
     const c = consentOf(body, days ? 'trial' : 'monthly');
@@ -237,7 +241,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     const eur = (x) => 'EUR ' + (x / 100).toFixed(2), off = std - first;
     let r = null;
     try {
-      r = await subscribe({ plan: 'monthly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, cents: std, trial: days > 0, trialDays: days || undefined,
+      r = await subscribe({ plan: 'monthly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, test: !!test, cents: std, trial: days > 0, trialDays: days || undefined,
         minus: off || undefined, coupon: off ? { id: 'LC-NY' + off + (days ? 'T' : ''), name: 'New Year price: your first month', months: days ? 1 : 0 } : undefined,
         meta: Object.assign({ offer: 'lc155', first_cents: String(first) }, days ? { trial: '1', trial_days: String(days) } : {}),
         submit: () => (days ? 'EUR 0 today. After ' + days + ' free days you pay ' + eur(first) + (off ? ' for your first month' : '') : 'Today: ' + eur(first) + ' for your first month') + (off || !days ? ', then ' + eur(std) + ' a month' : ' a month')
@@ -584,7 +588,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     try { sess = await stripe('POST', 'checkout/sessions', form); }
     catch (e) { await DB.prepare('DELETE FROM arena.lc34_pro_sales WHERE session_id = ?').bind(tmp).run(); throw e; }
     await DB.prepare('UPDATE arena.lc34_pro_sales SET session_id = ? WHERE session_id = ?').bind(sess.id, tmp).run();
-    if (opt.consent) await logConsent(row.email, opt.consent, sess.id, row.device);
+    if (opt.consent && !opt.test) await logConsent(row.email, opt.consent, sess.id, row.device);
     const st = await pricingState(tier);
     return { status: 200, body: { ok: true, url: sess.url, session: sess.id, plan, tier, tranche, amount_cents: amount, left: st.left, locked: !!(tranche && tranche < 4) } };
   }
@@ -955,6 +959,28 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (!/^[A-Za-z0-9_-]{24,120}$/.test(tok)) return { status: 403, body: { ok: false, reason: 'forbidden' } };
     const ok = await q1('SELECT 1 AS ok FROM public.lc_ops_tokens WHERE token = ? AND expires_at > now()', tok);
     if (!ok) return { status: 403, body: { ok: false, reason: 'forbidden' } };
+    /* 9.124.1: does Stripe accept the New Year checkouts? Makes the real sessions (free days first, pay today, the founding year) for a made-up
+       address, reads their amounts back and expires each one at once: nobody can pay them; checkout.session.expired cleans up the rows */
+    if (body.op === 'selftest') {
+      const em = 'selftest@example.com', st = await pricingState(2), yr = st.yearly[(st.tranche || 4) - 1], cons = { consent: true, consent_text: 'Self-test of the checkout, never shown to anybody and never paid.' }, out = [];
+      const row = await q1('SELECT public._lc155_offer(?) AS o', em); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
+      const td = await trialDays(), runs = [['trial', () => newyearFor(em, Object.assign({ first_cents: o && o.first_cents, std_cents: o && o.std_cents, trial_days: td }, cons), 'ops', { trial: true })],
+        ['today', () => newyearFor(em, Object.assign({ first_cents: o && o.first_cents, std_cents: o && o.std_cents, trial_days: 0 }, cons), 'ops', { trial: false })],
+        ['year', () => subscribe({ plan: 'yearly', tier: 2, email: em }, 'ops', { email: em, test: true, consent: consentOf(cons, 'yearly'), meta: { src: 'selftest' } })]];
+      for (const [name, f] of runs) {
+        const x = { name };
+        try {
+          const r = await f(); x.ok = r.status === 200; x.reason = r.body.reason;
+          if (r.body.session) {
+            const s = await stripe('GET', 'checkout/sessions/' + r.body.session); Object.assign(x, { live: s.livemode, today: s.amount_total, discount: s.total_details && s.total_details.amount_discount, page: /^https:\/\/checkout\.stripe\.com\//.test(r.body.url || '') });
+            const e = await stripe('POST', 'checkout/sessions/' + r.body.session + '/expire', {}); x.closed = e.status === 'expired';
+          }
+        } catch (e) { x.ok = false; x.error = String((e && e.message) || e).slice(0, 300); }
+        await run1('DELETE FROM public.lc155_claims WHERE email = ? AND status = \'open\'', em);
+        out.push(x);
+      }
+      return { status: 200, body: { ok: out.every((x) => x.ok && x.closed), yearly_cents: yr, runs: out } };
+    }
     const since = Math.floor(Date.parse(String(body.since || '')) / 1000) || Math.floor(now() / 1000) - 30 * 86400;
     const failed = [];
     let after = '';
