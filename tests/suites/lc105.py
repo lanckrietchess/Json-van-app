@@ -9,16 +9,22 @@ OLD = "localStorage.setItem('lc34-first', JSON.stringify(Date.now() - 20 * 864e5
 OVER = "Math.max(0, document.documentElement.scrollWidth - innerWidth)"
 _SR = "(() => { const h = [...document.querySelectorAll('*')].find(e => e.shadowRoot && e.shadowRoot.getElementById('stage')); return h ? h.shadowRoot : null; })()"
 def st(pg, js): return pg.evaluate("(async () => { const R = " + _SR + "; if (!R) return 'no studio'; " + js + " })()")
-MD = {}
-for n in ('index.json', 'puzzles-2026-2.json', 'games-2026-2.json'): MD[n] = open(FIX + '/master/' + n, encoding='utf-8').read()
+import json as _j5
 FETCHED = []
+# 9.127.0: his positions and games come from the database (before, from the public GitHub address); the answers here are the same two real games
+from urllib.parse import unquote as _uq
+_P = _j5.loads(open(FIX + '/master/puzzles-2026-2.json', encoding='utf-8').read()); _G = _j5.loads(open(FIX + '/master/games-2026-2.json', encoding='utf-8').read())
 def _md(r):
-    n = r.request.url.split('?')[0].rsplit('/', 1)[-1]; FETCHED.append(n)
-    if n in MD: return r.fulfill(status=200, body=MD[n], content_type='application/json', headers={'access-control-allow-origin': '*'})
-    return r.fulfill(status=404, body='{}')
+    u = _uq(r.request.url); H = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
+    if r.request.method == 'OPTIONS': return r.fulfill(status=200, headers=H, body='')
+    if '/master_puzzles' in u: body = [p for p in _P if p['kind'] in u.split('kind=in.(')[1].split(')')[0].split(',')]
+    else: body = [{k: g[k] for k in ('id', 'color', 'pgn')} for g in _G if g['id'] == u.split('id=eq.')[1].split('&')[0]]
+    FETCHED.append('puzzles' if '/master_puzzles' in u else 'game')
+    return r.fulfill(status=200, body=_j5.dumps(body), content_type='application/json', headers=H)
+def _db(pg): pg.route('https://wllljllajadiwjdsageu.supabase.co/rest/v1/master_puzzles**', _md); pg.route('https://wllljllajadiwjdsageu.supabase.co/rest/v1/my_master_games**', _md)
 def boot(br, tag, hash, w=390, h=844):
     c = mkctx(br, w, h, w < 800); pg = c.new_page(); watch(pg, 'lc105-' + tag)
-    pg.route('https://cdn.jsdelivr.net/gh/lanckrietchess/**', _md)
+    _db(pg)
     pg.goto('http://127.0.0.1:8765/version.json'); pg.evaluate(OWNER); pg.evaluate(OLD)
     pg.goto(APP + '#home'); pg.wait_for_timeout(2600)
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(300)
@@ -52,7 +58,7 @@ with sync_playwright() as p:
     })()"""))
     c.close()
     # Game-to-Script: one instructive moment from his games
-    c = mkctx(br, 1280, 800, False); pg = c.new_page(); watch(pg, 'lc105-g2s'); pg.route('https://cdn.jsdelivr.net/gh/lanckrietchess/**', _md)
+    c = mkctx(br, 1280, 800, False); pg = c.new_page(); watch(pg, 'lc105-g2s'); _db(pg)
     pg.goto('http://127.0.0.1:8765/version.json'); pg.evaluate(OWNER); pg.evaluate("localStorage.setItem('lc103-ui', JSON.stringify({depth: 'fast'}))")
     pg.goto(APP + '#studio'); pg.wait_for_function("!!(" + _SR + ")", timeout=30000); pg.wait_for_timeout(3500)
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())")
@@ -69,7 +75,7 @@ with sync_playwright() as p:
         if kind == 'good':
             # 9.92.0: the stored "great" Nxd4 is a plain recapture: never offered; the counter-intuitive Nxf3+ (instinct plays axb4) is
             out('instructive good is counter-intuitive [the move, not the recapture, instinct move named]', pg.evaluate("(() => { const x = (LC79._ai.list || [])[0] || {}; return [x.san, !!x.recap, !!(x.inst && x.inst.san), x.rank >= 2]; })()"))
-    out('master-data asked [index, puzzles, games]', sorted(set(FETCHED)))
+    out('the database asked, nothing from GitHub [puzzles, games]', sorted(set(FETCHED)))
     c.close()
     real = [e for e in errs if 'Failed to load resource' not in e]
     print('ERRORS', len(real))

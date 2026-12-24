@@ -6,7 +6,7 @@
    Left out: what can be made again (his analysed games, the translation cache, voice clips) and every secret (tokens, signing keys): a backup on a
    laptop must not open an account. Put it back with tools/restore_backup.py (node tests/backup.test.mjs does exactly that on a real database). */
 export const BUCKET = "lc168-backups";
-export const AGAIN = new Set(["public.my_master_games", "public.master_puzzles", "public.master_sync", "public.lc146_tr_cache", "arena.voice_cache", "public.lc168_backup"]);
+export const AGAIN = new Set(["public.my_master_games", "public.master_puzzles", "public.master_sync", "public.lc146_tr_cache", "arena.voice_cache", "public.lc168_backup", "public.lc169_code"]);
 export const SECRET = new Set(["public.social_tokens", "public.smm_tokens", "public.lc_stripe_whsec", "public.lc_ops_tokens", "public.lc166_keys"]);
 const PER_CALL = 16e6, WALL = 9e4;   /* one call: at most about 16 MB of text or 90 seconds, the next one goes on */
 const id = (x) => '"' + String(x).replace(/"/g, '""') + '"';

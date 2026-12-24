@@ -15,15 +15,19 @@ OWNER = "localStorage.setItem('lc26-auth', JSON.stringify({ access_token: 'x', r
 _SR = "(() => { const h = [...document.querySelectorAll('*')].find(e => e.shadowRoot && e.shadowRoot.getElementById('stage')); return h ? h.shadowRoot : null; })()"
 def st(pg, js): return pg.evaluate("(async () => { const R = " + _SR + "; if (!R) return 'no studio'; " + js + " })()")
 RECT = "(e => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })"
-MD = {}
-for n in ('index.json', 'puzzles-2026-2.json', 'games-2026-2.json'): MD[n] = open(FIX + '/master/' + n, encoding='utf-8').read()
+# 9.127.0: his positions and games come from the database (before, from the public GitHub address); the answers here are the same two real games
+from urllib.parse import unquote as _uq
+_P = _j.loads(open(FIX + '/master/puzzles-2026-2.json', encoding='utf-8').read()); _G = _j.loads(open(FIX + '/master/games-2026-2.json', encoding='utf-8').read())
 def _md(r):
-    n = r.request.url.split('?')[0].rsplit('/', 1)[-1]
-    if n in MD: return r.fulfill(status=200, body=MD[n], content_type='application/json', headers={'access-control-allow-origin': '*'})
-    return r.fulfill(status=404, body='{}')
+    u = _uq(r.request.url); H = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
+    if r.request.method == 'OPTIONS': return r.fulfill(status=200, headers=H, body='')
+    if '/master_puzzles' in u: body = [p for p in _P if p['kind'] in u.split('kind=in.(')[1].split(')')[0].split(',')]
+    else: body = [{k: g[k] for k in ('id', 'color', 'pgn')} for g in _G if g['id'] == u.split('id=eq.')[1].split('&')[0]]
+    return r.fulfill(status=200, body=_j.dumps(body), content_type='application/json', headers=H)
+def _db(pg): pg.route('https://wllljllajadiwjdsageu.supabase.co/rest/v1/master_puzzles**', _md); pg.route('https://wllljllajadiwjdsageu.supabase.co/rest/v1/my_master_games**', _md)
 def boot(br, w, h, tag):
     c = mkctx(br, w, h); c.grant_permissions(['camera', 'microphone'], origin='http://127.0.0.1:8765'); pg = c.new_page(); watch(pg, 'studio104-' + tag)
-    pg.route('https://cdn.jsdelivr.net/gh/lanckrietchess/**', _md)
+    _db(pg)
     pg.goto('http://127.0.0.1:8765/version.json'); pg.evaluate(OWNER)
     pg.evaluate("localStorage.setItem('lc79-nle', JSON.stringify({autoCaps: false, autoSil: false, silMin: 4, cutMin: 4}))")
     pg.goto(APP + '#studio'); pg.wait_for_function("!!(" + _SR + ")", timeout=40000); pg.wait_for_timeout(3000)

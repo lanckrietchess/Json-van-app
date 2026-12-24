@@ -1650,17 +1650,16 @@
       best:m.best,bestSan:m.bestSan,reply:m.reply,replySan:m.replySan,k:m.letter,bestPv:m.bestPv||null,replyPv:m.replyPv||null,replyMate:m.replyMate,
       kind:m.primary,types:t,reason:m.reason,score:m.score,form:m.form,bestLine:m.bestLine||"",gap:m.gap||0,fell:!!m.fell,traps:m.traps||null,safe:m.safe||null,rank:m.rank,legal:m.legal,bestMotif:m.bestMotif||null,inst:m.inst||null,recap:!!m.recap,tags:m.tags||[]}}
   /* 9.73.0: "Instructive good moment" / "Instructive mistake". A random position from Kyenzo's own analysed games
-     (master/data on the branch master-data: puzzles-*.json = the positions Stockfish already flagged, games-*.json = the game),
-     recent = the newest half year, all = any half year. The game is loaded as usual, but LC103 scans ONLY that move (and the
+     (9.127.0: from the database, master_puzzles = the positions Stockfish already flagged and my_master_games = the games, both public to read;
+     before, 10 MB of files from the public GitHub address), recent = the last six months, all = any time. The game is loaded as usual, but LC103 scans ONLY that move (and the
      positions around it), so it takes seconds; the moment then goes through the normal Game-to-Script flow (case, Make a video
      project, Load and go to Shoot). Up to 4 tries when the deeper check does not confirm the moment. */
-  const MD=["https://cdn.jsdelivr.net/gh/lanckrietchess/Json-van-app@master-data/master/data/","https://raw.githubusercontent.com/lanckrietchess/Json-van-app/master-data/master/data/"];
-  const MDC={};
-  async function mdFetch(name){
-    if(MDC[name])return MDC[name];
-    let err=null;
-    for(const base of MD){try{const r=await fetch(base+name,{cache:"no-cache"});if(r.ok){const j=await r.json();MDC[name]=j;return j}err=new Error("HTTP "+r.status+" for "+name)}catch(e){err=e}}
-    throw err||new Error("Could not load "+name);
+  async function mdRows(q){let r=null;try{r=await LC26.sync.http("/rest/v1/"+q,{method:"GET"})}catch(e){}if(!r||!Array.isArray(r.data))throw new Error("My games could not be loaded"+(r&&r.status?" (HTTP "+r.status+")":"")+". Check your connection and try again.");return r.data}
+  const MD_FROM=Date.UTC(2023,10,15);   /* his first game */
+  /* about 120 flagged positions in a row from a random moment */
+  async function mdSample(good,recent){
+    const now=Date.now(),a=recent?now-183*864e5:MD_FROM,at=new Date(a+Math.random()*(now-a)).toISOString(),back=Math.random()<.5;
+    return mdRows("master_puzzles?select=*&hidden=is.false&kind=in.("+(good?"great,brilliant,punish":"blunder,mistake,missed")+")&end_time="+(back?"lte.":"gte.")+encodeURIComponent(at)+"&order=end_time."+(back?"desc":"asc")+"&limit=120");
   }
   /* 9.92.0: rank a sample of stored positions by the instinct list (LC103): the counter-intuitive ones first */
   function prevOf(pz){try{if(!pz.prev_fen||!pz.prev)return null;const g=new Chess(pz.prev_fen);return g.move({from:pz.prev.slice(0,2),to:pz.prev.slice(2,4),promotion:pz.prev[4]||"q"})}catch(e){return null}}
@@ -1680,13 +1679,9 @@
     const GOOD={great:1,brilliant:1,punish:1},BAD={blunder:1,mistake:1,missed:1},keep=AI.side;
     try{
       status("Picking one of my games…");
-      const idx=await mdFetch("index.json");
-      const files=(idx.files||[]).map(f=>f.name).filter(n=>/^puzzles-\d{4}/.test(n)).sort();
-      if(!files.length)throw new Error("No analysed games found on master-data.");
-      const seen={};
+      const seen={};let empty=0;
       for(let tries=0;tries<8;tries++){
-        const pool=AI.qscope==="all"?files:files.slice(-1),f=pool[Math.floor(Math.random()*pool.length)];
-        const rows=await mdFetch(f);
+        const rows=await mdSample(kind==="good",AI.qscope!=="all");if(!rows.length){if(++empty>3)throw new Error("No analysed games found in the database.");continue}
         const kindOk=p=>(kind==="good"?GOOD:BAD)[p.kind];
         let cand=rows.filter(p=>kindOk(p)&&!seen[p.id]&&p.phase!=="opening"&&(kind==="good"?(+p.gap>=.2||p.kind==="brilliant"):(+p.loss>=.25&&Math.abs(+p.eval_before)<400)));
         if(!cand.length)cand=rows.filter(p=>kindOk(p)&&!seen[p.id]);
@@ -1696,8 +1691,7 @@
         const picked=instinctPick(cand,kind);
         const pz=picked||cand[Math.floor(Math.random()*cand.length)];seen[pz.id]=1;AI.lastPz=pz;
         status("Loading the game ("+(pz.opening||pz.eco||"")+", "+(pz.my_rating||"")+")…");
-        const games=await mdFetch(f.replace("puzzles-","games-"));
-        const g=games.find(x=>String(x.id)===String(pz.game_id));
+        const g=(await mdRows("my_master_games?select=id,color,pgn&id=eq."+encodeURIComponent(pz.game_id)))[0];
         if(!g||!g.pgn)continue;
         AI.pgn=g.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
         AI.side=g.color==="b"?"b":"w";AI.only=[+pz.ply];AI.list=[];AI.quick=true;

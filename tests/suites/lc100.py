@@ -49,8 +49,7 @@ def stub(pg, calls, box):
     pg.route(SB + '/rest/v1/rpc/**', rpc)
     pg.route(SB + '/functions/v1/stripe/**', fn)
     pg.route('https://buy.stripe.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<title>Stripe link</title>link'))
-    pg.route('https://cdn.jsdelivr.net/gh/lanckrietchess/**', lambda r: r.fulfill(status=200, content_type='application/json', body=_json.dumps(box['pos'])))
-    pg.route('https://raw.githubusercontent.com/lanckrietchess/**', lambda r: r.fulfill(status=200, content_type='application/json', body=_json.dumps(box['pos'])))
+    pg.route('**/data/positions.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=_json.dumps(box['pos'])))
 def fresh(br, w, hh, mob, tag, who=MEMBER, hash='#home', contrib=None, pos=None):
     calls = []; box = {'contrib': contrib or {'ok': True, 'paying': False, 'enabled': False, 'chesscom': '', 'lichess': ''}, 'pos': pos or {'v': 1, 'pos': {}}}
     c = mkctx(br, w, hh, mob); pg = c.new_page(); watch(pg, 'lc100-' + tag); stub(pg, calls, box)

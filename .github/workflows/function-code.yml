@@ -1,0 +1,27 @@
+# Function code (LC169, 9.127.0): brings the code of the Edge Functions of this commit to the function "feed", where a deploy can read it for one hour.
+# The repository is private, so a deploy can no longer read the files from a public address. Run it by hand on main right before a deploy
+# (Actions > Function code > Run workflow); the deploy then imports https://…/functions/v1/feed/code/<commit>/<path>.
+name: Function code
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send the files
+        env:
+          FEED: https://wllljllajadiwjdsageu.supabase.co/functions/v1/feed
+        run: |
+          T=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lanckriet-feed" | python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])')
+          git ls-files 'functions/*.js' 'functions/*.ts' 'arena/*.js' 'arena/*.ts' | while read -r f; do
+            curl -sS --fail-with-body --retry 3 -X POST -H "Authorization: Bearer $T" -H 'Content-Type: text/plain' --data-binary @"$f" "$FEED/code/$GITHUB_SHA/$f" > /dev/null || { echo "failed: $f"; exit 1; }
+            echo "$f"
+          done
