@@ -642,7 +642,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
       <div class="vs-col vs-us">
         <p data-cms="contrast.39" class="vs-label is-good">The Lanckriet way</p>
         <article class="card hl vs-main">
-          <h3 data-cms="contrast.40">Lanckriet Chess</h3><p class="big-num" id="vs-price">€16.63<small> per month (billed yearly)</small></p><p class="micro" id="vs-micro">Only €0.55 a day</p><p class="vs-badge" id="vs-badge" hidden></p>
+          <h3 data-cms="contrast.40">Lanckriet Chess</h3><p class="big-num" id="vs-price">€16.63<small> a month · €199.50 once a year</small></p><p class="micro" id="vs-micro">Only €0.55 a day</p><p class="vs-badge" id="vs-badge" hidden></p>
           <h4 data-cms="contrast.41" class="vs-h4">What changes for you</h4>
           <ul><li data-cms="contrast.42" class="yes">You think the same way on every move, so the blunder gets caught <b>before</b> you play it.</li>
           <li data-cms="contrast.43" class="yes">You know which habit costs you the most rating, from your own games, and you fix that one first.</li>
@@ -656,11 +656,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
         </article>
       </div>
     </div>
-    <p id="ds-founding" class="hide" style="margin-top:14px"><b>Founding Member rate: <span data-micro="month">€16.63 per month</span> (billed yearly)</b>, <span data-micro="day">only €0.55 a day</span>, for everything above. Your launch price stays the same for as long as your subscription stays active.</p>
+    <p id="ds-founding" class="hide" style="margin-top:14px"><b>Founding Member rate: <span data-micro="month">€16.63 per month</span>, billed once a year (<span data-micro="year">€199.50 a year</span>)</b>, <span data-micro="day">only €0.55 a day</span>, for everything above. Your launch price stays the same for as long as your subscription stays active.</p>
     <aside id="fm-hero" class="fm-hero hide" role="status" aria-live="polite">
   <div class="fm-in">
     <div class="fm-l"><span class="fm-tag" id="fm-tag">Founding Member rate</span><span class="fm-pct" id="fm-pct">50% off</span></div>
-    <div class="fm-m"><s class="fm-old" id="fm-old">€33.25</s><span class="fm-new" id="fm-new">€16.63</span><span class="fm-per">per month (billed yearly)</span></div>
+    <div class="fm-m"><s class="fm-old" id="fm-old">€33.25</s><span class="fm-new" id="fm-new">€16.63</span><span class="fm-per" id="fm-per">a month · €199.50 once a year</span></div>
     <div class="fm-r"><p class="fm-spots hide" id="fm-leftwrap"><b id="fm-left"></b> <span id="fm-left-t"></span></p><div class="bar fm-barw hide" id="fm-barwrap" aria-hidden="true"><i id="fm-bar" style="width:0"></i></div><a class="btn gold" data-app data-install href="/app.html?install=1">Start free, upgrade in the app</a></div>
   </div>
   <p class="fm-copy"><b>The first 100 Founding Members</b> lock in 50% off the yearly Pro or VIP plan. <span id="fm-sub"></span> <b>The Free plan is always available</b>: start with level 1 of everything, no card needed. When you want more, you upgrade inside the app, in two taps.</p>
@@ -1423,7 +1423,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     vip:{tranche:1,base:59900,monthly:5900,yearly:[29950,44925,53910,59900],discountPct:[50,25,10],caps:[100,100,100],left:null}};
   function paintPrices(p){
     var t=p.tranche||4,py=p.yearly[t-1]||p.base;
-    $("vs-price").innerHTML=esc(eur(Math.ceil(py/12)))+'<small> per month (billed yearly)</small>';
+    $("vs-price").innerHTML=esc(eur(Math.ceil(py/12)))+'<small> a month · '+esc(eur(py))+' once a year</small>';
     var vm=$("vs-micro");if(vm)vm.textContent="Only "+eur(Math.ceil(py/365))+" a day";
     $("vs-hours").textContent="A whole year costs about as much as "+Math.max(1,Math.ceil(py/8000))+" hours of private coaching.";
   }
@@ -1444,7 +1444,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     var cap=(p.caps&&p.caps[t-1])||100,left=p.left&&p.left[t-1],price=p.yearly[t-1],pct=(p.discountPct&&p.discountPct[t-1])||Math.round((1-price/p.base)*100);
     if(left!=null&&left<=0){box.className="fm-hero hide";return}
     $("fm-tag").textContent=FMN[t-1]||"Launch rate";$("fm-pct").textContent=pct+"% off";
-    $("fm-old").textContent=eur(Math.ceil(p.base/12));$("fm-new").textContent=eur(Math.ceil(price/12));
+    $("fm-old").textContent=eur(Math.ceil(p.base/12));$("fm-new").textContent=eur(Math.ceil(price/12));$("fm-per").textContent="a month · "+eur(price)+" once a year";
     $("fm-sub").textContent=t===1?"The next 100 members get 25% off, then 10%. Your price stays the same for as long as your subscription stays active.":t===2?"The next 100 members get 10% off. Your price stays the same for as long as your subscription stays active.":"Your price stays the same for as long as your subscription stays active.";
     /* 9.125.0: "100 of 100 left" says that nobody bought: the counter shows once ten places are taken */
     if(left!=null&&cap-left<10){$("fm-left").textContent="Only for the first "+cap;$("fm-left-t").textContent=t===1?"Founding Members":"members at this step";$("fm-leftwrap").className="fm-spots"}
@@ -1458,7 +1458,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     $("fm-tag").textContent="Founding Member rate";$("fm-pct").textContent="50% off";$("fm-old").textContent="€33.25";$("fm-new").textContent="€16.63";
     $("fm-sub").textContent="The first 100 members get this rate; the next 100 get 25% off, then 10%. Your exact rate and the spots left are shown in the app.";
     box.className="fm-hero";
-    var vp=$("vs-price");if(vp&&!fmLive)vp.innerHTML='€16.63<small> per month (billed yearly)</small>';
+    var vp=$("vs-price");if(vp&&!fmLive)vp.innerHTML='€16.63<small> a month · €199.50 once a year</small>';
     var vb=$("vs-badge");if(vb&&!fmLive){vb.textContent="Pro, billed yearly · Founding Member rate, 50% off";vb.hidden=false}
   }
   (function fmLoad(n){pricingOnce().then(function(p){if(p){try{fmHero(p)}catch(e){}fmDebug();return}fmFallback();fmDebug();if(n<1){setTimeout(function(){fmLoad(n+1)},35000)}})})(0);

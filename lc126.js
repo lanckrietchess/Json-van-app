@@ -370,7 +370,7 @@ const LC126=(()=>{
   const K_PLAN="lc126-plan";
   const plan=()=>ls.get(K_PLAN,null);
   async function makePlan(days){
-    const R=await recommendation(),wp=topWp(),p=planFor({k:R.k,text:wp&&wp.text||""},R.ch,days);
+    const R=await recommendation(),wp=topWp(),p=planFor({k:R.k,text:wp&&wp.text||""},R.ch,days);if(!R.known)p.gen=1;
     const old=plan();if(old&&old.done)p.done=old.done;
     ls.set(K_PLAN,p);
     try{if(sess())rpc("lc126_dm",{p_event:"schedule",p_ctx:{schedule:planLine(p)},p_name:myName()})}catch(e){}
@@ -380,11 +380,12 @@ const LC126=(()=>{
     const today=dayKey2(),ses=sessionOn(p);
     let h='<section class="lc126-page" data-lc126-plan><h1>'+ic("calendar-check")+" My training schedule</h1>";
     if(!p){h+='<p>Three short sessions a week, built around your biggest leak. Pick your three days:</p>'}
+    else if(p.gen)h+="<p>Three sessions that work at every rating, starting with <b>Move</b>: what did their last move change? Once your games are analysed, tap “Update my days” and it is built around your own biggest leak.</p>";
     else h+="<p>Built around <b>"+E(LET[p.k]||p.k)+"</b>"+(p.wp?": "+E(p.wp):"")+'. <span class="muted small">Made '+new Date(p.at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+".</span></p>";
     const days=p?p.days:[1,3,6];
     h+='<form class="lc126-days" data-lc126-days>'+[1,2,3,4,5,6,0].map(d=>'<label><input type="checkbox" value="'+d+'"'+(days.indexOf(d)>=0?" checked":"")+"><span>"+DAYN[d]+"</span></label>").join("")+'<button class="btn btn-'+(p?"ghost":"primary")+' btn-sm" type="submit">'+(p?"Update my days":"Make my training schedule")+"</button></form>";
     if(p){
-      h+='<div class="lc126-ses">'+p.s.map((s,i)=>{const isT=ses&&ses.id===s.id,doneT=p.done[today]===s.id;return'<article class="panel'+(isT?" is-today":"")+'"><header><b>'+DAYN[p.days[i]]+" · "+E(s.title)+"</b><small>"+s.min+" min</small></header><ol>"+s.steps.map(x=>"<li>"+E(x)+"</li>").join("")+'</ol><div class="btn-row">'+(s.id==="B"&&p.ch?'<button type="button" class="btn btn-primary btn-sm" data-lc126="rec">Open the lesson</button>':'<a class="btn btn-primary btn-sm" href="'+E(s.href)+'">Start</a>')+(isT?'<button type="button" class="btn btn-ghost btn-sm" data-lc126-done="'+s.id+'"'+(doneT?" disabled":"")+">"+(doneT?ic("check")+" Done today":"Mark done")+"</button>":"")+"</div></article>"}).join("")+"</div>";
+      h+='<div class="lc126-ses">'+p.s.map((s,i)=>{const isT=ses&&ses.id===s.id,doneT=p.done[today]===s.id;return'<article class="panel'+(isT?" is-today":"")+'"><header><b>'+DAYN[p.days[i]]+" · "+E(s.title)+"</b><small>"+s.min+" min</small></header><ol>"+s.steps.map(x=>"<li>"+E(x)+"</li>").join("")+'</ol><div class="btn-row">'+(s.id==="B"&&p.ch?'<button type="button" class="btn btn-primary btn-sm" data-lc126="rec">Open the lesson</button>':'<a class="btn btn-primary btn-sm" href="'+E(s.href)+'">Start</a>'+(s.id==="A"?'<a class="btn btn-ghost btn-sm" href="#my-mistakes" data-lc161-start>5 of my mistakes</a>':""))+(isT?'<button type="button" class="btn btn-ghost btn-sm" data-lc126-done="'+s.id+'"'+(doneT?" disabled":"")+">"+(doneT?ic("check")+" Done today":"Mark done")+"</button>":"")+"</div></article>"}).join("")+"</div>";
       const wk=Object.keys(p.done).filter(d=>Date.now()-Date.parse(d)<7*864e5).length;
       h+='<p class="small muted">This week: '+wk+" of 3 sessions done. Kyenzo checks in on how it goes.</p>";
     }
@@ -443,12 +444,12 @@ const LC126=(()=>{
       onMount(sh){sh.el.addEventListener("click",e=>{if(e.target.closest('[data-lc126="played"]'))ls.set("lc126-played",{at:Date.now(),k:f.k})})}})}catch(e){}
   }
   function homeHTML(){
-    const p=plan(),ses=sessionOn(p),today=dayKey2();let n=0;try{n=MistakeLog.all().length}catch(e){}
+    const p=plan(),ses=sessionOn(p),today=dayKey2();let n=0,w=0;try{const c=LC161.count();n=c.due;w=c.wait}catch(e){try{n=MistakeLog.all().length}catch(x){}}   /* 9.125.0 (LC161): the ones that are due, and the button really starts them */
     let h='<div class="panel lc126-home" data-lc126-homecard><div class="lc126-hrow">';
     if(ses){const done=p.done[today]===ses.id;h+='<div><small class="muted">Today\'s session</small><b>'+E(ses.title)+"</b><small>"+ses.min+" min"+(done?" · done":"")+'</small></div><a class="btn btn-primary btn-sm" href="#schedule">'+(done?"See schedule":"Start")+"</a>"}
     else if(!p)h+='<div><small class="muted">Your week</small><b>3 short sessions around your biggest leak</b></div><a class="btn btn-primary btn-sm" href="#schedule">Make my schedule</a>';
     else h+='<div><small class="muted">Rest day</small><b>Next: '+E(DAYN[p.days.filter(d=>d>new Date().getDay())[0]!=null?p.days.filter(d=>d>new Date().getDay())[0]:p.days[0]])+"</b></div><a class=\"btn btn-ghost btn-sm\" href=\"#schedule\">Schedule</a>";
-    h+='</div><div class="lc126-hrow"><div><small class="muted">My Mistakes</small><b>'+(n?n+" of your own mistakes to fix":"Your own mistakes, as puzzles")+'</b></div><a class="btn btn-ghost btn-sm" href="#my-mistakes">'+(n?"Fix 5 now":"Open")+"</a></div>"
+    h+='</div><div class="lc126-hrow"><div><small class="muted">My Mistakes</small><b>'+(n?n+" of your own mistakes to fix":w?"All fixed for today":"Your own mistakes, as puzzles")+'</b></div><a class="btn btn-ghost btn-sm" href="#my-mistakes"'+(n?" data-lc161-start":"")+">"+(n?n===1?"Fix it now":"Fix "+Math.min(5,n)+" now":"Open")+"</a></div>"
       +'<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-lc126="pregame">'+ic("chess-knight")+' I\'m going to play a game</button><a class="btn btn-quiet btn-sm" href="#progress">'+ic("chart-line")+" My progress</a></div></div>";
     return h;
   }
