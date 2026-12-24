@@ -52,7 +52,7 @@ ok("quiet hours where the person lives", P.quiet("Europe/Brussels", Date.UTC(202
 execFileSync("python3", [ROOT + "tests/lc166_sql.test.py"], { stdio: "ignore" });
 const sql = postgres({ host: "127.0.0.1", database: "lc166", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 await sql`truncate public.lc166_subs, public.lc166_log, public.lc166_keys`; await sql`delete from public.lc129_guest`; await sql`delete from public.lc72_msgs`;
-const now = Date.now(), noon = "Etc/GMT" + (new Date(now).getUTCHours() - 13 >= 0 ? "+" : "-") + Math.abs(new Date(now).getUTCHours() - 13), night = "Etc/GMT" + (new Date(now).getUTCHours() - 3 >= 0 ? "+" : "-") + Math.abs(new Date(now).getUTCHours() - 3);
+const now = Date.now(), zone = (h) => { let d = new Date(now).getUTCHours() - h; if (d > 12) d -= 24; return "Etc/GMT" + (d >= 0 ? "+" : "-") + Math.abs(d); }, noon = zone(13), night = zone(3);   // a place where it is 13:00 / 03:00 now (the zones go from +12 to -14)
 const D = {}; for (const n of ["one", "two", "gone", "night", "li", "guest", "own"]) D[n] = await browser();
 const add = async (n, o) => (await sql`insert into public.lc166_subs ${sql(Object.assign({ endpoint: "https://fcm.googleapis.com/fcm/send/" + n + "-0000000000", p256dh: D[n].p256dh, auth: D[n].auth, device: "d-" + n + "0000000000", site: "", username: "", tz: noon, last_game_at: new Date(now - 6 * 36e5), last_msg_at: new Date(now - 36e5), next_at: new Date(now - 1000) }, o))} returning id`)[0].id;
 const id1 = await add("one", { site: "chesscom", username: "Student_One" }), id2 = await add("two", { site: "chesscom", username: "student_one", messages: false }); await add("gone", { site: "chesscom", username: "goneplayer" });
