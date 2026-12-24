@@ -84,7 +84,7 @@ with sync_playwright() as p:
     BK['r'] = dict(BK['r'], days=[dict(BK['r']['days'][1], day='2026-12-24', at='2026-12-24T02:12:00Z')], errors=[{'day': '2026-12-27', 'tbl': 'public.big', 'error': 'HTTP 507'}]); pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(300); pg.evaluate("location.hash = '#backups'"); pg.wait_for_timeout(1000)
     a = pg.evaluate("[!!document.querySelector('.lc168-now.is-late'), /public\\.big: HTTP 507/.test(document.querySelector('.lc168').innerText)]"); BK['r'] = None; pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(300); pg.evaluate("location.hash = '#backups'"); pg.wait_for_timeout(1000)
     out('B3 a late copy is said, with the reason; no server yet is said too', a + [pg.evaluate("/Not set up on the server yet/.test(document.querySelector('.lc168').innerText)")])
-    pg.evaluate("LC49.owner = () => false; location.hash = '#home'"); pg.wait_for_timeout(300); pg.evaluate("location.hash = '#backups'"); pg.wait_for_timeout(500); out('B4 nobody else', pg.evaluate("document.querySelector('#view').innerText.trim()")); c.close()
+    pg.evaluate("LC49.owner = () => false; location.hash = '#home'"); pg.wait_for_timeout(300); pg.evaluate("location.hash = '#backups'"); pg.wait_for_timeout(500); out('B4 nobody else', pg.evaluate("/Only for the owner\\.$/.test(document.querySelector('#view').innerText.trim())")); c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e and 'ERR_ABORTED' not in e]
 print('ERRORS', len(errs))
