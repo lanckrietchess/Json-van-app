@@ -51,7 +51,7 @@ with sync_playwright() as p:
     # ---------- B. the shop ----------
     c, pg = page('buy'); pg.goto(BASE + '/gift.html'); pg.wait_for_timeout(1600); pg.screenshot(path='/tmp/r9130_buy.png')
     out('B1 the shop on a phone [month, year, the button, overflow]', _js(pg, "[document.getElementById('p-m').textContent, document.getElementById('p-y').textContent, document.getElementById('go').textContent, document.getElementById('go').disabled, " + OV + "]"))
-    out('B2 it says what a month and a year mean', _js(pg, "[/normal price is €39/.test(document.getElementById('s-m').textContent), /€16\\.63 a month/.test(document.getElementById('s-y').textContent)]"))
+    out('B2 it says what a month and a year mean', _js(pg, "[/The normal price is €39\\./.test(document.getElementById('s-m').textContent), /€16\\.63 a month/.test(document.getElementById('s-y').textContent)]"))
     a = pg.evaluate("document.getElementById('pre').toDataURL().length"); pg.click('#go'); pg.wait_for_timeout(200); out('B3 no address: asked for, nothing sent', [_js(pg, "document.getElementById('err').textContent"), _js(pg, "document.activeElement.name"), len(sent('gift'))])
     pg.fill('[name=to_name]', 'Tom'); pg.fill('[name=from_name]', 'Anna'); pg.click('[data-idea]:nth-child(2)'); pg.fill('[name=email]', 'giver@example.com'); pg.click('summary:has-text("Add their")'); pg.fill('[name=to]', 'tom@'); pg.click('#go'); pg.wait_for_timeout(200); b1 = _js(pg, "document.getElementById('err').textContent"); pg.fill('[name=to]', 'tom@example.com'); pg.wait_for_timeout(300)
     out('B4 the card moves along, a wrong second address is named', [pg.evaluate("document.getElementById('pre').toDataURL().length") != a, b1])
