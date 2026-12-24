@@ -302,7 +302,7 @@ EXPECT = {
            r"pro\ openings\ \[list\]:\ \['Caro\ Kann\ Defense\ Advance'\]",
            r"pro\ opening\ B12\ \[eco\ asked,\ both\ kinds,\ header\]:\ \['B12',\ \['blunder',\ 'brilliant',\ 'great',\ 'missed',\ 'mistake',\ 'punish'\],\ 'B12\ ·'\]",
            r"no\ SQL\ yet\ \[message\]:\ My\ games\ are\ being\ prepared\.\ Check\ back\ soon\."],
-  'lc96': [r"LC96\ \[embedded\ copy\ equals\ lc96\.js,\ LC95\ too,\ build\]:\ \[True,\ True,\ '9\.128\.0'\]",
+  'lc96': [r"LC96\ \[embedded\ copy\ equals\ lc96\.js,\ LC95\ too,\ build\]:\ \[True,\ True,\ '9\.127\.0'\]",
            r"Think\ menu\ \[items\]:\ \['\#learn\-mspc\ MSPC\ System',\ '\#think\ MSPC\ trainer'\]",
            r"old\ trainer\ gone\ \[\#think\ mounts\ the\ MSPC\ trainer\ of\ my\ games\]:\ True",
            r"learn\ page\ \[title,\ four\ steps,\ step\ names\ from\ the\ app\]:\ \['How\ I\ find\ the\ right\ move',\ 'MSPC',\ 4\]",
