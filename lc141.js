@@ -11,7 +11,7 @@
       (lc141_admin, lc141_cfg_save). Suites: python tests/run.py r9106, python3 tests/lc141_sql.test.py. */
 const LC141=(()=>{
   "use strict";
-  const VERSION="9.106.0",K="lc141",ROUTE="feedback",K_INV="lc126-inv";
+  const VERSION="9.125.0",K="lc141",ROUTE="feedback",K_INV="lc126-inv";
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const say=(m,k)=>{try{toast(m,k||"")}catch(e){}};
@@ -179,8 +179,15 @@ const LC141=(()=>{
     setTimeout(sync,4000);
     W.addEventListener("lc39-signed-in",()=>{SYNCED=false;setTimeout(sync,1500)});
   }
+  /* 9.125.0: the same switches in Account, so a permission is as easy to take back as to find */
+  function account(){
+    const v=Q("#view");if(!v||route()!=="account"||owner()||Q("[data-lc141-acc]",v))return;
+    const s=D.createElement("section");s.className="panel pad";s.setAttribute("data-lc141-acc","");
+    s.innerHTML='<h3>Your games in Kyenzo’s videos</h3><p class="small muted">Kyenzo teaches from real games. You are shown as “Student”; your name or username only appears when you switch it on. Switch off what you do not want.</p>'+barHTML();
+    const at=Q("[data-lc36-consent]",v),end=Q("[data-lc36-acct]",v);if(at)at.after(s);else if(end)end.before(s);else v.appendChild(s);
+  }
   function afterRender(){
-    hook();
+    hook();try{account()}catch(e){}
     if(route()==="dm-funnel"&&owner()&&!AD&&!LOADING){LOADING=true;ownerLoad().catch(()=>{}).then(()=>{LOADING=false})}
   }
   return{init:init,afterRender:afterRender,version:VERSION,barHTML:barHTML,ownerHTML:ownerHTML,consent:consent,

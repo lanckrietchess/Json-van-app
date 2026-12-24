@@ -92,5 +92,22 @@
       "source": "/stage",
       "destination": "/stage.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/app",
+      "destination": "/app.html",
+      "permanent": false
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html",
+      "permanent": false
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html",
+      "permanent": false
+    }
   ]
 }
