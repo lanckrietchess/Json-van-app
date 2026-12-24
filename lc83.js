@@ -123,7 +123,7 @@ const LC83=(()=>{
     if(!F.some(x=>x.k==="line"))Object.keys(B1).forEach(s=>{
       const p=B1[s];if(F.some(x=>x.k==="opened")||p.c!==me||s===m.to||!/[bqr]/.test(p.t))return;
       const a0=B0[s]?attacksFrom(B0,s).length:0,a1=attacksFrom(B1,s).length;
-      if(a1-a0>=3&&attacksFrom(B1,s).indexOf(m.from)>=0)F.push({k:"opened",t:"It opened the "+(p.t==="r"?"file":p.t==="b"?"diagonal":"line")+" for "+pn(own,p.t,s)+"."});
+      if(a1-a0>=3&&attacksFrom(B1,s).indexOf(m.from)>=0)F.push({k:"opened",t:"It opened "+(p.t==="r"?(s[0]===m.from[0]?"the "+s[0]+"-file":"rank "+s[1]):p.t==="b"?"the diagonal":"the line")+" for "+pn(own,p.t,s)+"."});
     });
     /* pressure on the king */
     const z0=zoneHits(B0,me),z1=zoneHits(B1,me);
@@ -510,7 +510,7 @@ const LC83=(()=>{
     const fp=xray(R.B0,x.me).filter(t=>t.front===m.from&&R.B0[t.behind].t!=="k"&&VAL[R.B0[t.behind].t]>VAL[R.B0[m.from].t]&&VAL[R.B0[t.behind].t]>=5&&attacksFrom(R.B1,m.to).indexOf(t.by)<0&&m.to!==t.by)[0];
     if(fp&&(between(fp.by,fp.behind)||[]).indexOf(m.to)<0)return{id:"fakePin",label:"A pin that was not a real pin",text:"Their "+NAME[m.piece]+" on "+m.from+" was pinned to the "+NAME[R.B0[fp.behind].t]+", not to the king, so it could still move: "+rs+".",habit:"Before you rely on a pin, ask: is it pinned to the king? If not, check what happens when it moves anyway."};
     if(/^(hanging|badTrade)$/.test(c.id)&&c.ply===0)return null;
-    if(c.id==="positional")return null;
+    if(c.id==="positional"||c.id==="ignoredThreat"&&x.oppTo===m.from)return null;   /* the piece that had just moved there: nothing hidden about it */
     if(backward(m))return{id:"backward",label:"A backward move",text:rs+" goes backwards: those are the moves we look at last.",habit:"When you check their replies, include the moves that go backwards."};
     if(/[bqr]/.test(m.piece)&&dist(m.from,m.to)>=5)return{id:"long",label:"A long-range move",text:"Their "+NAME[m.piece]+" comes from "+m.from+", "+dist(m.from,m.to)+" squares away.",habit:"Before you move, follow every open line of their bishops, rooks and queen to the end."};
     if(!R.check&&!m.captured&&c.ply!==0)return{id:"quiet",label:"A quiet move",text:rs+" is no check and no capture, so a scan of their checks and captures does not find it.",habit:"After their checks and captures, ask one more question: which quiet move of theirs makes a new threat?"};
@@ -687,7 +687,8 @@ const LC83=(()=>{
         what:clean(c.text),error:clean(c.text)+LT,alarm:{label:c.label,say:clean(c.say)},wp:{k:c.k||K[0],text:c.k==="M"&&K[0]!=="M"?CAUSE.ignoredThreat[2]:c.wp||K[2]},
         ask:upper(clean(c.ask).replace(/\?\s+([^?]*)$/,(q,z)=>"? "+upper(z)).replace(/([^.?!])$/,"$1.")),
         refute:rs?(R.mate?rs+" is checkmate.":"After "+ps+", "+rs+" is their best answer."):"",quiet:c.quiet||"",blind:miss,
-        level:(m=>m>0?m===1?"easy":m===2?"medium":"hard":c.ply===0?"easy":c.ply>0&&c.ply<=2?"medium":"hard")(c.id==="allowedMate"?theyMate:c.id==="missedMate"?iMate:0)};
+        level:(m=>m>0?m===1?"easy":m===2?"medium":"hard":c.ply===0?"easy":c.ply>0&&c.ply<=2?"medium":"hard")(c.id==="allowedMate"?theyMate:c.id==="missedMate"?iMate:0),
+        depth:(c.id==="allowedMate"?Math.max(0,theyMate):c.id==="missedMate"?Math.max(0,iMate):0)||(c.ply>=0?Math.floor(c.ply/2)+1:0)};   /* how many moves you have to look ahead to see the point */
       out.action="Before "+ps+", ask: "+out.ask.replace(/^./,q=>q.toLowerCase())+(better?" "+clean(better):bs&&c.id!=="missedTactic"&&c.id!=="missedMate"?" Stockfish plays "+bs+".":"");
       out.find=better?clean(better):bs?"Stockfish plays "+bs+(best.length>=2?": "+sanLine(best,5)+".":"."):"";
       const mot=motifsOf(P.after,ref,them,me),bmot=motifsOf(fen,best,me,me);

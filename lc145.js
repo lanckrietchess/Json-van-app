@@ -277,7 +277,7 @@ const LC145=(()=>{
   const label=(no,c,san)=>san?(no?no+(c==="b"?"...":". "):"")+san:"";
   /* one mistake in plain chess (9.125.0): LC83.diagnose reads the board and both Stockfish lines, every sentence is checked. x = an item
      of LC42's list, or a stored mistake with only the names of the moves (then the answer is not known and nothing is claimed about it). */
-  const LEVEL={easy:"Easy to see",medium:"One step deeper",hard:"Hard to see"};
+  const deepWord=n=>!(n>0)?"":n===1?"1 move deep":n<=4?n+" moves deep":"5+ moves deep";
   function uciOf(Ch,fen,v){
     if(!v)return"";if(typeof v==="object")return v.from?v.from+v.to+(v.promotion||""):uciOf(Ch,fen,v.san);
     if(/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(v))return v;
@@ -290,7 +290,7 @@ const LC145=(()=>{
     let ru=x.replyUci||"";if(!ru&&x.replySan){try{const b=new Ch(x.fen);b.move({from:pu.slice(0,2),to:pu.slice(2,4),promotion:pu[4]||"q"});ru=uciOf(Ch,b.fen(),x.replySan)}catch(e){ru=""}}
     const d=LC83.diagnose(Object.assign(LC83.item(x,me),{played:{from:pu.slice(0,2),to:pu.slice(2,4),promotion:pu[4]||"q"},bestUci:bu,replyUci:ru}));if(!d)return null;
     const bf=+x.before,af=+x.after,lossP=x.loss!=null?pawnsOf(x.loss):(isFinite(bf)&&isFinite(af)?Math.max(0,bf-af)/100:0);
-    return{me:me,played:label(no,me,d.played),best:d.best?label(no,me,d.best):"",reply:d.reply?label(me==="w"?no:no+1,them,d.reply):"",tags:[d.tag],level:LEVEL[d.level]||"",kind:d.id,k:d.k,
+    return{me:me,played:label(no,me,d.played),best:d.best?label(no,me,d.best):"",reply:d.reply?label(me==="w"?no:no+1,them,d.reply):"",tags:[d.tag],level:deepWord(d.depth),kind:d.id,k:d.k,
       punish:d.what,bestWhy:d.better,ask:d.ask,rule:d.wp.text,state:d.state,miss:d.blind?d.blind.text:"",diag:d,fix:(LETTERS[d.k]?d.k+" · "+LETTERS[d.k]+": ":"")+d.ask,
       swing:isFinite(bf)&&isFinite(af)&&(bf||af)?"Stockfish: "+evalText(bf)+" → "+evalText(af):"",loss:lossP?(lossP>=60?"mate":"−"+lossP.toFixed(1)+" pawns"):""};
   }
@@ -310,8 +310,8 @@ const LC145=(()=>{
     try{if(typeof Chess==="undefined"||typeof LC126==="undefined"||typeof Trees==="undefined")return"";
       const c=new Chess();if(!c.load_pgn(String(pgn||"")))return"";
       const ex=LC126._t.openingExit(c.history(),color,Trees.all());if(!ex||!ex.course||!ex.course.length)return"";
-      return(ex.mine?"Opening: you left the "+ex.group+" course at move "+ex.label+(ex.played?" with "+ex.played:"")+". The course plays "+ex.course.join(" or ")+" there."
-        :"Opening: your opponent left the "+ex.group+" course at move "+ex.label+(ex.played?" with "+ex.played:"")+".")}catch(e){return""}
+      return(ex.mine?"Opening: at move "+ex.no+" you played "+(ex.played||"another move")+". In my "+ex.group+" course I play "+ex.course.join(" or ")+" there."
+        :"Opening: your opponent left my "+ex.group+" course at move "+ex.no+(ex.played?" with "+ex.played:"")+".")}catch(e){return""}
   }
 
   /* ================= runtime ================= */

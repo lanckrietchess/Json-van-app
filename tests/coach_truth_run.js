@@ -5,12 +5,14 @@ const fs = require("fs"), vm = require("vm"), path = require("path"), Chess = re
 const store = {}, ctx = { console, Chess, setTimeout, clearTimeout, Date, Math, JSON, document: { querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {} },
   navigator: { userAgent: "" }, location: { hash: "" }, Store: { get: (k, d) => (k in store ? store[k] : d), set(k, v) { store[k] = v; } }, matchMedia: () => ({ matches: false }), localStorage: { getItem() { return null; }, setItem() {} } };
 ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "lc83.js"), "utf8") + ";this.LC83=LC83;", ctx);
+ctx.document.getElementById = () => ({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "lc83.js"), "utf8") + ";this.LC83=LC83;" + fs.readFileSync(path.join(__dirname, "..", "lc93.js"), "utf8") + ";this.LC93=LC93;", ctx);
 const S = JSON.parse(fs.readFileSync(process.argv[2] || path.join(__dirname, "fixtures/coach/mistakes.json"), "utf8")), out = [];
 S.forEach((p, i) => {
   const r = { fen: p.fen, color: p.side, played: { from: p.played.slice(0, 2), to: p.played.slice(2, 4), promotion: p.played[4] || "q" }, bestUci: p.best, replyUci: (p.reply || [])[0] || "", bestPv: p.line, replyPv: p.reply,
     prevFen: p.prev_fen || null, oppUci: p.prev || null, evBefore: p.eval_before, evAfter: p.eval_after, replyMate: p.mate_after != null ? (p.side === "w" ? -1 : 1) * p.mate_after : null };
-  const d = ctx.LC83.diagnose(r);
-  out.push({ i, p, d: d ? { id: d.id, k: d.k, what: d.what, error: d.error, better: d.better, why: d.why, say: d.alarm.say, ask: d.ask, state: d.state, blind: d.blind ? d.blind.text : "" } : null });
+  const d = ctx.LC83.diagnose(r), e = ctx.LC83.explain(r), lm = p.prev ? { from: p.prev.slice(0, 2), to: p.prev.slice(2, 4), promotion: p.prev[4] || "q" } : null;
+  const F = (k) => ctx.LC93.facts(k, { fen: p.fen, side: p.side, lastMove: lm, prevFen: p.prev_fen || "", ucis: k === "P" ? [p.best] : undefined }).join(" ");
+  out.push({ i, p, d: d ? { id: d.id, k: d.k, what: d.what, error: d.error, better: d.better, why: d.why, say: d.alarm.say, ask: d.ask, state: d.state, blind: d.blind ? d.blind.text : "", S: e.S, P: e.P, bM: lm ? F("M") : "", bS: F("S"), bP: F("P") } : null });
 });
 fs.writeFileSync(process.argv[3] || "/dev/stdout", JSON.stringify(out));

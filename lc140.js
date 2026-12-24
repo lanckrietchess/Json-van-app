@@ -673,8 +673,10 @@ const LC140=(()=>{
   function noLock(){   /* the training schedule pages are never locked by a quest level */
     try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc140){lv.__lc140=1;lv.minLevel=r=>(r==="system"||r==="my-plan")?1:o(r)}}catch(e){}
   }
+  /* somebody who touches or scrolls the chat is reading: from then on nothing moves it under his finger */
+  const reading=since=>(+W.__lcChatAt||0)>since;
   function chatBottom(){   /* the DM (coach chat or pop-up) always opens on the last message */
-    const go=()=>{document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]").forEach(x=>{x.scrollTop=x.scrollHeight});
+    const t0=Date.now(),go=()=>{if(reading(t0))return;document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]").forEach(x=>{x.scrollTop=x.scrollHeight});
       const m=document.querySelectorAll(".lc72-msg,.lc72-m,.lc129-m");if(m.length)try{m[m.length-1].scrollIntoView({block:"end"})}catch(e){}};
     [300,900,1800,3000].forEach(t=>setTimeout(go,t));
   }
@@ -778,6 +780,7 @@ const LC140=(()=>{
   function sysRefresh(){clearTimeout(SYS_RF);SYS_RF=setTimeout(()=>{if(route()!=="system")return;if(Q(".sheet-wrap")||(typeof LC132!=="undefined"&&LC132.running())){sysRefresh();return}
     const b=Q("[data-lc140-sched]");if(!b)return;const y=W.scrollY||0;paintSystem().then(()=>{try{W.scrollTo(0,y)}catch(e){}}).catch(()=>{})},+W.__lc138RefreshMs||4000)}
   function init(){
+    ["pointerdown","wheel","touchmove"].forEach(ev=>D.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest(".lc129-sheet,.lc135-rev,.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]"))W.__lcChatAt=Date.now()},{capture:true,passive:true}));
     holdCelebrate();setTimeout(holdCelebrate,0);
     W.addEventListener("lc119-game",()=>{if(route()==="system")sysRefresh()});   /* 9.111.0: a new analysed game updates the schedule in place */
     setInterval(()=>{planLock().catch(()=>{})},1000);

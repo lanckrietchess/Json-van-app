@@ -508,6 +508,113 @@ def f(R,m,ctx): z=R.best[0]; return z[3]==m[1] and see(z[2],z[1].to_square)>=2
 def f(R,m,ctx): z=R.ref[0]; return z[3]==m[4] and z[1].from_square==sq(m[2]) and any(chess.between(x,y)&chess.BB_SQUARES[sq(m[2])] and sq(m[2]) in R.b1.attacks(x) and R.b1.piece_type_at(y)==TYPE[m[3]] for x in chess.SquareSet(R.b1.occupied_co[R.me]) for y in chess.SquareSet(R.b1.occupied_co[not R.me]))
 @rule('You were (.*?); after this move you are (.*)')
 def f(R,m,ctx): return word(R.ev[0])==m[1] and word(R.ev[1])==m[2]
+# --- the four steps (LC83.explain) and the board facts of the MSPC trainer (LC93)
+def threats(R,mn=1): return winnable(R.nul,R.me) if R.nul is not None else {}
+def lose(R,t):
+    t=t[0].lower()+t[1:]; its=items(t); return bool(its) and all(at(R.b0,own(R,w),k,s) and is_winnable(R.b0,own(R,w),s) for w,k,s in its)
+@rule('(Your .*?) can be taken')
+def f(R,m,ctx): return lose(R,m[1])
+@rule('(Their .*?) can be taken by you')
+def f(R,m,ctx): return lose(R,m[1])
+@rule('Nothing of yours can be taken right now')
+def f(R,m,ctx): return not winnable(R.b0,R.me)
+@rule('You are in check: that comes first')
+def f(R,m,ctx): return R.b0.is_check()
+def sans(t): return re.findall(S,t)
+def legal(b,x):
+    try: return b.san(b.parse_san(x))==x
+    except Exception: return False
+@rule('Your checks: ((?:'+S+'(?:, | and )?)+)(?: \\(\\+(\\d+)\\))?')
+def f(R,m,ctx):
+    L=sans(m[1]); n=sum(1 for k in R.b0.legal_moves if R.b0.gives_check(k)); return bool(L) and all(legal(R.b0,x) and R.b0.gives_check(R.b0.parse_san(x)) for x in L) and (not m[2] or len(L)+int(m[2])==n)
+@rule('You have no checks|Your checks: none')
+def f(R,m,ctx): return not any(R.b0.gives_check(k) for k in R.b0.legal_moves)
+@rule('Captures that win something: (.*)')
+def f(R,m,ctx): L=sans(m[1]); return bool(L) and all(legal(R.b0,x) and (R.b0.is_en_passant(R.b0.parse_san(x)) or gain(R.b0,R.b0.parse_san(x))>=1) for x in L)
+@rule('No capture wins anything')
+def f(R,m,ctx): return not any(R.b0.is_en_passant(k) or gain(R.b0,k)>=1 for k in R.b0.legal_moves if R.b0.is_capture(k))
+@rule('Your captures: none')
+def f(R,m,ctx): return not any(R.b0.is_capture(k) for k in R.b0.legal_moves)
+@rule('Your captures: ((?:'+S+'(?:, | and )?)+)(?: \\(\\+(\\d+)\\))?')
+def f(R,m,ctx): L=sans(m[1]); n=sum(1 for k in R.b0.legal_moves if R.b0.is_capture(k)); return bool(L) and all(legal(R.b0,x) and R.b0.is_capture(R.b0.parse_san(x)) for x in L) and (not m[2] or len(L)+int(m[2])==n)
+@rule('The move of this case, ('+S+'), is (a check: it is on the list above|a capture: it is on the list above|quiet, but it threatens ('+S+'): an attack, the A of CCA|a quiet move: it only shows up when you compare candidates)')
+def f(R,m,ctx):
+    k=R.b0.parse_san(m[1]); a=R.b0.copy(stack=False); a.push(k)
+    if m[2].startswith('a check'): return a.is_check()
+    if m[2].startswith('a capture'): return R.b0.is_capture(k)
+    if m[3]:
+        n=flip(a); q=n.parse_san(m[3]); z=n.copy(stack=False); z.push(q); return z.is_checkmate() or n.is_capture(q) and gain(n,q)>=2
+    return not a.is_check() and not R.b0.is_capture(k)
+def diff(R): return bal(R.b0,R.me)
+@rule('Material is level')
+def f(R,m,ctx): return diff(R)==0
+@rule("You are (a pawn|(\\d+) pawns' worth) (up|down)")
+def f(R,m,ctx): n=1 if m[1]=='a pawn' else int(m[2]); return diff(R)==(n if m[3]=='up' else -n)
+@rule('Nothing of theirs is loose')
+def f(R,m,ctx): return not winnable(R.b0,not R.me)
+@rule('Loose on (their|your) side: (.*)')
+def f(R,m,ctx):
+    c=own(R,m[1]); L=re.findall(P+' on '+Q,m[2]); return bool(L) and all(at(R.b0,c,t,s) and is_winnable(R.b0,c,s) for t,s in L)
+@rule('Free squares for their king: (\\d+); for yours: (\\d+)')
+def f(R,m,ctx):
+    def room(c): b=R.b0 if R.b0.turn==c else flip(R.b0); return sum(1 for k in b.legal_moves if b.piece_type_at(k.from_square)==6)
+    return room(not R.me)==int(m[1]) and room(R.me)==int(m[2])
+@rule('Passed pawns: (yours on (.*?)|none for you)(?:, theirs on (.*))?')
+def f(R,m,ctx):
+    get=lambda t:set(re.findall('[a-h][1-8]',t or '')); P0={chess.square_name(s) for s in R.b0.pieces(1,R.me) if passed(R.b0,s)}; P1={chess.square_name(s) for s in R.b0.pieces(1,not R.me) if passed(R.b0,s)}
+    return get(m[2])==P0 and get(m[3])==P1
+@rule('Their threat now: ('+S+') would (be checkmate|win the '+P+' on '+Q+'(?:, which has no guard|: it is attacked more often than it is guarded| for an? '+P+')?)')
+def f(R,m,ctx):
+    if R.nul is None: return False
+    k=R.nul.parse_san(m[1]); a=R.nul.copy(stack=False); a.push(k)
+    if m[2]=='be checkmate': return a.is_checkmate()
+    if not at(R.b0,R.me,m[3],m[4]) or k.to_square!=sq(m[4]) or gain(R.nul,k)<1: return False
+    if 'no guard' in m[2]: return not caps(a,k.to_square)
+    return not m[5] or R.nul.piece_type_at(k.from_square)==TYPE[m[5]]
+@rule('They threaten nothing concrete right now: no mate and no capture that wins material')
+def f(R,m,ctx):
+    if R.nul is None: return True
+    return not winnable(R.nul,R.me) and not any((lambda n:(n.push(k),n.is_checkmate())[1])(R.nul.copy(stack=False)) for k in list(R.nul.legal_moves))
+PR='(?:, which has no guard|, with a piece worth less|, which is attacked more often than it is guarded)?'
+@rule('Their '+P+' went from '+Q+' to '+Q+'(?:: (.*))?')
+def f(R,m,ctx):
+    if not R.prev: return False
+    b,k,a,s=R.prev
+    if k.from_square!=sq(m[2]) or k.to_square!=sq(m[3]) or not at(a,not R.me,m[1],m[3]): return False
+    return all(fact(R,x,a,b,k) for x in re.split(r'; (?:it (?=\w)|(?=the ))',(m[4] or '').strip()) if x)
+def new(b,a,c,s): return is_winnable(a,c,s)
+def fact(R,t,a,b,k):
+    t=re.sub(r'^it ','',t.strip().rstrip('.')); me,them=R.me,not R.me
+    m=re.fullmatch('took your '+P+' on '+Q,t)
+    if m: return b.piece_type_at(k.to_square)==TYPE[m[1]] and k.to_square==sq(m[2]) or b.is_en_passant(k)
+    if t.startswith('gives check'): return a.is_check()
+    m=re.fullmatch('attacks your '+P+' on '+Q+'(.*)',t)
+    if m: return at(a,me,m[1],m[2]) and sq(m[2]) in a.attacks(k.to_square) and is_winnable(a,me,m[2]) and why(a,k.to_square,m)
+    m=re.fullmatch('opened a line: their '+P+' on '+Q+' now attacks your '+P+' on '+Q+'(.*)',t)
+    if m: return at(a,them,m[1],m[2]) and at(a,me,m[3],m[4]) and sq(m[4]) in a.attacks(sq(m[2])) and is_winnable(a,me,m[4])
+    m=re.fullmatch('(?:The|the) '+P+' on '+Q+' now stands where your '+P+' on '+Q+' can win it',t)
+    if m: return at(a,them,m[1],m[2]) and at(a,me,m[3],m[4]) and sq(m[2]) in a.attacks(sq(m[4])) and is_winnable(a,them,m[2])
+    m=re.fullmatch('(?:stopped defending|left) their '+P+' on '+Q+'(?:: that piece is now loose| loose)',t)
+    if m: return at(a,them,m[1],m[2]) and is_winnable(a,them,m[2])
+    if t.startswith('pushed a pawn in front of their own king'): return b.piece_type_at(k.from_square)==1 and abs(chess.square_file(a.king(them))-chess.square_file(k.to_square))<=1
+    if t.startswith('is now a passed pawn'): return passed(a,k.to_square)
+    m=re.fullmatch('opened the ([a-h])-file',t)
+    if m: return not any(chess.square_file(s)=='abcdefgh'.index(m[1]) for s in a.pieces(1,them))
+    m=re.fullmatch('opened (?:the ([a-h])-file|rank (\\d)|the diagonal|the line) for their '+P+' on '+Q,t)
+    if m:
+        s=sq(m[4]); ok=at(a,them,m[3],m[4]) and len(a.attacks(s))>len(b.attacks(s)) and k.from_square in a.attacks(s)
+        return ok and (not m[1] or 'abcdefgh'[chess.square_file(s)]==m[1]==chess.square_name(k.from_square)[0]) and (not m[2] or str(chess.square_rank(s)+1)==m[2]==chess.square_name(k.from_square)[1])
+    if t.startswith('aims at the king: they now hit '):
+        n=int(re.findall('\\d+',t)[0]); z=[q for q in list(chess.SquareSet(chess.BB_KING_ATTACKS[a.king(me)]))+[a.king(me)]]; return n>=2 and sum(1 for q in z if a.is_attacked_by(them,q))>=1
+    m=re.fullmatch('develops the '+P,t)
+    if m: return b.piece_type_at(k.from_square)==TYPE[m[1]] and chess.square_rank(k.from_square)==(0 if them else 7)
+    return t.startswith('is checkmate') and a.is_checkmate()
+def why(a,fr,m):
+    w=m[3]
+    n=a if a.turn!=(a.color_at(sq(m[2]))) else flip(a); cs=caps(n,sq(m[2]))
+    if 'no guard' in w: z=n.copy(stack=False); z.push([c for c in cs if gain(n,c)>=1][0]); return not caps(z,sq(m[2]))
+    if 'worth less' in w: return any(V[n.piece_type_at(c.from_square)]<V[TYPE[m[1]]] for c in cs)
+    return True
 def split(t): return [q.strip() for q in re.split(r'\.\s+|\.$',t) if q.strip()]
 def check(R,q,ctx):
     q=re.sub(r'\b\d+\.(?:\.\.)?(?=[KQRBN][a-h1-8x]|O-O|[a-h][x1-8])','',q.rstrip('.')); hit=False
@@ -524,7 +631,7 @@ def run(path,verbose=12):
     recs_bad=set()
     for i,x in enumerate(data):
         R=Rec(x)
-        for fld in ('error','better','why','say','blind','state'):
+        for fld in ('error','better','why','say','blind','state','S','P','bM','bS','bP'):
             t=x['d'].get(fld)
             if not t: continue
             for q in split(t):

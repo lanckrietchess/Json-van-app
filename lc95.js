@@ -188,7 +188,7 @@ const LC95=(()=>{
   function mspcStep(k){
     const p=S.list[S.i],el=Q("[data-lc95-mf]",S.view);if(!p||!el)return;
     QA("[data-lc95-k]",S.view).forEach(b=>b.classList.toggle("is-on",b.getAttribute("data-lc95-k")===k));
-    const pv=uciToMove(p.prev),o={fen:p.fen,lastMove:pv?{from:pv.from,to:pv.to}:null,side:p.side};
+    const pv=uciToMove(p.prev),o={fen:p.fen,lastMove:pv?{from:pv.from,to:pv.to,promotion:pv.promotion||""}:null,prevFen:p.prev_fen||"",side:p.side};
     let h="";
     try{if(k==="P")h=LC93.html("P",Object.assign(o,{ucis:[]}));else if(k==="C")h=S.done?LC93.html("C",Object.assign(o,{ucis:p.solution||[]})):"";else h=LC93.html(k,o)}catch(e){h=""}
     if(k==="C"&&!S.done)h='<div class="lc93"><p class="lc93-h"><b>Calculate</b></p><ul><li>Take your best candidate and find their best answer to it: their checks and captures first.</li><li>Still good after their best answer? Play it on the board. If not, the next candidate.</li></ul></div>';

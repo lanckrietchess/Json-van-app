@@ -62,7 +62,7 @@ t("pawnsOf: centipawns and pawns", T.pawnsOf(312) === 3.12 && T.pawnsOf(2.1) ===
 const C = (x) => L.concrete(x, Chess);
 // a) the knight walks into a pawn: hanging
 const a = C({ fen: "rnbqkbnr/ppp1pppp/8/3p4/8/2N5/PPPPPPPP/R1BQKBNR w KQkq - 0 2", no: 2, played: { from: "c3", to: "e4", san: "Ne4" }, bestUci: "d2d4", replyUci: "d5e4", before: 20, after: -290, loss: 310, k: "S" });
-t("hanging piece: names the piece, the square, who takes it and that nothing takes back", a && a.kind === "hanging" && a.punish === "Ne4 puts your knight on e4, where their pawn on d5 takes it: dxe4. Nothing takes back." && a.tags[0] === "Hanging piece" && a.level === "Easy to see", a);
+t("hanging piece: names the piece, the square, who takes it and that nothing takes back", a && a.kind === "hanging" && a.punish === "Ne4 puts your knight on e4, where their pawn on d5 takes it: dxe4. Nothing takes back." && a.tags[0] === "Hanging piece" && a.level === "1 move deep", a);
 t("hanging piece: the swing, the loss and the words for it", a.swing === "Stockfish: +0.2 → −2.9" && a.loss === "−3.1 pawns" && a.state === "You were about equal; after this move you are clearly worse.", [a.swing, a.loss, a.state]);
 t("hanging piece: the question names the square, the better move is there", /^C · Calculation: Which of their pieces can take on e4\? The pawn on d5 can\.$/.test(a.fix) && a.best === "2. d4", [a.fix, a.best]);
 // b) the Scholar's mate: their threat was already on the board
@@ -88,6 +88,6 @@ t("king safety: a king walk that gives up castling is said and tagged", g && /Kf
 t("illegal input never throws or invents: an impossible move = null", C({ fen: "8/8/8/8/8/8/8/K6k w - - 0 1", played: { from: "a1", to: "a8" }, bestUci: "a1b1" }) === null);
 t("only the names of the moves are known (the schedule, the framework video): no claim about their answer", (() => { const z = C({ fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", no: 4, played: { san: "d3" }, bestSan: "Qxf7#", loss: 900, k: "P" }); return z && z.kind === "missedMate" && !z.reply && /Qxf7#/.test(z.punish); })());
 const h = L.concreteHTML(a);
-t("concreteHTML: four numbered lines, the tag and how easy it is to see", (h.match(/lc145-n/g) || []).length === 4 && /What happens:/.test(h) && /Ask yourself:/.test(h) && /lc145-chip">Hanging piece/.test(h) && /Easy to see/.test(h), h);
+t("concreteHTML: four numbered lines, the tag and how deep it is", (h.match(/lc145-n/g) || []).length === 4 && /What happens:/.test(h) && /Ask yourself:/.test(h) && /lc145-chip">Hanging piece/.test(h) && /1 move deep/.test(h), h);
 
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

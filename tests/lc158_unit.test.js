@@ -17,12 +17,13 @@ t("frames: every position on the way with its move number", f.length === 6 && f[
 t("frames: the last position is checkmate", (() => { const g = new Chess(f[5].fen); return g.in_checkmate(); })());
 t("frames: an impossible move stops the line, never an error", L.frames(NG4.fen, ["f6g4", "a1a8", "f8f7"]).length === 1 && L.frames("x", ["e2e4"]).length === 0);
 const h = L.bar(d, { fen: NG4.fen, flip: true, played: "f6g4" });
-t("bar: both buttons, big enough to read, the step line hidden until a tap", /See what happens/.test(h) && /See the better move/.test(h) && /class="lc158-s" hidden/.test(h));
-t("bar: the end of each line in words", /Checkmate\./.test(h) && /Rh8 stops the mate/.test(h), h.slice(0, 700));
+t("bar: both buttons, big enough to read, the step line hidden until a tap", / What happens</.test(h) && / The better move</.test(h) && /class="lc158-s" hidden/.test(h));
+t("bar: the end of each line in words", /Checkmate\./.test(h) && /Stockfish’s line stops/.test(h), h.slice(0, 700));
+t("bar: the better line ends with what you keep", L._t.endOf({ state: "You were winning; after this move you are a bit worse.", line: {} }, "good") === "You stay winning." && L._t.endOf({ state: "You were a bit worse; after this move you are lost.", line: {} }, "good") === "Here Stockfish’s line stops.");
 t("bar: the board is turned to the player's side", /&quot;flip&quot;:true/.test(h));
 t("bar: no lines = no buttons", L.bar({ line: {} }, { fen: NG4.fen }) === "" && L.bar(null, {}) === "");
 const only = L.bar({ line: { refU: [], bestU: ["f8h8"], bestN: 1 } }, { fen: NG4.fen, played: "f6g4" });
-t("bar: only the better move known = one button", !/See what happens/.test(only) && /See the better move/.test(only));
+t("bar: only the better move known = one button", !/ What happens</.test(only) && / The better move</.test(only));
 /* every mistake of the truth set can be played out: the frames follow the coach's own lines */
 const S = JSON.parse(src("tests/fixtures/coach/mistakes.json")); let ok = 0, lines = 0;
 S.forEach((p) => { const x = C.diagnose({ fen: p.fen, color: p.side, played: { from: p.played.slice(0, 2), to: p.played.slice(2, 4), promotion: p.played[4] || "q" }, bestUci: p.best, replyUci: (p.reply || [])[0] || "", bestPv: p.line, replyPv: p.reply, evBefore: p.eval_before, evAfter: p.eval_after, replyMate: p.mate_after != null ? (p.side === "w" ? -1 : 1) * p.mate_after : null });

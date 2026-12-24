@@ -29631,7 +29631,7 @@ const LC83=(()=>{
     if(!F.some(x=>x.k==="line"))Object.keys(B1).forEach(s=>{
       const p=B1[s];if(F.some(x=>x.k==="opened")||p.c!==me||s===m.to||!/[bqr]/.test(p.t))return;
       const a0=B0[s]?attacksFrom(B0,s).length:0,a1=attacksFrom(B1,s).length;
-      if(a1-a0>=3&&attacksFrom(B1,s).indexOf(m.from)>=0)F.push({k:"opened",t:"It opened the "+(p.t==="r"?"file":p.t==="b"?"diagonal":"line")+" for "+pn(own,p.t,s)+"."});
+      if(a1-a0>=3&&attacksFrom(B1,s).indexOf(m.from)>=0)F.push({k:"opened",t:"It opened "+(p.t==="r"?(s[0]===m.from[0]?"the "+s[0]+"-file":"rank "+s[1]):p.t==="b"?"the diagonal":"the line")+" for "+pn(own,p.t,s)+"."});
     });
     /* pressure on the king */
     const z0=zoneHits(B0,me),z1=zoneHits(B1,me);
@@ -30018,7 +30018,7 @@ const LC83=(()=>{
     const fp=xray(R.B0,x.me).filter(t=>t.front===m.from&&R.B0[t.behind].t!=="k"&&VAL[R.B0[t.behind].t]>VAL[R.B0[m.from].t]&&VAL[R.B0[t.behind].t]>=5&&attacksFrom(R.B1,m.to).indexOf(t.by)<0&&m.to!==t.by)[0];
     if(fp&&(between(fp.by,fp.behind)||[]).indexOf(m.to)<0)return{id:"fakePin",label:"A pin that was not a real pin",text:"Their "+NAME[m.piece]+" on "+m.from+" was pinned to the "+NAME[R.B0[fp.behind].t]+", not to the king, so it could still move: "+rs+".",habit:"Before you rely on a pin, ask: is it pinned to the king? If not, check what happens when it moves anyway."};
     if(/^(hanging|badTrade)$/.test(c.id)&&c.ply===0)return null;
-    if(c.id==="positional")return null;
+    if(c.id==="positional"||c.id==="ignoredThreat"&&x.oppTo===m.from)return null;   /* the piece that had just moved there: nothing hidden about it */
     if(backward(m))return{id:"backward",label:"A backward move",text:rs+" goes backwards: those are the moves we look at last.",habit:"When you check their replies, include the moves that go backwards."};
     if(/[bqr]/.test(m.piece)&&dist(m.from,m.to)>=5)return{id:"long",label:"A long-range move",text:"Their "+NAME[m.piece]+" comes from "+m.from+", "+dist(m.from,m.to)+" squares away.",habit:"Before you move, follow every open line of their bishops, rooks and queen to the end."};
     if(!R.check&&!m.captured&&c.ply!==0)return{id:"quiet",label:"A quiet move",text:rs+" is no check and no capture, so a scan of their checks and captures does not find it.",habit:"After their checks and captures, ask one more question: which quiet move of theirs makes a new threat?"};
@@ -30195,7 +30195,8 @@ const LC83=(()=>{
         what:clean(c.text),error:clean(c.text)+LT,alarm:{label:c.label,say:clean(c.say)},wp:{k:c.k||K[0],text:c.k==="M"&&K[0]!=="M"?CAUSE.ignoredThreat[2]:c.wp||K[2]},
         ask:upper(clean(c.ask).replace(/\?\s+([^?]*)$/,(q,z)=>"? "+upper(z)).replace(/([^.?!])$/,"$1.")),
         refute:rs?(R.mate?rs+" is checkmate.":"After "+ps+", "+rs+" is their best answer."):"",quiet:c.quiet||"",blind:miss,
-        level:(m=>m>0?m===1?"easy":m===2?"medium":"hard":c.ply===0?"easy":c.ply>0&&c.ply<=2?"medium":"hard")(c.id==="allowedMate"?theyMate:c.id==="missedMate"?iMate:0)};
+        level:(m=>m>0?m===1?"easy":m===2?"medium":"hard":c.ply===0?"easy":c.ply>0&&c.ply<=2?"medium":"hard")(c.id==="allowedMate"?theyMate:c.id==="missedMate"?iMate:0),
+        depth:(c.id==="allowedMate"?Math.max(0,theyMate):c.id==="missedMate"?Math.max(0,iMate):0)||(c.ply>=0?Math.floor(c.ply/2)+1:0)};   /* how many moves you have to look ahead to see the point */
       out.action="Before "+ps+", ask: "+out.ask.replace(/^./,q=>q.toLowerCase())+(better?" "+clean(better):bs&&c.id!=="missedTactic"&&c.id!=="missedMate"?" Stockfish plays "+bs+".":"");
       out.find=better?clean(better):bs?"Stockfish plays "+bs+(best.length>=2?": "+sanLine(best,5)+".":"."):"";
       const mot=motifsOf(P.after,ref,them,me),bmot=motifsOf(fen,best,me,me);
@@ -30736,12 +30737,14 @@ const LC93=(()=>{
     const B=LC83.parse(fen),sum=c=>Object.keys(B).reduce((t,q)=>t+(B[q].c===c&&B[q].t!=="k"?VAL[B[q].t]:0),0),d=sum(me)-sum(other(me));
     return d===0?"Material is level.":d>0?"You are "+(d===1?"a pawn":d+" pawns' worth")+" up.":"You are "+(d===-1?"a pawn":-d+" pawns' worth")+" down.";
   }
-  function factsM(fen,lm,me){
+  function factsM(fen,lm,me,real){
     const out=[],them=other(me);
-    const pf=prevFen(fen,lm);
+    /* the real position before their move when it is known (then a capture is known too), else the piece put back on its square */
+    let pf=null;if(real&&lm)try{const g=new Chess(real);if(g.move({from:lm.from||lm[0],to:lm.to||lm[1],promotion:lm.promotion||"q"})&&g.fen().split(" ")[0]===String(fen).split(" ")[0])pf=real}catch(e){}
+    pf=pf||prevFen(fen,lm);
     if(pf){const from=lm.from||lm[0],to=lm.to||lm[1];const f=LC83.moveFacts(pf,from+to,me);const t=f?LC83.factText(f,3):"";
-      const B=LC83.parse(fen),p=B[to];out.push("Their "+(p?NAME[p.t]:"piece")+" went from "+from+" to "+to+(t?": "+t.replace(/^It /,"it ").replace(/\. It /g,"; it "):"."))}
-    const th=LC83.threatOf(fen,them);
+      const B=LC83.parse(fen),p=B[to];out.push("Their "+(p?NAME[p.t]:"piece")+" went from "+from+" to "+to+(t?": "+t.replace(/^It /,"it ").replace(/^The /,"the ").replace(/\. It /g,"; it ").replace(/\. The /g,"; the "):"."))}
+    const th=LC83.threatOf(fen,them,1);   /* a pawn counts too */
     out.push(th?"Their threat now: "+th.text+".":"They threaten nothing concrete right now: no mate and no capture that wins material.");
     return out;
   }
@@ -30772,14 +30775,14 @@ const LC93=(()=>{
     const last=st[st.length-1];
     if(last&&last.mate&&last.m.color===me)out.push("The line ends in mate.");
     else if(sw&&sw.net>0){const w=sw.net>=9?"about a queen":sw.net>=5?"about a rook":sw.net>=3?"a piece":sw.net===1?"a pawn":sw.net+" pawns";out.push("The line wins "+w+".")}
-    else if(sw&&sw.net<0)out.push("The line gives "+(-sw.net)+" pawn"+(sw.net===-1?"":"s")+"' worth of material: the point is the position, not the count.");
+    else if(sw&&sw.net<0)out.push("The line gives "+(-sw.net)+(sw.net===-1?" pawn’s":" pawns’")+" worth of material: the point is the position, not the count.");
     return out;
   }
   function facts(k,o){
     if(!ok()||!o||!o.fen)return[];
     const me=o.side||sideOf(o.fen);
     try{
-      if(k==="M")return factsM(o.fen,o.lastMove,me);
+      if(k==="M")return factsM(o.fen,o.lastMove,me,o.prevFen||"");
       if(k==="S")return factsS(o.fen,me);
       if(k==="P")return factsP(o.fen,o.ucis||lineUcis(o.fen,o.pgn));
       if(k==="C")return factsC(o.fen,o.ucis||lineUcis(o.fen,o.pgn),me);
@@ -31293,7 +31296,7 @@ const LC95=(()=>{
   function mspcStep(k){
     const p=S.list[S.i],el=Q("[data-lc95-mf]",S.view);if(!p||!el)return;
     QA("[data-lc95-k]",S.view).forEach(b=>b.classList.toggle("is-on",b.getAttribute("data-lc95-k")===k));
-    const pv=uciToMove(p.prev),o={fen:p.fen,lastMove:pv?{from:pv.from,to:pv.to}:null,side:p.side};
+    const pv=uciToMove(p.prev),o={fen:p.fen,lastMove:pv?{from:pv.from,to:pv.to,promotion:pv.promotion||""}:null,prevFen:p.prev_fen||"",side:p.side};
     let h="";
     try{if(k==="P")h=LC93.html("P",Object.assign(o,{ucis:[]}));else if(k==="C")h=S.done?LC93.html("C",Object.assign(o,{ucis:p.solution||[]})):"";else h=LC93.html(k,o)}catch(e){h=""}
     if(k==="C"&&!S.done)h='<div class="lc93"><p class="lc93-h"><b>Calculate</b></p><ul><li>Take your best candidate and find their best answer to it: their checks and captures first.</li><li>Still good after their best answer? Play it on the board. If not, the next candidate.</li></ul></div>';
@@ -31568,7 +31571,7 @@ const LC96=(()=>{
   }
   function boardFacts(k){
     const p=X.p;if(!p)return"";const pm=p.prev?{from:p.prev.slice(0,2),to:p.prev.slice(2,4)}:null;
-    try{return LC93.html(k,{fen:p.fen,lastMove:pm,side:p.side,ucis:k==="P"?[]:p.solution})}catch(e){return""}
+    try{return LC93.html(k,{fen:p.fen,lastMove:pm,prevFen:p.prev_fen||"",side:p.side,ucis:k==="P"?[]:p.solution})}catch(e){return""}
   }
   function nextStep(){
     const e=D.cfg.examples[X.i],p=X.p,w=Q("[data-lc96-walk]",view);if(!e||!p||!w)return;
@@ -37146,7 +37149,7 @@ const LC120=(()=>{
   }
   function panel(html){const p=Q("#lc120-panel");if(p)p.innerHTML='<div class="lc120-step">'+html+'</div>'}
   const head=(k,t)=>'<p class="lc120-k"><span class="lc120-letter l-'+k+'">'+k+'</span> '+E(t)+'</p>';
-  const facts=k=>{try{const p=cur();return LC93.html(k,{fen:p.fen,side:p.side,lastMove:mv(p.prev),ucis:k==="P"?[]:(p.solution||[p.best])})}catch(e){return""}};
+  const facts=k=>{try{const p=cur();return LC93.html(k,{fen:p.fen,side:p.side,lastMove:mv(p.prev),prevFen:p.prev_fen||"",ucis:k==="P"?[]:(p.solution||[p.best])})}catch(e){return""}};
   function verdict(ok,txt){return'<p class="lc120-v '+(ok===true?"ok":ok===false?"no":"half")+'">'+(ok===true?ic("check")+" Right. ":ok===false?ic("xmark")+" Not quite. ":ic("circle-half-stroke")+" Partly. ")+E(txt||"")+'</p>'}
   function nextBtn(label,act){return'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc120="'+act+'">'+E(label)+' '+ic("arrow-right")+'</button></div>'}
 
@@ -39977,8 +39980,9 @@ const LC126=(()=>{
   function exitHTML(ex){
     if(!ex)return"";
     let line=null;try{line=exitLine(ex,Trees.lines(),csan)}catch(e){}
-    const who=ex.mine?"You left":"Your opponent left";
-    return'<div class="panel lc126-exit" data-lc126-exit><p class="lc126-k">'+ic("book-open")+" Your opening course</p><p><b>"+who+" "+E(ex.group)+" at move "+E(ex.label)+"</b> "+(ex.played?"with "+E(ex.played)+". ":"")+(ex.course.length?"The course plays <b>"+E(ex.course.join(" or "))+"</b> here.":"")+'</p><p class="small muted">'+E(ex.title||"")+"</p>"
+    /* 9.125.0: somebody who never took the course did not "leave" it: say what he played and what the course plays there */
+    const head=ex.mine&&ex.played?"At move "+ex.no+" you played "+ex.played:"Your opponent left my "+ex.group+" course at move "+ex.no+(ex.played?" with "+ex.played:"");
+    return'<div class="panel lc126-exit" data-lc126-exit><p class="lc126-k">'+ic("book-open")+" Your opening</p><p><b>"+E(head)+".</b> "+(ex.course.length?(ex.mine?"In my "+E(ex.group)+" course I play <b>"+E(ex.course.join(" or "))+"</b> there.":"The course expects <b>"+E(ex.course.join(" or "))+"</b> there."):"")+'</p><p class="small muted">'+E(ex.title||"")+"</p>"
       +(line?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc126-line="'+E(line.id)+'">'+ic("graduation-cap")+" Learn the right move</button></div>":"")+"</div>";
   }
 
@@ -40136,7 +40140,7 @@ const LC126=(()=>{
     if(x.res==="win"&&wk&&LET[wk]&&!(+((x.ana.lk||{})[wk])||0)){text="Congrats on the win! Your Working Point held this game: "+String(wp.text||LET[wk]).slice(0,90)+".";kind="held"}
     else if(w&&(w.cls==="blunder"||w.cls==="mistake")){const no=Math.floor((+w.i||0)/2)+1,side=(+w.i||0)%2===0?".":"...",mv="move "+no+side+w.san+" ("+(w.cls==="blunder"?"a blunder":"a mistake")+" on "+(LET[w.k]||"Specifics")+")"+(w.best?": "+w.best+" was better":"");
       text=(x.res==="loss"?"You lost because of "+mv+". Fix it in today's puzzle.":x.res==="win"?"Congrats on the win! One moment to fix: "+mv+".":"The moment to fix: "+mv+".");kind="move"}
-    else if(ex&&ex.mine){text="You left your opening course at move "+ex.label+(ex.played?" with "+ex.played:"")+". Learn the right move here.";kind="exit"}
+    else if(ex&&ex.mine){text="Your opening: at move "+ex.no+(ex.played?" you played "+ex.played:"")+(ex.course.length?", my course plays "+ex.course.join(" or "):"")+". Learn the right move here.";kind="exit"}
     else return null;
     return{id:x.id,t:Date.now(),text:text,kind:kind,vs:x.opp||"",res:x.res||"",exit:ex?{tree:ex.tree}:null,pgn:String(x.pgn||"").slice(0,60000),color:x.color||"w",seen:false};
   }
@@ -40705,7 +40709,7 @@ const LC129=(()=>{
   }
   async function refresh(){
     const v=inv();if(!v||busy)return;busy=true;
-    try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet()}}finally{busy=false}
+    try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet(true)}}finally{busy=false}
   }
   const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
   function chip(){
@@ -40736,7 +40740,7 @@ const LC129=(()=>{
       +(typeof LC135!=="undefined"?LC135.topHTML():"")
       +'<div class="lc129-list" data-lc129-list>'+(typeof LC135!=="undefined"?LC135.listTop():"")+(m.length?m.map(bubble).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+(typeof LC140!=="undefined"?LC140.dmBottom():"")+"</div>"
       +(claimed?'<p class="small">Your chat is in the coach chat now. <a href="#coach-chat" data-lc129-close>Open it</a></p>'
-        :'<form class="lc129-form" data-lc129-say><input name="t" maxlength="1000" autocomplete="off" placeholder="Write to Kyenzo… (try PRO or LIST)" aria-label="Your message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
+        :'<form class="lc129-form" data-lc129-say><input name="t" maxlength="1000" autocomplete="off" placeholder="Write to Kyenzo…" aria-label="Your message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
         +(sess()?"":'<p class="small muted">Tip: sign in (Account) to keep this chat with your progress.</p>'))
       +"</div></div>";
   }
@@ -40765,8 +40769,12 @@ const LC129=(()=>{
     const rv=Q(".lc129-sheet [data-lc135-rev]");if(rv&&!ls.get("lc129-revseen",0)){ls.set("lc129-revseen",1);const l=Q("[data-lc129-list]");if(l)l.scrollTop=0}else scrollEnd();
     refresh().catch(()=>{});
   }
-  function paintSheet(){const s=Q(".lc129-sheet");if(!s)return;const f=Q("[data-lc129-say] input",s),typed=f?f.value:"",l0=Q("[data-lc129-list]",s),y=l0?l0.scrollTop:0,end=!l0||l0.scrollTop+l0.clientHeight>=l0.scrollHeight-40;
-    s.outerHTML=sheetHTML(s.classList.contains("lc129-page"));fitPage();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
+  /* the poll (soft) draws again only when something changed, and a line that is playing on a board (LC158) goes on after it */
+  let DRAWN="";
+  function paintSheet(soft){const s=Q(".lc129-sheet");if(!s)return;const h=sheetHTML(s.classList.contains("lc129-page"));if(soft===true&&h===DRAWN){seen();return}DRAWN=h;
+    let back=null;try{back=typeof LC158!=="undefined"?LC158.hold(s):null}catch(e){back=null}
+    const f=Q("[data-lc129-say] input",s),typed=f?f.value:"",l0=Q("[data-lc129-list]",s),y=l0?l0.scrollTop:0,end=!l0||l0.scrollTop+l0.clientHeight>=l0.scrollHeight-40;
+    s.outerHTML=h;if(back)try{back(Q(".lc129-sheet"))}catch(e){}fitPage();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
   function seen(){const m=(TH&&TH.messages)||[];if(m.length&&Q(".lc129-sheet")){ls.set(K_SEEN,Math.max(...m.map(x=>+x.id||0)));chip()}}
   function scrollEnd(){const l=Q("[data-lc129-list]");if(l)l.scrollTop=l.scrollHeight}
   function closeSheet(){const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()}
@@ -40885,6 +40893,7 @@ const LC129=(()=>{
       +".lc129-sheet{position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center}.lc129-box{width:min(560px,100%);height:min(88vh,880px);max-height:88vh;background:#1e293b;border:1px solid #334155;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:12px;gap:8px}"
       +".lc129-page{position:static;inset:auto;z-index:auto;background:none;display:block;padding:0}.lc129-page .lc129-box{width:min(760px,100%);margin:0 auto;height:calc(100dvh - 140px);min-height:440px;max-height:none;border-radius:16px}"
       +".lc129-page header b{display:flex;flex-direction:column;gap:1px}.lc129-sub{font-weight:400;color:#94a3b8;font-size:12px}html.lc129-dmr #lc88,html.lc129-dmr #lc129-chip{display:none!important}"
+      +"@media(max-width:560px){html.lc129-dmr .top-actions{display:none!important}:root.lc129-dmr{--head:98px}}"   /* the DM has its own Feedback button: the chat gets that row */
       +".lc129-box header{display:flex;justify-content:space-between;align-items:center}.lc129-list{overflow:auto;display:grid;align-content:start;gap:8px;padding:4px 2px;min-height:80px;flex:1 1 auto}@media (min-width:700px){.lc129-sheet{align-items:center}.lc129-box{border-radius:16px}}"
       +".lc129-m{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px 10px;max-width:92%;min-width:0}.lc129-m p{margin:0 0 4px;overflow-wrap:anywhere}.lc129-m small{color:#94a3b8;font-size:11px;display:block}.lc129-m.is-me{justify-self:end;background:#0c4a6e;border-color:#0369a1}"
       +".lc129-m.is-draft{border-style:dashed;border-color:#fbbf24;max-width:100%}.lc129-m textarea,.lc129 textarea,.lc129 input,.lc129 select{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px;font:inherit}"
@@ -41527,14 +41536,17 @@ const LC135=(()=>{
     const at={};rows.forEach((row,ri)=>{let f=0;for(const ch of row){if(/\d/.test(ch)){f+=+ch;continue}at["abcdefgh"[f]+(8-ri)]=ch;f++}});
     const pawns=(file,c)=>{const o=[];for(let r=1;r<=8;r++)if(at[file+r]===c)o.push(r);return o};
     const wd=pawns("d","P"),we=pawns("e","P"),bd=pawns("d","p"),be=pawns("e","p");
-    const blocked=(w,b)=>w.some(r=>b.indexOf(r+1)>=0);
+    /* 9.125.0: exactly what stands there (which file, whose pawn), nothing that needs a guess */
+    const blocked=(w,b)=>w.some(r=>b.indexOf(r+1)>=0),dn=wd.length+bd.length,en=we.length+be.length;
     const iso=(c)=>pawns("d",c).length&&!pawns("c",c).length&&!pawns("e",c).length;
-    if(iso("P")||iso("p"))return{k:"iqp",text:"There is an isolated pawn on the d-file ("+(iso("P")?"White":"Black")+"): the side with it wants activity and an attack, the other side blocks the square in front of it and trades pieces."};
-    if(blocked(wd,bd)&&blocked(we,be)||blocked(wd,bd)&&!we.length&&!be.length||blocked(we,be)&&!wd.length&&!bd.length)return{k:"closed",text:"The centre is closed here (the pawns in the middle block each other): Specifics then means playing on the wings with pawn breaks, and bringing the knights to good squares before the bishops."};
-    if(!wd.length&&!we.length&&!bd.length&&!be.length)return{k:"open",text:"The centre is open here (no pawns on the d- and e-file): Specifics then means open lines for your rooks and bishops, and a king in the middle is in danger."};
-    const half=(!wd.length)!==(!bd.length)||(!we.length)!==(!be.length);
-    if(half)return{k:"half",text:"The centre is half-open here: one side has a pawn on a central file and the other does not. That file belongs to the rook that gets there first."};
-    return{k:"fluid",text:"The centre is still fluid: pawns can be traded, so every pawn move changes which lines open."};
+    if(blocked(wd,bd)&&blocked(we,be))return{k:"closed",text:"The centre is closed here: the d- and e-pawns block each other. Specifics then means playing on the wings with pawn breaks, and bringing the knights to good squares before the bishops."};
+    if(!dn&&!en)return{k:"open",text:"The centre is open here (no pawns on the d- and e-file): Specifics then means open lines for the rooks and bishops, and a king that stays in the middle is easy to attack."};
+    if(iso("P")||iso("p"))return{k:"iqp",text:(iso("P")?"White":"Black")+" has an isolated pawn on the d-file: no pawn can guard it. That side plays for activity, the other side blocks the square in front of it and trades pieces."};
+    const open=[["d",dn],["e",en]].filter(x=>!x[1]).map(x=>x[0]);
+    if(open.length)return{k:"file",text:"The "+open[0]+"-file is open: there are no pawns on it. Specifics then means: put a rook on it before they do."};
+    const half=[["d",wd,bd],["e",we,be]].filter(x=>!x[1].length!==!x[2].length)[0];
+    if(half)return{k:"half",text:"The "+half[0]+"-file is half-open: only "+(half[1].length?"White":"Black")+" has a pawn on it, so the rooks of "+(half[1].length?"Black":"White")+" can press against that pawn."};
+    return{k:"fluid",text:"The centre is still fluid: both sides have a pawn on the d- and the e-file, so every pawn trade changes which lines open."};
   }
   function game(){try{return Store.get("lc42-onb",null)||null}catch(e){return ls.get("lc42-onb",null)}}
   function mistakes(){
@@ -41550,16 +41562,16 @@ const LC135=(()=>{
     const key=x.fen+"|"+uciOf(x.played);if(CACHE[key])return CACHE[key];
     const a={x:x,d:null,facts:{}};
     try{if(typeof LC83!=="undefined")a.d=LC83.diagnose(LC83.item(x,side()))}catch(e){a.d=null}
-    try{if(typeof LC93!=="undefined"){const lm=x.oppUci&&x.oppUci.length>=4?{from:x.oppUci.slice(0,2),to:x.oppUci.slice(2,4)}:null;
-      a.facts.M=LC93.facts("M",{fen:x.fen,lastMove:lm,prevFen:x.prevFen})||[];a.facts.S=LC93.facts("S",{fen:x.fen})||[];
-      a.facts.P=LC93.facts("P",{fen:x.fen,ucis:[x.bestUci]})||[];a.facts.C=LC93.facts("C",{fen:x.fen,ucis:[x.bestUci].concat(x.bestPv||[])})||[]}}catch(e){}
+    /* the four steps in facts of this position (LC83.explain, the same words as the first review): no stray tactic from move seven of a line */
+    try{if(typeof LC83!=="undefined"&&LC83.explain){const e=LC83.explain(LC83.item(x,side())),L=a.d&&a.d.line||{},ps=sanOf(x),bs=a.d&&a.d.best||"";
+      a.facts={M:[e.M],S:[e.S],P:[e.P],C:[(e.k==="C"?e.diag&&e.diag.what||"":""),L.ref?"After "+ps+" Stockfish plays "+L.ref+".":"",L.best&&bs?"With "+bs+": "+L.best+".":""]}}}catch(e){}
     return CACHE[key]=a;
   }
   const factText=f=>typeof f==="string"?f:f&&(f.text||f.t||f.say)||"";
   function focusOf(d){try{const F=LC129._t.FOCUS;return F[(d&&d.k)||"M"]||F.M}catch(e){return{alarm:"Their last move attacks something of yours.",thought:"What does their last move threaten?",wp:""}}}
   /* 9.111.0: the review in plain chess (LC145.concrete: what you played, the punishment, the better move and the MSPC step that finds it,
-     all from the board and Stockfish's numbers, no guessing). LC83's words are only the fallback; the MSPC list shows facts of THIS
-     position (LC93) and the explanation of the step, never a stock sentence, and marks the step where it went wrong. */
+     all from the board and Stockfish's numbers, no guessing). The MSPC list shows the explanation of the step and facts of THIS position
+     (LC83.explain), never a stock sentence, and marks the step where it went wrong. */
   function concreteOf(a){
     const x=a.x;if(a.cx!==undefined)return a.cx;
     let c=null;try{if(typeof LC145!=="undefined")c=LC145.concrete(Object.assign({},x,{played:x.played}))}catch(e){c=null}
@@ -41572,9 +41584,9 @@ const LC135=(()=>{
     if(c){try{what=LC145.concreteHTML(c)}catch(e){what=""}}
     if(!what){const pts=(+x.loss||0)>0?(+x.loss>=20?(+x.loss/100):(+x.loss)).toFixed(1):"";
       what="<p>"+E(d.error||d.why||x.text||("You played "+sanOf(x)+"; Stockfish prefers "+best+(pts?": about "+pts+" pawns better.":".")))+"</p>"}
-    const mspc=["M","S","P","C"].map(k=>{const l=(a.facts[k]||[]).map(factText).filter(Boolean).slice(0,2);
+    const mspc=["M","S","P","C"].map(k=>{const l=(a.facts[k]||[]).map(factText).filter(Boolean).slice(0,3);
       const st2=k==="S"?structureOf(x.fen):null,here=k===key;
-      return'<li'+(here?' class="is-here"':"")+"><b>"+k+'</b><span><em>'+E(EXPLAIN[k])+"</em> "+(here?'<strong class="lc135-here">This is where it went wrong.</strong> ':"")+(st2?E(st2.text)+" ":"")+E(l.join(" "))+(k==="C"?" "+E("The move here: "+best+"."):"")+"</span></li>"}).join("");
+      return'<li'+(here?' class="is-here"':"")+"><b>"+k+'</b><span><em>'+E(EXPLAIN[k])+"</em> "+(here?'<strong class="lc135-here">This is where it went wrong.</strong> ':"")+(st2?E(st2.text)+" ":"")+E(l.join(" "))+"</span></li>"}).join("");
     /* 9.112.0: the review makes its Working Point (the letter of the game's biggest mistake, once per game), names the pain and
        the fix, with ONE "Fix this with Pro" button (LC145's support sheet: Think / Theory / Trim, the coach anchor, the tour, checkout);
        and a ✨ "Explain it like a coach" on free AI (LC146: Chrome's own AI, or a free key in two taps) */
@@ -41622,9 +41634,10 @@ const LC135=(()=>{
   async function reviewDone(btn){
     if(btn)btn.disabled=true;
     put({reviewed:Date.now(),t:(inv()||{}).t||""});prefetch();
-    let r=null;try{if(typeof LC138!=="undefined")r=await LC138.step("review_done")}catch(e){r=null}
+    const t0=Date.now()-6000;let r=null;try{if(typeof LC138!=="undefined")r=await LC138.step("review_done")}catch(e){r=null}
     repaint();
-    setTimeout(()=>{const ls2=Q("[data-lc129-list]");if(ls2)ls2.scrollTop=ls2.scrollHeight;const m=QA(".lc129-m, .lc72-msg");if(m.length)m[m.length-1].scrollIntoView({block:"end",behavior:"smooth"})},150);
+    setTimeout(()=>{if((+W.__lcChatAt||0)>t0)return;   /* reading the review: the card says that the next message is below */
+      const ls2=Q("[data-lc129-list]");if(ls2)ls2.scrollTop=ls2.scrollHeight;const m=QA(".lc129-m, .lc72-msg");if(m.length)m[m.length-1].scrollIntoView({block:"end",behavior:"smooth"})},150);
     return r;
   }
   /* the founding yearly price: LC34's live pricing when it is loaded, else the default EUR 199.50 */
@@ -41643,15 +41656,15 @@ const LC135=(()=>{
     const o=D.createElement("div");o.id="lc135-ov";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","The board");
     o.innerHTML='<div class="lc135-ovbox"><header><b>'+E(moveNo(x)+sanOf(x))+'</b><span class="small muted">Find the better move</span><button type="button" class="lc135-x" data-lc135-close aria-label="Close the board">×</button></header>'
       +'<div class="lc135-ovb" data-lc135-ovb></div><p class="lc135-ovs" data-lc135-ovs role="status">Your turn: which move is better than '+E(sanOf(x))+"?</p>"
-      +'<div data-lc135-play></div><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="played">Show my move</button><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="best">Show the better move</button><button type="button" class="btn btn-quiet btn-sm" data-lc135-show="reset">Reset</button></div></div>';
+      +'<div data-lc135-play></div><div class="btn-row" data-lc135-old><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="played">Show my move</button><button type="button" class="btn btn-ghost btn-sm" data-lc135-show="best">Show the better move</button><button type="button" class="btn btn-quiet btn-sm" data-lc135-show="reset">Reset</button></div></div>';
     D.body.appendChild(o);
     const host=Q("[data-lc135-ovb]",o),stat=Q("[data-lc135-ovs]",o),best=String(x.bestUci).slice(0,4);
     try{BO=LC126.board(host,x.fen,{flip:flip,onMove:(r)=>{const u=r.from+r.to;
       if(u===best){stat.textContent="That's it: "+(x.bestSan||u)+". This is the move MSPC finds.";stat.className="lc135-ovs is-ok"}
-      else{stat.textContent="Not this one. Try again, or tap Show the better move.";stat.className="lc135-ovs is-bad";setTimeout(()=>{try{BO&&BO.set(x.fen)}catch(e){}},900)}
+      else{stat.textContent="Not this one. Try again, or tap The better move.";stat.className="lc135-ovs is-bad";setTimeout(()=>{try{BO&&BO.set(x.fen)}catch(e){}},900)}
       return true}})}catch(e){host.innerHTML='<p class="small">The board could not load.</p>'}
     o.__x=x;const cb=Q("[data-lc135-close]",o);if(cb)cb.focus();
-    try{const d=analyse(x).d,pb=Q("[data-lc135-play]",o);if(d&&pb&&typeof LC158!=="undefined"){pb.innerHTML=LC158.bar(d,{fen:x.fen,flip:flip,played:x.played});LC158.attach(pb,{set:(fen,m)=>{if(BO)BO.set(fen,m?[m.from,m.to]:[])}})}}catch(e){}
+    try{const d=analyse(x).d,pb=Q("[data-lc135-play]",o);if(d&&pb&&typeof LC158!=="undefined"){pb.innerHTML=LC158.bar(d,{fen:x.fen,flip:flip,played:x.played});if(pb.firstChild){const old=Q("[data-lc135-old]",o);if(old)old.remove()}LC158.attach(pb,{set:(fen,m)=>{if(BO)BO.set(fen,m?[m.from,m.to]:[])}})}}catch(e){}
   }
   function closeBoard(){const o=Q("#lc135-ov");if(o)o.remove();BO=null}
   function showMove(k){
@@ -41779,6 +41792,7 @@ const LC135=(()=>{
   function css(){
     if(Q("#lc135-css"))return;const s=D.createElement("style");s.id="lc135-css";
     s.textContent=".lc135-top{display:grid;gap:8px;margin:0 0 8px}.lc135-lang label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#cbd5e1}.lc135-lang select{background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:5px 8px;font:inherit;font-weight:600;max-width:100%}"
+      +"@media(max-width:560px){.lc135-lang label{flex-wrap:nowrap;font-size:12px}.lc135-lang label span{flex:none}.lc135-lang select{flex:1;min-width:0;min-height:40px}}"
       +".lc135-note{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);color:#fde68a;font-size:13px}.lc135-note.is-tr{background:transparent;border-style:dashed;color:#cbd5e1}"
       +".lc135-rev{border:1px solid #334155;background:#0f172a;border-radius:12px;padding:12px;margin:4px 0 10px}.lc135-k{margin:0;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.lc135-rev h3{margin:2px 0 8px;font-size:17px}"
       +".lc135-bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.lc135-chip{flex:0 0 auto;display:flex;gap:6px;align-items:baseline;border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}.lc135-chip small{color:#f87171}.lc135-chip.is-on{border-color:#38bdf8;background:rgba(56,189,248,.14)}.lc135-chip.is-locked{opacity:.55;cursor:not-allowed}"
@@ -43714,8 +43728,10 @@ const LC140=(()=>{
   function noLock(){   /* the training schedule pages are never locked by a quest level */
     try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc140){lv.__lc140=1;lv.minLevel=r=>(r==="system"||r==="my-plan")?1:o(r)}}catch(e){}
   }
+  /* somebody who touches or scrolls the chat is reading: from then on nothing moves it under his finger */
+  const reading=since=>(+W.__lcChatAt||0)>since;
   function chatBottom(){   /* the DM (coach chat or pop-up) always opens on the last message */
-    const go=()=>{document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]").forEach(x=>{x.scrollTop=x.scrollHeight});
+    const t0=Date.now(),go=()=>{if(reading(t0))return;document.querySelectorAll("[data-lc129-list],.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]").forEach(x=>{x.scrollTop=x.scrollHeight});
       const m=document.querySelectorAll(".lc72-msg,.lc72-m,.lc129-m");if(m.length)try{m[m.length-1].scrollIntoView({block:"end"})}catch(e){}};
     [300,900,1800,3000].forEach(t=>setTimeout(go,t));
   }
@@ -43819,6 +43835,7 @@ const LC140=(()=>{
   function sysRefresh(){clearTimeout(SYS_RF);SYS_RF=setTimeout(()=>{if(route()!=="system")return;if(Q(".sheet-wrap")||(typeof LC132!=="undefined"&&LC132.running())){sysRefresh();return}
     const b=Q("[data-lc140-sched]");if(!b)return;const y=W.scrollY||0;paintSystem().then(()=>{try{W.scrollTo(0,y)}catch(e){}}).catch(()=>{})},+W.__lc138RefreshMs||4000)}
   function init(){
+    ["pointerdown","wheel","touchmove"].forEach(ev=>D.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest(".lc129-sheet,.lc135-rev,.lc72-thread,.lc72-msgs,[data-lc72-list],[data-lc72-msgs]"))W.__lcChatAt=Date.now()},{capture:true,passive:true}));
     holdCelebrate();setTimeout(holdCelebrate,0);
     W.addEventListener("lc119-game",()=>{if(route()==="system")sysRefresh()});   /* 9.111.0: a new analysed game updates the schedule in place */
     setInterval(()=>{planLock().catch(()=>{})},1000);
@@ -44006,6 +44023,8 @@ const LC141=(()=>{
       +".lc141-sw input:checked+.lc141-tg{background:#38bdf8}.lc141-sw input:checked+.lc141-tg:after{left:19px}.lc141-sw input:focus-visible+.lc141-tg{outline:2px solid #38bdf8;outline-offset:2px}"
       +".lc141-sw b{display:block;font-size:.9rem;color:#e2e8f0}.lc141-sw small{display:block;color:#94a3b8;font-size:.75rem}"
       +".lc141-more{background:none;border:1px solid #334155;color:#38bdf8;border-radius:8px;padding:4px 10px;font-size:.8rem}"
+      /* 9.125.0: on a phone the bar is one row, so the chat keeps the screen (the full text stays in Settings) */
+      +"@media(max-width:560px){.lc141-bar{flex-wrap:wrap;padding:6px 10px;margin:0 0 8px;gap:6px}.lc141-bar>.lc141-sw{flex:1 1 0}.lc141-bar>.lc141-sw b{font-size:.8rem;line-height:1.25}.lc141-bar>.lc141-sw small{display:none}.lc141-more{min-height:40px;display:inline-flex;align-items:center}}"
       +".lc141-parts{flex:1 1 100%;display:grid;gap:8px;padding-top:6px;border-top:1px solid #1e293b}.lc141-parts.is-off{opacity:.55}"
       +".lc141-note{color:#94a3b8;font-size:.75rem;margin:2px 0}.lc141-fb{color:#38bdf8;font-size:.85rem}"
       +".lc141-page{max-width:640px;margin:0 auto;padding:16px}.lc141-page h2{font-size:1.3rem;margin-bottom:6px}.lc141-form{display:grid;gap:12px;margin:14px 0}"
@@ -44318,7 +44337,7 @@ const LC145=(()=>{
   const label=(no,c,san)=>san?(no?no+(c==="b"?"...":". "):"")+san:"";
   /* one mistake in plain chess (9.125.0): LC83.diagnose reads the board and both Stockfish lines, every sentence is checked. x = an item
      of LC42's list, or a stored mistake with only the names of the moves (then the answer is not known and nothing is claimed about it). */
-  const LEVEL={easy:"Easy to see",medium:"One step deeper",hard:"Hard to see"};
+  const deepWord=n=>!(n>0)?"":n===1?"1 move deep":n<=4?n+" moves deep":"5+ moves deep";
   function uciOf(Ch,fen,v){
     if(!v)return"";if(typeof v==="object")return v.from?v.from+v.to+(v.promotion||""):uciOf(Ch,fen,v.san);
     if(/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(v))return v;
@@ -44331,7 +44350,7 @@ const LC145=(()=>{
     let ru=x.replyUci||"";if(!ru&&x.replySan){try{const b=new Ch(x.fen);b.move({from:pu.slice(0,2),to:pu.slice(2,4),promotion:pu[4]||"q"});ru=uciOf(Ch,b.fen(),x.replySan)}catch(e){ru=""}}
     const d=LC83.diagnose(Object.assign(LC83.item(x,me),{played:{from:pu.slice(0,2),to:pu.slice(2,4),promotion:pu[4]||"q"},bestUci:bu,replyUci:ru}));if(!d)return null;
     const bf=+x.before,af=+x.after,lossP=x.loss!=null?pawnsOf(x.loss):(isFinite(bf)&&isFinite(af)?Math.max(0,bf-af)/100:0);
-    return{me:me,played:label(no,me,d.played),best:d.best?label(no,me,d.best):"",reply:d.reply?label(me==="w"?no:no+1,them,d.reply):"",tags:[d.tag],level:LEVEL[d.level]||"",kind:d.id,k:d.k,
+    return{me:me,played:label(no,me,d.played),best:d.best?label(no,me,d.best):"",reply:d.reply?label(me==="w"?no:no+1,them,d.reply):"",tags:[d.tag],level:deepWord(d.depth),kind:d.id,k:d.k,
       punish:d.what,bestWhy:d.better,ask:d.ask,rule:d.wp.text,state:d.state,miss:d.blind?d.blind.text:"",diag:d,fix:(LETTERS[d.k]?d.k+" · "+LETTERS[d.k]+": ":"")+d.ask,
       swing:isFinite(bf)&&isFinite(af)&&(bf||af)?"Stockfish: "+evalText(bf)+" → "+evalText(af):"",loss:lossP?(lossP>=60?"mate":"−"+lossP.toFixed(1)+" pawns"):""};
   }
@@ -44351,8 +44370,8 @@ const LC145=(()=>{
     try{if(typeof Chess==="undefined"||typeof LC126==="undefined"||typeof Trees==="undefined")return"";
       const c=new Chess();if(!c.load_pgn(String(pgn||"")))return"";
       const ex=LC126._t.openingExit(c.history(),color,Trees.all());if(!ex||!ex.course||!ex.course.length)return"";
-      return(ex.mine?"Opening: you left the "+ex.group+" course at move "+ex.label+(ex.played?" with "+ex.played:"")+". The course plays "+ex.course.join(" or ")+" there."
-        :"Opening: your opponent left the "+ex.group+" course at move "+ex.label+(ex.played?" with "+ex.played:"")+".")}catch(e){return""}
+      return(ex.mine?"Opening: at move "+ex.no+" you played "+(ex.played||"another move")+". In my "+ex.group+" course I play "+ex.course.join(" or ")+" there."
+        :"Opening: your opponent left my "+ex.group+" course at move "+ex.no+(ex.played?" with "+ex.played:"")+".")}catch(e){return""}
   }
 
   /* ================= runtime ================= */
@@ -47833,14 +47852,14 @@ const LC158=(()=>{
     const L=d&&d.line||{},p=played?(typeof played==="string"?played:played.from+played.to+(played.promotion&&played.promotion!=="q"?played.promotion:"")):"";
     return{bad:p?[p].concat((L.refU||[]).slice(0,L.refN||4)):[],good:(L.bestU||[]).slice(0,L.bestN||4)};
   }
-  const endOf=(d,k)=>k==="bad"?(d.id==="allowedMate"?(d.line&&d.line.net<=-99?"Checkmate.":"This is a forced mate."):d.line&&d.line.lost?d.line.lost.replace(/^you lose/,"You lose")+".":d.state||"Here Stockfish’s line stops."):(d.line&&d.line.won?d.line.won.replace(/^you win/,"You win").replace(/^it mates/,"Checkmate")+".":d.better||"Here Stockfish’s line stops.");
+  const endOf=(d,k)=>k==="bad"?(d.id==="allowedMate"?(d.line&&d.line.net<=-99?"Checkmate.":"This is a forced mate."):d.line&&d.line.lost?d.line.lost.replace(/^you lose/,"You lose")+".":d.state||"Here Stockfish’s line stops."):(d.line&&d.line.won?d.line.won.replace(/^you win/,"You win").replace(/^it mates/,"Checkmate")+".":(m=>m&&!/worse|losing|lost/.test(m[1])?"You stay "+m[1]+".":"Here Stockfish’s line stops.")(/^You were (.*?);/.exec(d.state||"")));
   function bar(d,o){
     o=o||{};if(!d||!d.line)return"";const l=linesOf(d,o.played);if(!l.bad.length&&!l.good.length)return"";
     const data=E(JSON.stringify({fen:o.fen,flip:!!o.flip,bad:l.bad,good:l.good,eb:endOf(d,"bad"),eg:endOf(d,"good")}));
     return'<div class="lc158" data-lc158="'+data+'"><div class="lc158-b">'
-      +(l.bad.length>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc158-play="bad">'+ic("play")+" See what happens</button>":"")
-      +(l.good.length?'<button type="button" class="btn btn-ghost btn-sm" data-lc158-play="good">'+ic("play")+" See the better move"+"</button>":"")
-      +'</div><div class="lc158-own" data-lc158-own hidden></div><div class="lc158-s" hidden><button type="button" class="lc158-i" data-lc158-go="-1" aria-label="Previous move">‹</button><span data-lc158-t role="status" aria-live="polite"></span><button type="button" class="lc158-i" data-lc158-go="1" aria-label="Next move">›</button><button type="button" class="lc158-i" data-lc158-go="0" aria-label="Back to the position">↺</button></div></div>';
+      +(l.bad.length>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc158-play="bad">'+ic("play")+" What happens</button>":"")
+      +(l.good.length?'<button type="button" class="btn btn-ghost btn-sm" data-lc158-play="good">'+ic("play")+" The better move</button>":"")
+      +'</div><div class="lc158-s" hidden><button type="button" class="lc158-i" data-lc158-go="-1" aria-label="Previous move">‹</button><span data-lc158-t role="status" aria-live="polite"></span><button type="button" class="lc158-i" data-lc158-go="1" aria-label="Next move">›</button><button type="button" class="lc158-i" data-lc158-go="0" aria-label="Back to the position">↺</button></div><div class="lc158-own" data-lc158-own hidden></div></div>';
   }
   const calm=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
   const speed=()=>Math.max(60,STEP*((typeof window!=="undefined"&&+window.__lc158Speed)||1));
@@ -47858,11 +47877,18 @@ const LC158=(()=>{
     el.querySelectorAll("[data-lc158-go]").forEach(q=>{const g=+q.getAttribute("data-lc158-go");q.disabled=g===-1?s.i<=0:g===1?s.i>=s.f.length:false});
   }
   function stop(s){clearInterval(s.t);s.t=0}
+  const mark=(el,k)=>el.querySelectorAll("[data-lc158-play]").forEach(b=>b.setAttribute("aria-pressed",String(b.getAttribute("data-lc158-play")===k)));
+  const run=(el,s)=>{s.t=setInterval(()=>{if(!el.isConnected||s.i>=s.f.length){stop(s);return}s.i++;draw(el,s)},speed())};
   function play(el,k){
-    const s=state(el);if(!s)return;stop(s);s.k=k;s.f=frames(s.p.fen,s.p[k]);s.i=0;if(!s.f.length)return;
-    el.querySelectorAll("[data-lc158-play]").forEach(b=>b.setAttribute("aria-pressed",String(b.getAttribute("data-lc158-play")===k)));
-    s.i=1;draw(el,s);if(calm())return;
-    s.t=setInterval(()=>{if(!el.isConnected||s.i>=s.f.length){stop(s);return}s.i++;draw(el,s)},speed());
+    const s=state(el);if(!s)return;stop(s);s.k=k;s.f=frames(s.p.fen,s.p[k]);s.i=0;if(!s.f.length)return;mark(el,k);
+    s.i=1;draw(el,s);if(!s.set){const b=Q("[data-lc158-own]",el);if(b&&!b.hidden)try{b.scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"})}catch(e){}}
+    if(!calm())run(el,s);
+  }
+  /* a page that draws itself again (the DM asks for new messages) keeps the line that is on its board: const back=LC158.hold(old); … back(fresh) */
+  function hold(root){
+    const L=root?[].slice.call(root.querySelectorAll("[data-lc158]")).filter(e=>e.__lc158&&e.__lc158.f.length).map(e=>({a:e.getAttribute("data-lc158"),s:e.__lc158,live:!!e.__lc158.t})):[];
+    return n=>{if(!n||!L.length)return;[].slice.call(n.querySelectorAll("[data-lc158]")).forEach(e=>{const h=L.filter(x=>x.a===e.getAttribute("data-lc158"))[0];if(!h||h.s.set)return;stop(h.s);
+      const s=e.__lc158=Object.assign({},h.s,{t:0});mark(e,s.k);draw(e,s);if(h.live)run(e,s)})};
   }
   function go(el,n){const s=state(el);if(!s)return;stop(s);if(!s.f.length){s.k=s.p.bad.length>1?"bad":"good";s.f=frames(s.p.fen,s.p[s.k])}s.i=n===0?0:Math.max(0,Math.min(s.f.length,s.i+n));draw(el,s)}
   function onClick(e){
@@ -47871,7 +47897,7 @@ const LC158=(()=>{
   }
   function css(){
     if(!D||Q("#lc158-css"))return;const s=D.createElement("style");s.id="lc158-css";
-    s.textContent=".lc158{display:grid;gap:8px;margin:8px 0}.lc158-b{display:flex;flex-wrap:wrap;gap:8px}.lc158-b .btn{flex:1 1 150px;min-height:44px;white-space:normal}.lc158-b [aria-pressed=true]{border-color:#38bdf8;color:#e0f2fe}"
+    s.textContent=".lc158{display:grid;gap:8px;margin:8px 0}.lc158-b{display:flex;flex-wrap:wrap;gap:8px}.lc158-b .btn{flex:1 1 128px;min-height:44px;white-space:normal;padding-left:8px;padding-right:8px;font-size:14px}.lc158-b [aria-pressed=true]{border-color:#38bdf8;color:#e0f2fe}"
       +".lc158-s{display:flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:6px 8px}.lc158-s[hidden]{display:none}.lc158-s span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.4}.lc158-s small{color:#94a3b8}"
       +".lc158-i{flex:none;width:44px;height:40px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:18px;cursor:pointer}.lc158-i:disabled{opacity:.4;cursor:default}"
       +".lc158-own{max-width:320px;margin:0 auto;width:100%}.lc158-own[hidden]{display:none}.lc158-own svg{width:100%;height:auto;display:block;border-radius:8px}";
@@ -47879,7 +47905,7 @@ const LC158=(()=>{
   }
   function init(){try{css();D.addEventListener("click",onClick,true)}catch(e){console.error("lc158",e)}}
   function afterRender(){}
-  return{init:init,afterRender:afterRender,version:VERSION,frames:frames,linesOf:linesOf,bar:bar,attach:attach,play:play,go:go,_t:{endOf:endOf,state:state}};
+  return{init:init,afterRender:afterRender,version:VERSION,frames:frames,linesOf:linesOf,bar:bar,attach:attach,play:play,go:go,hold:hold,_t:{endOf:endOf,state:state}};
 })();
 /*@@end lc158*/
 /*@@module lc84*/

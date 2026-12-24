@@ -152,6 +152,8 @@ const LC141=(()=>{
       +".lc141-sw input:checked+.lc141-tg{background:#38bdf8}.lc141-sw input:checked+.lc141-tg:after{left:19px}.lc141-sw input:focus-visible+.lc141-tg{outline:2px solid #38bdf8;outline-offset:2px}"
       +".lc141-sw b{display:block;font-size:.9rem;color:#e2e8f0}.lc141-sw small{display:block;color:#94a3b8;font-size:.75rem}"
       +".lc141-more{background:none;border:1px solid #334155;color:#38bdf8;border-radius:8px;padding:4px 10px;font-size:.8rem}"
+      /* 9.125.0: on a phone the bar is one row, so the chat keeps the screen (the full text stays in Settings) */
+      +"@media(max-width:560px){.lc141-bar{flex-wrap:wrap;padding:6px 10px;margin:0 0 8px;gap:6px}.lc141-bar>.lc141-sw{flex:1 1 0}.lc141-bar>.lc141-sw b{font-size:.8rem;line-height:1.25}.lc141-bar>.lc141-sw small{display:none}.lc141-more{min-height:40px;display:inline-flex;align-items:center}}"
       +".lc141-parts{flex:1 1 100%;display:grid;gap:8px;padding-top:6px;border-top:1px solid #1e293b}.lc141-parts.is-off{opacity:.55}"
       +".lc141-note{color:#94a3b8;font-size:.75rem;margin:2px 0}.lc141-fb{color:#38bdf8;font-size:.85rem}"
       +".lc141-page{max-width:640px;margin:0 auto;padding:16px}.lc141-page h2{font-size:1.3rem;margin-bottom:6px}.lc141-form{display:grid;gap:12px;margin:14px 0}"

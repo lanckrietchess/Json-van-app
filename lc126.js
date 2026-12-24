@@ -304,8 +304,9 @@ const LC126=(()=>{
   function exitHTML(ex){
     if(!ex)return"";
     let line=null;try{line=exitLine(ex,Trees.lines(),csan)}catch(e){}
-    const who=ex.mine?"You left":"Your opponent left";
-    return'<div class="panel lc126-exit" data-lc126-exit><p class="lc126-k">'+ic("book-open")+" Your opening course</p><p><b>"+who+" "+E(ex.group)+" at move "+E(ex.label)+"</b> "+(ex.played?"with "+E(ex.played)+". ":"")+(ex.course.length?"The course plays <b>"+E(ex.course.join(" or "))+"</b> here.":"")+'</p><p class="small muted">'+E(ex.title||"")+"</p>"
+    /* 9.125.0: somebody who never took the course did not "leave" it: say what he played and what the course plays there */
+    const head=ex.mine&&ex.played?"At move "+ex.no+" you played "+ex.played:"Your opponent left my "+ex.group+" course at move "+ex.no+(ex.played?" with "+ex.played:"");
+    return'<div class="panel lc126-exit" data-lc126-exit><p class="lc126-k">'+ic("book-open")+" Your opening</p><p><b>"+E(head)+".</b> "+(ex.course.length?(ex.mine?"In my "+E(ex.group)+" course I play <b>"+E(ex.course.join(" or "))+"</b> there.":"The course expects <b>"+E(ex.course.join(" or "))+"</b> there."):"")+'</p><p class="small muted">'+E(ex.title||"")+"</p>"
       +(line?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc126-line="'+E(line.id)+'">'+ic("graduation-cap")+" Learn the right move</button></div>":"")+"</div>";
   }
 
@@ -463,7 +464,7 @@ const LC126=(()=>{
     if(x.res==="win"&&wk&&LET[wk]&&!(+((x.ana.lk||{})[wk])||0)){text="Congrats on the win! Your Working Point held this game: "+String(wp.text||LET[wk]).slice(0,90)+".";kind="held"}
     else if(w&&(w.cls==="blunder"||w.cls==="mistake")){const no=Math.floor((+w.i||0)/2)+1,side=(+w.i||0)%2===0?".":"...",mv="move "+no+side+w.san+" ("+(w.cls==="blunder"?"a blunder":"a mistake")+" on "+(LET[w.k]||"Specifics")+")"+(w.best?": "+w.best+" was better":"");
       text=(x.res==="loss"?"You lost because of "+mv+". Fix it in today's puzzle.":x.res==="win"?"Congrats on the win! One moment to fix: "+mv+".":"The moment to fix: "+mv+".");kind="move"}
-    else if(ex&&ex.mine){text="You left your opening course at move "+ex.label+(ex.played?" with "+ex.played:"")+". Learn the right move here.";kind="exit"}
+    else if(ex&&ex.mine){text="Your opening: at move "+ex.no+(ex.played?" you played "+ex.played:"")+(ex.course.length?", my course plays "+ex.course.join(" or "):"")+". Learn the right move here.";kind="exit"}
     else return null;
     return{id:x.id,t:Date.now(),text:text,kind:kind,vs:x.opp||"",res:x.res||"",exit:ex?{tree:ex.tree}:null,pgn:String(x.pgn||"").slice(0,60000),color:x.color||"w",seen:false};
   }
