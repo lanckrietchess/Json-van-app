@@ -58,7 +58,7 @@ with sync_playwright() as p:
     out('deep link [no first-run sheet, no source question, onboarded, Chess.com name, road step, site, user]', pg.evaluate("[!document.querySelector('.lc80-onb'), !document.querySelector('.lc30-ask-box'), App.onboarded, App.profile.chess_com_username, LC42._t.st().step, LC42._t.st().site, LC42._t.st().user]"))
     out('deep link [address keeps only the source, attribution from the source, first-run answer]', pg.evaluate("[location.search, (LC30.state().attr || {}).detail, (Store.get('lc80-onb', {}) || {}).via]"))
     out('deep link [the latest games were fetched from Chess.com]', len([x for x in CALLS if x[0] == 'chesscom']) > 0)
-    out('deep link [steps]', sorted(set(steps())))
+    out('deep link [steps: the app opened and the name is in; the first mistake may already be on the screen (9.125.0: review_seen), the review is not finished yet]', [[x for x in ('arm_app', 'first_open', 'name_entered') if x in steps()], sorted(set(steps()) - {'arm_app', 'first_open', 'name_entered', 'review_seen'})])
     try: pg.wait_for_function("!!LC42._t.st().g1 && !!LC42._t.st().g1.pgn", timeout=60000)
     except Exception: pass
     out('deep link [the latest game is on the device, the first-mistake sheet is open]', pg.evaluate("[!!(LC42._t.st().g1 && LC42._t.st().g1.pgn), !!document.querySelector('.lc42-tease')]"))

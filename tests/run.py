@@ -260,7 +260,7 @@ EXPECT = {
            r"deep\ link\ \[no\ first\-run\ sheet,\ no\ source\ question,\ onboarded,\ Chess\.com\ name,\ road\ step,\ site,\ user\]:\ \[True,\ True,\ True,\ 'kyenzotest',\ 'tease',\ 'chesscom',\ 'kyenzotest'\]",
            r"deep\ link\ \[address\ keeps\ only\ the\ source,\ attribution\ from\ the\ source,\ first\-run\ answer\]:\ \['\?src=mc_ig',\ 'instagram',\ 'deeplink'\]",
            r"deep\ link\ \[the\ latest\ games\ were\ fetched\ from\ Chess\.com\]:\ True",
-           r"deep\ link\ \[steps\]:\ \['arm_app',\ 'first_open',\ 'name_entered'\]",
+           re.escape("deep link [steps: the app opened and the name is in; the first mistake may already be on the screen (9.125.0: review_seen), the review is not finished yet]: [['arm_app', 'first_open', 'name_entered'], []]"),
            r"deep\ link\ \[the\ latest\ game\ is\ on\ the\ device,\ the\ first\-mistake\ sheet\ is\ open\]:\ \[True,\ True\]",
            r"deep\ link\ after\ a\ reload\ \[still\ on\ the\ road,\ no\ restart\]:\ \['tease',\ True\]",
            r"deep\ link\ lichess\ \[name,\ site\]:\ \['some_lichess',\ 'lichess'\]",
