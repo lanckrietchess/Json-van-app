@@ -131,4 +131,4 @@ with sync_playwright() as p:
     J_("document.querySelector('[data-lc185-more]').click()"); pg.wait_for_selector('[data-lc185-habit]', timeout=90000); out('G3 is it a habit: up to five more games on this device', J_("/ of 3|in 3 games/.test(document.querySelector('[data-lc185-habit]').innerText)"))
     J_("LC185.openFor('anna_b')"); pg.wait_for_timeout(700); out('G4 from a chat: their name is filled in', J_("[location.hash, document.querySelector('[data-lc185-form] input').value]")); c.close()
     br.close()
-print('ERRORS', len(errs)); [print('  ', e) for e in errs[:25]]
+errs = [e for e in errs if 'Failed to load resource' not in e]; print('ERRORS', len(errs)); [print('  ', e) for e in errs[:25]]

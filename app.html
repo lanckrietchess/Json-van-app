@@ -43952,7 +43952,9 @@ const LC140=(()=>{
     const E=W.LC159;if(!E||!E.on||!E.on())return;
     if(/^(box|busy)$/.test(E.state().kind)&&(!on()||owner())){E.close();return}
     const until=(ok,ms)=>new Promise(r=>{const t0=Date.now(),go=()=>{if(ok()||Date.now()-t0>ms)r();else setTimeout(go,100)};go()});
-    E.ready({still:()=>/^(home|dm)?$/.test(route()||"")&&(dmActive()||newPerson()),   /* 9.132.0: the question stays until it is answered, but never over another page */
+    /* 9.132.0: the question stays until it is answered, but never over another page, and not over a conversation: they wrote to Kyenzo first, or he wrote himself */
+    const talking=()=>{try{return((LC129._t.th()||{}).messages||[]).some(x=>x.kind!=="import"&&(!x.owner||x.kind==="owner"))}catch(e){return false}};
+    E.ready({still:()=>/^(home|dm)?$/.test(route()||"")&&(dmActive()||newPerson())&&!talking(),
       type:v=>{if(waiting())prefetch(v)},claim:async(u,site)=>{
       await until(()=>!!flowState()&&!!(Q(".lc129-sheet")||inv()),6000);
       if(!claimWith(site==="lichess"?"":u,site==="lichess"?u:"",null))E.fail("That did not work. Try it once more.")},

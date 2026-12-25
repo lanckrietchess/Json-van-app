@@ -127,6 +127,7 @@ with sync_playwright() as p:
     # ---------- F: the training schedule ----------
     CALLS.clear()
     c, pg = fresh(br, 'plan', APP + '?src=ig_bio', NEW, 390, 844, 4500)
+    pg.evaluate("(window.LC159 && LC159.close(), undefined)")                    # 9.132.0: the first screen waits for a name; this part starts after it
     pg.evaluate("""(() => {
       window.__mf = [];
       LC126.makeFramework = (u, s, n) => { window.__mf.push(n); return Promise.resolve({ ok: true, games: n }); };

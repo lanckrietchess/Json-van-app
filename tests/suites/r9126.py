@@ -120,7 +120,7 @@ with sync_playwright() as p:
         'm': {'list': [{'fen': 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', 'no': 2, 'played': {'from': 'g2', 'to': 'g4', 'san': 'g4'}, 'bestUci': 'e2e4', 'bestSan': 'e4', 'loss': 9.9, 'oppUci': 'e7e5', 'k': 'C'}]}}
     INVITE = "localStorage.setItem('lc42-onb', JSON.stringify(%s)); " % _json.dumps(ONB) + "localStorage.setItem('lc126-inv', JSON.stringify({ t: 'tokSTUDENT26', at: Date.now(), via: 'lead', arrived: 1 })); localStorage.setItem('lc136-start', JSON.stringify({ v: 1, at: Date.now(), source: 'instagram', platform: 'instagram', token: 'tokSTUDENT26', kind: 'personal', ok: true, u: 'student_one', site: 'chesscom' }))"
     c, pg = ctx(br, 'ig-dm', UA_IG_I, nav=True)
-    start(pg, [OLD, CFG140(True), INVITE], APP + '?src=inv#dm', 4000)
+    start(pg, [OLD, CFG140(True), INVITE], APP + '?src=inv&lc186=0#dm', 4000)     # 9.132.0: the end of the review without LC186 (the schedule and the first month come first now: r9135)
     pg.evaluate(CLEAN); pg.evaluate("openSheet({ title: 'Game done', html: LC140.oneStep() }); undefined"); pg.wait_for_timeout(500)
     out('G7 Instagram, the review is done [the Google button, the reason, a way on without it, nothing about an e-mail]', [pg.evaluate(GB), 'Google does not work inside Instagram, so this opens your own browser' in pg.evaluate(TXT('.sheet-wrap')), pg.evaluate(TXT('.sheet-wrap [data-lc140-todm]')), 'e-mail' not in pg.evaluate(TXT('.sheet-wrap'))])
     click(pg, '.sheet-wrap [data-lc39-google]', 300); dm = pg.evaluate(LAST).replace('x-safari-', ''); q = _pq(_up(dm).query)

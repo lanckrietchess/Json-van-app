@@ -63,7 +63,7 @@ def fresh(br, tag, url, pre, w=1280, h=900, wait=3500, until='load'):
     c = mkctx(br, w, h, w < 700); pg = c.new_page(); watch(pg, 'r9134-' + tag); pg.route(SB + '/**', sb); pg.route('https://api.chess.com/**', chesscom); pg.route('https://lichess.org/**', lichess)
     c.add_init_script(CLIP); pg.goto(BASE + '/version.json'); pg.evaluate(pre); pg.goto(url, wait_until=until); pg.wait_for_timeout(wait); return c, pg
 steps = lambda: [c[1].get('p_step') for c in CALLS if c[0] == 'lc94_step']
-OWN = OLD + ';' + AS('lanckrietchess@gmail.com')
+OWN = OLD + ';' + AS('lanckrietchess@gmail.com') + "; localStorage.setItem('lc185', JSON.stringify({ tab: 'talk' }))"      # 9.132.0: the page opens on "The app does it all"; this suite tests the other way
 FOUND = "(document.querySelector('[data-lc185-found]') || {}).innerText || ''"
 MSG = "(document.querySelector('[data-lc185-msg]') || {}).value || ''"
 def put(pg, v, sel='[data-lc185-who]', u=None): pg.fill('[data-lc185-form] input', v); pg.wait_for_function("(LC185._t.state().prof || {}).user && LC185._t.state().u.toLowerCase() === '%s'" % (u or v).lower(), timeout=20000); pg.wait_for_selector(sel, timeout=20000); pg.wait_for_timeout(300)
@@ -91,8 +91,8 @@ with sync_playwright() as p:
     pg.evaluate("window.__paste = 'https://www.chess.com/member/annab'"); pg.click('[data-lc185-paste]'); pg.wait_for_selector('[data-lc185-who]', timeout=15000); out('R13 Paste takes the link of their profile', pg.evaluate("document.querySelector('[data-lc185-form] input').value + ' > ' + document.querySelector('[data-lc185-who] b').textContent"))
     # ---------- S: the script in the Social Media Manager ----------
     pg.evaluate("localStorage.setItem('lc122-tab', 'playbook'); location.hash = '#smm'"); pg.wait_for_selector('[data-lc122-script]', timeout=20000); pg.wait_for_timeout(600)
-    out('S1 the script asks for the name [the switch, three texts]', pg.evaluate("[document.querySelector('[data-lc122-script] [name=ask_on]').checked, ['ask', 'named', 'noname'].map(n => document.querySelector('[data-lc122-script] [name=' + n + ']').value)]"))
-    pg.evaluate("(() => { const f = document.querySelector('[data-lc122-script]'); f.elements.ask_on.checked = false; f.elements.ask.value = 'Which name on Chess.com?'; f.requestSubmit() })()"); pg.wait_for_timeout(600)
+    out('S1 the script asks for the name [the switch, three texts]', pg.evaluate("[document.querySelector('[data-lc122-script] [name=ask_on]:checked').value === '1' && !document.querySelector('[data-lc122-askbox]').hidden, ['ask', 'named', 'noname'].map(n => document.querySelector('[data-lc122-script] [name=' + n + ']').value)]"))
+    pg.evaluate("(() => { const f = document.querySelector('[data-lc122-script]'); f.querySelector('[name=ask_on]:not([value=\'1\'])').click(); f.elements.ask.value = 'Which name on Chess.com?'; f.requestSubmit() })()"); pg.wait_for_timeout(600)
     out('S2 saved [the switch and only the text that changed]', [c_[1]['p'] for c_ in CALLS if c_[0] == 'smm_script_save'][-1])
     pg.evaluate("(() => { const f = document.querySelector('[data-lc122-script]'); f.elements.named.value = 'Here you go'; f.requestSubmit() })()"); pg.wait_for_timeout(500)
     out('S3 a message without the link is refused in plain words', pg.evaluate("[...document.querySelectorAll('.toast')].map(t => t.innerText).join(' | ').indexOf('Keep {app_link}') >= 0"))
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     out('S4 the hub starts with it, and the menus have it', pg.evaluate("[document.querySelector('.lc185-hub a').getAttribute('href'), LC123._t.items('review link').length ? LC123._t.items('review link')[0][2][0][1] : '', Nav5._t.BIZ.sections[0].items.filter(x => x.href === '#review-link').map(x => x.when())]")); c.close()
     # ---------- P: a partner, V: a visitor ----------
     WHO.update(admin=False, partner={'slug': 'anna-club', 'name': 'Anna'})
-    c, pg = fresh(br, 'part', APP + '#review-link', OLD + ';' + AS('anna@club.be') + "; localStorage.setItem('lc151-me', JSON.stringify({ at: Date.now(), uid: 'anna@club.be', partner: { slug: 'anna-club', name: 'Anna' }, student_of: null }))"); pg.wait_for_selector('[data-lc185-form]', timeout=20000)
+    c, pg = fresh(br, 'part', APP + '#review-link', OLD + ';' + AS('anna@club.be') + "; localStorage.setItem('lc185', JSON.stringify({ tab: 'talk' })); localStorage.setItem('lc151-me', JSON.stringify({ at: Date.now(), uid: 'anna@club.be', partner: { slug: 'anna-club', name: 'Anna' }, student_of: null }))"); pg.wait_for_selector('[data-lc185-form]', timeout=20000)
     put(pg, 'annab'); out('P1 a partner: his own code in the link, no numbers of Kyenzo', [pg.evaluate(MSG).split(' ')[-1][-18:], pg.evaluate("document.querySelectorAll('[data-lc185-rep]').length"), [x[1]['p_code'] for x in CALLS if x[0] == 'lc109_people'][-1]])
     pg.evaluate("location.hash = '#partner-hub'"); pg.wait_for_selector('.lc151-page .lc185-hub', timeout=15000); out('P2 on his dashboard', pg.evaluate("document.querySelectorAll('.lc185-hub a[href=\"#review-link\"]').length")); c.close()
     WHO.update(partner=None)
