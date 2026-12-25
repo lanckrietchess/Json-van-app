@@ -450,7 +450,7 @@ const LC126=(()=>{
     else if(!p)h+='<div><small class="muted">Your week</small><b>3 short sessions around your biggest leak</b></div><a class="btn btn-primary btn-sm" href="#schedule">Make my schedule</a>';
     else h+='<div><small class="muted">Rest day</small><b>Next: '+E(DAYN[p.days.filter(d=>d>new Date().getDay())[0]!=null?p.days.filter(d=>d>new Date().getDay())[0]:p.days[0]])+"</b></div><a class=\"btn btn-ghost btn-sm\" href=\"#schedule\">Schedule</a>";
     h+='</div><div class="lc126-hrow"><div><small class="muted">My Mistakes</small><b>'+(n?n+" of your own mistakes to fix":w?"All fixed for today":"Your own mistakes, as puzzles")+'</b></div><a class="btn btn-ghost btn-sm" href="#my-mistakes"'+(n?" data-lc161-start":"")+">"+(n?n===1?"Fix it now":"Fix "+Math.min(5,n)+" now":"Open")+"</a></div>"
-      +'<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-lc126="pregame">'+ic("chess-knight")+' I\'m going to play a game</button><a class="btn btn-quiet btn-sm" href="#progress">'+ic("chart-line")+" My progress</a></div></div>";
+      +'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc126="pregame">'+ic("chess-knight")+' I\'m going to play a game</button><a class="btn btn-quiet btn-sm" href="#progress">'+ic("chart-line")+" My progress</a></div></div>";
     return h;
   }
   /* 9.119.0: also in the "Today" block on top of the community (LC153), the page the app opens on */
@@ -556,7 +556,7 @@ const LC126=(()=>{
   function css(){
     if(Q("#lc126-css"))return;const s=D.createElement("style");s.id="lc126-css";
     s.textContent=".lc126-k{margin:0 0 4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}.lc126-card,.lc126-home,.lc126-exit{display:grid;gap:6px;padding:12px 14px}.lc126-card p,.lc126-home p,.lc126-exit p{margin:0}"
-      +".lc126-rec,.lc126-hrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.25);border-radius:12px;padding:8px 10px}.lc126-rec>div,.lc126-hrow>div{display:grid;min-width:0}"
+      +".lc126-rec,.lc126-hrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.25);border-radius:12px;padding:8px 10px}.lc126-rec>div,.lc126-hrow>div{display:grid;min-width:0}.lc126-home .lc126-hrow{background:none;border:0;border-radius:0;padding:0 0 10px;border-bottom:1px solid rgba(148,163,184,.14)}.lc126-home .btn-row{margin-top:4px}"
       +".lc126-cost{list-style:none;margin:0;padding:0;display:grid;gap:6px}.lc126-cost li{display:grid;grid-template-columns:24px 1fr auto;gap:2px 8px;align-items:center}.lc126-cost small{grid-column:2/4;color:#94a3b8;font-size:12px}.lc126-l{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#334155;font-weight:800;font-size:12px}"
       +".lc126-cbar{height:8px;border-radius:6px;background:rgba(148,163,184,.2);overflow:hidden}.lc126-cbar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444)}.lc126-chip{margin-left:auto;font-size:11px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);border-radius:999px;padding:1px 8px;white-space:nowrap}"
       +".lc126-mf{display:flex;gap:6px;flex-wrap:wrap}.lc126-mf input,.lc126-mf select{min-height:36px;border-radius:10px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;padding:4px 8px;min-width:0;flex:1}"
