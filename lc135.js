@@ -270,7 +270,7 @@ const LC135=(()=>{
     try{if(navigator.setAppBadge){t>0?navigator.setAppBadge(t):navigator.clearAppBadge&&navigator.clearAppBadge()}}catch(e){}}
   /* pages where a note would be in the way: the offer, a gift and, on the first day, the schedule they just opened (9.130.0; the bar "Kyenzo sent you a message" of LC140
      comes there by itself after a while, and the chat button has the number) */
-  function calm(){const r=route();if(/^(new-year|my-gift)$/.test(r)||typeof LC88!=="undefined"&&LC88.work&&LC88.work(r))return true;if(!/^(system|my-plan|schedule)$/.test(r))return false;
+  function calm(){const r=route();try{if(typeof LC186!=="undefined"&&LC186.trying())return true}catch(e){}if(/^(new-year|my-gift)$/.test(r)||typeof LC88!=="undefined"&&LC88.work&&LC88.work(r))return true;if(!/^(system|my-plan|schedule)$/.test(r))return false;
     const s=ls.get("lc140",null);return Date.now()-(+(s&&s.planOpen)||0)<864e5}
   function note(kind,label){
     if(tourOn()||calm()){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}

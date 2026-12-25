@@ -198,6 +198,7 @@
   function askLater(f){const s=st(),fb=s.fb||{};if(fb[f])return;fb[f]="q";put({fb:fb});setTimeout(askNow,1200)}
   function askNow(){
     const s=st(),fb=s.fb||{},f=Object.keys(fb).find(k=>fb[k]==="q");if(!f)return;
+    try{if(typeof LC186!=="undefined"&&LC186.quiet())return}catch(e){}   /* 9.132.1: not over the short schedule or its free first part: that page asks one thing */
     if(s.fbDay===ymd()||owner()||W.__lcSim||Q(".sheet-wrap")||Q("#lc132-lock")||Q("[data-lc148-fb]")||Q(".lc140-backfix"))return;   /* 9.130.0: not over a schedule they just opened */
     put({fbDay:ymd()});
     const b=D.createElement("div");b.className="lc148-fb";b.setAttribute("data-lc148-fb",f);b.setAttribute("role","dialog");b.setAttribute("aria-label","Quick feedback");

@@ -317,14 +317,14 @@ const LC140=(()=>{
   }
   /* celebrations (badges such as "Status unlocked: OG") wait while the username is missing: the DM is a page, not a sheet, so LC25's
      queue for sheets did not hold them, and on a phone they covered the welcome message in the first seconds */
-  const CQ=[];
+  const CQ=[],calmNow=()=>{if(waiting())return true;try{return typeof LC186!=="undefined"&&LC186.quiet()}catch(e){return false}};   /* 9.132.1: nor over the short schedule and its free first part */
   function holdCelebrate(){
     try{if(typeof Celebrate==="undefined"||!Celebrate||Celebrate.__lc140)return;Celebrate.__lc140=1;
       Object.keys(Celebrate).forEach(k=>{const f=Celebrate[k];if(typeof f!=="function")return;
-        Celebrate[k]=function(){if(!waiting())return f.apply(this,arguments);const a=[].slice.call(arguments),sig=k+"|"+JSON.stringify(a);
+        Celebrate[k]=function(){if(!calmNow())return f.apply(this,arguments);const a=[].slice.call(arguments),sig=k+"|"+JSON.stringify(a);
           if(CQ.length<3&&!CQ.some(x=>x.sig===sig))CQ.push({f:f,a:a,sig:sig,self:this})}})}catch(e){}
   }
-  function flushCelebrate(){if(!CQ.length||waiting()||Q(".sheet-wrap"))return;const x=CQ.shift();try{x.f.apply(x.self,x.a)}catch(e){}}
+  function flushCelebrate(){if(!CQ.length||calmNow()||Q(".sheet-wrap"))return;const x=CQ.shift();try{x.f.apply(x.self,x.a)}catch(e){}}
   /* the chat box at the bottom is always on screen: while the username is missing it IS the username field */
   const WAIT_PH="Chess.com or Lichess username",WAIT_BTN="Claim";
   function waitUi(){

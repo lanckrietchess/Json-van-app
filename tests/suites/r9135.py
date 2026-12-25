@@ -5,6 +5,7 @@
 #     (counted), the first month, paid on the page; nothing slides over it; "See my full schedule" is the page everybody else has.
 #  C. paying without an account: the held-back button says what is missing, a slip in the address, what is sent, a known address, back from Stripe.
 #  D. after paying: Pro is on, one sign-in keeps it (Google; from inside Instagram first to the real browser), and the purchase moves to that account.
+#  T. (9.132.1) three positions for free: at their level, the board right under the way back, nothing else on the page, and the first month at the end.
 #  E. a later visit and the same link again open on the schedule. F. the New Year page. G. the Review link page with both ways, the button in a chat, the script.
 import json as _json
 SRC5 = open(REPO + '/tests/suites/r9105.py', encoding='utf-8').read(); exec(SRC5.split('def fresh(')[0])
@@ -14,6 +15,7 @@ H = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'A
 FLIP = {'signed': False, 'offer': 'sign_in', 'paid': False, 'claim': {'ok': True, 'moved': True}}; SENT = []
 def offer(): return {'why': FLIP['offer'], 'newyear': True, 'std_cents': 3900, 'month_cents': 1999, 'first_cents': 999, 'ends_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 9 * 86400)), 'trial_ok': False, 'trial_days': 7}
 def Q(r, o, s=200): return r.fulfill(status=s, headers=H, content_type='application/json', body=_json.dumps(o))
+MGP = [p for p in _json.load(open(FIX + '/master_data/puzzles-2026-2.json', encoding='utf-8')) if p['kind'] in ('brilliant', 'great', 'punish')]; MGP = (MGP + [dict(p, id=p['id'] + 'b') for p in MGP] + [dict(p, id=p['id'] + 'c') for p in MGP])[:3]
 def sbx(r):
     u = r.request.url.split('?')[0]
     if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers=H)
@@ -32,6 +34,7 @@ def sbx(r):
     if fn == 'lc186_claim_sale': return Q(r, FLIP['claim'])
     if fn == 'lc186_road': return Q(r, {'ok': True, 'days': 14, 'all': True, 'opened': 40, 'named': 30, 'seen': 20, 'plan': 18, 'offer': 12, 'pay': 4, 'paid': 2})
     if fn == 'lc30_whoami' and not FLIP.get('owner'): return Q(r, {'ok': False})
+    if fn in ('mg_daily', 'mg_puzzles'): CALLS.append([fn, a]); return Q(r, MGP)
     if fn == 'lc140_cfg_public': return Q(r, {'ok': True, 'on': True, 'entry': 'app', 'gate': 'off', 'road': 'short'})
     class R:
         request = r.request
@@ -43,7 +46,7 @@ def chess(r):
     if '/pub/player/anna_b' not in u: return Q(r, {}, 404)
     if u.endswith('/archives'): return Q(r, {'archives': ['https://api.chess.com/pub/player/anna_b/games/2026/12']})
     if '/games/2026/12' in u:
-        now = int(time.time()); g = lambda i: {'uuid': 'g%d' % i, 'url': 'https://www.chess.com/game/live/%d' % (900 + i), 'rules': 'chess', 'rated': True, 'time_class': 'rapid', 'time_control': '600', 'end_time': now - 86400 * (4 - i) + i * 60, 'white': {'username': 'anna_b', 'result': 'resigned', 'rating': 1010}, 'black': {'username': 'rival%d' % i, 'result': 'win', 'rating': 1022}, 'pgn': '[White "anna_b"]\n[Black "rival%d"]\n[Result "0-1"]\n\n%s' % (i, G2 if i % 2 else G1)}
+        now = int(time.time()); g = lambda i: {'uuid': 'g%d' % i, 'url': 'https://www.chess.com/game/live/%d' % (900 + i), 'rules': 'chess', 'rated': True, 'time_class': 'rapid', 'time_control': '600', 'end_time': now - 86400 * (4 - i) + i * 60, 'white': {'username': 'anna_b', 'result': 'resigned', 'rating': 1010}, 'black': {'username': 'rival%d' % i, 'result': 'win', 'rating': 1022}, 'pgn': '[White "anna_b"]\n[Black "rival%d"]\n[Result "0-1"]\n[WhiteElo "1010"]\n[BlackElo "1022"]\n\n%s' % (i, G2 if i % 2 else G1)}
         return Q(r, {'games': [g(i) for i in range(3)]})
     if u.endswith('/stats'): return Q(r, {'chess_rapid': {'last': {'rating': 1010}, 'record': {'win': 5, 'loss': 5, 'draw': 0}}})
     return Q(r, {'username': 'anna_b', 'player_id': 1})
@@ -104,6 +107,16 @@ with sync_playwright() as p:
     c.close(); FLIP.update(signed=False, offer='sign_in')
     c, pg = page(br, 'D3', ua=IGUA, ls=LS); J_ = lambda s: pg.evaluate(s); pg.goto(APP + '#upgrades?paid=cs_test_abcdefgh12345', wait_until='commit'); pg.wait_for_selector('.lc155-save', timeout=30000); pg.wait_for_timeout(400)
     J_("(window.__o = '', LC87.out = u => { window.__o = u })"); a = J_("[...document.querySelectorAll('.lc155-save button')].map(x => x.innerText.trim())"); J_("document.querySelector('[data-lc155-out]').click()"); out('D3 inside Instagram: first to the real browser, with the paid session [button, where to]', [a, J_("__o.replace(location.origin, '')")]); c.close()
+    # ---------- T: three positions for free ----------
+    c, pg = page(br, 'T', ls=LS); pg.goto(APP + '#system', wait_until='commit'); pg.wait_for_function("!!document.querySelector('.lc186-try')", timeout=20000); pg.wait_for_timeout(1500); J_ = lambda s: pg.evaluate(s); CALLS.clear()
+    J_("(window.__in = [], new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; const q = '.toast, .sheet-wrap, [data-lc148-fb], #lc135-note', x = n.matches(q) ? n : n.querySelector(q); if (x) window.__in.push(x.innerText.slice(0, 80)) }))).observe(document.documentElement, { childList: true, subtree: true }))"); a = J_("document.querySelector('.lc186-try').innerText.trim()"); J_("document.querySelector('.lc186-try').click()"); pg.wait_for_selector('[data-lc95-board] .lc-board', timeout=15000); pg.wait_for_timeout(1500)
+    out('T1 three positions for free [the button, the page, the way back, whose positions, the board right under it, nothing else on the page, sideways scroll]', [a, J_("location.hash"), J_("document.querySelector('[data-lc186-bar] a').innerText.trim()"), 'from my own games, from when I was at about your level' in J_("document.querySelector('[data-lc186-bar]').innerText"), J_("document.querySelector('[data-lc95-board] .lc-board').getBoundingClientRect().top < 300"), J_("%s('.lc95-hd, .lc95-climb, .lc95-tabs, #lc88, #lc129-chip, #lc119-pill, #lc135-note, .toast')" % VIS), J_(OVER)])
+    out('T2 at their level [the band of their rating, three]', [[z[1].get('p_tier'), z[1].get('p_limit')] for z in CALLS if z[0] == 'mg_puzzles'])
+    for k in range(3):
+        J_("LC95._t.play((p => (p.solution && p.solution[0]) || p.best)(LC95._t.state().list[LC95._t.state().i]))"); pg.wait_for_timeout(1500); J_("(b => b && b.click())(document.querySelector('[data-lc95=next]'))"); pg.wait_for_timeout(700)
+    out('T3 after the third [how it went, what week 1 is, the first month, the free days, two ways on]', J_("(() => { const e = document.querySelector('.lc186-done'), t = e.innerText; return [e.querySelector('h2').innerText, /ten of these a day/.test(t), /first month costs €9.99/.test(t), /first 7 days are free/.test(t), [...e.querySelectorAll('.btn')].map(x => x.innerText.trim())] })()"))
+    J_("document.querySelector('[data-lc186-topay]').click()"); pg.wait_for_timeout(2200); out('T4 Start free: the payment is on the screen [page, the address in sight]', [J_("location.hash"), J_("(r => r.top > 60 && r.bottom < innerHeight)(document.querySelector('[data-lc186-pay] [data-lc155-mail]').getBoundingClientRect())")])
+    out('T5 the same day the schedule says so [no button, the words]', [J_("document.querySelectorAll('.lc186-try').length"), J_("(document.querySelector('.lc186-tom') || {}).innerText.trim()")]); out('T6 nothing slid in between', J_("window.__in")); c.close()
     # ---------- E: a later visit ----------
     FLIP['paid'] = False; r = []
     for u in ('', '?src=dm1', '?u=anna_b&src=dm1'):

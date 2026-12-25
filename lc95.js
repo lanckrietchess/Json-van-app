@@ -86,7 +86,7 @@ const LC95=(()=>{
   const E2=s=>String(s||"").replace(/[^a-z]/gi,"");
   /* the free taste: 3 a day, the same set for everyone (mg_daily); done ids are remembered per day on this device */
   function freeLeft(){const s=store.get("lc95-free",{});return s.day===today()?Math.max(0,FREE_N-(s.done||[]).length):FREE_N}
-  function freeMark(id){const s=store.get("lc95-free",{});const o=s.day===today()?s:{day:today(),done:[]};if(o.done.indexOf(id)<0)o.done.push(id);store.set("lc95-free",o)}
+  function freeMark(id,ok){const s=store.get("lc95-free",{});const o=s.day===today()?s:{day:today(),done:[]};if(o.done.indexOf(id)<0){o.done.push(id);if(ok)o.ok=(+o.ok||0)+1}store.set("lc95-free",o)}
 
   /* ---------- data ---------- */
   const C={tiers:null,openings:null,state:""};
@@ -101,7 +101,11 @@ const LC95=(()=>{
     /* 9.86.0: a list (a Gem, a course card, the Lab's key moments) is played in ITS order, the one clicked first, to the end */
     if(S.ids&&S.ids.length){const r=await rpc("mg_by_ids",{p_ids:S.ids});if(missing(r)){C.state="nosql";return[]}const l=rows(r).slice().sort((a,b)=>S.ids.indexOf(String(a.id))-S.ids.indexOf(String(b.id)));return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
     if(S.phase){const r=await rpc("mg_puzzles",{p_kinds:GOOD,p_tier:null,p_phase:S.phase,p_eco:null,p_limit:pro()?40:FREE_N,p_offset:0,p_seed:today()+"ph"+S.phase});if(missing(r)){C.state="nosql";return[]}const l=rows(r);return pro()?l:l.slice(0,Math.max(0,freeLeft()))}
-    if(!pro()){if(tab!=="find")return[];return rows(await rpc("mg_daily",{p_n:FREE_N}))}
+    if(!pro()){if(tab!=="find")return[];
+      /* 9.132.1: who tries week 1 of his schedule (LC186) gets three from when I was at his level; they count for the same 3 a day */
+      const e=trying()?LC186.level():0,lv=e>0?tierOf(e):"";
+      if(lv){const r=await rpc("mg_puzzles",{p_kinds:GOOD,p_tier:lv,p_phase:null,p_eco:null,p_limit:FREE_N,p_offset:0,p_seed:today()+"try"+lv}),l=missing(r)?[]:rows(r),s=store.get("lc95-free",{}),dn=s.day===today()?s.done||[]:[];if(l.length)return l.filter(x=>dn.indexOf(x.id)<0).slice(0,Math.max(0,freeLeft()))}
+      return rows(await rpc("mg_daily",{p_n:FREE_N}))}
     const kinds=tab==="mist"?BAD:tab==="open"?GOOD.concat(BAD):GOOD;
     const r=await rpc("mg_puzzles",{p_kinds:kinds,p_tier:tier||null,p_phase:null,p_eco:eco||null,p_limit:40,p_offset:0,p_seed:today()+tab+(tier||"")+(eco||"")});
     if(missing(r)){C.state="nosql";return[]}
@@ -147,7 +151,9 @@ const LC95=(()=>{
     S.board=Board(Q("[data-lc95-board]",b),{});show();
   }
   function tierPicker(){return'<div class="lc95-tp" role="group" aria-label="Level">'+TIERS.map(t=>'<button type="button" class="btn btn-sm '+(S.tier===t?"btn-primary":"btn-quiet")+'" data-lc95-tier="'+t+'">'+t+"</button>").join("")+"</div>"}
+  const trying=()=>{try{return typeof LC186!=="undefined"&&LC186.trying()}catch(e){return false}};
   function lockCard(kind){
+    if(kind==="done"&&trying())return LC186.doneHTML((store.get("lc95-free",{})||{}).ok);
     const n=kind==="done"?"That was today’s "+FREE_N+".":kind==="mist"?"The mistakes I made at your level":"Every opening I played, with the positions that decided the games";
     return'<div class="panel pad lc95-lock">'+ic("lock")+'<h2>'+E(n)+'</h2><p>'+(kind==="done"?"New ones tomorrow. Pro trains every position from my games: the brilliant moves, the mistakes per level and every opening.":kind==="mist"?"Pro shows the exact positions where I lost points at your rating, and what I should have played. That is the fastest way past your level.":"Pro opens my openings with my real score and the positions they produced.")+'</p><button type="button" class="btn btn-primary" data-lc95="pro">'+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button></div>';
   }
@@ -212,7 +218,7 @@ const LC95=(()=>{
     const nb=Q('[data-lc95="next"]',S.view);if(nb)nb.hidden=false;const sb=Q('[data-lc95="show"]',S.view);if(sb)sb.hidden=true;
     const hb=Q('[data-lc95="hint"]',S.view);if(hb)hb.hidden=true;
     if(p.game_id){const pn=Q("[data-lc95-panel]",S.view);if(pn&&!Q("[data-lc95-game]",pn))pn.insertAdjacentHTML("beforeend",'<p class="small"><a data-lc95-game href="https://www.chess.com/game/live/'+encodeURIComponent(p.game_id)+'" target="_blank" rel="noopener">Open the whole game '+ic("arrow-up-right-from-square")+"</a></p>")}
-    if(!pro())freeMark(p.id);
+    if(!pro())freeMark(p.id,clean&&!S.misses&&!S.hints);
     try{FeatureChecklist.mark("mspc")}catch(e){}try{if(clean&&!S.misses&&!S.hints)V6.addXp("think",10)}catch(e){}
     try{Telemetry.log({e:"q",x:"lc95-"+p.kind+(clean&&!S.misses?"-ok":"-seen")})}catch(e){}
   }
