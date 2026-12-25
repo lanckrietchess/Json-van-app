@@ -23,7 +23,8 @@ const LC88=(()=>{
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const route=()=>{let h="";try{h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase()}catch(e){h=""}return h.split(/[\/?&]/)[0]};
-  const NOBAR=/^(admin|privacy|level0|studio|wall-cms|social-proof|giveaway-admin|landing-editor|reset)$/;
+  /* 9.130.0: the pages where Kyenzo and his partners work are no place for a player's quest */
+  const NOBAR=/^(admin|admin-lc30|analytics|backups|biz-courses|consents|content-studio|contrib|dm-funnel|dm-sales|fw-record|give-access|giveaway-admin|growth|kids-admin|landing-editor|lanes|level0|mod-queue|my-socials|partner-hub|partners-admin|paywall-editor|privacy|proof-inbox|reset|review-queue|seg-videos|smm|social-proof|studio|trial-lab|wall-cms)$/;
   /* the guiding blocks, highest priority first. sel: where it lives; kind: shown in the banner's small label */
   const SOURCES=[
     {id:"iab",model:()=>{try{return typeof LC94!=="undefined"?LC94.iabStep():null}catch(e){return null}},kind:"Keep it"},   /* 9.58.0: in an Instagram / TikTok browser, after the first review */

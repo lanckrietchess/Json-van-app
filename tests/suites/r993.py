@@ -181,12 +181,7 @@ with sync_playwright() as p:
     gb = last('fn:/challenger') or {}
     out('S8 Generate B [asked with the champion, trigger, B filled]', [gb.get('target'), gb.get('trigger'), (gb.get('champion') or '')[:10], pg.evaluate("document.querySelector('[data-lc122-opform=\"o1\"] [name=b_text]').value")])
     pg.evaluate("document.querySelector('[data-lc122-tab=content]').click()"); pg.wait_for_timeout(1200)
-    out('S9 content [concept, Publish now, Schedule, TikTok draft, Copy caption]', pg.evaluate("[!!document.querySelector('[data-lc122-ct=\"c1\"]'), !!document.querySelector('[data-lc122-igpub]'), !!document.querySelector('[data-lc122-igat]'), !!document.querySelector('[data-lc122-ttdraft]'), document.querySelectorAll('[data-lc122-ctcopy]').length]"))
-    pg.once('dialog', lambda d: d.accept())
-    pg.click('[data-lc122-igpub]'); pg.wait_for_timeout(1000)
-    out('S10 Publish now [sent to the function]', (last('fn:/content/ig') or {}).get('id'))
-    pg.click('[data-lc122-ttdraft]'); pg.wait_for_timeout(1000)
-    out('S11 TikTok draft [sent]', (last('fn:/content/tt') or {}).get('id'))
+    out('S9 content (9.130.0: LC179, tests/suites/r9132.py) [an older concept is still in the list, with its video, and the composer on top]', pg.evaluate("[!!document.querySelector('[data-lc179-i=\"c1\"]'), !!document.querySelector('[data-lc179-i=\"c1\"] [data-lc179-again]'), !!document.querySelector('[data-lc179-c]')]"))
     out('S12 no sideways scroll', pg.evaluate(OVER))
     c.close()
     c, pg = fresh(br, 'smmphone', APP + '#smm', OWNER)

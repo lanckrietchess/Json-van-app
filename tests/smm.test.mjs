@@ -61,6 +61,7 @@ psql("-d lc122e", readFileSync(ROOT + "sql/20261204180000_lc122b_dm_corpus_chall
 psql("-d lc122e", readFileSync(ROOT + "sql/20261206100000_lc122c_fb_login.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261206200000_lc122d_playbook_inbox.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261207200000_lc122e_triggers_crm_content_kpi.sql", "utf8"));
+psql("-d lc122e", readFileSync(ROOT + "sql/20261229100000_lc179_every_channel.sql", "utf8"));   /* 9.130.0: YouTube and own video files on a concept */
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;

@@ -480,7 +480,7 @@
         if(!window.MediaRecorder||!cv.captureStream)throw new Error("This browser cannot record video. Use Chrome or Edge on a computer.");
         try{mime=(T()&&T().pickMime&&T().pickMime())||""}catch(e){mime=""}
         stream=cv.captureStream(30);dest.stream.getAudioTracks().forEach(a=>stream.addTrack(a));
-        const opts={videoBitsPerSecond:W*H>=19e5?12e6:8e6,audioBitsPerSecond:192e3};if(mime)opts.mimeType=mime;
+        const opts={videoBitsPerSecond:exRate(W*H>=19e5?12e6:8e6,total),audioBitsPerSecond:192e3};if(mime)opts.mimeType=mime;
         mr=new MediaRecorder(stream,opts);mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
       }
       let from=clamp(+o.from||0,0,Math.max(0,total-.05)),k=0;
@@ -528,6 +528,8 @@
     }
   }
   function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+  /* 9.130.0: a video of up to about 90 seconds stays under the 50 MB that can be posted from the app (never under 4 Mbit/s, what Instagram itself asks for 1080p); a longer one keeps the full rate */
+  const exRate=(most,secs)=>secs>94?most:Math.round(Math.max(4e6,Math.min(most,46*1048576*8/Math.max(1,secs)-192e3)));
   const slug=s=>String(s||"project").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"project";
 
   /* ---------- shared layer chrome (outside the Studio's shadow root, above everything) ---------- */
@@ -3059,27 +3061,12 @@ BCLOSE);
   const mb=b=>(Math.max(0,+b||0)/1048576).toFixed(1)+" MB";
   const whenTxt=t=>{try{return new Date(t).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
   function exDownload(e){const t=takeById(e.take);if(!t){say("This export is no longer on this device.","err",3500);return false}download(t.blob,slug(e.name)+"."+extOf(t.mime));const l=exList();l.forEach(x=>{if(x.id===e.id)x.dl=Date.now()});exPut(l);return true}
-  async function rpcCall(fn,args){
-    try{const t=await LC26.sync.token();if(!t)return{ok:false,error:"Sign in with the owner account first."};
-      const r=await LC26.sync.http("/rest/v1/rpc/"+fn,{method:"POST",headers:{Authorization:"Bearer "+t},body:JSON.stringify(args||{})});
-      return r&&r.data&&typeof r.data==="object"?r.data:{ok:false,error:"HTTP "+(r&&r.status)}}catch(e){return{ok:false,error:String(e&&e.message||e)}}
-  }
-  /* post: the export goes to the Content Hub once, then into the owner's Instagram / TikTok queue (My Instagram & TikTok posts it) */
-  async function exPost(e,o,onMsg){
-    const t=takeById(e.take);if(!t)throw new Error("This export is no longer on this device.");
-    const L=api()&&api().lc35;if(!L||!L.saveToCloud)throw new Error("The Content Hub is not loaded: open the Creator Studio first.");
-    let cid=e.hub;
-    if(!cid){onMsg&&onMsg("Uploading to the Content Hub…");
-      const r=await L.saveToCloud(t.blob,{title:e.name,fmt:L.fmtOf?L.fmtOf(t.w,t.h):"",variant:"Export",mime:t.mime,platforms:L.platformsFor?L.platformsFor(null):[],meta:{seconds:Math.round(+e.dur||0)}},f=>{const v=+f;if(onMsg&&v>=0)onMsg("Uploading… "+Math.round(v>1?v:v*100)+"%")});
-      if(!r||!r.ok)throw new Error("The upload was refused: "+((r&&(r.error||r.reason))||"no answer")+".");
-      cid=r.item&&r.item.id;if(!cid)throw new Error("The Content Hub did not return the video.");
-      const l=exList();l.forEach(x=>{if(x.id===e.id)x.hub=cid});exPut(l)}
-    const done=[];
-    for(const pf of o.platforms){onMsg&&onMsg("Scheduling on "+(pf==="tiktok"?"TikTok":"Instagram")+"…");
-      const r=await rpcCall("social_queue_add",{p_platform:pf,p_content:cid,p_url:"",p_caption:o.caption||"",p_at:o.at,p_batch:"studio"});
-      if(!r||!r.ok)throw new Error((pf==="tiktok"?"TikTok":"Instagram")+" queue refused it: "+((r&&r.error)==="owner_only"?"only the owner account can post":(r&&r.error)||"no answer")+".");
-      done.push(pf)}
-    const l=exList();l.forEach(x=>{if(x.id===e.id){x.posted=x.posted||{};done.forEach(pf=>{x.posted[pf]=o.at})}});exPut(l);return done;
+  /* 9.130.0: post = the Content tab of the Social Media Manager (LC179): Instagram, YouTube and TikTok, now or at a time */
+  function exSend(e){
+    const t=takeById(e.take);if(!t){say("This export is no longer on this device.","err",3500);return}
+    if(EXQ.some(j=>j.state==="wait"||j.state==="run")){say("Another video is still rendering. Post this one when it is done: leaving the Studio stops the render.","err",6000);return}
+    if(typeof LC179==="undefined")return;closeLayer("lc79-exp");
+    LC179.withBlob(t.blob,{title:e.name,done:(pfs,at)=>{const l=exList();l.forEach(x=>{if(x.id===e.id){x.posted=x.posted||{};pfs.forEach(pf=>{x.posted[pf]=at})}});exPut(l)}});
   }
   function exRemove(e){
     if(!confirm("Remove “"+e.name+"” from Exports and from this device? A copy you downloaded or posted stays where it is."))return;
@@ -3092,10 +3079,8 @@ BCLOSE);
         +'<button type="button" class="lc79-b sm" data-x="edit">✂ Edit Studio</button><button type="button" class="lc79-b sm pri" data-x="dlall">⬇ Download all new</button></header>';
       el.appendChild(box);const open={};
       el._paint=()=>{
-        const jobs=EXQ.filter(j=>j.state!=="done"),L=exList(),now=new Date(Date.now()+36e5);now.setMinutes(0,0,0);
-        const def=new Date(now.getTime()-now.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+        const jobs=EXQ.filter(j=>j.state!=="done"),L=exList();
         Q('[data-x="sum"]',el).textContent=L.length+" ready"+(jobs.filter(j=>j.state==="wait"||j.state==="run").length?" · "+jobs.filter(j=>j.state==="wait"||j.state==="run").length+" rendering":"");
-        const keepOpen=QA("details[data-pf]",el).filter(d=>d.open).map(d=>d.getAttribute("data-pf"));
         box.innerHTML='<div class="lc79-ai">'
           +(jobs.length?'<section class="lc79-sec"><h3>Rendering</h3><p class="lc79-hint" style="margin:0">One at a time, in real time, while you keep editing. A take you record stops the render; it starts again right after.</p>'
             +jobs.map(j=>'<div class="lc79-game"><span><b>'+esc(j.name)+'</b> · '+fmt(j.dur||0)+' · '+esc(j.msg||j.state)+(j.state==="run"?' · '+(j.pct||0)+'%':'')+'</span><span class="lc79-row">'
@@ -3105,14 +3090,10 @@ BCLOSE);
           +(L.length?'':'<p class="lc79-hint" style="margin:0">Nothing exported yet. In the Edit Studio, “Export video” puts a project here; the next project is ready while it renders.</p>')
           +'<div class="lc79-games">'+L.map(e=>{const t=takeById(e.take),pst=Object.keys(e.posted||{});
             return'<div class="lc79-game lc79-exr" data-e="'+esc(e.id)+'" style="flex-wrap:wrap"><span style="flex:1 1 260px;min-width:0"><b>'+esc(e.name)+'</b><br><span class="lc79-hint">'+fmt(e.dur)+' · '+mb(e.size)+' · '+(e.w||"")+'×'+(e.h||"")+' · '+esc(whenTxt(e.at))
-              +(e.dl?' · downloaded':'')+(pst.length?' · '+pst.map(k=>(k==="tiktok"?"TikTok":"Instagram")+" "+esc(whenTxt(e.posted[k]))).join(", "):'')+(t?'':' · <span class="lc79-err">not on this device</span>')+'</span></span>'
-              +'<span class="lc79-row"><button type="button" class="lc79-b sm" data-x="play" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>▶</button><button type="button" class="lc79-b sm pri" data-x="dl" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>⬇ Download</button><button type="button" class="lc79-b sm red" data-x="rm" data-e="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">🗑</button></span>'
+              +(e.dl?' · downloaded':'')+(pst.length?' · '+pst.map(k=>({tiktok:"TikTok",youtube:"YouTube"}[k]||"Instagram")+" "+esc(whenTxt(e.posted[k]))).join(", "):'')+(t?'':' · <span class="lc79-err">not on this device</span>')+'</span></span>'
+              +'<span class="lc79-row"><button type="button" class="lc79-b sm" data-x="play" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>▶</button><button type="button" class="lc79-b sm" data-x="dl" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>⬇ Download</button><button type="button" class="lc79-b sm pri" data-x="post" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>📤 Post it</button><button type="button" class="lc79-b sm red" data-x="rm" data-e="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">🗑</button></span>'
               +(open[e.id]&&t?'<video src="'+esc(t.url)+'" controls playsinline style="width:100%;max-height:50vh;background:#000;border-radius:10px"></video>':'')
-              +'<details data-pf="'+esc(e.id)+'" style="width:100%"'+(keepOpen.indexOf(e.id)>=0?' open':'')+'><summary class="lc79-b sm" style="display:inline-flex">📤 Post / schedule</summary><form data-x="post" data-e="'+esc(e.id)+'" class="lc79-sec" style="margin-top:6px">'
-              +'<div class="lc79-row"><label class="lc79-row"><input type="checkbox" name="ig" checked> Instagram Reel</label><label class="lc79-row"><input type="checkbox" name="tt" checked> TikTok (draft in your inbox)</label></div>'
-              +'<label class="lc79-f"><span>When</span><input type="datetime-local" name="at" value="'+def+'" style="min-height:44px;border-radius:10px;background:#0f1217;border:1px solid rgba(255,255,255,.16);padding:0 10px"></label>'
-              +'<label class="lc79-f"><span>Caption</span><textarea name="cap" maxlength="2200" style="min-height:80px">'+esc(e.name)+'</textarea></label>'
-              +'<div class="lc79-row"><button type="submit" class="lc79-b pri">Upload and schedule</button><span class="lc79-hint" data-m></span></div><p class="lc79-hint" style="margin:0">Owner account. My Instagram & TikTok posts it at that time (TikTok as a draft until TikTok’s audit).</p></form></details></div>'}).join("")+'</div></section></div>';
+              +'</div>'}).join("")+'</div></section></div>';
       };
       el.addEventListener("click",ev=>{const b=ev.target.closest("[data-x]");if(!b||b.tagName==="FORM")return;const a=b.getAttribute("data-x"),e=exList().filter(x=>x.id===b.getAttribute("data-e"))[0],j=EXQ.filter(x=>x.id===b.getAttribute("data-j"))[0];
         if(a==="close")return closeLayer("lc79-exp");
@@ -3123,13 +3104,9 @@ BCLOSE);
         if(a==="drop"&&j){EXQ.splice(EXQ.indexOf(j),1);return jobsPaint()}
         if(a==="play"&&e){open[e.id]=!open[e.id];return el._paint()}
         if(a==="dl"&&e){exDownload(e);return el._paint()}
+        if(a==="post"&&e)return exSend(e);
         if(a==="rm"&&e)return exRemove(e);
       });
-      el.addEventListener("submit",async ev=>{const f=ev.target;if(!f.matches('[data-x="post"]'))return;ev.preventDefault();const e=exList().filter(x=>x.id===f.getAttribute("data-e"))[0];if(!e)return;
-        const pf=[];if(f.ig.checked)pf.push("instagram");if(f.tt.checked)pf.push("tiktok");if(!pf.length){say("Tick Instagram, TikTok or both.","err",2500);return}
-        const at=f.at.value?new Date(f.at.value):new Date(),m=Q("[data-m]",f),btn=Q('[type="submit"]',f);btn.disabled=true;
-        try{const done=await exPost(e,{platforms:pf,at:at.toISOString(),caption:f.cap.value},t=>{if(m)m.textContent=t});say("Scheduled on "+done.map(x=>x==="tiktok"?"TikTok":"Instagram").join(" and ")+" for "+whenTxt(at)+".","ok",5000);el._paint()}
-        catch(x){if(m)m.textContent=String(x&&x.message||x);m&&m.classList.add("lc79-err");say(String(x&&x.message||x),"err",6000)}finally{btn.disabled=false}});
       el._paint();
     });
   }

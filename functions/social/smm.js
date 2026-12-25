@@ -35,7 +35,9 @@
    fill() knows {app_link} / {general_link} (the general link; personal links are made by the SQL). */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
-import { ttScopes, ttHas, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
+import { ttScopes, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
+import { contentRoute, contentCron, ytConnect, ytCallback, syncYt } from "./content.js";   /* 9.130.0: YouTube, TikTok posts and the video files (content.js uses jfetch, log, videoOf from here) */
+import { ytSetup } from "./youtube.js";
 /* 9.95.0: one key check per 5 minutes is plenty (Connect and the public setup page both ask it) */
 let TT_CHECK = null;
 async function ttChecked(env, F, fresh) { if (!fresh && TT_CHECK && Date.now() - TT_CHECK.at < 300000 && TT_CHECK.key === String(env.TIKTOK_CLIENT_KEY || "")) return TT_CHECK.r; const r = await ttCheck(env, F); TT_CHECK = { at: Date.now(), key: String(env.TIKTOK_CLIENT_KEY || ""), r }; return r; }
@@ -49,7 +51,7 @@ const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers:
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function hmac(secret, msg) { const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)))); }
 const same = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-async function jfetch(F, url, opt, ms) {
+export async function jfetch(F, url, opt, ms) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
   try { const r = await F(url, Object.assign({}, opt || {}, { signal: c.signal })); let d = null; try { d = await r.json(); } catch (e) { d = null; } return { ok: r.ok, status: r.status, data: d }; }
   catch (e) { return { ok: false, status: 0, data: { error: { message: String(e && e.message || e) } } }; }
@@ -64,7 +66,7 @@ export function insightValue(d) {
   return v == null || isNaN(Number(v)) ? null : Number(v);
 }
 export const IG_SMM_SCOPES = "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments,instagram_business_manage_insights";
-const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "") + "/app.html";
+export const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "") + "/app.html";
 
 /* ---------------- pure helpers (tests/smm.test.mjs) ---------------- */
 export function fill(tpl, v) {
@@ -215,7 +217,7 @@ async function wsOfAccount(sql, igId) {
 }
 async function automation(sql, ws, kind) { const r = await sql`select enabled, live, config from public.smm_automations where workspace_id = ${ws}::uuid and kind = ${kind}`; return r[0] || null; }
 async function settingsOf(sql, ws) { const r = await sql`select settings from public.smm_workspaces where id = ${ws}::uuid`; return (r[0] && r[0].settings) || {}; }
-async function log(sql, ws, kind, lead, detail, meta) { await sql`select public._smm_log(${ws}::uuid, ${kind}, ${lead}::uuid, ${String(detail || "").slice(0, 500)}, ${sql.json(meta || {})})`; }
+export async function log(sql, ws, kind, lead, detail, meta) { await sql`select public._smm_log(${ws}::uuid, ${kind}, ${lead}::uuid, ${String(detail || "").slice(0, 500)}, ${sql.json(meta || {})})`; }
 
 async function phrase(ctx, ws, a, text) {
   if (!a.config || !a.config.ai_phrasing) return text;
@@ -559,7 +561,8 @@ export async function route(req, ctx, path, url) {
       return back("connected=tiktok");
     } catch (e) { return fail("database", "Saving the connection failed: " + String((e && e.message) || e).slice(0, 200)); }
   }
-  if (req.method === "GET" && path === "/smm/setup") return J(Object.assign(await setupInfo(env, F), { tiktok_ready: ttReady(env), tiktok_redirect: ttRedirect(env), tiktok_owner_redirect: ttRedirect(env, true), tiktok: await ttChecked(env, F) }));
+  if (req.method === "GET" && path === "/smm/callback/youtube") return ytCallback(ctx, url);
+  if (req.method === "GET" && path === "/smm/setup") return J(Object.assign(await setupInfo(env, F), { youtube: ytSetup(env), tiktok_ready: ttReady(env), tiktok_redirect: ttRedirect(env), tiktok_owner_redirect: ttRedirect(env, true), tiktok: await ttChecked(env, F) }));
   if (req.method === "POST" && path === "/smm/capture") {
     let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
     const key = String(b.key || ""); if (key.length < 20) return J({ ok: false, error: "key" }, 401);
@@ -593,7 +596,7 @@ export async function route(req, ctx, path, url) {
   const uid = await uidOf(ctx, req); if (!uid) return J({ ok: false, error: "sign_in" }, 401);
   const ws = String(b.ws || ""), role = await roleOf(sql, uid, ws);
   if (!role) return J({ ok: false, error: "not_allowed" }, 403);
-  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/sync_comments": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/check": 2 }[path] || 3;
+  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/sync_comments": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/yt": 2, "/smm/content/upload": 2, "/smm/content/ttinfo": 2, "/smm/content/ttcheck": 2, "/smm/content/drop": 2, "/smm/content/check": 2 }[path] || 3;
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
     if (b.platform === "tiktok") {
@@ -604,6 +607,7 @@ export async function route(req, ctx, path, url) {
       return J({ ok: true, login: "tiktok", mode: chk.mode, check: chk, url: ttAuthUrl(env, await wsState(env, "tiktok", ws), { basic: !!b.basic }) });
     }
     if (b.platform === "tiktok_check") return J({ ok: true, check: await ttChecked(env, F, true) });
+    if (b.platform === "youtube") return J(await ytConnect(ctx, ws));
     if (b.platform !== "instagram") return J({ ok: false, error: "This platform has no DM API for this app yet: keep it as a manual account (stats by hand, leads by import)." });
     if (!env.IG_APP_ID || !env.IG_APP_SECRET) return J({ ok: false, error: "IG_APP_ID / IG_APP_SECRET are not set on the social function yet." });
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
@@ -619,11 +623,12 @@ export async function route(req, ctx, path, url) {
   if (path === "/smm/ai_drafts") return J(await aiDrafts(ctx, ws, uid, b));
   if (path === "/smm/meta_check") return J(await metaCheck(ctx, ws));
   if (path === "/smm/sync" && b.platform === "tiktok") return J(await syncTt(ctx, ws));
+  if (path === "/smm/sync" && b.platform === "youtube") return J(await syncYt(ctx, ws));
   if (path === "/smm/sync") return J(await syncIg(ctx, ws));
   if (path === "/smm/sync_dms") return J(await syncDms(ctx, ws, b));
   if (path === "/smm/challenger") return J(await challenger(ctx, ws, b));
   if (path === "/smm/content/ig") return J(await contentIg(ctx, ws, b));
-  if (path === "/smm/content/tt") return J(await contentTt(ctx, ws, b));
+  if (path.startsWith("/smm/content/") && path !== "/smm/content/check") { const r = await contentRoute(ctx, path, ws, b); if (r) return r; }
   if (path === "/smm/content/check") return J(await contentStep(ctx, ws, String(b.id || "")));
   if (path === "/smm/send") {
     const d = (await sql`select d.*, l.ext_user_id, l.last_in_at, l.handle, l.platform from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where d.id = ${String(b.draft || "")}::uuid and d.workspace_id = ${ws}::uuid`)[0];
@@ -906,11 +911,13 @@ export async function challenger(ctx, ws, b) {
 }
 
 /* ---------------- 9.93.0: content concepts: Instagram publish / schedule, TikTok draft ---------------- */
-async function videoOf(ctx, c) {
-  if (c.video_url && /^https:\/\//.test(c.video_url)) return c.video_url;
-  if (!c.library_id) return null;
+export async function videoOf(ctx, c) {
   const { sql, env } = ctx, F = ctx.fetch || fetch;
-  let row = []; try { row = await sql`select path from arena.lc35_content where id::text = ${String(c.library_id)}`; } catch (e) { row = []; }
+  /* 9.130.0: a video this workspace uploaded itself (only from its own folder), then an address, then a clip of the Creator Studio (that library is the owner's: only his workspace) */
+  const own = c.video_path && String(c.video_path).indexOf("ws/" + c.workspace_id + "/") === 0 ? String(c.video_path) : "";
+  if (!own && c.video_url && /^https:\/\//.test(c.video_url)) return c.video_url;
+  if (!own && !c.library_id) return null;
+  let row = own ? [{ path: own }] : []; if (!own) try { row = await sql`select c.path from arena.lc35_content c where c.id::text = ${String(c.library_id)} and exists (select 1 from public.smm_workspaces w where w.id = ${c.workspace_id}::uuid and w.kind = 'owner')`; } catch (e) { row = []; }
   if (!row.length || !row[0].path) return null;
   const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   const r = await jfetch(F, base + "/storage/v1/object/sign/creator-content/" + String(row[0].path).split("/").map(encodeURIComponent).join("/"),
@@ -919,7 +926,6 @@ async function videoOf(ctx, c) {
   return r.ok && u ? base + "/storage/v1" + (u.charAt(0) === "/" ? u : "/" + u) : null;
 }
 const igSet = (sql, id, o) => sql`update public.smm_content set ig = ${sql.json(o)}, updated_at = now() where id = ${id}::uuid`;
-const ttSet = (sql, id, o) => sql`update public.smm_content set tt = ${sql.json(o)}, updated_at = now() where id = ${id}::uuid`;
 export async function contentIg(ctx, ws, b) {
   const { sql } = ctx;
   const c = (await sql`select * from public.smm_content where id = ${String(b.id || "")}::uuid and workspace_id = ${ws}::uuid`)[0];
@@ -970,29 +976,6 @@ export async function contentStep(ctx, ws, id, waitMs) {
   await log(sql, ws, "sent", null, "Published on Instagram: " + (c.title || c.caption).slice(0, 80), { content: c.id, media: p.data.id });
   return { ok: true, status: "published", permalink: link };
 }
-/* TikTok: the video goes to the creator's TikTok inbox as a draft (Content Posting API, video.upload); they finish and post it in TikTok */
-export async function contentTt(ctx, ws, b) {
-  const { sql } = ctx, F = ctx.fetch || fetch;
-  const c = (await sql`select * from public.smm_content where id = ${String(b.id || "")}::uuid and workspace_id = ${ws}::uuid`)[0];
-  if (!c) return { ok: false, error: "not_found" };
-  const a = (await sql`select a.id, a.scopes, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok' and a.status = 'connected'`)[0];
-  if (!a) return { ok: false, manual: true, error: "TikTok is not connected for this workspace: download the video, then upload it in TikTok yourself." };
-  if (!ttHas(a.scopes, "video.upload")) return { ok: false, manual: true, error: "Your TikTok connection has no video.upload permission: it is off by default. Once TikTok approved the Content Posting API for the app, add video.upload to the secret TIKTOK_EXTRA_SCOPES and press Connect TikTok again (Accounts & AI). Until then: Copy caption & open." };
-  const url = await videoOf(ctx, c); if (!url) return { ok: false, manual: true, error: "This concept has no video: add an https link or a Creator Studio clip." };
-  const vid = await F(url); if (!vid.ok) { await ttSet(sql, c.id, { status: "error", error: "video download " + vid.status }); return { ok: false, error: "The video could not be downloaded (" + vid.status + ")." }; }
-  const bytes = new Uint8Array(await vid.arrayBuffer()), size = bytes.length;
-  if (size > 64 * 1024 * 1024) return { ok: false, manual: true, error: "The video is over 64 MB: upload it in TikTok yourself." };
-  const init = await jfetch(F, "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/", { method: "POST", headers: { Authorization: "Bearer " + a.access_token, "Content-Type": "application/json; charset=UTF-8" },
-    body: JSON.stringify({ source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: size, total_chunk_count: 1 } }) });
-  const d = init.data && init.data.data;
-  if (!init.ok || !d || !d.upload_url) { const e = (init.data && init.data.error && (init.data.error.message || init.data.error.code)) || ("HTTP " + init.status); await ttSet(sql, c.id, { status: "error", error: e }); await log(sql, ws, "error", null, "TikTok draft: " + e, { content: c.id }); return { ok: false, manual: true, error: "TikTok refused: " + e }; }
-  const put = await F(d.upload_url, { method: "PUT", headers: { "Content-Type": "video/mp4", "Content-Length": String(size), "Content-Range": "bytes 0-" + (size - 1) + "/" + size }, body: bytes });
-  if (!put.ok) { await ttSet(sql, c.id, { status: "error", error: "upload " + put.status }); return { ok: false, error: "The upload to TikTok failed (" + put.status + ")." }; }
-  await ttSet(sql, c.id, { status: "draft", at: new Date().toISOString(), publish_id: String(d.publish_id || "") });
-  await log(sql, ws, "sent", null, "Sent to the TikTok inbox as a draft: " + (c.title || c.caption).slice(0, 80), { content: c.id });
-  return { ok: true, status: "draft", note: "Open TikTok: the video waits in your inbox (notifications). Add the caption there and post it." };
-}
-
 /* ---------------- 9.97.0: the multi-tag engine's AI part and AI drafts for a bulk update ---------------- */
 /* The rules (SQL _smm_auto_tags) tag every lead for free; the AI only reads the conversations the rules may have missed (a rating
    written as words, "money is tight", a struggle in other words) on the WORKSPACE's own key, scrubbed (no names, links, e-mails,
@@ -1140,13 +1123,15 @@ export async function cron(ctx) {
   /* 9.93.0: content that is due (scheduled) or still processing on Instagram */
   let due = []; try { due = await sql`select id, workspace_id from public.smm_content where (ig->>'status' = 'scheduled' and coalesce((ig->>'at')::timestamptz, now()) <= now() + interval '1 minute') or ig->>'status' = 'container' order by updated_at limit 10`; } catch (e) { due = []; }
   for (const c of due) { try { const r = await contentStep(ctx, c.workspace_id, c.id, 0); out.push("content_" + (r.status || (r.ok ? "ok" : "error"))); } catch (e) { out.push("content_error"); } }
+  try { out.push(...await contentCron(ctx)); } catch (e) { out.push("content_cron_error"); }   /* 9.130.0: TikTok and YouTube */
   /* 9.93.0: the numbers come in by themselves: posts + views and the DMs of every connected workspace, at most every 6 hours each */
   const budget0 = Date.now();
-  let accs = []; try { accs = await sql`select workspace_id, platform from public.smm_accounts where status = 'connected' and platform in ('instagram', 'tiktok') and (last_sync_at is null or last_sync_at < now() - interval '6 hours') order by last_sync_at nulls first limit 4`; } catch (e) { accs = []; }
+  let accs = []; try { accs = await sql`select workspace_id, platform from public.smm_accounts where status = 'connected' and platform in ('instagram', 'tiktok', 'youtube') and (last_sync_at is null or last_sync_at < now() - interval '6 hours') order by last_sync_at nulls first limit 4`; } catch (e) { accs = []; }
   for (const a of accs) {
     if (Date.now() - budget0 > 40000) break;
     try {
       if (a.platform === "tiktok") { const r = await syncTt(ctx, a.workspace_id); out.push("auto_tt_" + (r.ok ? "ok" : "error")); continue; }
+      if (a.platform === "youtube") { const r = await syncYt(ctx, a.workspace_id); out.push("auto_yt_" + (r.ok ? "ok" : "error")); continue; }
       const r = await syncIg(ctx, a.workspace_id, true); out.push("auto_ig_" + (r.ok ? "ok" : "error"));
       const d = await syncDms(Object.assign({}, ctx, { syncBudgetMs: 8000 }), a.workspace_id, {}); out.push("auto_dms_" + (d.ok ? (d.done ? "done" : "more") : "error"));
       /* 9.97.0: Messenger through the same Page token */
