@@ -1990,7 +1990,7 @@ EXPECT['r9125'] = [
     'L8\\ link\\ previews\\ \\[landing,\\ app,\\ short\\ link,\\ new\\ year,\\ kids,\\ calm,\\ clubs\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ True\\]',
     "W1\\ 404\\ \\[text,\\ the\\ way\\ on,\\ overflow\\]:\\ \\['This\\ square\\ is\\ empty\\.',\\ '/app\\.html',\\ 0\\]",
     'W2\\ robots,\\ sitemap,\\ no\\ sources\\ on\\ the\\ site:\\ \\[True,\\ 7,\\ True\\]',
-    "W3\\ privacy\\ says\\ what\\ the\\ app\\ does\\ \\[sections,\\ content\\ switch,\\ kids,\\ giveaways,\\ inbox,\\ dark\\]:\\ \\[19,\\ True,\\ True,\\ True,\\ True,\\ 'rgb\\(15,\\ 23,\\ 42\\)'\\]",
+    re.escape("W3 privacy says what the app does [sections, content switch, kids, giveaways, inbox, dark]: [20, True, True, True, True, 'rgb(15, 23, 42)']"),
     re.escape("U1 one question [heading, cards, the offer price, folds shut]: ['Start with one month', 1, True, True]"),
     'U2\\ a\\ fold\\ opens\\ \\[longer\\ page,\\ overflow\\]:\\ \\[True,\\ 0\\]',
     re.escape("U3 choices [offer open, offer used + trial, nothing left]: ['start', 'month,year', 'month,year']"),
