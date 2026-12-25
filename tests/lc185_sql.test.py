@@ -25,7 +25,7 @@ apply('lc109', S('20261127100000_lc109_short_link_fill.sql'))
 PG("create table if not exists public.lc7_cfg (k text primary key, v jsonb)")
 for f in ('20261213300000_lc142_search_path_fix.sql', '20261227100000_lc176_site.sql', '20261229110000_lc180_stop_word.sql', '20261229140000_lc183_take_back_and_forget.sql', '20261229150000_lc184_workspace_access.sql'): apply(f[15:20], S(f))
 if not PG("select count(*) from pg_class where relname = 'lc94_funnel'"):
-    apply('lc94 tables', "create table public.lc94_funnel (aid text not null, step text not null, src text, t timestamptz not null default now(), primary key (aid, step)); create table if not exists public.lc94_excluded (aid text primary key);")
+    apply('lc94 tables', "create table public.lc94_funnel (aid text not null, step text not null check (step <> 'link_name'), src text, t timestamptz not null default now(), primary key (aid, step)); create table if not exists public.lc94_excluded (aid text primary key);")
 apply('lc185', S('20261230100000_lc185_name_first.sql')); apply('lc185 again', S('20261230100000_lc185_name_first.sql'))
 
 # ================= 1. a username in their own words =================
@@ -111,6 +111,14 @@ I = lead('joe_ig', 'Joe'); thread(I, [('out', 'Hey, how is your chess going?', 5
 PG("update public.smm_drafts set status = 'discarded', done_at = now() where lead_id = '%s'" % I); thread(I, [('out', 'Cool, which club?', 300), ('in', 'Ostend', 200)]); run()
 ok(pend(I) == [], 'a first question he threw away does not come back in the same conversation')
 
+# no answer to the question for the name: the follow-up of the step's own timer carries the link
+Q1 = lead('sam_ig', 'Sam'); thread(Q1, [('out', 'What is holding you back?', 3000), ('in', 'time', 2990), ('out', 'And what have you tried?', 2980), ('in', 'courses', 2970), ('out', 'I hear that a lot. What is your Chess.com or Lichess username?', 2960)])
+Q2 = lead('ben_ig', 'Ben'); thread(Q2, [('out', 'Hey, how is your chess going?', 2960)])
+for l in (Q1, Q2): PG("insert into public.smm_drafts(workspace_id, lead_id, kind, body, reason) values ('%s', '%s', 'follow_up', 'Hey, just checking in!', 'No reply at step 2 (Current rating)')" % (WS, l))
+PG('select public._lc185_drafts()'); PG('select public._lc185_drafts()')
+ok(len(pend(Q1)) == 1 and pend(Q1)[0]['body'].startswith("No worries if you're busy") and '/app.html?src=inv&inv=' in pend(Q1)[0]['body'] and pend(Q1)[0]['kind'] == 'follow_up' and PG("select count(*) from public.lc126_invites where lead_id = '%s'" % Q1) == 1, 'silent after the question for the name: the follow-up has the link, once ' + str(pend(Q1)))
+ok(pend(Q2)[0]['body'] == 'Hey, just checking in!', 'silent earlier in the conversation: the usual follow-up')
+
 # live messages: at once, and the switches
 K = lead('liv_ig', 'Liv'); live = lambda rows: thread(K, rows, 'live')
 live([('out', 'What is holding you back?', 60), ('in', 'blunders', 55)]); ok(pend(K)[0]['kind'] == 'opener_reply' and pend(K)[0]['reason'] == 'Ask what they already tried', 'a live message gets the next step at once')
@@ -136,11 +144,12 @@ ok(op('dm1', 'w-b').get('fill') == '' and hit('dm1', 'w-b') == '|', 'without a n
 ok(op('offx', 'w-c', 'annab').get('fill') == '' and hit('offx', 'w-c') == '|' and op('onlyl', 'w-d', 'annab').get('fill') == 'lichess' and hit('onlyl', 'w-d') == 'annab|lichess', 'switched off stays off, a set link keeps its site')
 
 # ================= 4. the report and the rights =================
-PG("insert into public.lc94_funnel(aid, step) values ('d1','link_name'),('d1','dm_open'),('d1','review_seen'),('d2','link_name'),('d3','dm_open'),('d3','dm_claim'),('d3','review_seen'),('d4','dm_open'),('d5','dm_open') on conflict do nothing")
+st = lambda a, *S_: [q("select public.lc94_step('%s', '%s', 'dm1')" % (a, x), None, 'anon') for x in S_]
+st('device-01', 'link_name', 'dm_open', 'review_seen'); st('device-02', 'link_name', 'link_name', 'first_open'); st('device-03', 'dm_open', 'dm_claim', 'review_seen'); st('device-04', 'dm_open'); st('device-05', 'dm_open'); PG("insert into public.lc94_excluded(aid) values ('device-09')"); st('device-09', 'link_name', 'dm_open')
 r = q("select public.lc185_report(30)", OWN)
 ok(r.get('ok') and r['link'] == {'n': 2, 'seen': 1, 'plan': 0} and r['ask'] == {'n': 3, 'named': 1, 'seen': 1, 'plan': 0}, 'with a name in the link next to typing it in the app: ' + str(r))
 ok('_error' in q("select public.lc185_report(30)", U1) and '_error' in q("select public.lc185_report(30)", None, 'anon'), 'only for the owner')
-inner = ['_lc185_ok', '_lc185_looks', '_lc185_name_in', '_lc185_known', '_lc185_next', '_lc185_draft', '_lc185_drafts', '_lc138_script', '_smm_open_drafts', '_smm_invite_auto', '_smm_tg_bridge', '_lc126_url', '_lc136_url']
+inner = ['_lc185_ok', '_lc185_looks', '_lc185_asked', '_lc185_since', '_lc185_quiet', '_lc185_name_in', '_lc185_known', '_lc185_next', '_lc185_draft', '_lc185_drafts', '_lc138_script', '_smm_open_drafts', '_smm_invite_auto', '_smm_tg_bridge', '_lc126_url', '_lc136_url']
 free = lambda role: PG("select count(*) from pg_proc p where p.proname in (%s) and has_function_privilege('%s', p.oid, 'execute')" % (', '.join("'%s'" % x for x in inner), role))
 ok(free('anon') == 0 and free('authenticated') == 0, 'nobody calls the inner functions')
 print('lc185_sql: %d passed, %d failed' % (g['g']['P'], g['g']['F']))

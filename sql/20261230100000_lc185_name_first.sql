@@ -4,7 +4,7 @@
 -- Why. From 16 to 24 December 44 people opened Kyenzo's DM in the app and 12 gave their Chess.com or Lichess name: the biggest loss of the whole road.
 -- With the name already in the link the app does not have to ask, and the review of their last lost game starts by itself (LC94 / LC140).
 --
---   1. A short link takes a name, always: /l/<code>/<name>. Before, the name was dropped unless the link had been set to fill one in. A link where the
+--   1. A short link takes a name, always: /l/<code>/<name>. Before, the name was lost unless the link had been set to fill one in. A link where the
 --      owner switched filling in off keeps ignoring it. /r/<name> is short for /l/dm1/<name> (l.html).
 --   2. The conversation script of LC138 now ends with their name: how is your chess going, what holds you back from +200 Elo, what did you already try,
 --      your answer to that + "What's your Chess.com or Lichess username?", and then the link with that name in it. A name they already gave (a profile
@@ -144,7 +144,8 @@ create or replace function public._lc138_script(p_ws uuid) returns jsonb languag
     'other', 'I get that. What changed everything for me was one fixed way of thinking on every move, and looking at why I lost my own games.',
     'ask', 'Let me show you what I mean: I''ll review your last lost game for free and make you a personal training schedule. What''s your Chess.com or Lichess username?',
     'named', 'Got it, thanks! Open this and you see the move that cost you your last lost game. Your training schedule comes right after: {app_link}',
-    'noname', 'No problem, I only need it to look up your last games. You can also fill it in yourself here, your review starts right away: {app_link}')
+    'noname', 'No problem, I only need it to look up your last games. You can also fill it in yourself here, your review starts right away: {app_link}',
+    'quiet', 'No worries if you''re busy. You can also start without me: open this, fill in your username, and you see the move that cost you your last lost game: {app_link}')
   || coalesce((select settings -> 'dm_script' from public.smm_workspaces where id = p_ws), '{}'::jsonb) $$;
 
 create or replace function public.smm_script_save(p_ws uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -154,11 +155,11 @@ begin
   if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'error', 'bad_input'); end if;
   if p ? 'on' then c := c || jsonb_build_object('on', coalesce((p ->> 'on')::boolean, true)); end if;
   if p ? 'ask_on' then c := c || jsonb_build_object('ask_on', coalesce((p ->> 'ask_on')::boolean, true)); end if;
-  foreach k in array array['tried', 'puzzles', 'videos', 'openings', 'play', 'courses', 'coach', 'engine', 'nothing', 'other', 'ask', 'named', 'noname'] loop
+  foreach k in array array['tried', 'puzzles', 'videos', 'openings', 'play', 'courses', 'coach', 'engine', 'nothing', 'other', 'ask', 'named', 'noname', 'quiet'] loop
     if p ? k then
       if char_length(coalesce(p ->> k, '')) > 600 then return jsonb_build_object('ok', false, 'error', 'too_long', 'field', k); end if;
       if btrim(coalesce(p ->> k, '')) = '' then c := c || jsonb_build_object(k, null);      /* empty = the default again */
-      elsif k in ('named', 'noname') and position('{app_link}' in p ->> k) = 0 then return jsonb_build_object('ok', false, 'error', 'needs_link', 'field', k);
+      elsif k in ('named', 'noname', 'quiet') and position('{app_link}' in p ->> k) = 0 then return jsonb_build_object('ok', false, 'error', 'needs_link', 'field', k);
       else c := c || jsonb_build_object(k, btrim(regexp_replace(p ->> k, '[\u0000-\u0009\u000b-\u001f<>]', ' ', 'g'))); end if;
     end if;
   end loop;
@@ -170,24 +171,31 @@ revoke all on function public.smm_script_save(uuid, jsonb) from public, anon;
 grant execute on function public.smm_script_save(uuid, jsonb) to authenticated;
 
 -- ================= 4. where are we in the conversation? =================
+-- when did we ask for the name in the conversation of now: in our own words with a question mark, or with the draft of this script (null = not yet)
+create or replace function public._lc185_asked(p_lead uuid, p_since timestamptz) returns timestamptz language sql stable security definer set search_path = public as $$
+  select max(x) from (
+    select max(at) as x from public.smm_messages where lead_id = p_lead and dir = 'out' and at >= p_since and position('?' in body) > 0
+      and body ~* '(user\s?name|gebruikers\s?naam|(chess\.? ?com|lichess)\s+(name|account|profile|handle|user|id)\M)'
+    union all select max(coalesce(done_at, created_at)) from public.smm_drafts where lead_id = p_lead and status = 'sent' and created_at >= p_since and reason like '%ask their chess name%') y $$;
+-- the conversation of now starts after the last silence of ten days
+create or replace function public._lc185_since(p_lead uuid) returns timestamptz language sql stable security definer set search_path = public as $$
+  select max(at) from (select at, at - lag(at) over (order by at, id) as gap from public.smm_messages where lead_id = p_lead) x where gap is null or gap > interval '10 days' $$;
+
 -- step: none (they did not write last, or the link is out) | follow (the first question) | tried | answer | name (they answered the question for their name)
 create or replace function public._lc185_next(p_lead uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare l record; t0 timestamptz; lo timestamptz; ans text; aft text; hold boolean; trd boolean; nm timestamptz; n jsonb;
   rx_hold constant text := '(hold(ing|s)?\s+(you|u)\s+back|(keep(ing|s)?|stop(ping|s)?)\s+(you|u)\s+from|\+\s?200|200 elo|struggl)';
   rx_link constant text := '(lanckriet[a-z0-9-]*\.(vercel\.app|com)|/app\.html)';
-  rx_name constant text := '(user\s?name|gebruikers\s?naam|(chess\.? ?com|lichess)\s+(name|account|profile|handle|user|id)\M)';
 begin
   select id, handle, opener_reply_at, tried_at, bridge_at into l from public.smm_leads where id = p_lead;
   if not found then return jsonb_build_object('step', 'none'); end if;
-  select max(at) into t0 from (select at, at - lag(at) over (order by at, id) as gap from public.smm_messages where lead_id = p_lead) x where gap is null or gap > interval '10 days';
+  t0 := public._lc185_since(p_lead);
   select max(at) into lo from public.smm_messages where lead_id = p_lead and dir = 'out';
   select btrim(string_agg(left(body, 1000), ' ' order by at, id)) into ans
     from (select id, at, coalesce(body, '') as body from public.smm_messages where lead_id = p_lead and dir = 'in' and (lo is null or at > lo) order by at desc, id desc limit 12) z;
   if coalesce(ans, '') = '' then return jsonb_build_object('step', 'none', 'why', 'waiting'); end if;
   if l.bridge_at >= t0 or exists (select 1 from public.smm_messages where lead_id = p_lead and dir = 'out' and at >= t0 and body ~* rx_link) then return jsonb_build_object('step', 'none', 'why', 'link'); end if;
-  -- we asked for the name: in our own words with a question mark, or with the draft of this script
-  select max(x) into nm from (select max(at) as x from public.smm_messages where lead_id = p_lead and dir = 'out' and at >= t0 and body ~* rx_name and position('?' in body) > 0
-    union all select max(coalesce(done_at, created_at)) from public.smm_drafts where lead_id = p_lead and status = 'sent' and created_at >= t0 and reason like '%ask their chess name%') y;
+  nm := public._lc185_asked(p_lead, t0);
   if nm is not null then
     select btrim(string_agg(left(body, 1000), ' ' order by at, id)) into aft from (select id, at, coalesce(body, '') as body from public.smm_messages where lead_id = p_lead and dir = 'in' and at >= least(nm, lo) order by at desc, id desc limit 12) z;
     n := public._lc185_name_in(aft, l.handle);
@@ -257,8 +265,7 @@ begin
   exception when others then null; end;          /* a draft may never block an incoming message */
   return new;
 end $$;
-drop trigger if exists smm_msg_z_bridge on public.smm_messages;
-create trigger smm_msg_z_bridge after insert on public.smm_messages for each row execute function public._smm_tg_bridge();
+-- (the trigger smm_msg_z_bridge of LC138 calls this function)
 
 -- "Draft for open leads", every hour and after each sync: the same steps
 create or replace function public._smm_open_drafts(p_ws uuid, p_limit int) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -307,10 +314,29 @@ begin
   return jsonb_build_object('ok', true, 'openers', n_op, 'replies', n_re, 'style', st);
 end $$;
 
+-- they do not answer the question for their name: the follow-up that the step's own timer makes carries the link, so nobody misses it for one question
+create or replace function public._lc185_quiet(p_ws uuid) returns int language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0; t0 timestamptz;
+begin
+  if not exists (select 1 from public.smm_workspaces where id = p_ws and kind = 'owner' and coalesce((settings ->> 'bridge_on')::boolean, true)) then return 0; end if;
+  for r in select d.id, d.lead_id from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where d.workspace_id = p_ws and d.status = 'pending' and d.kind = 'follow_up'
+      and d.reason like 'No reply at step%' and l.outcome is null and l.last_out_at > coalesce(l.last_in_at, '-infinity') limit 200 loop
+    t0 := public._lc185_since(r.lead_id);
+    if public._lc185_asked(r.lead_id, t0) is null or exists (select 1 from public.smm_leads where id = r.lead_id and bridge_at >= t0) then continue; end if;
+    update public.smm_leads set bridge_at = now() where id = r.lead_id;
+    update public.smm_drafts set body = public._smm_fill(p_ws, r.lead_id, public._smm_styled(public._smm_style(p_ws), public._lc138_script(p_ws) ->> 'quiet')), reason = 'No answer to the question for their name: the link anyway', abtest_id = null, variant = null where id = r.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
 -- a few minutes after each sync of the messages, only where somebody is waiting for an answer
 create or replace function public._lc185_drafts() returns jsonb language plpgsql security definer set search_path = public as $$
 declare w record; res jsonb := '[]'::jsonb;
 begin
+  for w in select x.id from public.smm_workspaces x where x.closed_at is null and x.kind = 'owner' loop
+    begin perform public._lc185_quiet(w.id); exception when others then res := res || jsonb_build_object('ws', w.id, 'quiet', sqlerrm); end;
+  end loop;
   for w in select x.id from public.smm_workspaces x where x.closed_at is null and coalesce((x.settings ->> 'auto_open_drafts')::boolean, true)
       and exists (select 1 from public.smm_leads l where l.workspace_id = x.id and l.outcome is null and l.last_in_at > now() - interval '3 hours' and (l.last_out_at is null or l.last_in_at > l.last_out_at)) loop
     begin res := res || jsonb_build_object('ws', w.id, 'r', public._smm_open_drafts(w.id, 60) - 'style');
@@ -355,21 +381,29 @@ begin
 end $$;
 
 -- ================= 6. does it help? =================
-do $fs$ begin
-  if to_regclass('public.lc94_funnel') is not null then
-    alter table public.lc94_funnel drop constraint if exists lc94_funnel_step;
-    alter table public.lc94_funnel add constraint lc94_funnel_step check (step in ('landing','iab_open','first_open','name_entered','first_review_done','signed_in',
-      'install','day2_return','paywall_seen','checkout_started','paid','day7_return','day30_return','kids_visit','kids_start','kids_active3','calm_start','calm_active3',
-      'arm_app','arm_landing','dm_open','dm_claim','gate_seen','gate_install','gate_skip','app_tour_done','plan_seen','pro_tour_done','dm_demo',
-      'review_seen','schedule_work','schedule_paid','link_name'));
-  end if;
-end $fs$;
+-- the app sends the step link_name (LC94) once per device; it has its own small table, so the list of the other steps stays as it is
+create table if not exists public.lc185_links (aid text primary key, t timestamptz not null default now());
+alter table public.lc185_links enable row level security;
+revoke all on public.lc185_links from anon, authenticated;
+create or replace function public.lc94_step(p_aid text, p_step text, p_src text default null::text) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_src text := nullif(left(regexp_replace(lower(coalesce(p_src, '')), '[^a-z0-9_.-]', '', 'g'), 40), '');
+begin
+  if p_aid is null or p_aid !~ '^[A-Za-z0-9_-]{8,64}$' then return; end if;
+  if p_step is null or p_step = 'paid' then return; end if;   -- 'paid' only comes from the Stripe function (service role)
+  if exists (select 1 from public.lc94_excluded where aid = p_aid) then return; end if;   -- 9.74.0: the owner's devices
+  if p_step = 'link_name' then insert into public.lc185_links (aid) values (p_aid) on conflict do nothing; return; end if;   -- 9.131.0: opened with a name in the link
+  insert into public.lc94_funnel (aid, step, src) values (p_aid, p_step, v_src) on conflict do nothing;
+exception when check_violation then return;   -- an unknown step name: ignored
+end $$;
+revoke all on function public.lc94_step(text, text, text) from public;
+grant execute on function public.lc94_step(text, text, text) to anon, authenticated;
 
 create or replace function public.lc185_report(p_days int default 30) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare d int := greatest(1, least(180, coalesce(p_days, 30))); r jsonb;
 begin
   perform public._lc_require_admin();
-  with x as (select f.aid, bool_or(f.step = 'link_name') as link, bool_or(f.step = 'dm_open') as dm, bool_or(f.step = 'dm_claim') as named, bool_or(f.step = 'review_seen') as seen, bool_or(f.step = 'plan_seen') as plan
+  with x as (select f.aid, exists (select 1 from public.lc185_links k where k.aid = f.aid) as link, bool_or(f.step = 'dm_open') as dm, bool_or(f.step = 'dm_claim') as named, bool_or(f.step = 'review_seen') as seen, bool_or(f.step = 'plan_seen') as plan
     from public.lc94_funnel f where f.t > now() - make_interval(days => d) and not exists (select 1 from public.lc94_excluded e where e.aid = f.aid) group by f.aid)
   select jsonb_build_object('ok', true, 'days', d,
     'link', jsonb_build_object('n', count(*) filter (where link), 'seen', count(*) filter (where link and seen), 'plan', count(*) filter (where link and plan)),
@@ -380,7 +414,7 @@ end $$;
 revoke all on function public.lc185_report(int) from public, anon;
 grant execute on function public.lc185_report(int) to authenticated;
 
-revoke all on function public._lc185_ok(text), public._lc185_looks(text), public._lc185_name_in(text, text), public._lc185_known(uuid), public._lc185_next(uuid), public._lc185_draft(uuid, uuid, text), public._lc185_drafts(),
+revoke all on function public._lc185_ok(text), public._lc185_looks(text), public._lc185_name_in(text, text), public._lc185_known(uuid), public._lc185_next(uuid), public._lc185_draft(uuid, uuid, text), public._lc185_drafts(), public._lc185_asked(uuid, timestamptz), public._lc185_since(uuid), public._lc185_quiet(uuid),
   public._lc138_script(uuid), public._smm_tg_bridge(), public._smm_open_drafts(uuid, int), public._smm_invite_auto(uuid, uuid), public._lc126_url(text, text, text), public._lc136_url(text, text, text, text)
   from public, anon, authenticated;
 

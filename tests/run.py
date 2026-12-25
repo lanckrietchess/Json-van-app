@@ -260,7 +260,7 @@ EXPECT = {
            r"deep\ link\ \[no\ first\-run\ sheet,\ no\ source\ question,\ onboarded,\ Chess\.com\ name,\ road\ step,\ site,\ user\]:\ \[True,\ True,\ True,\ 'kyenzotest',\ 'tease',\ 'chesscom',\ 'kyenzotest'\]",
            r"deep\ link\ \[address\ keeps\ only\ the\ source,\ attribution\ from\ the\ source,\ first\-run\ answer\]:\ \['\?src=mc_ig',\ 'instagram',\ 'deeplink'\]",
            r"deep\ link\ \[the\ latest\ games\ were\ fetched\ from\ Chess\.com\]:\ True",
-           re.escape("deep link [steps: the app opened and the name is in; the first mistake may already be on the screen (9.125.0: review_seen), the review is not finished yet]: [['arm_app', 'first_open', 'name_entered'], []]"),
+           re.escape("deep link [steps: the app opened and the name is in; the first mistake may already be on the screen (9.125.0: review_seen), the review is not finished yet]: [['arm_app', 'first_open', 'link_name', 'name_entered'], []]"),
            r"deep\ link\ \[the\ latest\ game\ is\ on\ the\ device,\ the\ first\-mistake\ sheet\ is\ open\]:\ \[True,\ True\]",
            r"deep\ link\ after\ a\ reload\ \[still\ on\ the\ road,\ no\ restart\]:\ \['tease',\ True\]",
            r"deep\ link\ lichess\ \[name,\ site\]:\ \['some_lichess',\ 'lichess'\]",
@@ -2260,7 +2260,7 @@ EXPECT['r9132'] = [re.escape(x) for x in [
     "P2 a request [an empty name is asked for, what is sent, thank you]: ['Your name, please.', 'Creator: @tomchess', 'tom@example.com', 'Thank you. Kyenzo answers by e-mail.']",
 ]] + ['ERRORS 0']
 EXPECT['r9134'] = [re.escape(x) for x in [
-  "R1 the page [one title, the question, no message yet, no chat button, no quest banner, no sideways scroll]: ['Review link💬', True, 0, 0, False, 0]",
+  "R1 the page [one title, the question, no message yet, no chat button, no quest banner, no sideways scroll]: ['Review link', True, 0, 0, False, 0]",
   'R2 the question is copied: True',
   'R3 the numbers and who opened: Last 30 days. With their name in the link: 6 of 8 saw their mistake (75 %). Typing it in the app: 10 of 40 (25 %).',
   "R4 the whole sentence is fine [who, the last lost game]: ['annab on Chess.com, 1240 rapid', 'Last lost game: <day>, against a 1310 (rapid).']",

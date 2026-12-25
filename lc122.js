@@ -1279,7 +1279,7 @@ const LC122=(()=>{
   }
   /* 9.102.0: the conversation script: +200 Elo, "what did you already try?", your answer per method, then the free Game Review link */
   const SCRIPT_KEYS=[["puzzles","Puzzles / tactics"],["videos","YouTube / videos"],["openings","Opening theory"],["play","Just playing a lot"],["courses","Courses / books"],["coach","A coach / lessons"],["engine","The engine / game review"],["nothing","Nothing yet"],["other","Anything else"]];
-  const SCRIPT_NAME=[["ask","After your answer: the question for their username"],["named","They gave it: the message with their link ({app_link})"],["noname","They gave no name: the link anyway ({app_link})"]];   /* 9.131.0, LC185 */
+  const SCRIPT_NAME=[["ask","After your answer: the question for their username"],["named","They gave it: the message with their link ({app_link})"],["noname","They gave no name: the link anyway ({app_link})"],["quiet","They don't answer that question: the follow-up with the link ({app_link})"]];   /* 9.131.0, LC185 */
   function scriptCardHTML(){
     const r=V.scr;if(!r||r.ok===false)return"";const sc=r.script||{},cu=r.custom||{};
     const ta=(k,l,rows)=>'<label>'+E(l)+(cu[k]?' <em class="lc122-tag">your text</em>':' <span class="small muted">(default)</span>')+'<textarea name="'+k+'" rows="'+(rows||2)+'" maxlength="600">'+E(sc[k]||"")+"</textarea></label>";
