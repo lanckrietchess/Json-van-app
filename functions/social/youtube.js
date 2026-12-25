@@ -57,6 +57,8 @@ export async function ytExchange(env, F, code) {
   const ch = channelOf(c); if (!ch) return { ok: false, error: "This Google account has no YouTube channel yet: make one on youtube.com, then connect again." };
   return { ok: true, token: t.data.access_token, expires: iso(t.data.expires_in, 3600), refresh: t.data.refresh_token, scopes, channel: ch };
 }
+/* Disconnect: Google takes the permission back at once (9.130.0). true = Google said yes, or the token was gone already */
+export async function ytRevoke(F, token) { const r = await call(F, "https://oauth2.googleapis.com/revoke", form({ token: String(token || "") })); return !!(r.ok || /invalid_token/.test(String(r.data && r.data.error))); }
 export async function ytRefresh(env, F, refresh) {
   const r = await call(F, TOK, form({ client_id: ytId(env), client_secret: ytSecret(env), refresh_token: String(refresh || ""), grant_type: "refresh_token" }));
   if (r.ok && r.data.access_token) return { ok: true, token: r.data.access_token, expires: iso(r.data.expires_in, 3600) };

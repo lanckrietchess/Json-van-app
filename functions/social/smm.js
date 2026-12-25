@@ -35,9 +35,9 @@
    fill() knows {app_link} / {general_link} (the general link; personal links are made by the SQL). */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
-import { ttScopes, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
+import { ttScopes, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttRevoke, ttSync, ttCheck, ttExplain } from "./tiktok.js";
 import { contentRoute, contentCron, ytConnect, ytCallback, syncYt } from "./content.js";   /* 9.130.0: YouTube, TikTok posts and the video files (content.js uses jfetch, log, videoOf from here) */
-import { ytSetup } from "./youtube.js";
+import { ytSetup, ytRevoke } from "./youtube.js";
 /* 9.95.0: one key check per 5 minutes is plenty (Connect and the public setup page both ask it) */
 let TT_CHECK = null;
 async function ttChecked(env, F, fresh) { if (!fresh && TT_CHECK && Date.now() - TT_CHECK.at < 300000 && TT_CHECK.key === String(env.TIKTOK_CLIENT_KEY || "")) return TT_CHECK.r; const r = await ttCheck(env, F); TT_CHECK = { at: Date.now(), key: String(env.TIKTOK_CLIENT_KEY || ""), r }; return r; }
@@ -392,7 +392,11 @@ export async function ingest(ctx, body) {
     }
     /* direct messages and our own echoes */
     for (const m of entry.messaging || []) {
-      const msg = m.message; if (!msg || msg.is_deleted || msg.is_unsupported) continue;
+      const msg = m.message;
+      /* 9.130.0 (LC183): somebody takes a message back, or changes its words: the app does the same at once. Meta tests this in the review of an inbox */
+      if (msg && msg.is_deleted) { const g = msg.mid ? (await sql`select public._smm_unsend(${ws}::uuid, ${String(msg.mid)}) as l`)[0].l : null; out.push(g ? "taken_back" : "taken_back_unknown"); continue; }
+      const ed = m.message_edit; if (ed && ed.mid) { const g = (await sql`select public._smm_msg_edit(${ws}::uuid, ${String(ed.mid)}, ${String(ed.text || "")}) as l`)[0].l; out.push(g ? "edited" : "edit_unknown"); continue; }
+      if (!msg || msg.is_unsupported) continue;
       const echo = !!msg.is_echo, other = String(echo ? (m.recipient && m.recipient.id) : (m.sender && m.sender.id) || "");
       if (!other || own.has(other)) continue;
       const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, ${plat}, ${other}, '', ${echo ? "manual" : "inbound_dm"}, '', '') as id`)[0].id;
@@ -422,6 +426,27 @@ export async function ingest(ctx, body) {
     }
   }
   return out;
+}
+
+/* 9.130.0 (LC183): Disconnect ends it at the platform too. Google asks for this in its developer policies (take the permission back right away, the data gone within
+   seven days), and what TikTok and YouTube told us about the videos goes with it. Meta: the Page stops sending us messages and comments. Best effort at the platform,
+   always done here */
+async function disconnect(ctx, ws, uid, platform) {
+  const { sql, env } = ctx, F = ctx.fetch || fetch;
+  const a = (await sql`select a.id, a.page_id, t.access_token, t.refresh_token from public.smm_accounts a left join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = ${platform}`)[0];
+  if (!a) return { ok: false, error: "not_connected" };
+  let revoked = null;
+  try {
+    if (platform === "youtube" && (a.refresh_token || a.access_token)) revoked = await ytRevoke(F, a.refresh_token || a.access_token);
+    if (platform === "tiktok" && a.access_token) revoked = await ttRevoke(env, F, a.access_token);
+    if (platform === "instagram" && a.page_id && a.access_token) { const r = await jfetch(F, "https://graph.facebook.com/v21.0/me/subscribed_apps?access_token=" + encodeURIComponent(a.access_token), { method: "DELETE" }); revoked = !!r.ok; }
+  } catch (e) { revoked = false; }
+  await sql`delete from public.smm_tokens where account_id = ${a.id}::uuid`;
+  let posts = 0;
+  if (platform === "youtube" || platform === "tiktok") posts = (await sql`delete from public.smm_posts where workspace_id = ${ws}::uuid and platform = ${platform}`).count || 0;
+  await sql`update public.smm_accounts set status = 'disconnected', external_id = '', stats = ${sql.json({})}, last_error = '', updated_at = now() where id = ${a.id}::uuid`;
+  await log(sql, ws, "sync", null, platform + " disconnected" + (revoked ? ", permission taken back at the platform" : "") + (posts ? ", " + posts + " videos and their numbers removed" : ""), {});
+  return { ok: true, revoked, posts };
 }
 
 /* a Messenger person's name (Messenger has no @handle): the Page asks once, best effort */
@@ -596,7 +621,7 @@ export async function route(req, ctx, path, url) {
   const uid = await uidOf(ctx, req); if (!uid) return J({ ok: false, error: "sign_in" }, 401);
   const ws = String(b.ws || ""), role = await roleOf(sql, uid, ws);
   if (!role) return J({ ok: false, error: "not_allowed" }, 403);
-  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/sync_comments": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/yt": 2, "/smm/content/upload": 2, "/smm/content/ttinfo": 2, "/smm/content/ttcheck": 2, "/smm/content/drop": 2, "/smm/content/check": 2 }[path] || 3;
+  const need = { "/smm/connect": 3, "/smm/disconnect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/sync_comments": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/yt": 2, "/smm/content/upload": 2, "/smm/content/ttinfo": 2, "/smm/content/ttcheck": 2, "/smm/content/drop": 2, "/smm/content/check": 2 }[path] || 3;
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
     if (b.platform === "tiktok") {
@@ -617,6 +642,7 @@ export async function route(req, ctx, path, url) {
     }
     return J({ ok: true, url: "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirect, response_type: "code", scope: IG_SMM_SCOPES, state: await wsState(env, "instagram", ws) }).toString() });
   }
+  if (path === "/smm/disconnect") return J(await disconnect(ctx, ws, uid, String(b.platform || "")));
   if (path === "/smm/corpus") return J(await runCorpus(ctx, ws, uid, b));
   if (path === "/smm/tag_all") return J(await tagAll(ctx, ws, b));
   if (path === "/smm/sync_comments") return J(await syncComments(ctx, ws, b));
@@ -764,6 +790,27 @@ export async function syncDms(ctx, ws, b) {
       status = ${err ? "error" : done ? "done" : "running"}, last_error = ${err}, finished_at = ${err || done ? new Date().toISOString() : null} where id = ${job.id}::uuid returning *`)[0];
   if (err || done) await log(sql, ws, err ? "error" : "sync", null, (fbm ? "Messenger " : "") + (err ? "DM sync stopped: " + err : "DM sync done: " + job.added + " messages added, " + job.duplicates + " already known, " + job.new_leads + " new leads"), { job: job.id });
   return { ok: !err, done: done || !!err, error: err, job };
+}
+
+/* 9.130.0 (LC183): the newest ten conversations of a connected workspace, every 15 minutes (cron). Meta only pushes messages to us when the app is Live and its webhook is
+   set up; until then this brings a new DM in within a quarter of an hour instead of six. One request, nothing in the sync list; what a webhook already brought is known by
+   its id and is not added again */
+export async function freshDms(ctx, ws, fbm) {
+  const { sql } = ctx, F = ctx.fetch || fetch, tk = await igToken(sql, ws);
+  if (!tk || (fbm && !isFb(tk))) return { ok: false, error: "not_connected", added: 0 };
+  const q = { platform: fbm ? "messenger" : "instagram", fields: "id,updated_time,participants,messages.limit(20){id,created_time,from,to,message,attachments}", limit: "10", access_token: tk.token };
+  const r = await jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/conversations?" + new URLSearchParams(q), {}, 12000);
+  if (!r.ok) return { ok: false, error: errOf(r), added: 0 };
+  const convs = (r.data && r.data.data) || [], me = fbm ? { igId: tk.pageId, username: "", token: tk.token } : whoAmI(convs, tk);
+  let added = 0;
+  for (const c of convs) {
+    if (!c.updated_time || !(Date.now() - Date.parse(c.updated_time) < 864e5)) continue;   /* older ones: the full sync has them */
+    const th = convToThread(c, me || tk); if (!th.ext && !th.handle) continue;
+    const res = (await sql`select public._smm_ingest_thread(${ws}::uuid, ${fbm ? "facebook" : "instagram"}, ${th.ext}, ${th.handle}, ${fbm ? th.name : ""}, 'dm_sync', ${sql.json(th.messages)}, 'api') as r`)[0].r || {};
+    added += Number(res.added || 0);
+  }
+  if (added) await log(sql, ws, "sync", null, added + " new " + (fbm ? "Messenger " : "") + "message" + (added > 1 ? "s" : "") + " came in", {});
+  return { ok: true, added };
 }
 
 /* ---------------- 9.89.0: Full DM Corpus Analysis + the next challenger ---------------- */
@@ -1124,6 +1171,15 @@ export async function cron(ctx) {
   let due = []; try { due = await sql`select id, workspace_id from public.smm_content where (ig->>'status' = 'scheduled' and coalesce((ig->>'at')::timestamptz, now()) <= now() + interval '1 minute') or ig->>'status' = 'container' order by updated_at limit 10`; } catch (e) { due = []; }
   for (const c of due) { try { const r = await contentStep(ctx, c.workspace_id, c.id, 0); out.push("content_" + (r.status || (r.ok ? "ok" : "error"))); } catch (e) { out.push("content_error"); } }
   try { out.push(...await contentCron(ctx)); } catch (e) { out.push("content_cron_error"); }   /* 9.130.0: TikTok and YouTube */
+  /* 9.130.0 (LC183): Google's rule: numbers of a video that were not read again for 30 days go away (a channel that was taken away, a video that left the list) */
+  try { await sql`delete from public.smm_posts where platform = 'youtube' and synced_at < now() - interval '30 days'`; } catch (e) {}
+  /* 9.130.0 (LC183): new DMs, every run of this cron (15 minutes) */
+  const fresh0 = Date.now();
+  let live = []; try { live = await sql`select workspace_id, stats from public.smm_accounts where platform = 'instagram' and status = 'connected' and last_sync_at is not null order by updated_at desc limit 8`; } catch (e) { live = []; }
+  for (const a of live) {
+    if (Date.now() - fresh0 > 15000) break;
+    try { const n = await freshDms(ctx, a.workspace_id, false); if (n.added) out.push("fresh_dms_" + n.added); if (a.stats && a.stats.messenger) { const m = await freshDms(ctx, a.workspace_id, true); if (m.added) out.push("fresh_fb_" + m.added); } } catch (e) { out.push("fresh_error"); }
+  }
   /* 9.93.0: the numbers come in by themselves: posts + views and the DMs of every connected workspace, at most every 6 hours each */
   const budget0 = Date.now();
   let accs = []; try { accs = await sql`select workspace_id, platform from public.smm_accounts where status = 'connected' and platform in ('instagram', 'tiktok', 'youtube') and (last_sync_at is null or last_sync_at < now() - interval '6 hours') order by last_sync_at nulls first limit 4`; } catch (e) { accs = []; }
@@ -1134,6 +1190,8 @@ export async function cron(ctx) {
       if (a.platform === "youtube") { const r = await syncYt(ctx, a.workspace_id); out.push("auto_yt_" + (r.ok ? "ok" : "error")); continue; }
       const r = await syncIg(ctx, a.workspace_id, true); out.push("auto_ig_" + (r.ok ? "ok" : "error"));
       const d = await syncDms(Object.assign({}, ctx, { syncBudgetMs: 8000 }), a.workspace_id, {}); out.push("auto_dms_" + (d.ok ? (d.done ? "done" : "more") : "error"));
+      /* 9.130.0 (LC183): and the comments on this week's posts (before: only with the button "Update & Sync All Channels") */
+      try { const c = await syncComments(Object.assign({}, ctx, { syncBudgetMs: 6000 }), a.workspace_id, { days: 7 }); out.push("auto_comments_" + (c.ok ? "ok" : "error")); } catch (e) { out.push("auto_comments_error"); }
       /* 9.97.0: Messenger through the same Page token */
       const fbAcc = (await sql`select stats from public.smm_accounts where workspace_id = ${a.workspace_id}::uuid and platform = 'instagram' and page_id is not null and status = 'connected'`)[0];
       if (fbAcc && fbAcc.stats && fbAcc.stats.messenger) { const m = await syncDms(Object.assign({}, ctx, { syncBudgetMs: 6000 }), a.workspace_id, { platform: "facebook" }); out.push("auto_fb_" + (m.ok ? (m.done ? "done" : "more") : "error")); }

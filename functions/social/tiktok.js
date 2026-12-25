@@ -119,6 +119,8 @@ export async function ttExchange(env, F, code, owner) {
   return { ok: true, token: t.data.access_token, expires: iso(t.data.expires_in, 86400), refresh: t.data.refresh_token || null, refreshExpires: iso(t.data.refresh_expires_in, 31536000),
     openId: String(t.data.open_id || user.open_id || ""), username: String(user.username || user.display_name || ""), scopes: String(t.data.scope || ""), stats: user, userError: u.ok ? null : why(u, "TikTok profile") };
 }
+/* Disconnect: TikTok takes the permission back at once (9.130.0, LC183) */
+export async function ttRevoke(env, F, token) { const r = await call(F, TT + "/oauth/revoke/", form({ client_key: ttKey(env), client_secret: ttSecret(env), token: String(token || "") })); return !!(r.ok && !(r.data && r.data.error)); }
 export async function ttRefresh(env, F, refresh) {
   const r = await call(F, TT + "/oauth/token/", form({ client_key: ttKey(env), client_secret: ttSecret(env), grant_type: "refresh_token", refresh_token: String(refresh || "") }));
   return r.ok && r.data.access_token ? { ok: true, token: r.data.access_token, expires: iso(r.data.expires_in, 86400), refresh: r.data.refresh_token || refresh, refreshExpires: iso(r.data.refresh_expires_in, 31536000) } : { ok: false, error: why(r, "TikTok refresh") };

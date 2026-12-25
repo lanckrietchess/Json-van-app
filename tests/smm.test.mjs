@@ -63,6 +63,12 @@ psql("-d lc122e", readFileSync(ROOT + "sql/20261206200000_lc122d_playbook_inbox.
 psql("-d lc122e", readFileSync(ROOT + "sql/20261207200000_lc122e_triggers_crm_content_kpi.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261229100000_lc179_every_channel.sql", "utf8"));   /* 9.130.0: YouTube and own video files on a concept */
 for (let i = 0; i < 2; i++) psql("-d lc122e", readFileSync(ROOT + "sql/20261229110000_lc180_stop_word.sql", "utf8"));   /* 9.130.0: "stop" means stop; may run twice */
+/* 9.130.0 (LC183): the tables of the road into the app are tested in tests/lc183_sql.test.py; here only the shapes this file needs */
+psql("-d lc122e", `create table if not exists public.lc126_invites(token text primary key, lead_id uuid, claimed_uid uuid, context jsonb default '[]', name text default '', username text default '');
+create table if not exists public.lc129_guest(id bigserial primary key, token text, from_owner boolean, kind text, status text, body text, created_at timestamptz default now());
+create table if not exists public.lc72_msgs(id bigserial primary key, user_id uuid, from_owner boolean, kind text, body text, created_at timestamptz default now());
+create table if not exists public.smm_interactions(id bigserial primary key, lead_id uuid, body text, permalink text);`);
+psql("-d lc122e", readFileSync(ROOT + "sql/20261229140000_lc183_take_back_and_forget.sql", "utf8"));
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
@@ -649,6 +655,44 @@ const cp = await import("../functions/social/corpus.js");
   const rd = (await asUser(OWN, (t) => t`select public.smm_reply_draft(${ws}::uuid, ${L}::uuid, 'Sorry, you will not hear from me again.') as r`))[0].r; ok("what Kyenzo types himself still works", rd.ok && !!rd.draft, rd);
   await smm.ingest(ctx, dm("st3", "u77", "start")); ok("start switches it on again", !(await sql`select tags from public.smm_leads where id = ${L}::uuid`)[0].tags.includes("opt_out") && !!(await sql`select public._smm_draft(${ws}::uuid, ${L}::uuid, 'follow_up', 'Welcome back', 'x', null, null) as d`)[0].d);
   ok("the functions are not for visitors", (await sql`select bool_or(has_function_privilege('anon', p.oid, 'execute')) as a from pg_proc p where p.proname in ('_smm_is_stop', '_smm_is_start', '_smm_tg_stop', '_smm_draft', '_smm_guard')`)[0].a === false);
+}
+
+/* ---------- 9.130.0 (LC183): what Meta's reviewers try: a message taken back, a message changed; and a real Disconnect ---------- */
+{
+  await smm.ingest(ctx, dm("tb1", "u88", "I am 1150 and I lose on time")); const M = async (id) => (await sql`select lead_id, body, unsent_at, edited_at from public.smm_messages where ext_id = ${id}`)[0], m0 = await M("tb1");
+  const back = (mid, from) => ({ object: "instagram", entry: [{ id: IG, messaging: [{ sender: { id: from }, recipient: { id: IG }, timestamp: Date.now(), message: { mid, is_deleted: true } }] }] });
+  const edit = (mid, from, text) => ({ object: "instagram", entry: [{ id: IG, messaging: [{ sender: { id: from }, recipient: { id: IG }, message_edit: { mid, text, num_edit: 1 } }] }] });
+  let o = await smm.ingest(ctx, edit("tb1", "u88", "I am 1150 and I hang pieces")); let m = await M("tb1");
+  ok("a changed message: the new words, marked", o.includes("edited") && m.body === "I am 1150 and I hang pieces" && !!m.edited_at, [o, m]);
+  o = await smm.ingest(ctx, back("tb1", "u88")); m = await M("tb1");
+  ok("a message taken back: its words are gone, no new lead, nothing sent", o.includes("taken_back") && m.body === "" && !!m.unsent_at && m.lead_id === m0.lead_id && o.length === 1, [o, m]);
+  ok("its words are gone from the log too", (await sql`select count(*)::int n from public.smm_log where lead_id = ${m0.lead_id}::uuid and detail like '%lose on time%' or detail like '%hang pieces%'`)[0].n === 0);
+  o = await smm.ingest(ctx, back("never-seen", "u88")); ok("an unknown one: noted, nothing breaks", o.includes("taken_back_unknown"), o);
+  o = await smm.ingest(ctx, dm("tb1", "u88", "I am 1150 and I lose on time")); ok("the same id again: the words do not come back", (await M("tb1")).body === "", o);
+  /* the newest conversations without a webhook: one request, a new DM comes in once, an old conversation is left to the full sync */
+  const meC = { id: "17841400000000001", username: "lanckrietchess" }, iso2 = (min) => new Date(Date.now() - min * 6e4).toISOString().replace("Z", "+0000"), asked = [];
+  const Ffresh = async (u, op) => { if (!/\/conversations\?/.test(String(u))) return ctx.fetch(u, op); asked.push(String(u)); return new Response(JSON.stringify({ data: [
+    { id: "cf1", updated_time: iso2(3), participants: { data: [meC, { id: "igsid-fresh", username: "fresh_fan" }] }, messages: { data: [{ id: "m-f1", created_time: iso2(3), from: { id: "igsid-fresh", username: "fresh_fan" }, to: { data: [meC] }, message: "hey, can you look at my game?" }] } },
+    { id: "cf2", updated_time: iso2(60 * 24 * 9), participants: { data: [meC, { id: "igsid-long", username: "long_ago" }] }, messages: { data: [{ id: "m-l1", created_time: iso2(60 * 24 * 9), from: { id: "igsid-long", username: "long_ago" }, to: { data: [meC] }, message: "old" }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } }); };
+  const conn = (await sql`select count(*)::int n from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'instagram' and a.status = 'connected'`)[0].n;
+  if (!conn) { const ia = await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status, last_sync_at) values (${ws}::uuid, 'instagram', ${IG}, 'lanckrietchess', 'connected', now()) on conflict (workspace_id, platform) do update set status = 'connected', external_id = excluded.external_id, last_sync_at = now() returning id`; await sql`insert into public.smm_tokens (account_id, access_token) values (${ia[0].id}::uuid, 'IGTOK') on conflict (account_id) do nothing`; }
+  const f1 = await smm.freshDms(Object.assign({}, ctx, { fetch: Ffresh }), ws, false), f2 = await smm.freshDms(Object.assign({}, ctx, { fetch: Ffresh }), ws, false);
+  ok("new DMs without a webhook: one request, the new one comes in once, the old conversation waits for the full sync", f1.ok && f1.added === 1 && f2.ok && f2.added === 0 && asked.length === 2 && (await sql`select count(*)::int n from public.smm_messages where body = 'hey, can you look at my game?'`)[0].n === 1 && (await sql`select count(*)::int n from public.smm_messages where ext_id = 'm-l1'`)[0].n === 0, [f1, f2, asked.length]);
+  ok("no connection: nothing asked", (await smm.freshDms(Object.assign({}, ctx, { fetch: Ffresh }), "00000000-0000-0000-0000-00000000dead", false)).error === "not_connected" && asked.length === 2);
+  /* Disconnect: YouTube takes the permission back at Google, the token, the videos and their numbers leave the app; the leads stay */
+  const acc = async (p, ext) => { await sql`insert into public.smm_accounts (workspace_id, platform, external_id, username, status) values (${ws}::uuid, ${p}, ${ext}, 'chan', 'connected') on conflict (workspace_id, platform) do update set external_id = excluded.external_id, status = 'connected'`; return (await sql`select id from public.smm_accounts where workspace_id = ${ws}::uuid and platform = ${p}`)[0].id; };
+  const yid = await acc("youtube", "UC1"); await sql`insert into public.smm_tokens (account_id, access_token, refresh_token) values (${yid}::uuid, 'ya29.x', '1//refresh') on conflict (account_id) do update set access_token = 'ya29.x', refresh_token = '1//refresh'`;
+  await sql`insert into public.smm_posts (workspace_id, platform, post_id, caption, views, synced_at) values (${ws}::uuid, 'youtube', 'v1', 'My Short', 900, now()), (${ws}::uuid, 'instagram', 'keep1', 'A reel', 10, now()) on conflict do nothing`;
+  const seen = [], F2 = async (u, op) => { const U = String(u); if (/oauth2\.googleapis\.com\/revoke|\/oauth\/revoke\/|subscribed_apps/.test(U)) { seen.push([U.replace(/access_token=[^&]+/, "access_token=…"), (op && op.method) || "GET", String((op && op.body) || "")]); return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }); } return ctx.fetch(u, op); };
+  const cut = async (platform, jwt, w) => { const u = "https://x.supabase.co/functions/v1/social/smm/disconnect"; return js(smm.route(new Request(u, { method: "POST", headers: { authorization: "Bearer " + jwt }, body: JSON.stringify({ ws: w || ws, platform }) }), Object.assign({}, ctx, { fetch: F2 }), "/smm/disconnect", new URL(u))); };
+  const leads = async () => (await sql`select count(*)::int n from public.smm_leads where workspace_id = ${ws}::uuid`)[0].n, posts = async (p) => (await sql`select count(*)::int n from public.smm_posts where workspace_id = ${ws}::uuid and platform = ${p}`)[0].n, l0 = await leads(), ig0 = await posts("instagram");
+  ok("disconnect: another coach may not", (await cut("youtube", "partner-jwt")).ok === false && seen.length === 0);
+  let d = await cut("youtube", "owner-jwt"); const ya = (await sql`select status, external_id from public.smm_accounts where id = ${yid}::uuid`)[0];
+  ok("disconnect YouTube: Google takes the permission back (the refresh token, by POST), the token and the videos' numbers are gone", d.ok && d.revoked === true && d.posts === 1 && seen.length === 1 && seen[0][1] === "POST" && /token=1%2F%2Frefresh/.test(seen[0][2]) && ya.status === "disconnected" && ya.external_id === "" && (await posts("youtube")) === 0 && (await sql`select count(*)::int n from public.smm_tokens where account_id = ${yid}::uuid`)[0].n === 0, [d, seen, ya]);
+  ok("disconnect: the leads, the chats and the Instagram posts stay", (await leads()) === l0 && (await posts("instagram")) === ig0 && ig0 >= 1);
+  ok("disconnect: what was never connected says so", (await cut("facebook", "owner-jwt")).error === "not_connected");
+  await sql`insert into public.smm_posts (workspace_id, platform, post_id, caption, views, synced_at) values (${ws}::uuid, 'youtube', 'old1', 'Old', 5, now() - interval '31 days'), (${ws}::uuid, 'youtube', 'new1', 'New', 5, now() - interval '2 days') on conflict do nothing`;
+  await smm.cron(Object.assign({}, ctx, { fetch: F2 })); ok("the cron: YouTube numbers that were not read again for 30 days go away, fresh ones stay", (await sql`select string_agg(post_id, ',') s from public.smm_posts where workspace_id = ${ws}::uuid and platform = 'youtube'`)[0].s === "new1");
 }
 
 await sql.end();
