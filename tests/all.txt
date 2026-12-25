@@ -1,0 +1,159 @@
+# Everything a big release runs (one line = one command, from the repo root; a line "suites ..." goes behind python tests/run.py or bash tests/one.sh <port>).
+# Run what your change touches first, the whole list before a big release. A suite that misses a line on a busy computer is run again alone (LC_SLOW=1.7).
+# Never run tests/coach_audio_stub.test.py inside the repository: it empties assets/. The jsdom tests of the first versions (logic, dom, flow, language,
+# shorten_keys, audit_logic, theme_contrast, rank_formula, lc29, lc79_prompt, lc83_truth) and the suites mspc, arena, formats, server, ai, members, community
+# and lc102 test the app of before 9.26.0 or a road that is gone: they fail and say nothing about today's app.
+
+# 1. Browser suites (Playwright + Chromium)
+suites release touch lc56 lc57 lc58 lc59 lc59land lc60 lc85 lc86 lc87 lc88 lc89 lc90
+suites lc94 lc95 lc96 lc97 lc98 lc99 lc100 lc101 lc103 lc104 lc105 lc106 lc107 lc108
+suites lc109 shortfill lc110 ai982 lc111 books984 lc113 fix986 r2987 smm988 hub trim studio954 studio955
+suites captions978 coach956 course957 r993 r994 r995 r996 r997 r998 r999 r9100 r9101 r9102 r9103
+suites studio104 r9105 r9106 r9109 r9110 r9111 r9112 r9113 r9114 r9115 r9116 r9117 r9118 r9122
+suites r9125 r9126 r9127 r9128 r9129 r9130 r9131 r9132 r9133 r9134 r9135
+
+# 2. Node, no database (npm install in tests/ first)
+node tests/content_hub.test.js
+node tests/captions_you.test.js
+node tests/captions_timing.test.js
+node tests/lc85_unit.test.js
+node tests/lc79_unit.test.js
+node tests/lc90_stripe.test.mjs
+node tests/stripe958.test.mjs
+node tests/lc97_stripe.test.mjs
+node tests/lc99_stripe.test.mjs
+node tests/lc100_stripe.test.mjs
+node tests/lc101_stripe.test.mjs
+node tests/lc106_stripe.test.mjs
+node tests/lc107_stripe.test.mjs
+node tests/lc155_stripe.test.mjs
+node tests/gift_stripe.test.mjs
+node tests/links_dm.test.mjs
+node tests/social.test.mjs
+node tests/r2_unit.test.mjs
+node tests/lc103_instructive.test.js
+node tests/stripe_whsec.test.mjs
+node tests/vip_tier.test.mjs
+node tests/kids_stripe.test.mjs
+node tests/kids_mail.test.mjs
+node tests/kids_unit.test.js
+node tests/lc126_unit.test.js
+node tests/lc138_unit.test.js
+node tests/lc140_unit.test.js
+node tests/lc145_unit.test.js
+node tests/lc146_unit.test.js
+node tests/lc147_unit.test.js
+node tests/lc148_unit.test.js
+node tests/lc150_unit.test.js
+node tests/lc151_unit.test.js
+node tests/lc158_unit.test.js
+node tests/lc161_unit.test.js
+node tests/lc162_unit.test.js
+node tests/lc185_unit.test.js
+node tests/lc186_unit.test.js
+node tests/lc167_unit.test.js
+node tests/lc173_unit.test.js
+node tests/lc174_unit.test.js
+node tests/lc176_unit.test.js
+node tests/lc177_unit.test.js
+node tests/notes_view.test.js
+node tests/lc173_stripe.test.mjs
+node tests/site_build.test.mjs
+node tests/translate.test.mjs
+node tests/board.test.mjs
+node tests/vault_stripe.test.mjs
+node tests/lc100_unit.test.js
+node tests/lc97_unit.test.js
+node tests/lc73_stripe.test.mjs
+node tests/arena_actions.test.mjs
+node tests/fenscan.test.mjs
+node tests/mspc_audio.test.mjs
+node tests/welcome.test.mjs
+node tests/eloverify.test.mjs
+node tests/sw.test.js
+node tests/sw.test.mjs
+node tests/captions.test.mjs
+node tests/captions_group.test.js
+node tests/captions_queue.test.js
+node tests/lc137_unit.test.js
+node tests/lc139_unit.test.js
+node tests/stripe.test.mjs
+node tests/community_check.test.mjs
+node tests/links_library.test.mjs
+node tests/speech_flush.test.js
+
+# 3. Node with a local PostgreSQL 16 (see the first lines of each test)
+node tests/smm.test.mjs
+node tests/lc132_bulk.test.mjs
+node tests/lc133_engine.test.mjs
+node tests/lc134_engine.test.mjs
+node tests/content_post.test.mjs
+node tests/push.test.mjs
+node tests/backup.test.mjs
+node tests/feed.test.mjs
+node tests/mail.test.mjs
+node tests/arena_week1.test.mjs
+node tests/arena_wallet.test.mjs
+node tests/arena_lc35.test.mjs
+
+# 4. Python, no database
+python3 tests/notes.test.py
+python3 tests/coach_truth.test.py
+python3 tests/course_text.test.py
+python3 tests/audio_script.test.py
+
+# 5. The SQL files on a local PostgreSQL 16
+python3 tests/lc57_sql.test.py
+python3 tests/lc59_sql.test.py
+python3 tests/lc85_sql.test.py
+python3 tests/lc86_sql.test.py
+python3 tests/lc89_sql.test.py
+python3 tests/lc94_sql.test.py
+python3 tests/lc95_sql.test.py
+python3 tests/lc96_sql.test.py
+python3 tests/lc97_sql.test.py
+python3 tests/lc98_sql.test.py
+python3 tests/lc99_sql.test.py
+python3 tests/lc100_sql.test.py
+python3 tests/lc101_sql.test.py
+python3 tests/lc106_sql.test.py
+python3 tests/lc107_sql.test.py
+python3 tests/lc109_sql.test.py
+python3 tests/lc122_sql.test.py
+python3 tests/lc122b_sql.test.py
+python3 tests/lc125_sql.test.py
+python3 tests/lc126_sql.test.py
+python3 tests/lc129_sql.test.py
+python3 tests/lc130_sql.test.py
+python3 tests/lc132_sql.test.py
+python3 tests/lc133_sql.test.py
+python3 tests/lc134_sql.test.py
+python3 tests/lc135_sql.test.py
+python3 tests/lc136_sql.test.py
+python3 tests/lc137_sql.test.py
+python3 tests/lc138_sql.test.py
+python3 tests/lc139_sql.test.py
+python3 tests/lc140_sql.test.py
+python3 tests/lc141_sql.test.py
+python3 tests/lc143_sql.test.py
+python3 tests/lc147_sql.test.py
+python3 tests/lc148_sql.test.py
+python3 tests/lc149_sql.test.py
+python3 tests/lc150_sql.test.py
+python3 tests/lc151_sql.test.py
+python3 tests/lc152_sql.test.py
+python3 tests/lc153_sql.test.py
+python3 tests/lc155_sql.test.py
+python3 tests/lc164_sql.test.py
+python3 tests/lc166_sql.test.py
+python3 tests/lc171_sql.test.py
+python3 tests/lc172_sql.test.py
+python3 tests/lc173_sql.test.py
+python3 tests/lc174_sql.test.py
+python3 tests/lc176_sql.test.py
+python3 tests/lc177_sql.test.py
+python3 tests/lc181_sql.test.py
+python3 tests/lc183_sql.test.py
+python3 tests/lc184_sql.test.py
+python3 tests/lc185_sql.test.py
+python3 tests/lc186_sql.test.py

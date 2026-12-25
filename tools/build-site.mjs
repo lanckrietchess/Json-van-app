@@ -32,7 +32,8 @@ export function headersFile(v) {
 export function redirectsFile(v) {
   const out = ['/ /index.html 200'];
   for (const r of v.redirects || []) out.push(r.source + ' ' + r.destination + ' ' + (r.permanent ? 308 : 307));
-  for (const r of v.rewrites || []) if (!/:rest\*/.test(r.source)) out.push(r.source.replace(/\/:\w+$/, '/*') + ' ' + r.destination + ' 200');
+  /* "/l/:code" and "/l/:code/:rest*" are one rule here (/l/*); "/r/:rest*" has only the second form: until 25 Dec 2026 it was left out, a 404 on Cloudflare */
+  for (const r of v.rewrites || []) { const line = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*') + ' ' + r.destination + ' 200'; if (!out.includes(line)) out.push(line); }
   return out.join('\n') + '\n';
 }
 export function build(out = OUT) {
