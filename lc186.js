@@ -46,6 +46,7 @@ const LC186=(()=>{
   function go(){
     /* the mistake on screen counts as seen; the last one ends the review (LC94 first_review_done) */
     try{const s=LC42._t.st();if(s&&s.m&&Array.isArray(s.m.list)&&s.m.idx+1>=s.m.list.length)LC42._t.put({m:Object.assign({},s.m,{idx:s.m.list.length,fin:true})})}catch(e){}
+    try{LC94.step("review_seen")}catch(e){}   /* LC94 looks every 4 seconds: who reads faster still counts */
     GO=Date.now();put({at:st().at||GO});
     try{LC140._t.toSchedule()}catch(e){location.hash="#system"}
   }
