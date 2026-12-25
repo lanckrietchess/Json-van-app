@@ -92,7 +92,7 @@ with sync_playwright() as p:
     # ---------- S: the script in the Social Media Manager ----------
     pg.evaluate("localStorage.setItem('lc122-tab', 'playbook'); location.hash = '#smm'"); pg.wait_for_selector('[data-lc122-script]', timeout=20000); pg.wait_for_timeout(600)
     out('S1 the script asks for the name [the switch, three texts]', pg.evaluate("[document.querySelector('[data-lc122-script] [name=ask_on]:checked').value === '1' && !document.querySelector('[data-lc122-askbox]').hidden, ['ask', 'named', 'noname'].map(n => document.querySelector('[data-lc122-script] [name=' + n + ']').value)]"))
-    pg.evaluate("(() => { const f = document.querySelector('[data-lc122-script]'); f.querySelector('[name=ask_on]:not([value=\'1\'])').click(); f.elements.ask.value = 'Which name on Chess.com?'; f.requestSubmit() })()"); pg.wait_for_timeout(600)
+    pg.evaluate("(() => { const f = document.querySelector('[data-lc122-script]'); f.querySelector('[name=ask_on]:not([value=\"1\"])').click(); f.elements.ask.value = 'Which name on Chess.com?'; f.requestSubmit() })()"); pg.wait_for_timeout(600)
     out('S2 saved [the switch and only the text that changed]', [c_[1]['p'] for c_ in CALLS if c_[0] == 'smm_script_save'][-1])
     pg.evaluate("(() => { const f = document.querySelector('[data-lc122-script]'); f.elements.named.value = 'Here you go'; f.requestSubmit() })()"); pg.wait_for_timeout(500)
     out('S3 a message without the link is refused in plain words', pg.evaluate("[...document.querySelectorAll('.toast')].map(t => t.innerText).join(' | ').indexOf('Keep {app_link}') >= 0"))
