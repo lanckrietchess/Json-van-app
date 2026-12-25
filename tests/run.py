@@ -903,7 +903,7 @@ EXPECT['lc113'] = [
   r"winner\ OK\ without\ a\ clip\ \[rpc,\ toast\]:\ \[\['social_rule_approve'\],\ True\]",
   r"Connect\ \[function\ route,\ platform,\ exact\ error\ shown\]:\ \[\['fn:/connect'\],\ \['instagram'\],\ True\]",
   r"embedded\ \[lc113\ /\ lc114\ /\ lc88\ /\ lc106\ equal\ their\ files,\ init\ \+\ afterRender\ wired,\ build\]:\ \[True,\ True,\ True,\ True,\ True,\ '9\.1[0-2][0-9]\.[0-9]+'\]",
-  re.escape("the Pro link (9.129.0) [logged, the page with the first month, the source kept]: ['lc113_dm_open', 'pro', 'ig', ['/app.html', '#new-year'], 'ig']"),
+  re.escape('the Pro link (9.129.0) [logged, the page with the first month, the source kept]: [\'lc113_dm_open\', \'pro\', \'ig\', [\'/app.html\', \'#new-year\'], \'"ig"\']'),
     r"buy\ page\ \[logged\ click,\ tier,\ src,\ went\ to\ Stripe\ with\ the\ e\-mail\]:\ \[\['lc113_dm_open'\],\ \['pro'\],\ \['ig'\],\ 'https://buy\.stripe\.com/test123\?prefilled_email=kyenzo%40gmail\.com&client_reference_id=[a-z0-9-]{8,64}'\]",
   r"ERRORS\ 0"]
 EXPECT['r2987'] = [
@@ -1513,7 +1513,7 @@ EXPECT['r9103'] = [
     re.escape("R nogames [the reason, the message on screen]: ['no_games', 'no_games', True]"),
     re.escape("R down [the reason, the message on screen]: ['site_unreachable', 'site_unreachable', True]"),
     re.escape("R engine [the reason, the message on screen]: ['engine', 'engine', True]"),
-    re.escape("U1 the ladder first [first block, steps, next step, buttons]: [True, 3, 'Your free game review', 2]"),
+    re.escape("U1 one question on top, the ladder in its fold [nothing visible above it, steps, next step, buttons]: [True, 3, 'Your free game review', 2]"),
     re.escape('U2 phone [no overflow]: 0'),
     re.escape("H1 today's session moves to the top [first block after the guide]: [True, 2, 'section']"),
     re.escape('K1 Kids mode counts its start: True'),
