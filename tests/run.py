@@ -1022,7 +1022,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-9][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132', 'r9133', 'r9134']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132', 'r9133', 'r9134', 'r9135']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -2286,6 +2286,38 @@ EXPECT['r9134'] = [re.escape(x) for x in [
   "N2 nobody said which site [no site named on the first screen, then found: Lichess]: [True, ['lichess', False, 'lee_li'], True]",
   'N3 a name typed on the first screen is not a name in the link: [False, True]',
   'F1 phone [no sideways scroll, buttons high enough]: [0, True]',
+  'ERRORS 0',
+]]
+# r9135 (9.132.0, LC186): one link, the app does the rest, the first month at the end of it; paying without an account; the Review link page with both ways
+EXPECT['r9135'] = [re.escape(x) for x in [
+  "A1 one question, and it stays [on screen, one field, says free and no e-mail, two quiet links]: [True, 1, True, ['No account? Look at one of my games', 'Write to me first']]",
+  'A2 no account: about how strong are you: Under 500,700,1000,1300,1600,1800+',
+  'A3 a name that does not exist is said on the same screen [there, the words]: [True, True]',
+  'B1 their own game, and the way on [the move they played, a way to the schedule, no sign-up]: [True, True, 0]',
+  "B2 the schedule [page, no sheet left, whose, the leak in plain words, their own board, the move they played]: ['#system', 0, 'anna_b, this is what holds you back.', 'You miss what their last move threatens', True, True]",
+  "B3 four weeks, the last one looks at their own numbers: [4, 'Stop giving pieces away', 'Look at your own numbers']",
+  'B4 the first month, with what is in it [price, until when, free days, openings, middlegame, endgame, money back, no year]: [True, True, True, True, True, True, True, True]',
+  'B5 the box is not ticked, the button waits: [False, True]',
+  'B6 nothing slides over it [toasts, bars, notes, chat button, install or Google question, sideways scroll]: [0, 0]',
+  "B7 the DM gets its messages in the right order, the funnel its steps: [['review_done', 'plan_open'], [True, True, True]]",
+  'B8 the price stays in reach, and steps aside at the payment [on the way, at the payment, seen]: [True, False, True]',
+  'C1 a tap on the button that waits says what is missing: Type your e-mail address and tick the box first.',
+  "C2 a slip in the address [asked, put right]: ['anna@gmail.com', 'anna@gmail.com']",
+  "C3 an address with a trial or Pro signs in first [the words, a sign-in button, nothing opened]: [True, True, '#system']",
+  "C4 straight to Stripe [the address, the box, the prices of the page, the free days, the words they ticked, no account needed]: ['anna@example.com', True, 999, 3900, 7, True, '']",
+  'C5 left the payment page: back on the schedule: #system',
+  "D1 paid [title, open now, one sign-in to keep it, Google, a code, the goal, Pro on this phone]: ['Welcome to Pro', True, True, True, True, True, True]",
+  "D2 signed in with another address: the purchase moves to that account [the paid session is the key, asked once, to the goal of the month]: [[{'p_session': 'cs_test_abcdefgh12345'}], '', '#my-month']",
+  "D3 inside Instagram: first to the real browser, with the paid session [button, where to]: [['Open my Pro in Safari'], '/app.html?src=dm1#upgrades?paid=cs_test_abcdefgh12345']",
+  "E1 the app, the same link and a link with their name open on the schedule: [['#system', True, 0], ['#system', True, 0], ['#system', True, 0]]",
+  'E2 "See my full schedule" is the page everybody has [short one gone, the full one there], also after a reload: [[False, True], False]',
+  'E3 on a computer [a readable column, no sideways scroll]: [True, 0]',
+  'F1 a button on the first screen of a phone, and what is in it right under the price card [visible, order]: [True, True]',
+  'F2 it goes to the address: True',
+  "G1 the app does it all [two ways, one message with one link, the price of today, the numbers]: [['The app does it all', 'I talk to them myself'], True, 'Their first month of Pro: €9.99 instead of €39 until <day>. 7 free days first. They pay with only an e-mail address.', 'Opened your link 40 | Gave their username 30 | Saw their mistake 20 | Saw their schedule 18 | Saw the first month 12 | Went to pay 4 | Paid or started free 2']",
+  'G2 I talk to them myself [their move, the better one, a question | what is in it, the first month, the free days, the money back | the link]: [True, True, True]',
+  'G3 is it a habit: up to five more games on this device: True',
+  "G4 from a chat: their name is filled in: ['#review-link', 'anna_b']",
   'ERRORS 0',
 ]]
 EXPECT['r9133'] = [re.escape(x) for x in [
