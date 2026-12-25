@@ -159,16 +159,21 @@ const LC126=(()=>{
   function cardPng(card,o){
     o=o||{};
     return new Promise(res=>{
-      const svg=boardSvg({fen:card.fen,from:card.from,to:card.to,bfrom:card.bfrom,bto:card.bto,flip:card.side==="b",size:480,showBest:o.showBest!==false});if(!svg){res("");return}
+      const svg=boardSvg({fen:card.fen,from:card.from,to:card.to,bfrom:card.bfrom,bto:card.bto,flip:card.side==="b",size:o.big?960:480,showBest:o.showBest!==false});if(!svg){res("");return}
       const img=new Image();
       img.onload=()=>{
         try{
-          const cv=D.createElement("canvas"),W=480,cap=card.text?120:76;cv.width=W;cv.height=W+cap;const g=cv.getContext("2d");
+          const cv=D.createElement("canvas");
+          if(o.big){/* 9.131.0: a picture for a chat (LC185): sharp on a phone, and the words can be read at 250 pixels wide */
+            const S=960,cap2=222;cv.width=S;cv.height=S+cap2;const c=cv.getContext("2d"),ff=" system-ui,-apple-system,Segoe UI,Roboto,sans-serif";c.fillStyle="#0f172a";c.fillRect(0,0,S,S+cap2);c.drawImage(img,0,0,S,S);
+            c.fillStyle="#38bdf8";c.font="700 56px"+ff;c.fillText(String(card.title||"").slice(0,32),36,S+76);c.fillStyle="#e2e8f0";c.font="38px"+ff;wrapLines(c,card.text||"",S-72).slice(0,1).forEach(l=>c.fillText(l,36,S+134));
+            c.fillStyle="#94a3b8";c.font="26px"+ff;c.fillText("Lanckriet Chess · "+(o.foot||""),36,S+192);res(cv.toDataURL("image/png"));return}
+          const W=480,cap=card.text?120:76;cv.width=W;cv.height=W+cap;const g=cv.getContext("2d");
           g.fillStyle="#0f172a";g.fillRect(0,0,W,W+cap);g.drawImage(img,0,0,W,W);
           g.fillStyle="#38bdf8";g.font="700 20px system-ui,-apple-system,Segoe UI,Roboto,sans-serif";g.fillText(String(card.title||"Your biggest mistake").slice(0,48),16,W+32);
           g.fillStyle="#cbd5e1";g.font="15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
           wrapLines(g,card.text||"",W-32).slice(0,3).forEach((l,i)=>g.fillText(l,16,W+58+i*20));
-          g.fillStyle="#64748b";g.font="12px system-ui,sans-serif";g.fillText("Lanckriet Chess · red = played, green = better",16,W+cap-10);
+          g.fillStyle="#64748b";g.font="12px system-ui,sans-serif";g.fillText("Lanckriet Chess · "+(o.foot||"red = played, green = better"),16,W+cap-10);
           res(cv.toDataURL("image/png"));
         }catch(e){res("")}
       };

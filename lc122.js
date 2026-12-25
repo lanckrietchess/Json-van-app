@@ -323,7 +323,7 @@ const LC122=(()=>{
     const own=onbOwn(),src=V.onbSrc||"tiktok",known=ONB_SRC.some(x=>x[0]===src),url=generalUrl(src),T=onbTpl();
     const gs=(V.onbStats&&V.onbStats.general)||[],ps=(V.onbStats&&V.onbStats.personal)||{},g=gs.find(x=>x.source===onbSlug(src));
     const L=((V.onbLeads&&V.onbLeads.leads)||[]).filter(l=>l.platform==="instagram"||l.platform==="facebook").slice(0,30);
-    let h='<section class="lc122-card lc122-onb" data-lc122-onbcard><h3>'+ic("link")+(own?" All Links &amp; Checkout Hub</h3>":" Onboarding &amp; DM Links</h3>")+(own&&typeof LC155!=="undefined"?LC155.hubHTML()+'<h4>Onboarding links</h4>':"")
+    let h='<section class="lc122-card lc122-onb" data-lc122-onbcard><h3>'+ic("link")+(own?" All Links &amp; Checkout Hub</h3>":" Onboarding &amp; DM Links</h3>")+(own&&typeof LC185!=="undefined"?LC185.hubHTML():"")+(own&&typeof LC155!=="undefined"?LC155.hubHTML()+'<h4>Onboarding links</h4>':"")
       +'<div class="lc122-onbpart"><h4>A. General DM onboarding link</h4><p class="small muted">For TikTok and every other outreach. Whoever taps it lands in the app in a DM with you: Kyenzo\'s welcome, their Chess.com / Lichess username (one question), the TrimBot review of their last lost game, then the Pro tour. Every new person becomes a lead here once they give their chess name.</p>'
       +'<div class="lc122-onbrow2"><label class="small">Source <select data-lc122-onbsrc>'+ONB_SRC.map(x=>'<option value="'+x[0]+'"'+(x[0]===src?" selected":"")+">"+E(x[1])+"</option>").join("")+'<option value="other"'+(known?"":" selected")+">Other…</option></select></label>"
       +(known?"":'<label class="small">Name <input data-lc122-onbother value="'+E(src)+'" maxlength="24" placeholder="e.g. youtube-shorts"></label>')
@@ -1279,13 +1279,16 @@ const LC122=(()=>{
   }
   /* 9.102.0: the conversation script: +200 Elo, "what did you already try?", your answer per method, then the free Game Review link */
   const SCRIPT_KEYS=[["puzzles","Puzzles / tactics"],["videos","YouTube / videos"],["openings","Opening theory"],["play","Just playing a lot"],["courses","Courses / books"],["coach","A coach / lessons"],["engine","The engine / game review"],["nothing","Nothing yet"],["other","Anything else"]];
+  const SCRIPT_NAME=[["ask","After your answer: the question for their username"],["named","They gave it: the message with their link ({app_link})"],["noname","They gave no name: the link anyway ({app_link})"]];   /* 9.131.0, LC185 */
   function scriptCardHTML(){
     const r=V.scr;if(!r||r.ok===false)return"";const sc=r.script||{},cu=r.custom||{};
     const ta=(k,l,rows)=>'<label>'+E(l)+(cu[k]?' <em class="lc122-tag">your text</em>':' <span class="small muted">(default)</span>')+'<textarea name="'+k+'" rows="'+(rows||2)+'" maxlength="600">'+E(sc[k]||"")+"</textarea></label>";
-    return'<section class="lc122-card" data-lc122-scriptcard><h2>'+ic("comments")+' Conversation script: +200 Elo, what they tried, your answer</h2>'
-      +'<p class="small muted">The order: your opener asks how their chess is going, its follow-up asks what holds them back from +200 Elo. Their answer gets the draft below (“what did you already try?”). Their answer to that gets YOUR answer for the method they name, then the free Game Review and personal training schedule with their app link (the bridge above). Every text is a draft you send yourself. Empty a field to go back to the default.</p>'
+    return'<section class="lc122-card" data-lc122-scriptcard><h2>'+ic("comments")+' Conversation script: +200 Elo, what they tried, your answer, their chess name</h2>'
+      +'<p class="small muted">The order: your opener asks how their chess is going, its follow-up asks what holds them back from +200 Elo. Their answer gets the draft below (“what did you already try?”). Their answer to that gets YOUR answer for the method they name, and the question for their Chess.com or Lichess username. Their name goes into the link, so the app starts with the review of their own last lost game. A name they already gave is not asked again. Every text is a draft you send yourself. Empty a field to go back to the default.</p>'
       +'<form class="lc122-form" data-lc122-script><label class="lc122-chk"><input type="checkbox" name="on"'+(sc.on!==false?" checked":"")+'> Ask what they tried before the Game Review link</label>'
       +ta("tried","The question after their +200 Elo answer",2)+SCRIPT_KEYS.map(k=>ta(k[0],"When they tried: "+k[1],3)).join("")
+      +'<label class="lc122-chk"><input type="checkbox" name="ask_on"'+(sc.ask_on!==false?" checked":"")+'> Ask for their chess name before the link (off = the link at once, with the bridge above)</label>'
+      +SCRIPT_NAME.map(k=>ta(k[0],k[1],2)).join("")
       +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">Save the script</button></div></form></section>';
   }
   function pageHTML(){
@@ -1512,8 +1515,8 @@ const LC122=(()=>{
     if(f.matches("[data-lc122-baform]")){e.preventDefault();V.baform={name:val("name"),note:val("note"),view:val("view"),days:val("days"),platform:val("platform")};runAiDrafts(f);return}
     if(f.matches("[data-lc122-bform]")){e.preventDefault();V.bform={name:val("name"),template:val("template"),view:val("view"),days:val("days"),platform:val("platform"),pause:val("pause"),fallback:val("fallback"),replace:!!val("replace")};
       V.bpv={ok:true,total:0,api:0,manual:0,rows:[],loading:true};V.bpv=await rpc("smm_bulk_preview",{p_ws:WS,p:{template:V.bform.template,view:V.bform.view,days:+V.bform.days||60,platform:V.bform.platform||null}});paint();return}
-    if(f.matches("[data-lc122-script]")){e.preventDefault();const p={on:!!val("on")},sc0=(V.scr&&V.scr.script)||{},cu0=(V.scr&&V.scr.custom)||{};["tried"].concat(SCRIPT_KEYS.map(k=>k[0])).forEach(k=>{const v=val(k);if(cu0[k]||String(v).trim()!==String(sc0[k]||"").trim())p[k]=v});   /* an unchanged default stays the default */
-      const r=await rpc("smm_script_save",{p_ws:WS,p:p});say(r.ok?"Script saved.":r.error==="too_long"?"At most 600 characters per answer.":why(r),r.ok?"good":"bad");if(r.ok){V.scr=await rpc("smm_script_get",{p_ws:WS});paint()}return}
+    if(f.matches("[data-lc122-script]")){e.preventDefault();const p={on:!!val("on"),ask_on:!!val("ask_on")},sc0=(V.scr&&V.scr.script)||{},cu0=(V.scr&&V.scr.custom)||{};["tried"].concat(SCRIPT_KEYS.map(k=>k[0]),SCRIPT_NAME.map(k=>k[0])).forEach(k=>{const v=val(k);if(cu0[k]||String(v).trim()!==String(sc0[k]||"").trim())p[k]=v});   /* an unchanged default stays the default */
+      const r=await rpc("smm_script_save",{p_ws:WS,p:p});say(r.ok?"Script saved.":r.error==="too_long"?"At most 600 characters per answer.":r.error==="needs_link"?"Keep {app_link} in the messages with the link.":why(r),r.ok?"good":"bad");if(r.ok){V.scr=await rpc("smm_script_get",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-funnel]")){e.preventDefault();const r=await rpc("smm_funnel_save",{p_ws:WS,p:{bridge_text:val("bridge"),bridge_on:!!val("bridge_on"),auto_open_drafts:!!val("auto")}});say(r.ok?"Saved.":r.error==="too_long"?"At most 700 characters.":why(r),r.ok?"good":"bad");if(r.ok){V.sty=await rpc("smm_style",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-invform]")){e.preventDefault();const r=await rpc("smm_invite_create",{p_ws:WS,p_lead:f.getAttribute("data-id"),p_paste:"",p_username:String(val("user")||"").trim(),p_site:val("site"),p_name:""});
       if(!r.ok){say(r.error==="bad_username"?"That username does not look right.":r.error==="owner_workspace_only"?"App links are for the Lanckriet Chess workspace.":why(r),"bad");return}

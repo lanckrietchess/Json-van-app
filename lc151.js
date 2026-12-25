@@ -133,6 +133,7 @@ const LC151=(()=>{
       +linkRow("Bio and posts",L.bio,(d.links||[]).filter(l=>l.code===p.slug).map(l=>l.clicks+" clicks · "+l.students+" students").join(""))
       +linkRow("ManyChat",L.manychat,"Fills in their Chess.com username: their free game review starts at once. Replace {{username}} with your ManyChat field.")
       +linkRow("Straight into the app",L.app,"")
+      +(typeof LC185!=="undefined"&&!adm?LC185.hubHTML():"")   /* 9.131.0: a link with somebody's username in it */
       +(otherLinks.length?'<p class="lc151-note">Your other links:</p>'+otherLinks.map(l=>linkRow(l.label||l.code,HOST+"/l/"+l.code,l.clicks+" clicks · "+l.students+" students")).join(""):"")
       +'<div class="lc151-row"><input class="lc151-in" data-lc151-newcode placeholder="new-code (a-z, 0-9, -)" maxlength="24" aria-label="New link code"><input class="lc151-in" data-lc151-newlabel placeholder="Where you use it (YouTube, Instagram…)" maxlength="80" aria-label="Where you use it"><button type="button" class="lc151-btn sm pri" data-lc151-newlink>'+ic("plus")+" Make a new link</button></div></div>"
       +'<div class="lc151-card"><h2>'+ic("users")+" Your students ("+(d.students||[]).length+')</h2><div class="lc151-row"><textarea class="lc151-in lc151-grow" data-lc151-msg rows="2" maxlength="1000" placeholder="A message to all your signed-in students (in their direct messages in the app)"></textarea><button type="button" class="lc151-btn sm pri" data-lc151-send>'+ic("paper-plane")+" Send to all</button></div>"

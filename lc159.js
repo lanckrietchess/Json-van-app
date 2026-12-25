@@ -38,7 +38,7 @@
     S.fresh=fresh&&!fl;
     if(dmOn&&!(au&&au.access_token)&&!has&&(fresh||fl)&&(!hash||hash==="home"||hash==="dm")){
       var kn=name(q.u)||(fl&&NAME.test(flow.u||"")&&!st.err?{u:flow.u,site:flow.site}:null);
-      if(kn&&!st.err){S.u=kn.u;S.site=q.u?(q.site==="lichess"?"lichess":kn.site||"chesscom"):kn.site||"chesscom";return"busy"}
+      if(kn&&!st.err){S.u=kn.u;S.site=q.u?(q.site==="lichess"?"lichess":kn.site||(q.site?"chesscom":"")):kn.site||"chesscom";return"busy"}
       return"box";
     }
     return"load";
@@ -65,7 +65,7 @@
   function busyHTML(t,sub){return FACE+'<p class="m" role="status" aria-live="polite"><b>'+t+"</b>"+(sub?"<br>"+E(sub):"")+'</p><div class="bar" aria-hidden="true"><i></i></div>'}
   var SITE={chesscom:"Chess.com",lichess:"Lichess"};
   function paint(h,cls){if(!el)return;el.className=cls||"";q1(".b").innerHTML=h}
-  function busy(){paint(busyHTML("Reading the games of "+E(S.u)+" on "+(SITE[S.site]||"Chess.com")+"…","Your last lost game opens in a moment, mistake by mistake."))}
+  function busy(){paint(busyHTML("Reading the games of "+E(S.u)+(S.site?" on "+(SITE[S.site]||"Chess.com"):"")+"…","Your last lost game opens in a moment, mistake by mistake."))}
   function box(v,err){S.kind="box";S.sent=false;paint(boxHTML(v,err));if(err){var i=q1("input");if(i)try{i.focus()}catch(e){}}}
   /* which site knows this name: 1 = yes, -1 = no, 0 = no answer */
   function ask(url,cb){var c=null,t=0,done=false,end=function(v){if(done)return;done=true;clearTimeout(t);cb(v)};
