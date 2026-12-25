@@ -1022,7 +1022,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-9][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132', 'r9133']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -2257,6 +2257,28 @@ EXPECT['r9132'] = [re.escape(x) for x in [
     'Z1 one count of the opening lines [the plans page and the offer page agree, more than 1,000]: [True, True]',
     "P1 the page [headline, both pictures load, privacy + terms + how to stop, no sideways scroll]: ['Film one chess lesson. Post it everywhere.', [True, True], True, 0]",
     "P2 a request [an empty name is asked for, what is sent, thank you]: ['Your name, please.', 'Creator: @tomchess', 'tom@example.com', 'Thank you. Kyenzo answers by e-mail.']",
+]] + ['ERRORS 0']
+EXPECT['r9133'] = [re.escape(x) for x in [
+    "A1 the makers page has a way in: ['Log in', '/app.html#smm']",
+    "A2 the log-in card [Google and a password, nothing over it, still on its page, no sideways scroll]: [True, 'free', '#smm', 0, 0]",
+    "A3 a wrong password [plain words, the box is empty again, not signed in]: [True, '', False]",
+    "A4 the right one opens the workspace [the address in small letters, the page, the name of this device]: ['review@lanckrietchess.com', ['#smm', 'review@lanckrietchess.com', 0]]",
+    'A5 the password is kept nowhere: True',
+    'A6 no mail question over the work: 0',
+    "A7 the Business menu holds this tool, and only this tool: [True, '#smm']",
+    "A8 after a reload still in: ['#smm', True, True]",
+    "B1 a player [no manager, the reason with the address, the way to ask]: ['none', True, True, 0]",
+    'C1 the list [a partner has it by himself, what is connected, no sideways scroll]: [1, True, 0]',
+    "C2 given [address and name to the server, in the list]: [{'p_email': 'bob@club.be', 'p_name': 'Bob Peters', 'p_on': True}, True]",
+    'C3 the invite [the first name, the address of the page, the e-mail to use]: [True, True, True]',
+    'C4 stop [asked first, off in the list, can be switched on again]: [True, False, [True, True]]',
+    'C5 the owner has no switch for himself: 0',
+    'D1 a partner [only you, switched off at first, no list of others]: [True, False, 0]',
+    "D2 lets him in [to the server, and it says so]: [{'p_ws': '22222222-2222-2222-2222-222222222222', 'p_on': True}, [True, True]]",
+    'E1 /connect/youtube [the answer goes on to the function, as it came]: /functions/v1/social/smm/callback/youtube?state=w.youtube.1.2.ab&code=4%2F0Ab-c_d&scope=a%20b',
+    "E2 refused at Google, or another platform: ['/functions/v1/social/smm/callback/youtube?error=access_denied&state=x', '/functions/v1/social/smm/callback/tiktok']",
+    "E3 without an answer, or an unknown name: the workspace: ['/app.html#smm', '/app.html#smm']",
+    'E4 the page asks nothing from anywhere else: 0',
 ]] + ['ERRORS 0']
 EXPECT['r9126'] = [
     re.escape('G1 Instagram, New Year offer, Sign in [the Google button is there, says it opens Safari, fits, no sideways scroll]: [True, \'"(opens Safari)"\', True, True]'),

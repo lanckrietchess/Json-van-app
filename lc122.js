@@ -55,7 +55,11 @@ const LC122=(()=>{
   const say=(m,k)=>{try{toast(m,k||"")}catch(e){}};
   const isOwner=()=>{try{return !!((typeof LC49!=="undefined"&&LC49.owner())||Admin.active)}catch(e){return false}};
   const isBiz=()=>{try{return !!V71.studio().business}catch(e){return false}};
-  const allowed=()=>isOwner()||isBiz();
+  const allowed=()=>isOwner()||isBiz()||toolOn();
+  /* 9.130.0 (LC184): somebody the owner gave the tool to (a coach without a profit split, the account of the reviewers): the server says so, the
+     device remembers it for that e-mail address, so the menu shows it */
+  const mail=()=>{try{const s=LC26.sync.session();return s&&s.email?String(s.email).toLowerCase():""}catch(e){return""}};
+  const toolOn=()=>{const m=mail();return !!m&&lsGet("lc122-tool","")===m};
   const cfg=()=>{try{return LC26.sync.cfg()}catch(e){return{url:"",key:""}}};
   async function tok(){try{return await LC26.sync.token()}catch(e){return""}}
   async function rpc(name,args){
@@ -132,6 +136,8 @@ const LC122=(()=>{
   async function boot(){
     B=await rpc("smm_bootstrap",{});
     if(!B||B.ok===false){paint();return}
+    if((B.workspaces||[]).length&&!B.admin)lsSet("lc122-tool",mail());else if(toolOn())lsSet("lc122-tool","");
+    try{Nav5.paintBiz()}catch(e){}
     const list=B.workspaces||[];const keep=lsGet("lc122-ws","");
     WS=(list.find(w=>w.id===keep)||list[0]||{}).id||"";
     if(WS)await loadState();else paint();
@@ -159,9 +165,39 @@ const LC122=(()=>{
         const first=((l&&l.snapshots)||[])[0],id=V.snapId&&((l&&l.snapshots)||[]).some(x=>x.id===V.snapId)?V.snapId:first&&first.id;
         if(id&&!(V.snap&&V.snap.snapshot&&V.snap.snapshot.id===id)){V.snapId=id;V.snap=await rpc("smm_snapshot_get",{p_ws:WS,p_id:id})}
         if(V.cmpId&&!(V.cmp&&V.cmp.snapshot&&V.cmp.snapshot.id===V.cmpId))V.cmp=await rpc("smm_snapshot_get",{p_ws:WS,p_id:V.cmpId})}
-      else if(t==="accounts"||t==="import"){V.sync=await rpc("smm_sync_list",{p_ws:WS})}
+      else if(t==="accounts"||t==="import"){const own=t==="accounts"&&B&&B.admin&&wsKind()==="owner",[sy,al]=await Promise.all([rpc("smm_sync_list",{p_ws:WS}),own?rpc("smm_access_list",{}):null]);V.sync=sy;if(al)V.acl=al}
     }catch(e){console.error("lc122",e)}
     if(my===busy&&t===tab)paint();
+  }
+
+  const wsKind=()=>((S&&S.workspace)||{}).kind||"";
+  /* ---------------- 9.130.0 (LC184): the log-in, who has the tool, who may look in ---------------- */
+  function gateHTML(){
+    const m=mail();
+    if(!m)return'<section class="lc122-card lc122-login" data-lc122-gate="in"><h1>Log in to your workspace</h1><p>Your messages, comments, videos and numbers of Instagram, YouTube and TikTok in one place.</p>'
+      +'<button type="button" class="btn btn-primary lc39-google" data-lc39-google>Continue with Google</button>'
+      +'<p class="small muted lc122-or">or with an e-mail address and password</p>'
+      +'<form data-lc122-login class="lc122-form"><label>E-mail address<input name="email" type="email" autocomplete="username" required maxlength="200"></label><label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="200"></label>'
+      +'<div class="btn-row"><button class="btn btn-ghost" type="submit">Log in</button></div><p class="small" data-lc122-loginmsg aria-live="polite"></p></form>'
+      +'<p class="small muted">No workspace yet? <a href="/creators">See what it does and ask for one</a>.</p></section>';
+    if(!B)return'<section class="lc122-card lc122-login" data-lc122-gate="wait"><p class="muted">One moment…</p></section>';
+    if(B.ok===false)return'<section class="lc122-card lc122-login" data-lc122-gate="err"><p class="lc122-err">'+E(why(B))+"</p></section>";
+    return'<section class="lc122-card lc122-login" data-lc122-gate="none"><h1>No workspace on this address</h1><p>You are signed in as <b>'+E(m)+'</b>. This address has no workspace yet, or its access was stopped.</p>'
+      +'<div class="btn-row"><a class="btn btn-primary" href="/creators">Ask for a workspace</a><a class="btn btn-ghost" href="#account">Sign in with another address</a></div></section>';
+  }
+  const invite=p=>"Hi"+(p.name?" "+String(p.name).split(" ")[0]:"")+", your workspace is ready.\n\n1. Open "+APP_URL+"app.html#smm\n2. Press Continue with Google and pick "+p.email+"\n3. Go to Settings and connect your Instagram, YouTube and TikTok\n\nOnly you can open it. Questions? Just ask me.";
+  function accessHTML(){
+    if(!(B&&B.admin&&wsKind()==="owner"))return"";
+    const L=(V.acl&&V.acl.people)||[],st=p=>!p.active?'<span class="lc122-err">access is off</span>':p.open?'<span class="lc122-ok">workspace open</span>'+(p.accounts&&p.accounts.length?" · "+E(p.accounts.map(a=>({instagram:"Instagram",tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[a]||a)).join(", ")):" · nothing connected yet"):p.signed_up?"signed in, has not opened it yet":"has not signed in yet";
+    return'<section class="lc122-card" data-lc122-acl><h2>'+ic("handshake")+' Give this tool to a partner</h2><p class="small muted">Your partner gets an own workspace, with own accounts, leads and videos. You do not see what is in it, unless your partner lets you in. The people of Business partners have it by themselves.</p>'
+      +'<form data-lc122-aclform class="lc122-form"><div class="lc122-grid"><label>Name<input name="name" maxlength="80" placeholder="Chess club Ostend"></label><label>E-mail address they sign in with<input name="email" type="email" required maxlength="200" placeholder="name@gmail.com"></label></div><div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Give access</button></div></form>'
+      +(V.acl&&V.acl.ok===false?'<p class="lc122-err small">'+E(why(V.acl))+"</p>":L.length?L.map((p,i)=>'<div class="lc122-acc" data-lc122-aclrow="'+E(p.email)+'"><div><b>'+E(p.name||p.email)+"</b><small>"+(p.name?E(p.email)+" · ":"")+st(p)+(p.lets_you_in?" · lets you in":"")+"</small></div>"
+          +'<div class="btn-row">'+(p.active?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aclcopy="'+i+'">'+ic("copy")+' Copy the invite</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-aclstop="'+E(p.email)+'">Stop</button>':'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aclon="'+E(p.email)+'">Switch on again</button>')+"</div></div>").join(""):V.acl?'<p class="small muted">Nobody yet.</p>':"")+"</section>";
+  }
+  function supportHTML(){
+    if(!B||B.admin||wsKind()==="owner"||!canOwn())return"";
+    const on=!!(((S&&S.workspace)||{}).settings||{}).support_access;
+    return'<section class="lc122-card" data-lc122-support><h2>'+ic("lock")+' Who can open this workspace</h2><p class="small">'+(on?"You, and Lanckriet Chess to help you.":"Only you.")+'</p><label class="lc122-sw"><input type="checkbox" data-lc122-supportsw'+(on?" checked":"")+"> Let Lanckriet Chess look in to help me</label><p class=\"small muted\">Switch it off again when the question is solved.</p></section>";
   }
 
   /* ---------------- HTML ---------------- */
@@ -454,6 +490,7 @@ const LC122=(()=>{
         +'<label>Model (optional)<input name="model" maxlength="80" value="'+E(ai?ai.model:"")+'" placeholder="picked by Test"></label>'
         +'<label>API key<input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="'+(ai&&ai.has_key?"leave empty to keep "+E(ai.key_hint):"paste the key")+'"></label></div>'
         +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save</button>'+(ai&&ai.has_key?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aitest>Test</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-aidel>Delete the key</button>':"")+"</div></form>":"")+"</section>";
+    h+=accessHTML()+supportHTML();
     if(w.capture_key)h+='<section class="lc122-card"><h2>Capture endpoint</h2><p class="small muted">Follows and likes have no Instagram webhook. Another tool (Make, Zapier, a phone shortcut) can report them here; each one becomes a lead card with an opener draft (never sent by itself). Keep the key private.</p>'
       +'<code class="lc122-code">POST '+E(w.capture_url)+'</code><code class="lc122-code">{"key":"'+E(w.capture_key)+'","handle":"username","event":"follow","topic":"","post":""}</code><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-copytext="'+E(w.capture_key)+'">'+ic("copy")+" Copy the key</button></div></section>";
     return h;
@@ -1041,10 +1078,9 @@ const LC122=(()=>{
     return LC179.html(a);
   }
   function bodyHTML(){
-    if(!allowed())return'<p class="muted">The Social Media Manager is part of the Business tools.</p>';
     if(!B)return'<p class="muted">Loading…</p>';
     if(B.ok===false)return'<p class="lc122-err">'+E(why(B))+"</p>";
-    if(!WS)return'<p class="muted">No workspace yet. Business partners get one automatically; ask Kyenzo if yours is missing.</p>';
+    if(!WS)return'<p class="muted">No workspace yet. Ask Kyenzo.</p>';
     if(!S)return'<p class="muted">Loading…</p>';
     if(S.ok===false)return'<p class="lc122-err">'+E(why(S))+"</p>";
     return({inbox:inboxHTML,queue:queueHTML,bulk:bulkHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
@@ -1248,7 +1284,9 @@ const LC122=(()=>{
       +ta("tried","The question after their +200 Elo answer",2)+SCRIPT_KEYS.map(k=>ta(k[0],"When they tried: "+k[1],3)).join("")
       +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">Save the script</button></div></form></section>';
   }
-  function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
+  function pageHTML(){
+    if((!allowed()&&!((B&&B.workspaces)||[]).length)||(B&&B.ok!==false&&!B.admin&&!(B.workspaces||[]).length))return'<section class="lc122">'+gateHTML()+"</section>";
+    return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
   /* 9.95.0: TikTok's own login page only says "client_key": this panel says what TikTok accepts and what to fix */
   let TTCHK=null;
   function ttCheckHTML(){const c=TTCHK;if(!c)return"";
@@ -1386,6 +1424,10 @@ const LC122=(()=>{
       if(r.ok&&r.text){const ta=Q("textarea",d.el);if(ta)ta.value=r.text;say("Rephrased. Check it, then send.","good")}else say("AI: "+(r.error||"no answer"),"bad");return}
     const ad=t.closest("[data-lc122-aidraft]");if(ad){ad.disabled=true;const r=await fn("/ai",{ws:WS,action:"draft",lead:ad.getAttribute("data-lc122-aidraft")});ad.disabled=false;
       const out=Q("[data-lc122-aiout]");if(out)out.innerHTML=r.ok?'<div class="lc122-pre">'+E(r.text)+'</div><button type="button" class="btn btn-ghost btn-sm" data-lc122-copytext="'+E(r.text)+'">'+ic("copy")+" Copy</button>":'<p class="lc122-err">'+E(r.error||"No answer")+"</p>";return}
+    const ac=t.closest("[data-lc122-aclcopy]");if(ac){const p=((V.acl&&V.acl.people)||[])[+ac.getAttribute("data-lc122-aclcopy")];let ok=false;if(p)try{ok=await copyText(invite(p))}catch(x){}say(ok?"Copied. Paste it in a message.":"Could not copy.",ok?"good":"bad");return}
+    const as=t.closest("[data-lc122-aclstop],[data-lc122-aclon]");if(as){const stop=as.hasAttribute("data-lc122-aclstop"),em=as.getAttribute(stop?"data-lc122-aclstop":"data-lc122-aclon");
+      if(stop&&!confirm("Stop the access of "+em+"? The workspace closes and its accounts rest. Nothing in it is lost: switch it on again and it goes on."))return;
+      const r=await rpc("smm_access_set",{p_email:em,p_name:"",p_on:!stop});say(r&&r.ok?(stop?"Access stopped.":"Access is on again."):why(r||{}),r&&r.ok?"good":"bad");V.acl=await rpc("smm_access_list",{});paint();return}
     const ct=t.closest("[data-lc122-copytext]");if(ct){let ok=false;try{ok=await copyText(ct.getAttribute("data-lc122-copytext"))}catch(x){}say(ok?"Copied.":"Could not copy.");return}
     const tc=t.closest("[data-lc122-ttcheck]");if(tc){const r=await fn("/connect",{ws:WS,platform:"tiktok_check"});TTCHK=r.check||{ready:false,error:r.error};paint();return}
     const cn=t.closest("[data-lc122-connect]");if(cn){const pf=cn.getAttribute("data-lc122-connect"),r=await fn("/connect",{ws:WS,platform:pf,basic:cn.getAttribute("data-basic")==="1"});
@@ -1424,6 +1466,7 @@ const LC122=(()=>{
   async function onChange(e){
     const t=e.target;if(!t||!t.closest||!t.closest("[data-lc122-page]"))return;
     if(t.matches("[data-lc122-ws]")){WS=t.value;V={};S=null;paint();loadState();return}
+    if(t.matches("[data-lc122-supportsw]")){const on=t.checked,r=await rpc("smm_support_access",{p_ws:WS,p_on:on});if(r&&r.ok){S.workspace.settings=Object.assign({},S.workspace.settings||{},{support_access:on});say(on?"Lanckriet Chess can look in now.":"Only you can open it again.","good")}else say(why(r||{}),"bad");paint();return}
     if(t.matches("[data-lc122-onbsrc]")){V.onbSrc=t.value==="other"?"other-source":t.value;paint();return}
     if(t.matches("[data-lc122-onbv]")){V.onbV=t.value;paint();return}
     if(t.matches("[data-lc122-onbother]")){V.onbSrc=onbSlug(t.value);paint();return}
@@ -1450,6 +1493,13 @@ const LC122=(()=>{
   const kv=txt=>{const o={};String(txt||"").split(/\r?\n/).forEach(l=>{const i=l.indexOf(":");if(i<1)return;const k=l.slice(0,i).trim().toLowerCase(),v=l.slice(i+1).split(",").map(s=>s.trim()).filter(Boolean);if(k&&v.length)o[k]=v});return o};
   async function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const val=n=>{const x=f.elements[n];return x?(x.type==="checkbox"?x.checked:x.value):undefined};
+    if(f.matches("[data-lc122-login]")){e.preventDefault();const m=Q("[data-lc122-loginmsg]",f),b=Q("button[type=submit]",f);if(b)b.disabled=true;if(m)m.textContent="Logging in…";
+      const r=await LC26.sync.password(val("email"),val("password"));f.elements.password.value="";if(b)b.disabled=false;
+      if(!r.ok){if(m)m.textContent=r.error;return}
+      B=null;try{await LC39.signedIn(r.email)}catch(x){}return}
+    if(f.matches("[data-lc122-aclform]")){e.preventDefault();const r=await rpc("smm_access_set",{p_email:val("email"),p_name:val("name"),p_on:true});
+      if(!r||!r.ok){say(r&&r.error==="email"?"That is not an e-mail address.":why(r||{}),"bad");return}
+      V.acl=await rpc("smm_access_list",{});say("Done. Copy the invite and send it.","good");paint();return}
     if(f.matches("[data-lc122-qimp]")){e.preventDefault();qImport(f);return}
     if(f.matches("[data-lc122-onbq]")){e.preventDefault();V.onbQ=String(val("q")||"").trim();V.onbLeads=null;paint();await loadOnb();paint();return}
     if(f.matches("[data-lc122-onbtpl]")){e.preventDefault();const r=await rpc("smm_onboard_msg_save",{p_ws:WS,p_personal:val("p"),p_general:val("g")});
@@ -1527,7 +1577,7 @@ const LC122=(()=>{
     tab=lsGet("lc122-tab","inbox");if(tab==="steps")tab="playbook";if(!TABS.some(t=>t[0]===tab))tab="inbox";
     view.innerHTML='<div data-lc122-page>'+pageHTML()+"</div>";
     try{const h=String(location.hash||""),m=h.match(/[?&](connected|error)=([^&]*)/);if(m){const pl=/tiktok/.test(h)?"TikTok":/youtube/.test(h)?"YouTube":"Instagram";say(m[1]==="connected"?pl+" is connected.":pl+" not connected: "+decodeURIComponent(m[2])+" (the reason is also in Activity).",m[1]==="connected"?"good":"bad");history.replaceState(null,"",location.pathname+location.search+"#"+ROUTE);tab="accounts"}}catch(e){}
-    if(allowed())boot();
+    if(allowed()||mail())boot();
     const iv=setInterval(async()=>{try{
       if(tab!=="inbox"||!WS||D.visibilityState!=="visible"||!Q("[data-lc122-page]"))return;
       const ta=Q("[data-lc122-compose] textarea"),typing=ta&&(D.activeElement===ta||ta.value!==ta.defaultValue);
@@ -1539,7 +1589,7 @@ const LC122=(()=>{
   }
   function css(){
     if(Q("#lc122-css"))return;const s=D.createElement("style");s.id="lc122-css";
-    s.textContent=".lc122{display:grid;gap:12px;max-width:1100px;margin:0 auto;min-width:0}.lc122 h1{margin:2px 0}.lc122-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
+    s.textContent=".lc122-login{max-width:460px;margin:24px auto;padding:22px 18px;gap:12px}.lc122-login h1{font-size:22px;margin:0}.lc122-login p{margin:0}.lc122-or{text-align:center}.lc122-login .btn{min-height:48px}.lc122{display:grid;gap:12px;max-width:1100px;margin:0 auto;min-width:0}.lc122 h1{margin:2px 0}.lc122-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
       +".lc122-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end}.lc122-ws{display:grid;gap:4px;font-size:13px;color:#cbd5e1}"
       +".lc122-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:6px}.lc122-groups button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:48px;padding:6px 4px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:800;font-size:13px}.lc122-groups button[aria-selected=true]{background:#38bdf8;color:#0f172a;border-color:#38bdf8}.lc122-groups em{font-style:normal;background:#0f172a;color:#38bdf8;border-radius:999px;padding:0 6px;font-size:11px}@media(max-width:520px){.lc122-groups{grid-template-columns:repeat(3,minmax(0,1fr))}.lc122-groups span{font-size:12px}}.lc122-tabs button[hidden]{display:none}"
       +".lc122-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.lc122-tabs button{flex:0 0 auto;display:flex;gap:6px;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:14px}"
@@ -1591,9 +1641,12 @@ const LC122=(()=>{
       D.addEventListener("dragover",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(z){e.preventDefault();z.classList.add("is-over")}});
       D.addEventListener("dragleave",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(z)z.classList.remove("is-over")});
       D.addEventListener("drop",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(!z)return;e.preventDefault();z.classList.remove("is-over");if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)qFiles([...e.dataTransfer.files])});
+      window.__lcTool=toolOn;   /* Nav5: the Business menu for somebody who has only this tool */
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="Social Media Manager";ROUTE_TITLES[ROUTE]="social media manager"}catch(e){}}
       try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc122){lv.__lc122=1;lv.minLevel=r=>r===ROUTE?1:o(r)}}catch(e){}
-      try{const it=Nav5._t.BIZ.sections[0].items;if(!it.some(x=>x.href==="#"+ROUTE))it.push({href:"#"+ROUTE,icon:"comments",label:"Social Media Manager",note:"DM pipeline, comment automations, A/B scripts, DM Sales KPIs",when:allowed})}catch(e){}
+      try{const it=Nav5._t.BIZ.sections[0].items;if(!it.some(x=>x.href==="#"+ROUTE))it.push({href:"#"+ROUTE,icon:"comments",label:"Social Media Manager",note:"DM pipeline, comment automations, A/B scripts, DM Sales KPIs",when:allowed});
+        /* somebody who has only this tool sees only this tool in the Business menu */
+        it.forEach(x=>{if(x.href==="#"+ROUTE||x.__lc122)return;const o=x.when;x.__lc122=1;x.when=()=>(isOwner()||isBiz())&&(!o||!!o())})}catch(e){}
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()},300)}).observe(D.body,{childList:true,subtree:true});
     }catch(e){console.error("lc122",e)}
   }

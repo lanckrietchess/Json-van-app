@@ -69,6 +69,7 @@ create table if not exists public.lc129_guest(id bigserial primary key, token te
 create table if not exists public.lc72_msgs(id bigserial primary key, user_id uuid, from_owner boolean, kind text, body text, created_at timestamptz default now());
 create table if not exists public.smm_interactions(id bigserial primary key, lead_id uuid, body text, permalink text);`);
 psql("-d lc122e", readFileSync(ROOT + "sql/20261229140000_lc183_take_back_and_forget.sql", "utf8"));
+for (let i = 0; i < 2; i++) psql("-d lc122e", readFileSync(ROOT + "sql/20261229150000_lc184_workspace_access.sql", "utf8"));   /* 9.130.0: one rule for who may open a workspace */
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
@@ -172,6 +173,16 @@ ok("not an smm path: null", (await smm.route(new Request("https://x/functions/v1
 ok("no session: 401", (await call("/smm/sync", { ws }, null)).status === 401);
 ok("a partner on the owner's workspace: 403", (await call("/smm/sync", { ws }, "partner-jwt")).status === 403);
 ok("a member without a workspace: 403", (await call("/smm/sync", { ws: wsP }, "member-jwt")).status === 403);
+/* 9.130.0 (LC184): the owner of the app opens a partner's workspace only while that partner lets him in; a closed workspace opens for nobody but him */
+ok("the owner of the app on a partner's workspace: 403", (await call("/smm/sync", { ws: wsP }, "owner-jwt")).status === 403 && (await call("/smm/meta_check", { ws: wsP }, "owner-jwt")).status === 403);
+await asUser(PART, (t) => t`select public.smm_support_access(${wsP}::uuid, true)`);
+ok("the partner lets him in: allowed", (await call("/smm/meta_check", { ws: wsP }, "owner-jwt")).status !== 403);
+await asUser(PART, (t) => t`select public.smm_support_access(${wsP}::uuid, false)`);
+ok("switched off again: 403", (await call("/smm/meta_check", { ws: wsP }, "owner-jwt")).status === 403);
+await asUser(OWN, (t) => t`select public.smm_access_set('partner@x.be', '', false)`);
+ok("access stopped: the partner's own calls are refused too", (await call("/smm/meta_check", { ws: wsP }, "partner-jwt")).status === 403);
+await asUser(OWN, (t) => t`select public.smm_access_set('partner@x.be', '', true)`);
+ok("and work again after that", (await call("/smm/meta_check", { ws: wsP }, "partner-jwt")).status !== 403);
 const cn = await js(call("/smm/connect", { ws: wsP, platform: "instagram" }, "partner-jwt"));
 ok("connect: consent url with the messages scope and a workspace state", cn.ok && /instagram_business_manage_messages/.test(decodeURIComponent(cn.url)) && /smm%2Fcallback%2Finstagram/.test(cn.url) && (await smm.wsCheck(env, "instagram", new URL(cn.url).searchParams.get("state"))) === wsP, cn);
 ok("connect tiktok: explains, no url", !(await js(call("/smm/connect", { ws: wsP, platform: "tiktok" }, "partner-jwt"))).ok);

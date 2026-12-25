@@ -121,10 +121,9 @@ async function uidOf(ctx, req) {
 const RANK = { viewer: 1, editor: 2, owner: 3 };
 async function roleOf(sql, uid, ws) {
   if (!uid || !/^[0-9a-f-]{36}$/.test(String(ws || ""))) return 0;
-  const a = await sql`select 1 from public.admin_users where user_id = ${uid}::uuid`;
-  if (a.length) return 3;
-  const m = await sql`select role from public.smm_members where workspace_id = ${ws}::uuid and user_id = ${uid}::uuid`;
-  return m.length ? RANK[m[0].role] || 0 : 0;
+  /* 9.130.0 (LC184): one rule, in the database: the owner of the app opens somebody else's workspace only when that person lets him in */
+  const m = await sql`select public._smm_role_of(${ws}::uuid, ${uid}::uuid) as role`;
+  return RANK[m[0] && m[0].role] || 0;
 }
 const stateKey = (env) => String(env.SOCIAL_STATE_SECRET || env.SOCIAL_CRON_KEY || env.SUPABASE_SERVICE_ROLE_KEY || "");
 export async function wsState(env, platform, ws, now) { const b = "w." + platform + "." + ws + "." + Math.floor((now || Date.now()) / 1000); return b + "." + (await hmac(stateKey(env), b)); }

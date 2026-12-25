@@ -84,10 +84,10 @@ const LC39=(()=>{
   /* 9.126.0: Google refuses a sign-in inside Instagram, TikTok and Facebook. The button was hidden there and only the e-mail was left. Now it
      opens this page in Chrome / Safari (LC87.out) with ?signin=1, where goOn() takes them straight to Google. The DM thread, the chess name
      and the source come along (LC140.resumeUrl); a page someone came for (the New Year offer, a book) stays the page. */
-  const KEEP=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors)$/;
+  const KEEP=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|smm)$/;
   /* 9.126.0: Google comes back to the page where the sign-in started (a parent in Kids mode, a reader of a book page), not to Home.
      The pages of the DM road (the review, the messages, the schedule) are not in here: LC140 decides there. */
-  const BACK=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|friends|refer|feedback|withdraw|giveaway|account|kgames|think|learn-mspc|openings|middlegame|endgame|eg-lab|mg-lab|ranked|progress|partner-hub|biz-courses|content-studio)$/;
+  const BACK=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|friends|refer|feedback|withdraw|giveaway|account|kgames|think|learn-mspc|openings|middlegame|endgame|eg-lab|mg-lab|ranked|progress|partner-hub|biz-courses|content-studio|smm)$/;
   function outsideUrl(){
     let u="";try{if(typeof LC140!=="undefined")u=LC140._t.resumeUrl()}catch(e){}
     const x=new URL(u||"/app.html",location.href),r=hashNow();
@@ -120,7 +120,7 @@ const LC39=(()=>{
     try{window.dispatchEvent(new Event("lc39-signed-in"))}catch(e){}
     say("Signed in. Your progress is synced.","good");
     try{rerender()}catch(e){}
-    setTimeout(()=>{try{askMail(false)}catch(e){}},1800);
+    setTimeout(()=>{try{if(hashNow()!=="smm")askMail(false)}catch(e){}},1800);
   }
   async function captureOauth(){
     let h="";try{h=sessionStorage.getItem("lc39-oauth")||"";sessionStorage.removeItem("lc39-oauth")}catch(e){}
@@ -619,6 +619,6 @@ const LC39=(()=>{
       setInterval(()=>{try{if(document.visibilityState!=="visible"||!drip())return;const v=Q("#view"),d=doneMap(),st=qst();const nx=nextQuest();const on=Q("#lc39-q");if(v&&(!on&&nx.q&&!NOSTRIP.test(hashNow())||on&&nx.q&&st.id&&st.id!==nx.q.id))paintStrip(hashNow(),v)}catch(e){}},2500);
     }catch(e){console.error("lc39",e)}
   }
-  return{init:init,afterRender:afterRender,gate:gate,drip:drip,openVideo:openVideo,mountCommunity:mountCommunity,goOn:goOn,_t:{outsideUrl:outsideUrl,games:games,turnHTML:turnHTML,endScore:endScore,paintLibrary:paintLibrary,autoTrim:autoTrim,embed:embed,https:https,nextQuest:nextQuest,findBlunder:findBlunder,quickWin:quickWin,boardHTML:boardHTML,libRows:libRows,videoUrl:videoUrl,applyVideo:applyVideo,saveVideo:saveVideo,paintStrip:paintStrip}};
+  return{init:init,afterRender:afterRender,gate:gate,drip:drip,openVideo:openVideo,mountCommunity:mountCommunity,goOn:goOn,signedIn:afterSignIn,_t:{outsideUrl:outsideUrl,games:games,turnHTML:turnHTML,endScore:endScore,paintLibrary:paintLibrary,autoTrim:autoTrim,embed:embed,https:https,nextQuest:nextQuest,findBlunder:findBlunder,quickWin:quickWin,boardHTML:boardHTML,libRows:libRows,videoUrl:videoUrl,applyVideo:applyVideo,saveVideo:saveVideo,paintStrip:paintStrip}};
 })();
 /*@@end lc39*/

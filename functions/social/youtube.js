@@ -14,7 +14,10 @@ export const YT_MAX = 100 * 1024 * 1024;   /* an Edge Function holds the file in
 const clean = (v) => String(v == null ? "" : v).trim().replace(/^["'`]+|["'`]+$/g, "").trim();
 export const ytId = (env) => clean(env && env.YT_CLIENT_ID), ytSecret = (env) => clean(env && env.YT_CLIENT_SECRET);
 export const ytReady = (env) => !!(ytId(env) && ytSecret(env));
-export const ytRedirect = (env) => String((env && env.SUPABASE_URL) || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/youtube";
+/* 9.130.0: with an own domain (SITE_URL) Google sends people back to <domain>/connect/youtube (connect.html passes them on). Google only checks an
+   app whose addresses are all on a domain that the owner proved to own, and nobody can prove that for supabase.co. */
+export const ytRedirect = (env) => { const s = String((env && env.SITE_URL) || "").replace(/\/+$/, "");
+  return /^https:\/\/[^/]+$/.test(s) && !/\.(vercel\.app|workers\.dev|pages\.dev)$/.test(s) ? s + "/connect/youtube" : String((env && env.SUPABASE_URL) || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/youtube"; };
 export const ytHas = (scopes, name) => String(scopes || "").split(/\s+/).indexOf("https://www.googleapis.com/auth/" + name) >= 0;
 /* prompt=consent: Google only hands out a refresh token when the person sees the permission screen */
 export const ytAuthUrl = (env, state) => "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: ytId(env), redirect_uri: ytRedirect(env), response_type: "code", scope: YT_SCOPES, access_type: "offline", prompt: "consent", include_granted_scopes: "false", state: String(state || "") }).toString();
