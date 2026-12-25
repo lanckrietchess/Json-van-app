@@ -117,7 +117,8 @@ const LC129=(()=>{
   const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
   function chip(){
     const v=inv();let c=Q("#lc129-chip");
-    if(!v||!fresh(v)||owner()||!TH||route()===DMR){if(c)c.remove();return}
+    /* 9.130.1: not on the pages where somebody works (the Social Media Manager and its log-in, the Creator Studio ...): a partner or a reviewer sees his tool there */
+    if(!v||!fresh(v)||owner()||!TH||route()===DMR||typeof LC88!=="undefined"&&LC88.work&&LC88.work(route())){if(c)c.remove();return}
     if(!c){c=D.createElement("button");c.type="button";c.id="lc129-chip";c.setAttribute("data-lc129-open","1");D.body.appendChild(c)}
     const n=unread();c.innerHTML=(face(30,"lc129-cf"))+" <span>Kyenzo</span>"+(n?'<b class="lc129-n">'+n+"</b>":"");
     c.setAttribute("aria-label","Messages from Kyenzo"+(n?", "+n+" new":""));
