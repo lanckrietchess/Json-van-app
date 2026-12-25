@@ -109,19 +109,22 @@ const LC85=(()=>{
            :'<p class="lc85-lead">The full MSPC system: every repertoire, the Masterclass, the full Trim report and the 24/7 coach. Secure checkout with Stripe.</p>';
     h+='<div data-lc97-slot hidden></div>';   /* 9.62.0: LC97 fills a "Try Pro free" row while the trial is unused */
     h+='<div class="lc85-proof" data-lc85-proof hidden></div>';
-    h+='<div class="lc85-plan is-pro">'+(soft?'<h3>'+ic("sparkles")+' Pro</h3>':proCard(p))
+    if(isVip&&!paid())h+=vipHTML(p)+'<p><button type="button" class="btn btn-quiet" data-lc173-open="vip_sheet">Or start with one month of Pro</button></p>';
+    else h+='<div class="lc85-plan is-pro">'+(soft?'<h3>'+ic("sparkles")+' Pro</h3>':proCard(p))
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc85-plan="yearly" data-tier="2">'+E(!soft&&p&&p.tranche===1?"Lock in my Founding rate":!soft&&p&&p.tranche===2?"Lock in my Early Adopter rate":"Upgrade to Pro, yearly")+'</button>'
       +'<button type="button" class="btn btn-ghost" data-lc85-plan="monthly" data-tier="2">Pro, monthly'+(p&&p.monthly?" · "+E(eur(p.monthly))+"/month":"")+"</button></div>"
       +'<p class="small muted lc85-guar">'+ic("shield-halved")+" Launch Price Guarantee: your yearly launch rate stays the same for as long as your subscription stays active.</p></div>";
-    h+=soft&&!isVip?'<details class="lc85-more"><summary>VIP and more options</summary>'+vipHTML(p)+"</details>":vipHTML(p);
+    if(!isVip||paid())h+=soft&&!isVip?'<details class="lc85-more"><summary>VIP and more options</summary>'+vipHTML(p)+"</details>":vipHTML(p);
     h+='<div class="lc85-extra"><button type="button" class="btn btn-quiet" data-lc85="tokens">'+ic("coins")+' Just a few tokens</button><button type="button" class="btn btn-quiet" data-lc85="gift">'+ic("gift")+" Gift a friend</button></div>";
     h+='<p class="small muted lc85-fine">Your membership switches on in this app by itself: use the email you sign in with. Payment is handled by Stripe; we never see your card.</p></div>';
     return h;
   }
   async function upgrade(o){
     o=Object.assign({tier:2,src:"button"},o||{});
-    if(upBusy||Q(".lc85-upsheet"))return;upBusy=true;
+    if(upBusy||Q(".lc85-upsheet"))return;
     const r=o.route||route();o.feature=o.feature||r;o.label=o.label||(NOFB.test(r)||r==="home"||!r?"":featureName(r));
+    if(Number(o.tier)!==3&&typeof LC173!=="undefined"&&!paid())return LC173.open({from:"feature_"+r,label:o.label,route:r});   /* 9.129.0: the one offer, always the first month */
+    upBusy=true;
     const soft=grace()&&!paid();
     let p=null;try{p=await Promise.race([pricing(),new Promise(res=>setTimeout(()=>res(null),1500))])}catch(e){p=null}
     upBusy=false;

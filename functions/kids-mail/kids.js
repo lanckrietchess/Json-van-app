@@ -7,7 +7,7 @@
    the parent still sees the same report in the app (kids mode > Grown-ups). Nothing personal leaves the database except to that parent.
    Pure parts (weeklyMail, milestoneMail, esc) are tested: node tests/kids_mail.test.mjs. */
 export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const APP = "https://lanckrietchesstrainerhub.vercel.app";
+const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "");
 const RULE_N = 12, BASIC_N = 6;
 const wrap = (title, body) => '<!doctype html><html><body style="margin:0;background:#0f172a;font-family:Arial,Helvetica,sans-serif;color:#e2e8f0">' +
   '<div style="max-width:560px;margin:0 auto;padding:24px 18px"><p style="margin:0 0 6px;color:#38bdf8;font-weight:bold;font-size:12px;letter-spacing:.08em;text-transform:uppercase">Lanckriet Chess Kids</p>' +

@@ -110,7 +110,7 @@ const LC147=(()=>{
     (p.mistakes||[]).slice(0,3).forEach((x,i)=>{let c=null;try{c=LC145.concrete({fen:x.fen,no:x.no,played:{san:x.san,from:x.from,to:x.to},bestSan:x.best,loss:x.loss,k:x.k})}catch(e){c=null}
       out.push({kind:"mistake",title:"Mistake "+(i+1)+": "+(x.no?x.no+(x.side==="b"?"...":". "):"")+x.san,fen:x.fen,from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,flip:x.side==="b",
         lines:[x.t||c&&c.punish||"",x.best?"Better: "+x.best+"."+(x.b?" "+x.b:""):"",c&&c.fix||""].filter(Boolean)})});
-    out.push({kind:"pro",title:"How we fix this together",lines:["Think: think correctly with less chaos (the MSPC trainer on my games).","Theory: my whole repertoire and my courses, to convert what you get.","Trim: every game becomes a lesson (10 deep reviews a day).","Pro: less than €4 a week, billed yearly."]});
+    out.push({kind:"pro",title:"How we fix this together",lines:["Think: think correctly with less chaos (the MSPC trainer on my games).","Theory: my whole repertoire and my courses, to convert what you get.","Trim: every game becomes a lesson (10 deep reviews a day).","Start with one month of Pro and see your own numbers change."]});
     return out;
   }
   function wrap(ctx,text,maxW){const words=String(text||"").split(/\s+/),lines=[];let cur="";words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});if(cur)lines.push(cur);return lines}

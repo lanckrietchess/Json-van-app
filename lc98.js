@@ -13,7 +13,7 @@ const LC98=(()=>{
         trackers keep: [a-z0-9-], 2 to 24), where it lands (landing page, the app, or the ManyChat deep link) and an optional Elo segment
         for the landing video (&elo=<segment>); saved in lc98_lanes (admin only) and copied at once.
      SQL: sql/20261121100000_lc98_segment_videos_lanes.sql. Links always point at the production address, never a preview deployment. */
-  const VERSION="9.63.0",LIVE="https://lanckrietchesstrainerhub.vercel.app";
+  const VERSION="9.63.0",LIVE=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
   const SEGS=[["0-800","0 - 800 Elo"],["800-1200","800 - 1200 Elo"],["1200-1600","1200 - 1600 Elo"],["1600-2000","1600 - 2000 Elo"],["2000-plus","2000+ Elo"]];
   const YT=[["public","Public"],["unlisted","Unlisted"],["private","Private (not ready)"]];
   const DEST=[["landing","Landing page"],["app","The app"],["deeplink","ManyChat deep link (the app, first review at once)"]];

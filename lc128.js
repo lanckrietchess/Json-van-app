@@ -59,7 +59,8 @@ const LC128=(()=>{
     if(!Q("[data-lc128-up]",v)){
       const a=anchor(await yearly());if(route()!=="upgrades"||Q("[data-lc128-up]",v))return;
       const box=D.createElement("section");box.className="section";box.setAttribute("data-lc128-up","");
-      box.innerHTML='<div class="panel lc128-pricebox"><p class="lc128-k">'+ic("tag")+" Pro, honestly priced</p>"+anchorHTML(a)+'<div class="btn-row"><a class="btn btn-ghost btn-sm" href="#vip">'+ic("crown")+' What VIP adds</a><a class="btn btn-ghost btn-sm" href="#review-vault">'+ic("film")+" The Review Vault</a></div></div>"+gpsHTML();
+      let yr=false;try{const k=LC173.kind();yr=k==="back"||k==="member"}catch(e){}   /* 9.129.0: the year only after the first month */
+      box.innerHTML=(yr?'<div class="panel lc128-pricebox"><p class="lc128-k">'+ic("tag")+" Pro, honestly priced</p>"+anchorHTML(a)+'<div class="btn-row"><a class="btn btn-ghost btn-sm" href="#vip">'+ic("crown")+' What VIP adds</a><a class="btn btn-ghost btn-sm" href="#review-vault">'+ic("film")+" The Review Vault</a></div></div>":"")+gpsHTML();
       const g=Q("[data-lc128-gift]",v);if(g&&g.nextSibling)v.insertBefore(box,g.nextSibling);else v.appendChild(box);
     }
   }

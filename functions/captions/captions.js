@@ -4,7 +4,7 @@
          -> ElevenLabs Speech to Text (model scribe_v2 with chess keyterms since 9.92.0, word timestamps) -> {ok, lang, words:[{s,e,t}]}.
    Secrets: ELEVENLABS_API_KEY (required). Optional: CAPTIONS_MODEL (default scribe_v2), CAPTIONS_KEYTERMS (0 = off, or a comma list), CAPTIONS_ENABLED=0 (switch off), ALLOWED_ORIGINS.
    SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase. Pure logic, no Deno APIs: Node tests run exactly this file. */
-export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app"];
+export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app", "https://lanckrietchess.com", "https://www.lanckrietchess.com"];
 const MAX_BYTES = 24 * 1024 * 1024;   // ~12 minutes of 16 kHz mono WAV
 export function allowedOrigin(env, origin) {
   const list = DEFAULT_ORIGINS.concat(String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean));

@@ -52,7 +52,7 @@ with sync_playwright() as p:
     _ld = _json.load(open(_os.path.join(REPO, 'data/lost-games.json')))['bands']['1600-2000']; LOSTPC = round(100 * _ld['one'] / _ld['n'])
     pg.evaluate("document.querySelector('[data-lost=\"1600-2000\"]').click()"); out('L4 another rating [open, its numbers]', _js(pg, "[!document.getElementById('lost-p-1600-2000').hidden, new RegExp('\\\\b' + %d + ' ?%%').test(document.getElementById('lost-p-1600-2000').innerText)]" % LOSTPC))
     out('L5 the New Year bar while the server says so', _js(pg, "[!document.getElementById('ny-bar').classList.contains('hide'), /9\\.99/.test(document.getElementById('ny-bar').innerText)]"))
-    out('L6 honest numbers [no "100 of 100", the yearly amount next to the month]', _js(pg, "[!/100 of 100/.test(document.body.innerText), /199\\.50 once a year/.test(document.getElementById('fm-hero').innerText), /199\\.50 once a year/.test(document.getElementById('vs-price').innerText)]"))
+    out('L6 honest numbers [no "100 of 100", the first month from the server, what comes after it, no yearly price]', _js(pg, "[!/100 of 100/.test(document.body.innerText), document.getElementById('vs-price').innerText.trim(), document.getElementById('vs-micro').innerText, !/199\\.50|16\\.63/.test(document.body.innerText)]"))
     c.close(); c, pg = land('land-off', 390, 844, False)
     out('L7 no offer = no sale in the bar; phone [overflow]', [_js(pg, "!/New Year sale/.test(document.getElementById('ny-bar').innerText)"), _js(pg, "document.documentElement.scrollWidth - innerWidth")]); c.close(); ST['ny'] = True; ST['why'] = None
     import re as _re2
@@ -128,6 +128,8 @@ with sync_playwright() as p:
 
     # ---------- F. the mistakes trainer ----------
     c, pg = app('fix', '#home', FREE + ';' + "localStorage.setItem('lc-hub-mistakes-v1', JSON.stringify(%s))" % _json.dumps(LOG9), wait=3600)
+    try: pg.wait_for_selector('[data-lc161-start]', state='attached', timeout=15000)
+    except Exception: pass
     out('F1 Home counts positions, not games, and the button starts them', _js(pg, "[document.querySelector('[data-lc161-start]').innerText, JSON.stringify(LC161.count())]"))
     pg.evaluate("location.hash = '#my-mistakes'"); pg.wait_for_timeout(1500)
     out('F2 the page [title, letters, boards, how often, the empty trainer part is gone]', _js(pg, "[document.querySelector('[data-lc161-page] h2').innerText, document.querySelectorAll('[data-lc161-k]').length, document.querySelectorAll('.lc161-th svg').length, /in 2 games/.test(document.querySelector('.lc161-ths').innerText), getComputedStyle(document.querySelector('#view > .metrics')).display]"))

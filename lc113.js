@@ -19,7 +19,7 @@ const LC113=(()=>{
         address), clicks and people per link, sales / DM sales / revenue per tier, the last 50 buyers (e-mail, tier, amount, source, date,
         signed in or not), "Move to another e-mail" (lc113_move_purchase) and "Change the Stripe address" (lc113_dm_link_set).
      No AI. Suite: python tests/run.py lc113. */
-  const VERSION="9.85.0",ROUTE="dm-sales",HOST="https://lanckrietchesstrainerhub.vercel.app";
+  const VERSION="9.85.0",ROUTE="dm-sales",HOST=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -118,6 +118,7 @@ const LC113=(()=>{
   let REP=null,busy=false;
   const tracked=t=>HOST+"/buy/"+t;
   async function load(){
+    try{LC155.load().then(paint,()=>{})}catch(e){}   /* the price of today next to the Pro link */
     if(busy)return;busy=true;
     try{const r=await rpc("lc113_dm_report",{p_days:+((Q("[data-lc113-days]")||{}).value||90)});REP=r&&r.status===200?r.data:{ok:false,error:r&&r.status===401?"sign_in":"no_answer"}}
     finally{busy=false}
@@ -126,10 +127,10 @@ const LC113=(()=>{
   function linksHTML(R){
     const L=(R&&R.links)||[];
     if(!L.length)return'<p class="muted">No links yet.</p>';
-    return'<div class="lc113-links">'+L.map(l=>'<div class="lc113-link"><div><b>'+E(l.label)+"</b> <span class=\"muted\">"+eur(l.price_cents)+(l.tier==="ebook"?" once":" a year")+"</span>"+(l.active?"":' <span class="lc113-off">off</span>')
+    return'<div class="lc113-links">'+L.map(l=>'<div class="lc113-link"><div><b>'+E(l.tier==="pro"?"Pro, the first month":l.label)+"</b> <span class=\"muted\">"+(l.tier==="pro"?E((()=>{try{return LC173.line()}catch(e){return""}})()):eur(l.price_cents)+(l.tier==="ebook"?" once":" a year"))+"</span>"+(l.active?"":' <span class="lc113-off">off</span>')
       +'<small>'+E(l.clicks||0)+" clicks · "+E(l.people||0)+" people</small></div>"
       +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc113-copy="'+E(tracked(l.tier))+'">'+ic("copy")+" Copy DM link</button>"
-      +'<button type="button" class="btn btn-ghost btn-sm" data-lc113-copy="'+E(l.url)+'">'+ic("copy")+" Stripe address</button>"
+      +'<button type="button" class="btn btn-ghost btn-sm" data-lc113-copy="'+E(l.url)+'">'+ic("copy")+(l.tier==="pro"?" Yearly link, only after the first month":" Stripe address")+"</button>"
       +'<button type="button" class="btn btn-quiet btn-sm" data-lc113-edit="'+E(l.tier)+'" data-url="'+E(l.url)+'">'+ic("pen")+" Change</button></div>"
       +'<code class="lc113-url">'+E(tracked(l.tier))+"</code></div>").join("")+"</div>";
   }
@@ -152,11 +153,33 @@ const LC113=(()=>{
       +'<p class="muted">Send the DM link: it counts the click, then opens Stripe. Buyers pay with their e-mail and get Pro / VIP / the book the moment they sign in with it, even if they never opened the app.</p>'
       +'<div class="lc113-bar"><label>Period <select data-lc113-days><option value="7">7 days</option><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select></label>'
       +'<button type="button" class="btn btn-ghost btn-sm" data-lc113-reload>'+ic("rotate")+" Refresh</button></div>"+err
+      +'<div class="lc113-card"><h2>Did they pay?</h2><p class="small muted">A payment shows at Stripe within seconds, in every currency. Only the transfer to your bank takes days.</p><div data-lc113-paybox>'+payHTML()+"</div></div>"
       +'<div class="lc113-card"><h2>The links</h2>'+(R?linksHTML(R):'<p class="muted">Loading…</p>')+"</div>"
       +'<div class="lc113-card"><h2>Sales per tier</h2>'+(R?tiersHTML(R):"")+'<p class="small muted">Payment Link sales only (the app\'s links and the DM links). Trials and checkouts from the app\'s own Stripe pages are in the Funnel Command Center.</p></div>'
       +'<div class="lc113-card"><h2>Recent buyers</h2>'+(R?buyersHTML(R):"")+'<p class="small muted">"Signed in" = that e-mail has signed in to the app at least once. Move = the buyer paid with another e-mail than the one they sign in with.</p></div>'
       +'<div class="lc113-card"><h2>Check before you send</h2><ul class="small"><li>The book: upload the PDF and set "The 2000+ Blueprint" to live in Owner &gt; Library before you send the e-book link.</li><li>Stripe: Settings &gt; Public details &gt; Terms of service URL = '+E(HOST)+'/terms.html (the checkbox in the checkout links to it).</li></ul></div></section>';
   }
+  /* 9.129.0 (asked by Kyenzo on 24 Dec 2026: "mijn klant zegt dat hij betaald heeft, maar ik zie nog geen betaling"): every payment page of the last
+     days as Stripe itself has it (the stripe route owner-pay, read only): paid, refused and why, on its way, still open, left without paying */
+  const PST={paid:["Paid","lc113-yes"],free:["Free days started","lc113-yes"],on_its_way:["On its way",""],refused:["Refused","lc113-no"],open:["Page open, not paid",""],left:["Left without paying","lc113-no"]};
+  const NODEC=/^(bif|clp|djf|gnf|jpy|kmf|krw|mga|pyg|rwf|ugx|vnd|vuv|xaf|xof|xpf)$/i;
+  function money(c,cur){try{return new Intl.NumberFormat("en-GB",{style:"currency",currency:String(cur).toUpperCase()}).format(NODEC.test(cur)?c:c/100)}catch(e){return c/100+" "+cur}}
+  function land(c){try{return c?new Intl.DisplayNames(["en"],{type:"region"}).of(c):""}catch(e){return c||""}}
+  let P=null,PQ="",PB=false;
+  function payRows(rows,q){q=String(q||"").trim().toLowerCase();return(rows||[]).filter(r=>!q||String(r.email).indexOf(q)>=0||(q.length>5&&!r.email&&r.state!=="paid"))}   /* a page that was left has no address: it stays in the list while you search */
+  function payHTML(){
+    if(PB)return'<p class="muted">Asking Stripe…</p>';if(!P)return'<button type="button" class="btn btn-primary" data-lc113-pay>'+ic("magnifying-glass")+" Look at Stripe now</button>";
+    if(!P.ok)return'<p class="lc113-warn">'+(P.reason==="not_owner"?"Sign in with the owner account.":"Stripe did not answer. Try again in a minute.")+'</p><button type="button" class="btn btn-ghost btn-sm" data-lc113-pay>Try again</button>';
+    const n=k=>(P.count&&P.count[k])||0,R=payRows(P.rows,PQ);
+    return'<p><b>'+n("paid")+" paid</b>"+(n("free")?", "+n("free")+" started free days":"")+", "+n("refused")+" refused, "+n("left")+" left without paying, "+n("open")+" still open in the last "+E(P.days)+" days.</p>"
+      +'<label class="lc113-find">Their e-mail address<input class="input" type="email" data-lc113-payq autocapitalize="none" spellcheck="false" placeholder="player@example.com" value="'+E(PQ)+'"></label>'
+      +(R.length?'<ul class="lc113-pays">'+R.slice(0,60).map(r=>{const s=PST[r.state]||[r.state,""],w=new Date(r.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+        return'<li><div><b>'+E(r.email||"No address left")+"</b><small>"+E([w,r.what,r.shown?money(r.shown.cents,r.shown.cur)+" ("+money(r.cents,"eur")+")":money(r.cents,"eur"),land(r.country)].filter(Boolean).join(" · "))+(r.why?"<br>"+E(r.why.charAt(0).toUpperCase()+r.why.slice(1))+".":"")+'</small></div><em class="'+s[1]+'">'+E(s[0])+"</em></li>"}).join("")+"</ul>":'<p class="muted">Nothing with that address. Then no payment reached Stripe.</p>')
+      +'<button type="button" class="btn btn-ghost btn-sm" data-lc113-pay>'+ic("rotate")+" Ask again</button>"}
+  async function pay(){
+    if(PB)return;PB=true;paintPay();let r=null;try{const c=CONFIG.features.supabase,t=await LC26.sync.token();const x=await fetch(String(c.url).replace(/\/+$/,"")+"/functions/v1/stripe/owner-pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:t||"",days:30})});r=await x.json()}catch(e){r={ok:false,reason:"network"}}
+    P=r&&typeof r==="object"?r:{ok:false};PB=false;paintPay()}
+  function paintPay(){const b=Q("[data-lc113-paybox]");if(b)b.innerHTML=payHTML()}
   function paint(){const v=Q("[data-lc113-page]");if(v)v.innerHTML=pageHTML()}
   function mount(view){
     view.innerHTML='<div data-lc113-page>'+pageHTML()+"</div>";
@@ -181,12 +204,14 @@ const LC113=(()=>{
     const t=e.target;if(!t||!t.closest)return;
     const c=t.closest("[data-lc113-copy]");if(c){copy(c.getAttribute("data-lc113-copy"));return}
     if(t.closest("[data-lc113-reload]")){load();return}
+    if(t.closest("[data-lc113-pay]")){pay();return}
     const m=t.closest("[data-lc113-move]");if(m){move(m.getAttribute("data-lc113-move"),m.getAttribute("data-email"));return}
     const ed=t.closest("[data-lc113-edit]");if(ed){edit(ed.getAttribute("data-lc113-edit"),ed.getAttribute("data-url"));return}
     if(t.closest("[data-lc113-signin]")){try{closeSheet()}catch(x){}signIn();return}
     if(t.closest("[data-lc113-again]")){(async()=>{const w=Q("[data-lc113-w]");const k=w&&w.getAttribute("data-lc113-w");const on=await claim(k);if(w)w.innerHTML=welcomeHTML(k,!!sess(),on)})();return}
     if(t.closest("[data-lc113-close]")){try{closeSheet()}catch(x){}}
   }
+  function onInput(e){const i=e.target;if(!i||!i.matches||!i.matches("[data-lc113-payq]"))return;PQ=i.value;const p=i.selectionStart;paintPay();const n=Q("[data-lc113-payq]");if(n){n.focus({preventScroll:true});try{n.setSelectionRange(p,p)}catch(x){}}}
   function onChange(e){if(e.target&&e.target.matches&&e.target.matches("[data-lc113-days]"))load()}
 
   function ownerRow(){
@@ -207,7 +232,7 @@ const LC113=(()=>{
       +".lc113-links{display:grid;gap:10px}.lc113-link{border:1px solid #334155;border-radius:12px;background:#0f172a;padding:10px 12px;display:grid;gap:8px;min-width:0}.lc113-link small{display:block;color:#94a3b8}"
       +".lc113-url{font-size:12px;color:#7dd3fc;overflow-wrap:anywhere}.lc113-off{font-size:11px;color:#fbbf24;border:1px solid rgba(251,191,36,.4);border-radius:999px;padding:0 6px}"
       +".lc113-scroll{overflow-x:auto}.lc113-tbl{width:100%;border-collapse:collapse;font-size:13.5px}.lc113-tbl th,.lc113-tbl td{padding:6px 8px;border-bottom:1px solid rgba(148,163,184,.2);text-align:left;white-space:nowrap}"
-      +".lc113-yes{color:#4ade80}.lc113-no{color:#fbbf24}.lc113-warn{color:#fbbf24}.lc113-steps{margin:0;padding-left:20px;display:grid;gap:6px}.lc113-steps a{display:inline-flex;gap:6px;align-items:center;min-height:40px}";
+      +".lc113-pays{list-style:none;margin:12px 0;padding:0}.lc113-pays li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #334155}.lc113-pays li>div{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}.lc113-pays small{color:#94a3b8;line-height:1.45}.lc113-pays em{flex:none;max-width:42%;font-style:normal;font-size:14px;text-align:right;color:#cbd5e1}.lc113-pays em.lc113-yes{color:#4ade80}.lc113-pays em.lc113-no{color:#fbbf24}.lc113-find{display:grid;gap:6px;margin-top:10px;font-weight:600}.lc113-yes{color:#4ade80}.lc113-no{color:#fbbf24}.lc113-warn{color:#fbbf24}.lc113-steps{margin:0;padding-left:20px;display:grid;gap:6px}.lc113-steps a{display:inline-flex;gap:6px;align-items:center;min-height:40px}";
     D.head.appendChild(s);
   }
 
@@ -216,7 +241,7 @@ const LC113=(()=>{
   function afterRender(r){css();setTimeout(ownerRow,300)}
   function init(){
     try{
-      css();D.addEventListener("click",onClick);D.addEventListener("change",onChange);
+      css();D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("input",onInput);
       W.__lcSkip=skip;
       ret=readReturn();
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="DM Sales";ROUTE_TITLES[ROUTE]="DM sales"}catch(e){}}

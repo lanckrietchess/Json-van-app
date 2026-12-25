@@ -12,7 +12,8 @@ out('versions [CONFIG.version, assetVersion, sw, version.json]', [_re.search(r'c
 out('old address left in app/landing/stripe defaults', [_src.count('https://lanckrietchess-app.vercel.app'), _land.count('lanckrietchess-app.vercel.app'), open(REPO + '/functions/stripe/stripe.js').read().count("DEFAULT_ORIGIN = 'https://lanckrietchesstrainerhub.vercel.app'")])
 out('landing [launch links, manifest link, install buttons]', [_land.count('Launch the app'), bool(_re.search(r'<link rel="manifest" href="/manifest\.webmanifest\?v=9\.\d+\.\d+">', _land)), _land.count('data-install href="/app.html?install=1"')])
 out('manifest [id, start_url, scope]', [_re.search(r'"id": "([^"]+)"', _man).group(1), _re.search(r'"start_url": "([^"]+)"', _man).group(1), _re.search(r'"scope": "([^"]+)"', _man).group(1)])
-out('reset target', _re.search(r'var TARGET = "([^"]+)"', _reset).group(1))
+_t = _re.search(r'var TARGET = (.+);', _reset).group(1)   # 9.129.0: the address the page was opened on, ours or the Vercel one
+out('reset target', [x in _t for x in ('"https://lanckrietchess.com"', '"https://lanckrietchesstrainerhub.vercel.app"', '"/app.html?fresh=')])
 import json as _json, subprocess as _sp
 _al = _json.load(open(REPO + '/.well-known/assetlinks.json', encoding='utf-8'))
 out('assetlinks [relation, package]', [_al[0]['relation'][0], _al[0]['target']['package_name']])

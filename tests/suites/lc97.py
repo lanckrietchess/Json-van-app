@@ -27,6 +27,7 @@ def stub(pg, calls, box, downsell=None):
     def rpc(route, request):
         n = request.url.split('/rpc/')[1].split('?')[0]; body = _json.loads(request.post_data or '{}'); calls.append([n, body])
         J = lambda o, st=200: route.fulfill(status=st, content_type='application/json', body=_json.dumps(o))
+        if n == 'lc155_state': return J(month_api(request.url, body))   # 9.129.0: the first-month offer switched off (MONTH), so the older pop-ups of LC90 / LC97 are what this suite sees
         if n == 'lc97_state': return J(box['s'])
         if n == 'lc97_mark':
             ev = body.get('p_event'); s = box['s']; pt = s['post_trial']
@@ -67,15 +68,16 @@ def fresh(br, w, hh, mob, tag, state, downsell=None, owner=False, hash='#home', 
     boot(pg, OWNER if owner else MEMBER, OLD, *extra)
     pg.goto(APP + hash); pg.wait_for_timeout(1500); calm(pg)
     return c, pg, calls, box
+MONTH['why'] = 'off'
 with sync_playwright() as p:
     br = p.chromium.launch()
     for w, hh, mob, tag in [(390, 844, True, 'phone'), (1280, 800, False, 'desktop')]:
         c, pg, calls, box = fresh(br, w, hh, mob, tag, S(**ENDED))
         pg.evaluate("LC97._t.reset(); LC97.check('test')"); pg.wait_for_timeout(2200)
         out(tag + ' post-trial pop-up [open, title, options in order]', pg.evaluate("(() => { const s = " + SH + "; if (!s) return [false]; return [true, s.getAttribute('aria-label'), [...s.querySelectorAll('[data-lc97]')].map(b => b.getAttribute('data-lc97'))]; })()"))
-        out(tag + ' yearly option [title, month price, billed yearly line, blue]', pg.evaluate("(() => { const b = " + SH + ".querySelector('[data-lc97=\"yearly\"]'); return [b.querySelector('.lc97-t').textContent.trim(), b.querySelector('strong').textContent, /\\/month billed yearly/.test(b.textContent), getComputedStyle(b).backgroundColor]; })()"))
+        out(tag + ' no yearly plan in it: the year comes after the month (9.129.0)', pg.evaluate("!/year/i.test(" + SH + ".textContent)"))
         out(tag + ' discount option [title, struck, price, tag]', pg.evaluate("(() => { const b = " + SH + ".querySelector('[data-lc97=\"discount\"]'); return [b.querySelector('.lc97-t').textContent.trim(), b.querySelector('s').textContent, b.querySelector('strong').textContent, b.querySelector('.lc97-tag').textContent]; })()"))
-        out(tag + ' Free option [text, smaller than the yearly title]', pg.evaluate("(() => { const s = " + SH + ", f = s.querySelector('[data-lc97=\"free\"]'), y = s.querySelector('[data-lc97=\"yearly\"] .lc97-t'); return [f.textContent.trim(), parseFloat(getComputedStyle(f).fontSize) < parseFloat(getComputedStyle(y).fontSize)]; })()"))
+        out(tag + ' Free option [text, smaller than the month]', pg.evaluate("(() => { const s = " + SH + ", f = s.querySelector('[data-lc97=\"free\"]'), y = s.querySelector('[data-lc97=\"discount\"] .lc97-t'); return [f.textContent.trim(), parseFloat(getComputedStyle(f).fontSize) < parseFloat(getComputedStyle(y).fontSize)]; })()"))
         out(tag + ' layout [overflow-x, sheet inside the screen, tap targets >= 44px]', pg.evaluate("[Math.max(0, document.documentElement.scrollWidth - innerWidth), " + SH + ".getBoundingClientRect().width <= innerWidth, [...document.querySelectorAll('.lc97-sheet [data-lc97]')].every(b => b.getBoundingClientRect().height >= 44)]"))
         pg.screenshot(path=SHOTS + '/lc97-popup-' + tag + '.png')
         names = [x[0] for x in calls]
@@ -128,13 +130,7 @@ with sync_playwright() as p:
     c.close()
     c, pg, calls, box = fresh(br, 390, 844, True, 'lc85', S())
     pg.evaluate("LC85.upgrade({src: 'test'})"); pg.wait_for_timeout(2500)
-    out('upgrade sheet, trial unused [row shown, text]', pg.evaluate("(() => { const r = document.querySelector('.lc85-upsheet [data-lc97-slot]'); return r ? [!r.hidden, r.textContent.trim().slice(0, 60)] : [false]; })()"))
-    pg.evaluate("document.querySelector('[data-lc97-try]').click()"); pg.wait_for_timeout(2800)
-    out('upgrade sheet row opens the trial pop-up [lc90 sheet, consent box]', pg.evaluate("[!!document.querySelector('.lc90-sheet'), !!document.querySelector('.lc90-sheet [data-lc90-ok]')]"))
-    c.close()
-    c, pg, calls, box = fresh(br, 390, 844, True, 'lc85b', S(trial_eligible=False, trial={'used': True}, sub_status='trial_ended'))
-    pg.evaluate("LC85.upgrade({src: 'test'})"); pg.wait_for_timeout(2500)
-    out('upgrade sheet, trial used [row hidden]', pg.evaluate("(() => { const r = document.querySelector('.lc85-upsheet [data-lc97-slot]'); return !r || r.hidden; })()"))
+    out('an upgrade button while the first-month offer is off [one sheet: the monthly price, no year]', pg.evaluate("(() => { const s = document.querySelector('.lc173-sheet'); return s ? [s.querySelector('[data-lc173]').getAttribute('data-lc173'), /€39/.test(s.textContent), /a year|yearly/i.test(s.textContent)] : [false]; })()"))
     c.close()
     # returns from Stripe
     c, pg, calls, box = fresh(br, 390, 844, True, 'ret', S(**dict(ENDED, post_trial={'offer_open': True, 'popup_due': False, 'shown_at': 'x'})), hash='#home', extra=("sessionStorage.setItem('lc97-reopen', String(Date.now()))",))

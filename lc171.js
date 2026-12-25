@@ -10,7 +10,7 @@ const LC171=(()=>{
      - #account: the gifts this member gave, each with its page. Every older "Gift a Friend" button leads to /gift.
      - The owner: hubHTML() inside the All Links & Checkout Hub (LC155): the link, a text for a DM or story, every gift and its state (lc171_admin).
      Until it is opened the messages go to the giver, after that to the receiver (public._lc171_tell). SQL: sql/20261225200000_lc171_gifts.sql. */
-  const VERSION="9.128.0",W=window,D=document,ROUTE="my-gift",PROD="https://lanckrietchesstrainerhub.vercel.app";
+  const VERSION="9.128.0",W=window,D=document,ROUTE="my-gift",PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[...(r||D).querySelectorAll(s)];
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>',eur=c=>"€"+(c%100?(c/100).toFixed(2):String(c/100));
@@ -46,7 +46,7 @@ const LC171=(()=>{
     paint();
   }
   const alone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
-  const next=p=>'<h3>Start here</h3><div class="btn-row"><a class="btn btn-primary" href="#system">'+ic("calendar-check")+' Make my training schedule</a><a class="btn btn-ghost" href="#openings">'+ic("book-open")+" See the courses</a>"+(alone()?"":'<button type="button" class="btn btn-ghost" data-lc107="install">'+ic("download")+" Install the app</button>")+"</div>";
+  const next=p=>'<h3>Start here</h3><div class="btn-row"><a class="btn btn-primary" href="#my-month">'+ic("bullseye")+' Pick my goal for this '+E(p)+'</a><a class="btn btn-ghost" href="#system">'+ic("calendar-check")+" Make my training schedule</a>"+(alone()?"":'<button type="button" class="btn btn-ghost" data-lc107="install">'+ic("download")+" Install the app</button>")+"</div>";
   function html(){
     const who=g=>g&&g.from_name?E(g.from_name):"",wrap=h=>'<div class="lc171-page"><section class="panel pad lc171-card">'+h+"</section></div>";
     if(DONE){const p=what(DONE.plan),f=who(DONE);return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>Your "+p+" of Pro has started</h2><p>It runs until <b>"+E(day(DONE.until))+"</b> and stops by itself. No card, nothing renews."+(DONE.later?" You already had Pro, so this "+p+" comes after the time you had.</p><p>Is your Pro a subscription? Stop it under <a href=\"#account\">Account</a>, so you do not pay while your gift runs.":"")+"</p>"

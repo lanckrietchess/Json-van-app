@@ -10,7 +10,7 @@
    said here. A push address that no longer exists (404 / 410) is removed.
    No library: Web Push encryption (RFC 8291, aes128gcm) and VAPID (RFC 8292) with WebCrypto. The key pair is made here on the first run and stays in
    public.lc166_keys (no grants). Test: node tests/push.test.mjs (it decrypts what is sent and checks the signature). */
-const APP = "https://lanckrietchesstrainerhub.vercel.app", enc = new TextEncoder();
+const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, ""), enc = new TextEncoder();
 const SUB = APP + "/", UA = "LanckrietChessTrainingHub/1.0 (+" + APP + ")";
 export const b64u = (b) => { let s = ""; const a = b instanceof Uint8Array ? b : new Uint8Array(b); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 export const unb64u = (s) => { const t = atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };

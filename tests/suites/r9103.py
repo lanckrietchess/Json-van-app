@@ -40,6 +40,7 @@ def sb(r):
         if fn == 'lc30_whoami': return J(r, {'ok': True, 'is_admin': True, 'email': 'lanckrietchess@gmail.com'})
         if fn == 'smm_growth': return J(r, GROWTH)
         if fn == 'lc139_growth_extra': return J(r, EXTRA)
+        if fn == 'lc177_list': return J(r, {'ok': True, 'total': 3, 'devices': 2, 'rows': [{'kind': 'js', 'msg': "TypeError: Cannot read properties of null (reading 'fen')", 'src': 'app.html:812', 'n': 3, 'people': 2, 'mine': False, 'last': '2026-12-25T10:00:00Z', 'builds': ['9.129.0'], 'routes': ['trim'], 'ua': 'Mozilla/5.0 (Linux; Android 14) Instagram 300', 'stack': 'at go'}]})
         if fn == 'lc139_cfg_save': return J(r, {'ok': True, 'cfg': EXTRA['cfg']})
         if fn == 'lc139_club_done': return J(r, {'ok': True})
         if fn == 'lc139_sales': return J(r, {'ok': True, 'rows': [{'at': '2026-12-01', 'kind': 'pro', 'cents': 19950, 'email': 'a@b.c', 'lead': {'platform': 'instagram', 'name': 'anna'}}]})
@@ -114,7 +115,7 @@ with sync_playwright() as p:
     # ---------- #upgrades: the ladder ----------
     c, pg = fresh(br, 'ladder', APP + '#upgrades', wait=4000)
     pg.evaluate(CLOSE); pg.wait_for_timeout(600)
-    out('U1 the ladder first [first block, steps, next step, buttons]', [pg.evaluate("(document.querySelector('#view').firstElementChild || {}).hasAttribute && document.querySelector('#view').firstElementChild.hasAttribute('data-lc139-ladderbox')"),
+    out('U1 one question on top, the ladder in its fold [under the title only your membership, steps, next step, buttons]', [pg.evaluate("(() => { const b = document.querySelector('[data-lc160-box]'), t = e => e.getBoundingClientRect().top; return !!b && [...document.querySelector('#view').children].filter(e => e.offsetHeight > 0 && !e.contains(b) && !e.matches('.page-head, .lc30-member')).every(e => t(e) >= t(b)) })()"),
         pg.evaluate("document.querySelectorAll('[data-lc139-ladderbox] .lc139-steps li').length"), pg.evaluate(TXT('[data-lc139-ladderbox] li.is-next b')),
         pg.evaluate("document.querySelectorAll('[data-lc139-ladderbox] [data-lc139-ladder]').length")])
     out('U2 phone [no overflow]', pg.evaluate(OVER))
@@ -141,6 +142,9 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'growth', APP + '#growth', OWNER, 1280, 900, 4500)
     pg.wait_for_timeout(3000)
     gtxt = pg.evaluate(TXT('[data-lc139-growth]'))
+    try: pg.wait_for_function("document.querySelector('[data-lc139-errs]')", timeout=6000)
+    except Exception: pass
+    out('G0 what broke on the phones of players (9.129.0) [the error, who saw it, a button that copies it]', pg.evaluate("(b => b ? [/reading 'fen'/.test(b.innerText), /2 people · Android in Instagram/.test(b.innerText), !!b.querySelector('[data-lc139-errcopy]')] : null)(document.querySelector('[data-lc139-errs]'))"))
     out('G1 the leak section [return 50%, a reason in words, Kids, digest, club]', ['50%' in gtxt, 'Left the first-run sheet' in gtxt or 'left step 1' in gtxt.lower(), 'Kids started 2' in gtxt, 'week of 2026-11-30' in gtxt, 'KSK Brugge' in gtxt])
     click(pg, '[data-lc139-salesbox] summary', 1200)
     out('G2 the sales ledger loads on open', [len(calls('lc139_sales')), 'EUR 199.50' in pg.evaluate(TXT('[data-lc139-sales]'))])

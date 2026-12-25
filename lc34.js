@@ -151,8 +151,10 @@ const LC34=(()=>{
     return h+"</div>";
   }
   function ctaText(p){const t=p.tranche||3;return t===1?"Lock in my Founding rate · "+eur(p.yearly[0])+"/year":t===2?"Lock in my Early Adopter rate · "+eur(p.yearly[1])+"/year":"Get Pro · "+eur(p.base)+"/year"}
+  /* 9.129.0: always the first month (LC173); this older yearly card only for somebody who had the first month before, or while that offer is off */
+  const one=()=>{try{return typeof LC173!=="undefined"&&LC173.kind()==="first"}catch(e){return false}};
   function offerBody(ctx,p,opts){
-    opts=opts||{};
+    opts=opts||{};if(one()&&!dev.inPlay())return LC173.cardHTML({from:opts.sheet?"coach":"upgrades_card"})+(opts.sheet?'<div class="btn-row lc34-actions"><button type="button" class="btn btn-quiet" data-lc34="later">Not now</button></div>':"");
     const play=dev.inPlay();
     let h=opts.pitch===false?"":'<p class="lc34-msg"><b>A private coach costs about €80 an hour.</b> This is a whole year of my courses, and coaching on every game you play.</p>';
     if(opts.pitch!==false&&ctx&&ctx.leakText)h+='<p class="lc34-ctx">What keeps costing you points right now: <b>'+E(ctx.leakText)+"</b>.</p>";
@@ -218,7 +220,7 @@ const LC34=(()=>{
     openSheet({title:"Confirming your payment",cls:"lc34-sheet lc34-claim",noFocus:true,locked:true,html:'<div data-lc34-claim><p class="lc34-lead"><b>One moment…</b></p><p class="small muted">We are switching your membership on.</p></div>',onMount(sh){sheet=sh}});
     const r=await claim(session,sheet&&sheet.el);
     const body=sheet&&Q("[data-lc34-claim]",sheet.el);if(!body)return;
-    const done=h=>{body.innerHTML=h+'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc34-close>Continue</button></div>';body.querySelectorAll("[data-lc34-close]").forEach(b=>b.addEventListener("click",()=>{try{sheet.close()}catch(e){}}))};
+    const done=(h,q)=>{body.innerHTML=h+'<div class="btn-row"><button type="button" class="btn '+(q?"btn-quiet":"btn-primary")+'" data-lc34-close>'+(q||"Continue")+"</button></div>";body.querySelectorAll("[data-lc34-close]").forEach(b=>b.addEventListener("click",()=>{try{sheet.close()}catch(e){}}))};
     try{history.replaceState(null,"",location.pathname+location.search+"#upgrades")}catch(e){}
     if(r&&r.ok&&r.status==="paid"&&r.key){
       wr(K.pend,null);
@@ -231,8 +233,8 @@ const LC34=(()=>{
         (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
         (acc&&acc.ok?'<p class="small">Pro is switched on for this device.</p>':'<p class="small muted">Keep this key to switch Pro on on another device.</p>')+
         '<p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p>'
-        /* 9.124.1: one clear first step after paying */
-        +'<p><b>Start here:</b> <a href="#system" data-lc34-close>Make my training schedule</a> · <a href="#openings" data-lc34-close>Open the full repertoire</a></p>');
+        /* 9.129.0 (LC174): one clear first step after paying: one goal for this month. It takes ten seconds, and at the end of the month they see what it did */
+        +'<div class="lc34-first"><p><b>One thing first.</b> Pick what this month should do for you. I give you three small steps a week, and you see your own numbers: before and after.</p><a class="btn btn-primary" href="#my-month" data-lc34-close>Pick my goal</a></div>',"Later");
       try{setTimeout(()=>{if(typeof rerender==="function")rerender()},400)}catch(e){}
       return;
     }
@@ -307,7 +309,7 @@ const LC34=(()=>{
   const upgrades={
     html(){
       if(dev.inPlay())return'<section class="panel lc34-up" data-lc34-up><h3>Pro</h3><p class="small muted">Already a member? Enter your key below.</p></section>';
-      return'<section class="panel lc34-up" data-lc34-up><p class="lc34-msg"><b>A private coach costs about €80 an hour.</b> This is a whole year of my courses, and coaching on every game you play.</p><div data-lc34-body>'+offerBody({},pricingNow(),{pitch:false})+"</div></section>";
+      return'<section class="panel lc34-up" data-lc34-up><p class="lc34-msg"><b>A private coach costs about €80 an hour.</b> With Pro all my courses are open, with coaching on every game you play.</p><div data-lc34-body>'+offerBody({},pricingNow(),{pitch:false})+"</div></section>";
     },
     refresh(){
       const els=QA("[data-lc34-up] [data-lc34-body]");if(!els.length||dev.inPlay())return;

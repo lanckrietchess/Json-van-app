@@ -32,8 +32,11 @@ const rb = L.workResult(G(0, 10, 2).concat(G(since, 6, 1)), "S", since);
 t("workResult: better (2 -> 1 per game, -50 %)", rb.st === "better" && rb.a === 2 && rb.b === 1 && rb.pct === 50, rb);
 t("workResult: not better yet is said honestly", L.workResult(G(0, 10, 1).concat(G(since, 6, 1)), "S", since).st === "same");
 t("resText: plain words", /It works: Specifics mistakes per game 2 → 1 \(−50 %\)/.test(L.resText(rb, "S")) && /Not better yet/.test(L.resText({ st: "same", a: 1, b: 1, n: 6 }, "S")));
-const sup = L.supportHTML("endgame", 90);
-t("the support sheet: pain + cost, Think / Theory / Trim with Theory first, the coach anchor, Upgrade + the Pro Tour", /Good positions slip away/.test(sup) && /≈ 90 Elo/.test(sup) && sup.indexOf("<b>Theory</b>") < sup.indexOf("<b>Think</b>") && /private coach costs about €80 an hour/.test(sup) && /data-lc138-pro/.test(sup) && /data-lc145-tour/.test(sup));
+/* 9.129.0: every Pro button of a leak opens the one offer (LC173), with the leak and its cost */
+const OP = []; ctx.LC173 = { open: (o) => { OP.push(o); }, cardHTML: (o) => (OP.push(["card", o]), "<aside data-lc173-card></aside>") };
+vm.runInContext("this.LC173 = LC173;", Object.assign(ctx, {}));
+L.openSupport("endgame", 90);
+t("the support button opens the first-month offer with the leak and its cost", OP.length === 1 && OP[0].cat === "endgame" && OP[0].elo === 90, OP);
 t("one schedule bar: Overview, Full plan, This week, the current one marked", (() => { const h = L.snavHTML("my-plan"); return /href="#system"[^>]*>Overview/.test(h) && /href="#my-plan" class="is-on"/.test(h) && /This week/.test(h); })());
 t("endgame leaks -> Fully covered in Pro (any letter)", s({ k: "M", ph: "endgame" }).tag === "Fully covered in Pro" && s({ k: "C", ph: "endgame", rec: true }).cat === "endgame");
 t("a whole phase -> its own category", s({ ph: "opening", phase: true }).cat === "opening" && s({ ph: "middlegame", phase: true }).cat === "middlegame" && s({ ph: "endgame", phase: true }).cat === "endgame");
@@ -42,9 +45,8 @@ t("VIP is never a tag", Object.keys(T.SOL).every((k) => !/VIP/.test(T.SOL[k].tag
 t("tagHTML for a free player: the tag and the link", /class="lc145-tag is-pro" href="#openings"[^>]*>Fully covered in Pro</.test(L.tagHTML({ k: "S", ph: "opening" }, false)));
 t("tagHTML for a Pro member: In your Pro", /is-mine[^>]*>.*In your Pro</.test(L.tagHTML({ k: "M", rec: true }, true)));
 t("9.112.0: VIP is never pushed for a leak (it is Pro + tokens + future courses)", !L.vipFits({ elo: 400, pers: 3 }));
-const card = L.proCardHTML({});
-t("the Pro card: the line, Think / Theory / Trim, the anchor, Upgrade + the tour", /Your best support to fix these leaks fast is Pro/.test(card) && /<b>Think<\/b>/.test(card) && /€80 an hour/.test(card) && (card.match(/data-lc138-pro/g) || []).length === 1 && /data-lc145-tour/.test(card));
-t("the Pro card never names VIP", !/VIP/.test(card) && !/VIP/.test(L.proCardHTML({ vip: true })));
+const card = L.proCardHTML({ cat: "opening" });
+t("the Pro card is the first-month card of LC173, for this leak", /data-lc173-card/.test(card) && OP[OP.length - 1][1].cat === "opening", OP[OP.length - 1]);
 ctx.App.access.tier = "pro"; t("no Pro card for a paying member", L.proCardHTML({}) === ""); ctx.App.access.tier = "free";
 
 /* 2. the MSPC strip */
@@ -54,7 +56,7 @@ t("MSPC strip without games: the reviewed game", /Built from your reviewed game/
 
 /* 3. the empty state */
 const em = L.emptyHTML({});
-t("empty state: ONE primary step (the username form), then the example and the three options", (em.match(/btn-primary/g) || []).length === 1 && /data-lc145-form/.test(em) && /data-lc145-example/.test(em) && /€9\.99/.test(em) && /Free trial/.test(em) && /data-lc138-pro/.test(em));
+t("empty state: ONE primary step (the username form), then the example, the book and the first month", (em.match(/btn-primary/g) || []).length === 1 && /data-lc145-form/.test(em) && /data-lc145-example/.test(em) && /€9\.99/.test(em) && /data-lc173-open="plan_empty"/.test(em));
 t("parseName: a name, a profile link, junk", T.parseName("anna_b").u === "anna_b" && T.parseName("https://www.chess.com/member/Anna_B").site === "chesscom" && T.parseName("lichess.org/@/bob99").site === "lichess" && T.parseName("a b c") === null);
 t("pawnsOf: centipawns and pawns", T.pawnsOf(312) === 3.12 && T.pawnsOf(2.1) === 2.1);
 

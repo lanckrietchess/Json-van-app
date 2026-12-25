@@ -32,7 +32,7 @@ ONB = {'step': 'done', 'user': 'anna_b', 'site': 'chesscom', 'g1': {'pgn': '1. e
        'm': {'list': [{'fen': F1, 'no': 4, 'played': {'from': 'h5', 'to': 'e5', 'san': 'Qxe5+'}, 'bestUci': 'h5f7', 'bestSan': 'Qxf7#', 'loss': 9.9, 'oppUci': 'g8f6'},
                       {'fen': F2, 'no': 2, 'played': {'from': 'f7', 'to': 'f6', 'san': 'f6'}, 'bestUci': 'b8c6', 'bestSan': 'Nc6', 'loss': 2.1},
                       {'fen': F3, 'no': 3, 'played': {'from': 'd1', 'to': 'e2', 'san': 'Qe2'}, 'bestUci': 'd2d3', 'bestSan': 'd3', 'loss': 0.8}]}}
-CFG = {'v': {'on': True, 'entry': 'app', 'gate': 'smart'}}
+CFG = {'v': {'on': True, 'entry': 'app', 'gate': 'smart', 'road': 'tour'}}
 STATE = {'messages': list(WELCOME)}
 def J(r, o, status=200): return r.fulfill(status=status, content_type='application/json', body=_json.dumps(o))
 def sb(r):

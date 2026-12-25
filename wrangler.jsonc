@@ -1,0 +1,7 @@
+{
+  // 9.129.0: the site on Cloudflare (Workers with static assets; free, also for a business). Build command: node tools/build-site.mjs , deploy command: npx wrangler deploy
+  // html_handling "none": /app.html stays /app.html (installed apps, the service worker and every old link use that address).
+  "name": "lanckrietchess",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "html_handling": "none", "not_found_handling": "404-page" }
+}

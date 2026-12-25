@@ -58,6 +58,11 @@ const LC88=(()=>{
       const q=LC19.quest;if(!q||!q.active())return null;
       const L=+q.level()||1,p=(q._t.progress&&q._t.progress())||{},lv=typeof LC26!=="undefined"?LC26.levels:null;
       const title=lv&&lv.title?lv.title(L):(L===1?"Your first game":"Level "+L),max=lv&&lv.max?lv.max:3;
+      if(L===1&&typeof LC42!=="undefined"&&LC42.step){   /* 9.129.0: the first review already started or is done: say that, with its own button */
+        const s=LC42.step(String(location.hash||"").replace(/^#/,"").split(/[?&]/)[0]);
+        if(s&&s.b){const d=document.createElement("div");d.innerHTML=s.b;const b=d.querySelector("button");
+          if(b)return{html:s.t,acts:[{label:b.textContent.trim(),primary:true,run:()=>{d.hidden=true;document.body.appendChild(d);b.click();setTimeout(()=>d.remove(),0)}}],sig:"L1-"+s.k}}
+      }
       if(L===1)return{html:"<b>Quest level 1 of "+max+": "+E(title)+".</b> <span class=\"lc88-s\">Analyse your first game and find the move that cost you the most.</span>",acts:[{label:"Analyse my first game",href:"#trim",primary:true}],sig:"L1"+(p.pct||0)};
       const tr=((lv&&lv.tracks&&lv.tracks[L])||[])[0];
       return{html:"<b>Quest level "+L+" of "+max+": "+E(title)+".</b> <span class=\"lc88-s\">"+(+p.have||0)+" / "+(+p.need||0)+" XP. Earn it any way you like.</span>",

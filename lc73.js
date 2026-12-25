@@ -195,7 +195,7 @@ const LC73=(()=>{
      link; Either = l.html asks both sites), ?elo=<rating> optional. ManyChat puts its custom field where {{username}} / {{elo}} stand.
      l.html opens the review of that player's last lost game (/app.html?u=&site=&src=, LC94 deep link) or the landing page with the name
      filled in. SQL: sql/20261127100000_lc109_short_link_fill.sql (lc73_link_open keeps the name per click; lc109_link_set / _links / _people). */
-  const PROD="https://lanckrietchesstrainerhub.vercel.app";
+  const PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
   const FILLS=[["","Fills in nothing (a normal link)"],["chesscom","Fills in a Chess.com username"],["lichess","Fills in a Lichess username"],["either","Fills in a Chess.com OR Lichess username"]];
   const FILL_NAME={chesscom:"a Chess.com username",lichess:"a Lichess username",either:"a Chess.com or Lichess username"};
   let fillMap={};

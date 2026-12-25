@@ -27,7 +27,7 @@
    It never touches localStorage or IndexedDB: progress, XP, settings and the sign-in stay. This page is never cached (vercel.json) and the
    service worker never answers it, so it always works, even when an old worker is stuck. */
 (function () {
-  var TARGET = "https://lanckrietchesstrainerhub.vercel.app/app.html?fresh=1793615024470";
+  var TARGET = (/(^|\.)lanckrietchess\.com$/i.test(location.hostname) ? "https://lanckrietchess.com" : "https://lanckrietchesstrainerhub.vercel.app") + "/app.html?fresh=1793615024470";
   var done = false;
 
   function go() {

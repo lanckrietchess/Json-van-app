@@ -119,7 +119,7 @@ const LC129=(()=>{
     const v=inv();let c=Q("#lc129-chip");
     if(!v||!fresh(v)||owner()||!TH||route()===DMR){if(c)c.remove();return}
     if(!c){c=D.createElement("button");c.type="button";c.id="lc129-chip";c.setAttribute("data-lc129-open","1");D.body.appendChild(c)}
-    const n=unread();c.innerHTML=ic("comments")+" <span>Kyenzo</span>"+(n?'<b class="lc129-n">'+n+"</b>":"");
+    const n=unread();c.innerHTML=(face(30,"lc129-cf"))+" <span>Kyenzo</span>"+(n?'<b class="lc129-n">'+n+"</b>":"");
     c.setAttribute("aria-label","Messages from Kyenzo"+(n?", "+n+" new":""));
     try{if(typeof LC135!=="undefined")LC135.onUnread(n)}catch(e){}
   }
@@ -136,13 +136,13 @@ const LC129=(()=>{
      looks for .lc129-sheet (LC135, LC138, LC140, LC141) works on it unchanged. */
   const DMR="dm";
   /* 9.125.0: his face next to his name (LC48: the small photo, 6 KB), the comments icon until the list of photos is known */
-  const face=()=>{try{return LC48.coach.img("happy",10,44,"lc129-face")||ic("comments")}catch(e){return ic("comments")}};
+  const face=(px,cls)=>{try{return LC48.coach.img("happy",10,px||44,cls||"lc129-face")||ic("comments")}catch(e){return ic("comments")}};
   function sheetHTML(page){
     if(page===undefined){const o=Q(".lc129-sheet");page=o?o.classList.contains("lc129-page"):route()===DMR}
     const v=inv(),m=(TH&&TH.messages)||[],claimed=!!(TH&&TH.claimed);
     return(page?'<div class="lc129-sheet lc129-page" role="region" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+'<b>Kyenzo <small class="lc129-sub">Coach · usually answers within a day</small></b></span><a class="btn btn-ghost btn-sm" href="#feedback" data-lc129-fb>'+ic("star")+" Feedback</a></header>"
       :'<div class="lc129-sheet" role="dialog" aria-modal="true" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+"<b>Kyenzo</b></span><button type=\"button\" class=\"btn btn-quiet btn-sm\" data-lc129-close aria-label=\"Close\">×</button></header>")
-      +(typeof LC135!=="undefined"?LC135.topHTML():"")
+      +'<div class="lc129-top">'+(typeof LC135!=="undefined"?LC135.topHTML():"")+"</div>"
       +'<div class="lc129-list" data-lc129-list>'+(typeof LC135!=="undefined"?LC135.listTop():"")+(m.length?m.map(bubble).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+(typeof LC140!=="undefined"?LC140.dmBottom():"")+"</div>"
       +(claimed?'<p class="small">Your chat is in the coach chat now. <a href="#coach-chat" data-lc129-close>Open it</a></p>'
         :'<form class="lc129-form" data-lc129-say><input name="t" maxlength="1000" autocomplete="off" placeholder="Write to Kyenzo…" aria-label="Your message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
@@ -180,7 +180,7 @@ const LC129=(()=>{
     let back=null;try{back=typeof LC158!=="undefined"?LC158.hold(s):null}catch(e){back=null}
     const f=Q("[data-lc129-say] input",s),typed=f?f.value:"",l0=Q("[data-lc129-list]",s),y=l0?l0.scrollTop:0,end=!l0||l0.scrollTop+l0.clientHeight>=l0.scrollHeight-40;
     s.outerHTML=h;if(back)try{back(Q(".lc129-sheet"))}catch(e){}fitPage();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
-  function seen(){const m=(TH&&TH.messages)||[];if(m.length&&Q(".lc129-sheet")){ls.set(K_SEEN,Math.max(...m.map(x=>+x.id||0)));chip()}}
+  function seen(){if(Q(".lc129-sheet [data-lc135-rev]"))ls.set("lc129-revon",1);const m=(TH&&TH.messages)||[];if(m.length&&Q(".lc129-sheet")){ls.set(K_SEEN,Math.max(...m.map(x=>+x.id||0)));chip()}}
   function scrollEnd(){const l=Q("[data-lc129-list]");if(l)l.scrollTop=l.scrollHeight}
   function closeSheet(){const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()}
 
@@ -293,7 +293,10 @@ const LC129=(()=>{
   }
   function css(){
     if(Q("#lc129-css"))return;const s=D.createElement("style");s.id="lc129-css";
-    s.textContent="#lc129-chip{position:fixed;left:12px;bottom:84px;z-index:85;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #38bdf8;background:#0f172a;color:#e2e8f0;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)}"
+    s.textContent="#lc129-chip{position:fixed;left:12px;bottom:84px;z-index:85;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 7px;border-radius:999px;border:1px solid #38bdf8;background:#0f172a;color:#e2e8f0;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)}.lc129-cf{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}"
+      /* 9.129.0: on a phone his face in the corner instead of a wide button over the text, and one row (language + the content switch) above the messages, so the messages get the screen */
+      +"@media(max-width:760px){#lc129-chip{left:auto;right:12px;bottom:18px;width:52px;height:52px;padding:0;justify-content:center;background:#0f172a;gap:0}#lc129-chip>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#lc129-chip .lc129-cf{width:48px;height:48px}#lc129-chip>i{font-size:20px}body:has(.lc140-backfix.is-on,#lc132-card,#lc150-ask,.lc148-fb,.lc117-offer,.lc69-bubble,.lc72-note,.lc42-claim) #lc129-chip{display:none!important}#lc129-chip .lc129-n{position:absolute;top:-4px;right:-4px;border:2px solid #0f172a;min-width:22px;height:22px}"
+      +".lc129-page .lc129-top{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;align-items:stretch}.lc129-page .lc129-top .lc135-top{margin:0;flex:1 1 100%}.lc129-page .lc129-top:has(.lc141-bar) .lc135-top{flex:0 0 auto}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang,.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang label{height:100%}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang label>i{display:none}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang select{width:96px;flex:none}.lc129-page .lc129-top .lc141-bar{flex:1 1 180px;margin:0;padding:4px 8px;min-width:0}.lc129-page .lc129-top .lc141-bar:has(.lc141-parts){flex:1 1 100%}.lc129-page .lc129-top .lc141-ask{flex:1 1 100%;margin:0}}"
       +"#lc129-chip .lc129-n{background:#38bdf8;color:#0f172a;border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;padding:0 5px}"
       +".lc129-sheet{position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center}.lc129-box{width:min(560px,100%);height:min(88vh,880px);max-height:88vh;background:#1e293b;border:1px solid #334155;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:12px;gap:8px}"
       +".lc129-page{position:static;inset:auto;z-index:auto;background:none;display:block;padding:0}.lc129-page .lc129-box{width:min(760px,100%);margin:0 auto;height:calc(100dvh - 140px);min-height:440px;max-height:none;border-radius:16px}"

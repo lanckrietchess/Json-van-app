@@ -108,18 +108,14 @@ const LC97=(()=>{
   /* 9.75.0: the Sprint bonus (LC106: a 13th month on the yearly plan, with its own deadline) rides on the yearly option */
   const bonus=()=>{try{return typeof LC106!=="undefined"&&LC106.bonus?LC106.bonus():null}catch(e){return null}};
   function dsHTML(n,s,preview,ent){
-    const bn=bonus();
     const len=s&&s.trial&&s.trial.started_at&&s.trial.ends_at?Math.max(1,Math.round((new Date(s.trial.ends_at)-new Date(s.trial.started_at))/DAY)):7;
     return'<div class="lc97">'+(preview?'<p class="lc97-pv">'+ic("eye")+" Preview: this is what a student sees. Buttons do not open checkout or change anything.</p>":"")
       +'<p class="lc97-lead">For '+E(len)+" days you trained with every Pro tool. Pick how you want to keep going.</p>"
-      +'<button type="button" class="lc97-opt lc97-main" data-lc97="yearly"><span class="lc97-t">'+ic("crown")+" Keep Pro and unlock all courses for 1 year</span>"
-        +'<span class="lc97-p"><strong>'+E(n.month)+"</strong>/month billed yearly</span>"
-        +"<small>"+E(n.yearlyTxt)+" a year"+(n.tranche<4?" · "+E(n.rate)+" rate, kept for as long as your subscription stays active":"")+"</small>"
-        +(bn&&bn.kind==="month"?'<small class="lc97-bonus">Your Sprint bonus: 13 months for the price of 12 · ends in '+bn.cd+"</small>":"")+"</button>"
-      +(ent?'<button type="button" class="lc97-opt lc97-disc" data-lc97="entry"><span class="lc97-tag">Once per account</span><span class="lc97-t">One more month of full Pro</span>'
-        +'<span class="lc97-p"><s>'+E(eur(+ent.std_cents))+"</s> <strong>"+E(eur(+ent.first_cents))+"</strong> your first month</span><small>Then "+E(eur(+ent.std_cents))+" a month until you cancel. Not happy in the first 14 days? All your money back.</small></button>"
-      :'<button type="button" class="lc97-opt lc97-disc" data-lc97="discount"><span class="lc97-tag">One-time offer · only here</span><span class="lc97-t">Get 1 month of full Pro for an exclusive discount</span>'
-        +'<span class="lc97-p"><s>'+E(n.dlAnchor)+"/month</s> <strong>"+E(n.dl)+"/month</strong></span><small>One payment for "+E(n.dlDays)+" days. No subscription: it does not renew.</small></button>")
+      /* 9.129.0 (asked by Kyenzo on 24 Dec 2026): one month first; the year is offered after a month of Pro (LC155.openAfter) */
+      +(ent?'<button type="button" class="lc97-opt lc97-main" data-lc97="entry"><span class="lc97-t">'+ic("crown")+' One month of full Pro</span>'
+        +'<span class="lc97-p"><s>'+E(eur(+ent.std_cents))+"</s> <strong>"+E(eur(+ent.first_cents))+"</strong> your first month</span><small>Then "+E(eur(+ent.std_cents))+" a month until you cancel. Once per account. Not happy in the first 14 days? All your money back.</small></button>"
+      :'<button type="button" class="lc97-opt lc97-main" data-lc97="discount"><span class="lc97-tag">One-time offer · only here</span><span class="lc97-t">'+ic("crown")+' One month of full Pro</span>'
+        +'<span class="lc97-p"><s>'+E(n.dlAnchor)+"</s> <strong>"+E(n.dl)+"</strong></span><small>One payment for "+E(n.dlDays)+" days. No subscription: it does not renew. Not happy in the first 14 days? All your money back.</small></button>")
       +'<div class="lc97-cf" data-lc97-cf hidden></div>'
       +'<p class="form-msg" data-lc97-msg aria-live="polite"></p>'
       +'<button type="button" class="lc97-free" data-lc97="free">Free <span>· continue with 1 token a day</span></button>'
@@ -177,7 +173,7 @@ const LC97=(()=>{
         const b=e.target.closest&&e.target.closest("[data-lc97]");if(!b)return;const a=b.getAttribute("data-lc97");e.preventDefault();
         if(a==="yearly"||a==="discount"){step(a);return}
         if(a==="back"){step("");return}
-        if(a==="entry"){picked=true;mark("closed").catch(()=>{});sh.close();location.hash="#new-year";return}
+        if(a==="entry"){picked=true;mark("closed").catch(()=>{});sh.close();try{LC173.open({from:"after_trial"})}catch(x){location.hash="#new-year"}return}
         if(preview){msg(a==="pay"?(b.getAttribute("data-k")==="discount"?"Preview: opens the one-time "+n.dl+" checkout for "+n.dlDays+" days (once per account), with the consent.":"Preview: opens the yearly Pro checkout ("+n.yearlyTxt+" a year), with the consent."):"Preview: closes the pop-up; the student stays on Free with 1 token a day.");return}
         if(a==="free"){picked=true;mark("free").catch(()=>{});sh.close();say("You are on Free: 1 token a day. Pro stays one tap away in Upgrades.");return}
         if(a!=="pay")return;

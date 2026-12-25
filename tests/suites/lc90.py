@@ -17,6 +17,7 @@ def stub(pg, calls, seen=False, paywall=PAYWALL):
     def rpc(route, request):
         n = request.url.split('/rpc/')[1].split('?')[0]; body = _json.loads(request.post_data or '{}'); calls.append([n, body])
         J = lambda o, st=200: route.fulfill(status=st, content_type='application/json', body=_json.dumps(o))
+        if n == 'lc155_state': return J(month_api(request.url, body))   # 9.129.0: the first-month offer switched off, so this older pop-up is the one that shows
         if n == 'lc89_cfg_public': return J({'ok': True, 'k': body.get('p_k'), 'v': paywall if body.get('p_k') == 'paywall' else {}})
         if n == 'lc89_paywall_seen': return J({'ok': True, 'signed_in': True, 'seen': seen})
         if n in ('lc89_paywall_log', 'lc89_cfg_save'): return J({'ok': True})
@@ -34,6 +35,7 @@ def boot(pg, *js):
     pg.goto('http://127.0.0.1:8765/version.json')
     for x in js: pg.evaluate(x)
 SHEET = "document.querySelector('.lc90-sheet')"
+MONTH['why'] = 'off'
 with sync_playwright() as p:
     br = p.chromium.launch()
     for w, hh, mob, tag in [(390, 844, True, 'phone'), (1280, 800, False, 'desktop')]:

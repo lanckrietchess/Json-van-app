@@ -1,0 +1,31 @@
+/* The site for Cloudflare (tools/build-site.mjs, wrangler.jsonc). Run: node tests/site_build.test.mjs
+   Vercel serves the repository as it is, with vercel.json. Cloudflare serves the folder dist/ that the tool writes, with _headers and _redirects made from the
+   same vercel.json. This test builds dist/ in a temporary folder and compares: every short address and every header of vercel.json is there, nothing private is. */
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import {fileURLToPath} from 'node:url'; import {build} from '../tools/build-site.mjs'; import {run, OLD} from '../tools/set-domain.mjs';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); let ok = 0, bad = 0;
+const t = (name, a) => { if (a) ok++; else { bad++; console.log('FAIL', name); } };
+const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'lc-site-'));
+const B = build(OUT); console.log(B.files.length + ' files, ' + (B.bytes / 1048576).toFixed(1) + ' MB');
+const has = f => fs.existsSync(path.join(OUT, f)), read = f => fs.readFileSync(path.join(OUT, f), 'utf8');
+for (const f of ['index.html', 'app.html', 'sw.js', 'manifest.webmanifest', 'version.json', 'content.json', 'reset.html', '404.html', 'robots.txt', 'sitemap.xml', 'l.html', 'buy.html', 'gift.html', 'pro.html', 'newyear.html', 'kids.html', 'seniors.html', 'clubs.html', 'stage.html', 'privacy.html', 'terms.html', '.well-known/assetlinks.json', 'engine', 'data', 'assets', '_headers', '_redirects']) t('in the site: ' + f, has(f));
+for (const f of ['sources', 'docs', 'sql', 'functions', 'arena', 'tests', 'tools', 'server', 'CLAUDE.md', 'HANDOFF.md', 'links.js', '.github', '.git', 'wrangler.jsonc', 'package.json', 'node_modules']) t('never in the site: ' + f, !has(f));
+const V = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')), R = read('_redirects').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.trim().split(/\s+/)), H = read('_headers');
+/* the first rule of _redirects that takes an address, like Cloudflare reads the file */
+const rule = a => R.find(x => new RegExp('^' + x[0].replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/:\w+/g, '[^/]+') + '$').test(a));
+const sample = src => src.replace(/:\w+\*/g, 'c/tom').replace(/:\w+/g, 'abc').replace(/\(\.\*\)/g, 'x');
+for (const r of V.rewrites || []) { const x = rule(sample(r.source)); t('short address ' + sample(r.source) + ' -> ' + r.destination + ' (got ' + (x ? x.join(' ') : 'nothing') + ')', x && x[1].split('?')[0] === r.destination.split('?')[0] && x[2] === '200'); }
+for (const r of V.redirects || []) { const x = rule(sample(r.source)); t('forward ' + sample(r.source) + ' (got ' + (x ? x.join(' ') : 'nothing') + ')', x && x[1] === r.destination && /^30[1278]$/.test(x[2])); }
+t('the front page', rule('/') && rule('/')[1] === '/index.html');
+const values = new Set((V.headers || []).flatMap(h => h.headers.map(x => x.key.toLowerCase() + ': ' + x.value)));
+const lower = H.split('\n').map(l => { const m = /^\s+([^:]+):\s*(.*)$/.exec(l); return m ? m[1].toLowerCase() + ': ' + m[2] : ''; });
+for (const v of values) t('header ' + v.slice(0, 80), lower.includes(v));
+const big = []; const walk = d => { for (const e of fs.readdirSync(d, {withFileTypes: true})) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (fs.statSync(p).size > 25 * 1024 * 1024) big.push(p); } }; walk(OUT);
+t('no file above the 25 MB that Cloudflare takes: ' + big.join(', '), !big.length);
+const W = fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8'); t('wrangler.jsonc serves dist, shows our own 404 page and changes no address', /"directory"\s*:\s*"\.?\/?dist\/?"/.test(W) && /"not_found_handling"\s*:\s*"404-page"/.test(W) && /"html_handling"\s*:\s*"none"/.test(W));
+/* the day the domain works: one command, and every page says the new address about itself. The scripts keep both addresses */
+const NEW = 'https://lanckrietchess.com', heads = html => (html.match(/<link\b[^>]*rel="canonical"[^>]*>|<meta\b[^>]*(?:og|twitter):[a-z:]+"[^>]*>/g) || []).join('\n'), before = read('app.html').length;
+const changed = run(NEW, OUT); t('the switch changes the pages (' + changed + ')', changed > 25); t('a second time changes nothing', run(NEW, OUT) === 0);
+for (const f of fs.readdirSync(OUT).filter(x => x.endsWith('.html'))) t('the head of ' + f + ' names the new address only', !heads(read(f)).includes(OLD));
+t('the map for search engines too', !read('sitemap.xml').includes(OLD) && read('sitemap.xml').includes(NEW + '/kids') && read('robots.txt').includes(NEW + '/sitemap.xml'));
+t('the scripts still know both addresses', read('app.html').includes(OLD) && read('app.html').includes(NEW) && before - read('app.html').length < 200);
+fs.rmSync(OUT, {recursive: true, force: true}); console.log(ok + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

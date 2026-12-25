@@ -54,9 +54,11 @@ ok(n.dl==='€25'&&n.dlAnchor==='€39'&&n.dlDays===30,'one-time month: €25 wi
 n=N({ok:true,tranche:2,yearly:[19950,29925,35910,39900],base:39900,monthly:3900});ok(n.month==='€24.94'&&n.rate==='Early Adopter','after the Founding 100: the Early Adopter rate is shown (never a sold-out price)');
 n=N(null);ok(n.month==='€16.63'&&n.dl==='€25','no pricing answer: the built-in numbers (same as the server defaults)');
 const h=LC97._t.dsHTML(N({ok:true,tranche:1,yearly:[19950,29925,35910,39900],base:39900,monthly:3900}),null,false);
-const order=['Keep Pro and unlock all courses for 1 year','/month billed yearly','Get 1 month of full Pro for an exclusive discount','<s>€39/month</s>','€25/month','data-lc97="free"'].map(t=>h.indexOf(t));
-ok(order.every((x,i)=>x>0&&(i===0||x>order[i-1])),'pop-up: yearly first (main), then the discount with the struck price, then Free');
-ok(/lc97-main/.test(h)&&/lc97-disc/.test(h)&&/class="lc97-free"/.test(h),'pop-up: blue main option, discount card, small Free link');
+const order=['data-lc97="discount"','One month of full Pro','<s>€39</s>','<strong>€25</strong>','data-lc97="free"'].map(t=>h.indexOf(t));
+ok(order.every((x,i)=>x>0&&(i===0||x>order[i-1])),'pop-up (9.129.0): one month first, with the struck price, then Free');
+const he=LC97._t.dsHTML(N(null),null,false,{std_cents:3900,first_cents:999});
+ok(/data-lc97="entry"/.test(he)&&/<strong>€9\.99<\/strong> your first month/.test(he)&&/Then €39 a month/.test(he)&&!/data-lc97="discount"/.test(he),'pop-up: with the entry offer open, that first month');
+ok(!/year|199/i.test(h.replace(/first 14 days/g,'')+he)&&/lc97-main/.test(h)&&/class="lc97-free"/.test(h),'pop-up: no yearly plan here any more, a small Free link');
 ok(!/lifetime|for life|forever/i.test(h),'pop-up: no "lifetime / for life / forever"');
 const st=LC97._t.statusHTML;
 ok(/2 days left/.test(st({ok:true,signed_in:true,sub_status:'trialing',trial:{days_left:2,ends_at:'2026-11-21T10:00:00Z'}})),'Upgrades status: trial days left');

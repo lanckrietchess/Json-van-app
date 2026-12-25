@@ -81,9 +81,23 @@
       p_sessions:(p.s||[]).slice(0,3).map(x=>({title:String(x.title||"").slice(0,60),min:+x.min||20})),p_on:on});
     if(r&&r.ok)put({schedSig:sig});
   }
+  /* 9.129.0: the training days in their own calendar. Pure: the first coming day at 19:00, every week, twelve weeks long. A Google Calendar link works on every phone; the file is for
+     Outlook and Apple on a computer (inside an installed app on an iPhone a file download does nothing, so it is not shown there) */
+  const BYD=["SU","MO","TU","WE","TH","FR","SA"];
+  function calendar(p,now){
+    const days=(p&&Array.isArray(p.days)?p.days:[]).map(Number).filter(d=>d>=0&&d<7);if(!days.length)return null;
+    const n=now?new Date(now):new Date(),d=new Date(n);d.setHours(19,0,0,0);for(let i=0;i<8&&(days.indexOf(d.getDay())<0||d<=n);i++)d.setDate(d.getDate()+1);
+    const z=x=>String(x).padStart(2,"0"),f=x=>x.getFullYear()+z(x.getMonth()+1)+z(x.getDate())+"T"+z(x.getHours())+z(x.getMinutes())+"00",min=Math.max(15,Math.min(60,Math.max.apply(null,(p.s||[]).map(x=>+x.min||20).concat([20]))));
+    const rule="FREQ=WEEKLY;BYDAY="+days.slice().sort((a,b)=>(a||7)-(b||7)).map(x=>BYD[x]).join(",")+";COUNT="+days.length*12,span=f(d)+"/"+f(new Date(+d+min*6e4)),to=(W.__lcSite||"https://lanckrietchesstrainerhub.vercel.app")+"/app.html#schedule",text="Chess training ("+min+" min)";
+    return{google:"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(text)+"&dates="+span+"&recur="+encodeURIComponent("RRULE:"+rule)+"&details="+encodeURIComponent("Open today's session: "+to),
+      ics:["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lanckriet Chess//Training//EN","BEGIN:VEVENT","UID:lc-training-"+f(d)+"@lanckrietchess","DTSTAMP:"+f(n),"DTSTART:"+span.split("/")[0],"DTEND:"+span.split("/")[1],"RRULE:"+rule,"SUMMARY:"+text,"DESCRIPTION:Open today's session: "+to,"URL:"+to,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Chess training","TRIGGER:-PT10M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")};
+  }
+  const iosApp=()=>{try{return/iPhone|iPad|iPod/i.test(navigator.userAgent)&&(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches)}catch(e){return false}};
   function schedSwitch(){
     const host=Q("[data-lc126-plan]");if(!host||Q("[data-lc148-remind]",host))return;const on=st().remind!==false;
     host.insertAdjacentHTML("beforeend",'<label class="lc148-remind" data-lc148-remind><input type="checkbox" data-lc148-remind-on'+(on?" checked":"")+'> <span>'+ic("bell")+" Remind me in my messages on my training days</span></label>");
+    const c=calendar(ls.get("lc126-plan",null));
+    if(c)host.insertAdjacentHTML("beforeend",'<p class="lc148-cal" data-lc148-cal><span>Put my training days in my calendar:</span> <a class="btn btn-ghost btn-sm" href="'+E(c.google)+'" target="_blank" rel="noopener">Google Calendar</a>'+(iosApp()?"":' <button type="button" class="btn btn-ghost btn-sm" data-lc148-ics>Outlook or Apple</button>')+"</p>");
   }
 
   /* ---------------- 3 + 4. before / after, and a Working Point fixed ---------------- */
@@ -299,6 +313,7 @@
     if(t.closest("[data-lc148-fbsend]")){const box=t.closest("[data-lc148-fb]");fbSend(box,+box.getAttribute("data-r")||3);return}
     if(t.closest("[data-lc148-fbx]")){const box=t.closest("[data-lc148-fb]");const f=box.getAttribute("data-lc148-fb"),fb=Object.assign({},st().fb||{});fb[f]="closed";put({fb:fb});box.remove();return}
     const wc=t.closest("[data-lc148-whyc]");if(wc){const c=wc.getAttribute("data-lc148-whyc");put({why:c});try{LC139.reason("offer","why_"+c)}catch(x){}const w=wc.closest("[data-lc148-why]");if(w)w.outerHTML='<p class="small muted">Thanks for telling me.</p>';return}
+    if(t.closest("[data-lc148-ics]")){const c=calendar(ls.get("lc126-plan",null));if(!c)return;const a=D.createElement("a");a.href=URL.createObjectURL(new Blob([c.ics],{type:"text/calendar"}));a.download="chess-training.ics";D.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
     if(t.closest("[data-lc148-remind-on]")){put({remind:!!t.closest("[data-lc148-remind-on]").checked});schedSync(true);return}
     const row=t.closest("[data-lc148-pid]");if(row&&t.closest("[data-lc148-pok]")){decide(row,true);return}if(row&&t.closest("[data-lc148-pno]")){decide(row,false);return}
   }
@@ -313,7 +328,7 @@
       +".lc148-fb p{margin:0 28px 6px 0}.lc148-x{position:absolute;right:6px;top:4px;background:none;border:0;color:#94a3b8;font-size:22px;min-width:44px;min-height:44px;cursor:pointer}"
       +".lc148-stars{display:flex;gap:4px}.lc148-stars button{background:none;border:0;color:#475569;font-size:28px;min-width:44px;min-height:44px;cursor:pointer}.lc148-stars button.is-on{color:#fbbf24}"
       +".lc148-fbt{display:grid;gap:6px;margin-top:6px}.lc148-fbt textarea{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px}"
-      +".lc148-demo-note{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#0f172a;border:1px solid #fbbf24;font-size:.9rem}.lc148-why{margin-top:8px}.lc148-remind{display:flex;gap:8px;align-items:center;margin:10px 0;min-height:44px}"
+      +".lc148-demo-note{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#0f172a;border:1px solid #fbbf24;font-size:.9rem}.lc148-why{margin-top:8px}.lc148-cal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;font-size:.92rem;color:#cbd5e1}.lc148-cal .btn{min-height:44px;display:inline-flex;align-items:center}.lc148-remind{display:flex;gap:8px;align-items:center;margin:10px 0;min-height:44px}"
       +".lc148-pr{padding:10px;border:1px solid #334155;border-radius:12px;margin:8px 0}.lc148-pr textarea,.lc148-send input{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px}"
       +".lc148-send label{display:grid;gap:4px;margin:8px 0}";
     D.head.appendChild(s)}
@@ -336,7 +351,7 @@
     }catch(e){}
   }
   return{init:init,afterRender:afterRender,version:VERSION,daily:()=>paintHome().catch(()=>{}),demoLink:demoLink,demoStart:demoStart,whyHTML:whyHTML,notify:notify,studentGame:studentGame,studentMoment:studentMoment,studentReview:studentGame,proof:proof,
-    _t:{upload:upload,sr:()=>SR,beforeAfter:beforeAfter,fixedPoints:fixedPoints,pool:pool,today:today,solvedToday:solvedToday,liveStreak:liveStreak,isoWeek:isoWeek,demoGames:demoGames,st:st,put:put,schedSync:schedSync,
+    _t:{upload:upload,calendar:calendar,sr:()=>SR,beforeAfter:beforeAfter,fixedPoints:fixedPoints,pool:pool,today:today,solvedToday:solvedToday,liveStreak:liveStreak,isoWeek:isoWeek,demoGames:demoGames,st:st,put:put,schedSync:schedSync,
       gradCheck:gradCheck,askLater:askLater,askNow:askNow,paintHome:paintHome,onGames:onGames,FEAT:FEAT,SR:()=>SR,ymd:ymd}};
 })();
 /*@@end lc148*/

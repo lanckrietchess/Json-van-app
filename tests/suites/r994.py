@@ -175,7 +175,7 @@ with sync_playwright() as p:
     # ---------- LC128: upgrades, vip, vault, churn ----------
     c, pg = fresh(br, 'up', APP + '#upgrades', MEMBER)
     pg.wait_for_timeout(1500)
-    out('U1 upgrades [the price as a week, the coach hour, the GPS table, Gift a Friend first]', pg.evaluate("(() => { const a = document.querySelector('[data-lc128-anchor]'); return [!!a && /€16\\.63/.test(a.innerText), !!a && /€3\\.84/.test(a.innerText) && /a week/.test(a.innerText), !!a && /€80/.test(a.innerText), document.querySelectorAll('[data-lc128-gps] tbody tr').length, !!document.querySelector('#view [data-lc128-gift]')]; })()"))
+    out('U1 upgrades [no year price before the first month (9.129.0), the GPS table, Gift a Friend first]', pg.evaluate("(() => [!document.querySelector('[data-lc128-anchor]'), document.querySelectorAll('[data-lc128-gps] tbody tr').length, !!document.querySelector('#view [data-lc128-gift]')])()"))
     G = []; pg.route('**/gift', lambda r: (G.append(1), r.fulfill(status=204)))      # 9.128.0: its own page (204 = the test stays here)
     pg.click('#view [data-lc128="gift"]'); pg.wait_for_timeout(900)
     out('U2 Gift a Friend opens the gift page', [len(G), pg.evaluate("location.pathname")])
@@ -205,7 +205,7 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'smm', APP + '#smm', OWNER, 1280, 860)
     pg.wait_for_timeout(1500); pg.click('[data-lc122-ibopen="l1"]'); pg.wait_for_timeout(900)
     pg.select_option('[data-lc122-qr]', '0'); pg.wait_for_timeout(200)
-    out('Q1 quick reply [the price per week in the message]', pg.evaluate("/€3\\.84 a week/.test(document.querySelector('[data-lc122-compose] textarea').value)"))
+    out('Q1 quick reply [the first month and the coach hour in the message, no year]', pg.evaluate("(t => /start with one month/.test(t) && /€80/.test(t) && !/year/.test(t))(document.querySelector('[data-lc122-compose] textarea').value)"))
     pg.evaluate("document.querySelector('.lc122-inv').open = true"); pg.fill('[data-lc122-invform] input[name=user]', 'anna_b')
     pg.evaluate("document.querySelector('[data-lc122-invform]').requestSubmit()"); pg.wait_for_timeout(900)
     a = last('smm_invite_create') or {}

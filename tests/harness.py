@@ -39,4 +39,13 @@ def watch(page, tag):
     page.on('console', lambda m: errs.append(tag+' console: '+m.text) if m.type=='error' else None)
     page.on('pageerror', lambda e: errs.append(tag+' PAGEERROR: '+str(e)+' | '+' '.join(str(getattr(e,'stack','') or '').split('\n')[1:4])[:400]))
 def out(k,v): print(k+':', v, flush=True)
+# 9.129.0 (LC173): the first-month offer as the server gives it, and the payment route behind it. In a suite's stub: x = month_api(u, args); then answer with it
+MONTH = {'why': 'ok', 'trial_ok': False, 'paid': []}
+def month_api(u, args=None):
+    if '/rest/v1/rpc/lc155_state' in u:
+        return {'ok': True, 'now': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'signed_in': MONTH['why'] != 'sign_in', 'after': None, 'founding_left': 97, 'extra': [], 'counts': {'games': 6208, 'positions': 24998}, 'gw': {'on': False},
+                'offer': {'why': MONTH['why'], 'newyear': True, 'std_cents': 3900, 'month_cents': 1999, 'first_cents': 999, 'ends_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 9 * 86400)), 'trial_ok': MONTH['trial_ok'], 'trial_days': 7}}
+    if u.split('?')[0].endswith('/functions/v1/stripe/newyear'):
+        MONTH['paid'].append(args or {}); return {'ok': True, 'url': 'https://checkout.stripe.com/c/pay/x'}
+    return None
 LAST_BOT="(() => { const m = [...document.querySelectorAll('#coach-chat .msg-bot:not(.typing)')]; return m.length ? m[m.length-1].innerText.slice(0,420) : ''; })()"

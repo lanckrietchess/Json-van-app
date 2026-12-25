@@ -86,7 +86,7 @@ def fresh(br, tag, url, pre='', w=390, h=844, games=True):
     pg.goto(BASE + '/version.json'); pg.evaluate(PRE)
     # 9.105.0: this suite tests the DM review / tour / offer mechanics of 9.99-9.102; LC140's DM-first road (install step, automatic
     # next message) is off here and covered by r9105
-    pg.evaluate("localStorage.setItem('lc140-cfg', JSON.stringify({ at: Date.now() + 864e5, v: { on: false, entry: 'app', gate: 'off' } }))")
+    pg.evaluate("localStorage.setItem('lc140-cfg', JSON.stringify({ at: Date.now() + 864e5, v: { on: false, entry: 'app', gate: 'off', road: 'tour' } }))")
     if pre: pg.evaluate(pre)
     pg.goto(url); pg.wait_for_timeout(2800)
     pg.evaluate(CLOSE); pg.wait_for_timeout(200)
@@ -165,7 +165,7 @@ with sync_playwright() as p:
     out('M1 phone [no overflow on the plan]', pg.evaluate(OVER))
     # ---------- 5. the offer ----------
     sheet(pg); pg.wait_for_timeout(1800)
-    out('O1 the Pro offer in the DM [the big blue Upgrade to Pro first, Maybe another offer under it]', [pg.evaluate(TXT('.lc129-sheet [data-lc138-pro]')), pg.evaluate("(() => { const a = document.querySelector('.lc129-sheet [data-lc138-pro]'), b = document.querySelector('.lc129-sheet [data-lc138-other]'); return !!a && !!b && a.getBoundingClientRect().top < b.getBoundingClientRect().top && a.getBoundingClientRect().height > b.getBoundingClientRect().height; })()"),
+    out('O1 the Pro offer in the DM [the big blue button first, Maybe another offer under it]', [pg.evaluate(TXT('.lc129-sheet [data-lc138-pro]')), pg.evaluate("(() => { const a = document.querySelector('.lc129-sheet [data-lc138-pro]'), b = document.querySelector('.lc129-sheet [data-lc138-other]'); return !!a && !!b && a.getBoundingClientRect().top < b.getBoundingClientRect().top && a.getBoundingClientRect().height > b.getBoundingClientRect().height; })()"),
         pg.evaluate(TXT('.lc129-sheet [data-lc138-other]'))])
     pg.evaluate("document.querySelector('.lc129-sheet [data-lc138-offer]').scrollIntoView()"); pg.wait_for_timeout(2500)
     t1 = pg.evaluate(TXT('.lc129-sheet [data-lc138-timer]'))
@@ -183,7 +183,7 @@ with sync_playwright() as p:
     out('O6 the book [the step, the link followed]', ['choice_book' in steps(), pg.evaluate("location.hash")])
     sheet(pg); pg.wait_for_timeout(800)
     click(pg, '.lc129-sheet [data-lc138-pro]', 1000)
-    out('O7 Upgrade to Pro [pro_click, the yearly Pro checkout, the DM steps aside]', ['pro_click' in steps(), pg.evaluate("window.__co"), pg.evaluate("!document.querySelector('.lc129-sheet:not(.lc129-page)')")])
+    pg.wait_for_timeout(1500); out('O7 Start Pro [pro_click, the one offer sheet opens, no checkout behind their back, the DM steps aside]', ['pro_click' in steps(), pg.evaluate("!!document.querySelector('.lc173-sheet [data-lc173]')"), pg.evaluate("window.__co"), pg.evaluate("!document.querySelector('.lc129-sheet:not(.lc129-page)')")])
     c.close(); EXTRA.clear(); S.update({'offer_seen_at': None, 'other': False, 'choice': None})
     # ---------- empty and partial plans ----------
     c, pg = fresh(br, 'empty', APP + '#home', "localStorage.removeItem('lc42-onb'); localStorage.removeItem('lc126-inv')", games=False)

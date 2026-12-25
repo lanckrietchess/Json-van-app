@@ -191,6 +191,15 @@ const LC42=(()=>{
       if(j!==last){last=j;b.setPosition(fens[j])}
     }catch(e){}}};
   }
+  /* 9.129.0: a new player no longer sees the landing page first, so what made people trust it stands here, while they wait for their own game:
+     who reads it, that one move is usually enough (counted from my own lost games: data/lost-games.json), and what a player said. True lines only. */
+  const LOST={"0-800":[425,277],"800-1200":[189,92],"1200-1600":[801,337],"1600-2000":[897,329]};
+  function facts(elo){const e=+elo||0,t=LOST[!e?"":e<800?"0-800":e<1200?"800-1200":e<1600?"1200-1600":"1600-2000"];
+    return[t?"I counted my own lost games at your level: "+t[0]+". In "+t[1]+" of them, one single move decided it. Let’s find yours.":"I counted my own lost games: 2,340. In 1,042 of them, one single move decided it. Let’s find yours.",
+      "I went from 304 to 2105. Not with more videos: I read my own games, the way I read yours now.",
+      "“There are lots of mistakes I did and didn’t notice until now.” A player on TikTok, after trying the app.",
+      "Every review is free. Every game, every day, no card."]}
+  function factLoop(el){let i=0;const show=()=>{const p=Q("[data-lc42-fact]",el);if(!p||!el.isConnected)return clearInterval(t);let e=0;try{e=App.profile&&App.profile.elo}catch(x){}const L=facts(e);p.classList.remove("is-in");void p.offsetWidth;p.textContent=L[i++%L.length];p.classList.add("is-in")},t=setInterval(show,6500);show()}
   async function teaser(){
     if(typeof openSheet!=="function")return;
     const s0=st();if(s0.step!=="tease")return;
@@ -204,11 +213,11 @@ const LC42=(()=>{
     try{ready=LC50.pre.ready(s0.site,s0.user)}catch(e){}   /* the first mistake was found while the first-run questions were going: no loading screen */
     try{importRest()}catch(e){}                              /* 9.36.0: the other recent games are fetched right away (network only, no engine) */
     const sh=openSheet({title:"Your first win",cls:"lc42-sheet lc42-tease",noFocus:true,
-      html:ready?'':'<p data-lc42-tmsg><b>Your last lost game is on its way.</b> I replay it with Stockfish right here, and the mistake that cost you shows up the moment I find it.</p><div data-lc42-prev class="lc42-prev"></div><div class="lc39-prog"><span data-lc42-prog></span></div><p class="small muted">Meanwhile your other recent games are fetched in the background.</p>'+saveBlock(),
+      html:ready?'':'<p data-lc42-tmsg><b>Your last lost game is on its way.</b> I replay it with Stockfish right here, and the mistake that cost you shows up the moment I find it.</p><div data-lc42-prev class="lc42-prev"></div><div class="lc39-prog"><span data-lc42-prog></span></div><p class="lc42-fact" data-lc42-fact aria-live="off"></p>'+saveBlock(),
       onClose:()=>{alive=false;if(!shown)failWhy("closed_early",stage);if(st().step==="first")quizEnd()}});
-    const el=sh&&sh.el;if(!el)return;
+    const el=sh&&sh.el;if(!el)return;factLoop(el);
     const pv=preview(el),bar=p=>{const x=Q("[data-lc42-prog]",el);if(x)x.style.width=Math.round(Math.max(0,Math.min(1,p))*100)+"%"};
-    const stop=(t,code,det)=>{shown=true;failWhy(code||"stopped",det);el.innerHTML='<p>'+E(t)+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-abort data-close>Continue</button></div>'};
+    const stop=(t,code,det)=>{shown=true;failWhy(code||"stopped",det);const again=/unreachable|engine|net/.test(String(code||""));el.innerHTML='<p>'+E(String(t).replace(/\s*Continue\.$/,""))+'</p><div class="btn-row">'+(again?'<button type="button" class="btn btn-primary" data-lc42-again>Try again</button>':"")+'<button type="button" class="btn '+(again?"btn-ghost":"btn-primary")+'" data-lc42-abort data-close>Continue</button></div>'};
     const t0=Date.now();let etaG=null;
     const say=(g,frac,pass)=>{const m=Q("[data-lc42-tmsg]",el);if(!m||!g)return;
       if(etaG!==g){etaG=g;m.setAttribute("data-t0",String(Date.now()))}
@@ -288,7 +297,7 @@ const LC42=(()=>{
   function marathon(el,g,first){
     let s=st(),m=s.m;
     if(!m||!m.list||!m.list.length){
-      const G=gameOf(g);if(!G||!first){el.innerHTML='<p>I could not read this game. Continue.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-abort data-close>Continue</button></div>';return}
+      const G=gameOf(g);if(!G||!first){el.innerHTML='<p>I could not read this game.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-abort data-close>Continue</button></div>';return}
       const x=enrich(first,G);m={list:[x],idx:0,from:0,fin:false,pct:0,leaks:{},at:Date.now()};   /* 9.103.0: from 0: the first card is the biggest mistake, the scan adds the others */
       m.leaks[x.k]=1;put({g1:g,m:m});
     }
@@ -609,6 +618,7 @@ const LC42=(()=>{
     if(t.closest("[data-lc42-tease]")){e.preventDefault();teaser();return}
     const sl=t.closest("[data-lc42-skiplisten]");
     if(sl){e.preventDefault();onListened(sl.getAttribute("data-lc42-skiplisten"));return}
+    if(t.closest("[data-lc42-again]")){e.preventDefault();try{if(typeof closeSheet==="function")closeSheet()}catch(x){}setTimeout(()=>{put({step:"tease"});teaser()},350);return}
     if(t.closest("[data-lc42-abort]")){abort()}
   }
 
@@ -628,7 +638,7 @@ const LC42=(()=>{
   }
   function css(){
     if(Q("#lc42-css"))return;const s=document.createElement("style");s.id="lc42-css";
-    s.textContent='.lc42-tease.sheet,.lc42-tease .sheet{padding-top:16px}.lc42-tease .lc45-coachrow{padding-right:44px}.lc42-x{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#94a3b8;font-size:1.5rem;line-height:1;cursor:pointer}.lc42-x:hover,.lc42-x:focus-visible{color:#e2e8f0;background:rgba(148,163,184,.14)}.lc42-tease .lc42-m>.lc52-kick{padding-right:44px}'
+    s.textContent='.lc42-fact{margin:14px 0 0;padding:12px 14px;border-left:3px solid var(--accent,#38bdf8);border-radius:0 12px 12px 0;background:rgba(56,189,248,.07);font-size:15px;line-height:1.45;min-height:4.4em}.lc42-fact.is-in{animation:lc42In .5s ease-out}@keyframes lc42In{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.lc42-fact.is-in{animation:none}}.lc42-tease.sheet,.lc42-tease .sheet{padding-top:16px}.lc42-tease .lc45-coachrow{padding-right:44px}.lc42-x{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#94a3b8;font-size:1.5rem;line-height:1;cursor:pointer}.lc42-x:hover,.lc42-x:focus-visible{color:#e2e8f0;background:rgba(148,163,184,.14)}.lc42-tease .lc42-m>.lc52-kick{padding-right:44px}'
       +'.lc42-strip{margin:0 0 12px;padding:12px;border:1px solid rgba(56,189,248,.45);background:rgba(56,189,248,.08);border-radius:12px;display:grid;gap:8px}.lc42-strip p{margin:0}.lc42-strip .btn,.lc42-sheet .btn{min-height:44px}'
     +'.lc42-code{margin:0}.lc42-code summary,.lc42-save summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#38bdf8}.lc42-codeform{margin-top:6px}.lc42-codeform .btn{min-height:44px}.lc42-save{margin-top:10px}'
     +'.lc42-ov{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.lc42-ov li{padding:8px 10px;border:1px solid rgba(148,163,184,.3);border-radius:10px}.lc42-ov small{display:block;opacity:.8}'
@@ -650,6 +660,8 @@ const LC42=(()=>{
       }
     }catch(e){console.error("lc42",e)}
   }
-  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,_t:{plain:plain,gameOrder:gameOrder,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
+  /* 9.129.0: the step the first review is at, for the guide bar on every page (LC88): nobody who just went through his game is asked to analyse a first game */
+  function step(route){try{const s=st();return OWN.test(s.step)?stripHTML(s,route||""):null}catch(e){return null}}
+  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,step:step,_t:{facts:facts,plain:plain,gameOrder:gameOrder,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
 })();
 /*@@end lc42*/

@@ -129,7 +129,7 @@ export async function route(req, ctx, path, url) {
     return J({ code: code, status: found ? "deleted" : "unknown", note: found ? "Your Instagram data linked to Lanckriet Chess was deleted." : "No deletion request with this code." });
   }
   if (req.method === "GET" && path.startsWith("/callback/member/")) {
-    const platform = path.split("/")[3], back = (q) => Response.redirect("https://lanckrietchesstrainerhub.vercel.app/app.html#account?" + q, 302);
+    const platform = path.split("/")[3], back = (q) => Response.redirect(String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "") + "/app.html#account?" + q, 302);
     if (!memberOn(env)) return back("social=not_enabled");
     const uid = await checkMemberState(env, platform, url.searchParams.get("state"));
     if (!uid) return back("social=state");

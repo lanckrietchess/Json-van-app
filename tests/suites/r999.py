@@ -79,7 +79,7 @@ def fresh(br, tag, url, pre='', w=390, h=844):
     pg.goto(BASE + '/version.json'); pg.evaluate(PRE)
     # 9.105.0: this suite tests the DM review / tour / offer mechanics of 9.99-9.102; LC140's DM-first road (install step, automatic
     # next message) is off here and covered by r9105
-    pg.evaluate("localStorage.setItem('lc140-cfg', JSON.stringify({ at: Date.now() + 864e5, v: { on: false, entry: 'app', gate: 'off' } }))")
+    pg.evaluate("localStorage.setItem('lc140-cfg', JSON.stringify({ at: Date.now() + 864e5, v: { on: false, entry: 'app', gate: 'off', road: 'tour' } }))")
     if pre: pg.evaluate(pre)
     pg.goto(url); pg.wait_for_timeout(2800)
     pg.evaluate(CLOSE); pg.wait_for_timeout(200)

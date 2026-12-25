@@ -48,6 +48,8 @@ def sb(r):
     u = r.request.url; body = r.request.post_data or ''
     try: args = _json.loads(body or '{}')
     except Exception: args = {}
+    mo = month_api(u, args)
+    if mo is not None: return J(r, mo)
     if '/rest/v1/rpc/' in u:
         fn = u.split('/rest/v1/rpc/')[1].split('?')[0]; CALLS.append([fn, args])
         if fn == 'lc126_invite_open': return J(r, {'ok': True, 'name': 'Anna', 'username': 'anna_b', 'site': 'chesscom', 'claimed': False, 'messages': 1})
@@ -132,12 +134,12 @@ with sync_playwright() as p:
         pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-leak')).every(l => l.querySelectorAll('[data-lc145-support],[data-lc145-paid]').length === 1)")])
     out('P2 the tags lead to Pro (Book only for the thinking system)', pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-tag')).every(a => /Fully covered in Pro|Covered in Book/.test(a.textContent) && !/Book \\/ Pro/.test(a.textContent))"))
     click(pg, '#view [data-lc145-support]', 900)
-    sh = pg.evaluate(TXT('.lc145-sheet'))
-    out('P3 the support sheet [title, Think / Theory / Trim, the coach anchor, Upgrade + tour]', ['Your best support' in sh, all(x in sh for x in ('Think', 'Theory', 'Trim')), '€80 an hour' in sh, pg.evaluate(HAS('.lc145-sheet [data-lc145-paygo], .lc145-sheet [data-lc138-pro]')), pg.evaluate(HAS('.lc145-sheet [data-lc145-tour]'))])   # 9.113.0: the pay box in the sheet
+    pg.wait_for_timeout(700); sh = pg.evaluate(TXT('.lc173-sheet'))
+    out('P3 the offer sheet (9.129.0) [the leak on top, the first month with the normal price struck, no yearly price, the coach anchor, the payment box, the tour]', [bool(pg.evaluate(TXT('.lc173-sheet .lc173-leak'))), '€9.99' in sh and '€39' in sh, '199' in sh, 'about €80' in sh, pg.evaluate(HAS('.lc173-sheet [data-lc155-ok]')), pg.evaluate(HAS('.lc173-sheet [data-lc173-tour]'))])
     out('P4 phone [overflow with the sheet open]', pg.evaluate(OVER))
     pg.screenshot(path='/tmp/r9112-sheet.png')
-    click(pg, '.lc145-sheet [data-lc145-payok]', 300); click(pg, '.lc145-sheet [data-lc145-paygo]', 1500)   # 9.113.0: the terms box first
-    out('P5 Upgrade [the yearly Pro checkout]', pg.evaluate("window.__co.slice(-1).map(a => a.slice(0, 2))"))
+    pg.route('https://checkout.stripe.com/**', lambda r: r.fulfill(status=200, body='stripe')); click(pg, '.lc173-sheet [data-lc173-jump]', 700); click(pg, '.lc173-sheet [data-lc155-ok]', 300); click(pg, '.lc173-sheet [data-lc155-buy]', 1500)
+    out('P5 pay [the first-month route once, with the words that stood next to the box, on to Stripe]', [len(MONTH['paid']), MONTH['paid'][-1].get('consent') if MONTH['paid'] else None, 'first month' in (MONTH['paid'][-1].get('consent_text') or '') if MONTH['paid'] else None, 'checkout.stripe.com' in pg.url]); c.close(); c, pg = fresh(br, 'plan2', APP + '#my-plan', '', 360, 740); pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(500); pg.evaluate("location.hash = '#my-plan'"); pg.wait_for_timeout(2500); pg.evaluate(CLOSE)
     out('P6 one schedule, three views [the bar on #my-plan, its tabs]', [pg.evaluate(HAS('[data-lc145-snav]')), pg.evaluate("Array.from(document.querySelectorAll('[data-lc145-snav] a')).map(a => a.textContent)"), pg.evaluate("(document.querySelector('[data-lc145-snav] a.is-on') || {}).textContent || ''")])
     pg.evaluate("location.hash = '#schedule'"); pg.wait_for_timeout(1500)
     out('P7 the bar on #schedule too', [pg.evaluate(HAS('[data-lc145-snav]')), pg.evaluate("(document.querySelector('[data-lc145-snav] a.is-on') || {}).textContent || ''"), pg.evaluate(OVER)])

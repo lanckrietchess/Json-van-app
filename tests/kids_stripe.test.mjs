@@ -1,7 +1,7 @@
 /* 9.93.0 (LC125): Kids in the Stripe function. Fake database, fake Stripe.
    Route "kids": a plan and the ticked box are needed; the checkout is a monthly / yearly subscription at KIDS_MONTH_CENTS / KIDS_YEAR_CENTS,
-   comes back to the app's #kids, writes a kids_subs row. The webhook pays it: a tier-1 licence with flags.kids (no tokens), once.
-   A renewal (invoice.paid) moves the licence end; the end of the subscription marks it canceled (the licence runs out); a refund revokes it.
+   comes back to the app's #kids, writes a kids_subs row. The webhook pays it: the access is kids_subs.until (9.129.0: a licence of
+   tier 1 is refused by the live table), once. A renewal (invoice.paid) moves the end; the end of the subscription marks it canceled (the paid time runs out); a refund ends it.
    A missing kids_subs table refuses the checkout (not_ready). The 500 Elo milestone: a Pro checkout gets the LC-KIDS20 coupon once
    (instead of the referral discount) and the webhook marks it used.
    node tests/kids_stripe.test.mjs */
@@ -55,22 +55,22 @@ const hook = async (ev) => { const raw = JSON.stringify(ev), ts = Math.floor(Dat
   return h(new Request('https://x.supabase.co/functions/v1/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': sig }, body: raw })); };
 seen.length = 0;
 let w = await hook({ id: 'evt_k1', type: 'checkout.session.completed', data: { object: { id: 'cs_kids1', mode: 'subscription', payment_status: 'paid', amount_total: 6900, subscription: 'sub_K1', customer: 'cus_K1', customer_details: { email: 'mum@x.be' }, metadata: { lc: 'kids', plan: 'year' } } } });
-const lic = ran(/_lc_create_license/)[0];
-t('paid: a tier-1 Kids licence (flags.kids, no tokens)', w.status === 200 && lic && lic[1][3] === 1 && lic[1][6] === 0 && /"kids":true/.test(JSON.stringify(lic[1][7])) && lic[1][0] === 'mum@x.be');
+const acc = ran(/UPDATE public\.kids_subs SET until/)[0];
+t('paid: the end of the paid time on the row itself, no licence of tier 1 (the live table refuses it)', w.status === 200 && acc && Date.parse(acc[1][0]) > Date.now() + 28 * 864e5 && acc[1][2] === 'cs_kids1' && ran(/_lc_create_license/).length === 0);
 t('paid: the row is marked paid with the subscription', ran(/UPDATE public\.kids_subs SET status = 'paid'/).length === 1);
 S.kid = { session_id: 'cs_kids1', license_key: 'LC-KIDS-1', subscription_id: 'sub_K1', customer_id: 'cus_K1', status: 'paid' };
 seen.length = 0;
 w = await hook({ id: 'evt_k1b', type: 'checkout.session.completed', data: { object: { id: 'cs_kids1', mode: 'subscription', payment_status: 'paid', customer_details: { email: 'mum@x.be' }, metadata: { lc: 'kids', plan: 'year' } } } });
-t('the same payment twice: one licence', ran(/_lc_create_license/).length === 0);
+t('the same payment twice: once', ran(/UPDATE public\.kids_subs SET until/).length === 0);
 seen.length = 0;
 w = await hook({ id: 'evt_k2', type: 'invoice.paid', data: { object: { id: 'in_1', subscription: 'sub_K1', amount_paid: 6900, billing_reason: 'subscription_cycle', lines: { data: [{ period: { end: 1830000000 } }] } } } });
-t('a renewal moves the licence end', w.status === 200 && ran(/UPDATE public\.licenses SET expires_at = GREATEST/).length === 1);
+t('a renewal moves the end', w.status === 200 && ran(/UPDATE public\.kids_subs SET until = GREATEST/).length === 1);
 seen.length = 0;
 w = await hook({ id: 'evt_k3', type: 'customer.subscription.deleted', data: { object: { id: 'sub_K1', object: 'subscription' } } });
-t('the end of the subscription: canceled, the licence is not revoked', ran(/SET status = 'canceled'/).length === 1 && ran(/revoked = true/).length === 0);
+t('the end of the subscription: canceled, the paid time stays', ran(/SET status = 'canceled'/).length === 1 && ran(/until = now\(\)/).length === 0);
 seen.length = 0;
 w = await hook({ id: 'evt_k4', type: 'charge.refunded', data: { object: { id: 'ch_1', refunded: true, customer: 'cus_K1' } } });
-t('a refund revokes the Kids licence', ran(/SET status = 'refunded'/).length === 1 && ran(/UPDATE public\.licenses SET revoked = true/).length === 1);
+t('a refund ends it at once', ran(/SET status = 'refunded', ended_at = now\(\), until = now\(\)/).length === 1);
 /* the milestone discount on Pro */
 S.reward = 20; forms.length = 0;
 j = await call('subscribe', { plan: 'yearly', email: 'mum@x.be' }); f = forms.pop();

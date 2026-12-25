@@ -76,7 +76,7 @@ const LC141=(()=>{
     const c=consent();
     return'<div class="lc141-bar" data-lc141 data-lc117-skip>'
       +sw("master",c.master,"Kyenzo can use my games in his content","Shown without your name. One player's mistake is another player's lesson.")
-      +'<button type="button" class="lc141-more" data-lc141-more aria-expanded="'+(OPEN?"true":"false")+'">'+(OPEN?"Hide settings":"Settings")+"</button>"
+      +'<button type="button" class="lc141-more" data-lc141-more aria-expanded="'+(OPEN?"true":"false")+'" aria-label="'+(OPEN?"Hide settings":"Settings")+'">'+(OPEN?"Hide settings":'<span class="lc141-moret">Settings</span><i class="fa-solid fa-gear lc141-gear" aria-hidden="true"></i>')+"</button>"
       +(/^#coach-chat/.test(location.hash)?'<a class="lc141-more" href="#feedback" data-lc141-fb>Feedback</a>':"")   /* 9.110.0: the Feedback button Kyenzo's message points at (the #dm page has it in its header) */
       +(OPEN?'<div class="lc141-parts'+(c.master?"":" is-off")+'">'+PARTS.map(p=>sw(p[0],c.master&&c[p[0]],p[1],p[2]?(c.master&&c[p[0]]?SAID[(st().ask||{})[p[0]]]||p[2]:"Off: I never use it."):"")).join("")
         +'<p class="lc141-note">Your username and name stay hidden unless you switch them on. Before I show your words, I ask you. You can change this any time.</p>'
@@ -180,9 +180,9 @@ const LC141=(()=>{
       +".lc141-tg{flex:none;width:38px;height:22px;border-radius:11px;background:#475569;position:relative;transition:background .15s}.lc141-tg:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}"
       +".lc141-sw input:checked+.lc141-tg{background:#38bdf8}.lc141-sw input:checked+.lc141-tg:after{left:19px}.lc141-sw input:focus-visible+.lc141-tg{outline:2px solid #38bdf8;outline-offset:2px}"
       +".lc141-sw b{display:block;font-size:.9rem;color:#e2e8f0}.lc141-sw small{display:block;color:#94a3b8;font-size:.75rem}"
-      +".lc141-more{background:none;border:1px solid #334155;color:#38bdf8;border-radius:8px;padding:4px 10px;font-size:.8rem}"
+      +".lc141-gear{display:none}.lc141-more{background:none;border:1px solid #334155;color:#38bdf8;border-radius:8px;padding:4px 10px;font-size:.8rem}"
       /* 9.125.0: on a phone the bar is one row, so the chat keeps the screen (the full text stays in Settings) */
-      +"@media(max-width:560px){.lc141-bar{flex-wrap:wrap;padding:6px 10px;margin:0 0 8px;gap:6px}.lc141-bar>.lc141-sw{flex:1 1 0}.lc141-bar>.lc141-sw b{font-size:.8rem;line-height:1.25}.lc141-bar>.lc141-sw small{display:none}.lc141-more{min-height:40px;display:inline-flex;align-items:center}}"
+      +"@media(max-width:560px){.lc141-bar{flex-wrap:wrap;padding:6px 10px;margin:0 0 8px;gap:6px}.lc141-bar>.lc141-sw{flex:1 1 0}.lc141-bar>.lc141-sw b{font-size:.8rem;line-height:1.25}.lc141-bar>.lc141-sw small{display:none}.lc141-more{min-height:40px;display:inline-flex;align-items:center}.lc129-top .lc141-moret{display:none}.lc129-top .lc141-gear{display:inline}.lc129-top .lc141-bar{flex-wrap:nowrap}.lc129-top .lc141-bar:has(.lc141-parts){flex-wrap:wrap}.lc129-top .lc141-bar>.lc141-sw{gap:8px}.lc129-top .lc141-bar>.lc141-sw b{font-size:.75rem;font-weight:600}}"
       +".lc141-parts{flex:1 1 100%;display:grid;gap:8px;padding-top:6px;border-top:1px solid #1e293b}.lc141-parts.is-off{opacity:.55}"
       +".lc141-note{color:#94a3b8;font-size:.75rem;margin:2px 0}.lc141-fb{color:#38bdf8;font-size:.85rem}"
       +".lc141-page{max-width:640px;margin:0 auto;padding:16px}.lc141-page h2{font-size:1.3rem;margin-bottom:6px}.lc141-form{display:grid;gap:12px;margin:14px 0}"

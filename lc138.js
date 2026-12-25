@@ -274,9 +274,8 @@ const LC138=(()=>{
   function leak(o){try{const L=L145();return L&&L.leakHTML?L.leakHTML(o):tag(o)}catch(e){return""}}
   function recOf(list,x){return(x.k==="M"||x.k==="P")&&(list||[]).filter(y=>y.k===x.k).length>=2}
   function proHTML(M,from){try{const L=L145();if(!L||!M||M.example)return"";const w=(M.wps||[])[0];
-    let pers=0;try{const pt=M.P&&typeof LC119!=="undefined"?(LC119._t.points(M.P)||[]).filter(p=>p.k===(w&&w.k))[0]:null;pers=pt?pt.pers:0}catch(e){}
-    let ttt="";try{ttt=w?L.solFor({k:w.k,rec:w.k==="M"}).ttt:""}catch(e){}
-    return L.proCardHTML({from:from||"plan",ttt:ttt})}catch(e){return""}}
+    let cat="";try{cat=w?L.solFor({k:w.k,ph:w.ph||""}).cat:""}catch(e){}
+    return L.proCardHTML({from:from||"plan",cat:cat})}catch(e){return""}}
   function mspcStrip(M){try{const L=L145();return L&&M?L.mspcHTML({lead:M.leak!=null?M.leak:M.lead,games:M.analysed,at:M.at}):""}catch(e){return""}}
   const hasData=M=>!!(M&&(M.analysed>0||(M.mistakes&&M.mistakes.length)));
 
@@ -345,7 +344,7 @@ const LC138=(()=>{
     return"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+e((M.name?M.name+"'s ":"My ")+"training plan · Lanckriet Chess")+"</title><style>"+css+"</style></head><body>"
       +"<h1>"+e((M.name?M.name+"’s":"My")+" training plan")+"</h1><p class=\"muted\">Lanckriet Chess · made "+e(new Date(M.at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))+" · "+M.analysed+" analysed games</p>"
       +"<h2>1. As-Is situation</h2>"+asisHTML(M,true)+"<h2>2. Mistakes & Working Points</h2>"+mistHTML(M,true)+"<h2>3. What to do next</h2>"+nextHTML(M,true)
-      +"<p class=\"muted\">Open the app for the live version: https://lanckrietchesstrainerhub.vercel.app/app.html#my-plan</p></body></html>";
+      +"<p class=\"muted\">Open the app for the live version: "+(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app")+"/app.html#my-plan</p></body></html>";
   }
   function fileName(M){return"lanckriet-training-plan"+(M&&M.user?"-"+String(M.user).toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,30):"")+".html"}
   function download(){
@@ -414,12 +413,17 @@ const LC138=(()=>{
     const r=await anon("lc138_state",{p_token:v.t});if(r&&r.ok&&r.state)setState(r.state);return STATE;
   }
   const bonusLeft=()=>{const u=Date.parse(STATE&&STATE.bonus_until);return u?u-(Date.now()+SKEW):-1};
-  /* the live yearly price and what it is a week (LC135 reads LC34's live pricing; default the founding EUR 199.50) */
-  function priceLine(){try{const p=LC135._t.price();if(p&&p.year)return"Pro yearly: "+p.year+" a year, about "+p.week+" a week"}catch(e){}return"Pro yearly: €199.50 a year, about €3.84 a week"}
+  /* 9.129.0: always the first month (LC173 reads the server's own price); the year comes after it */
+  function priceLine(){try{return LC173.line()}catch(e){return""}}
+  const short=()=>{try{return LC173.short()}catch(e){return false}};
+  const proCta=()=>{try{return LC173.cta()}catch(e){return"Start Pro"}};
   function ctaHTML(m){
     const c=m&&m.cta||{},k=c.lc138;
     if(k==="tour"){
       let done=false;try{done=!!(STATE&&STATE.tour_done)||(typeof LC135!=="undefined"&&LC135.unlocked())}catch(e){}
+      /* 9.129.0, the short road: the schedule opens at once, the tour is a choice (of 12 people who saw their review, 2 took the tour that came first) */
+      if(short())return'<div class="lc138-cta" data-lc138-cta="tour"><a class="lc138-card" href="#my-plan" data-lc138-open><span class="lc138-ci">'+ic("calendar-check")+'</span><span><b>Open my training schedule</b><small>Made from your own games. It gets sharper while I read the other ones.</small></span><span class="lc138-go">Open</span></a>'
+        +(done?"":'<button type="button" class="btn btn-quiet btn-sm" data-lc135-tour="auto">'+ic("play")+" Or first a 2-minute tour of the app</button>")+"</div>";
       return'<div class="lc138-cta" data-lc138-cta="tour">'+(done?'<p class="small">'+ic("check")+" Tour done.</p>":'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc135-tour="auto">'+ic("play")+' Automatic · with my voice</button><button type="button" class="btn btn-ghost btn-sm" data-lc135-tour="manual">'+ic("hand-pointer")+" Manual · I tap Next</button></div>")+"</div>";
     }
     if(k==="plan")return'<a class="lc138-card" href="#my-plan" data-lc138-open><span class="lc138-ci">'+ic("calendar-check")+'</span><span><b>Continue to my training schedule</b><small>Where you stand · your mistakes and Working Points · what to do next</small></span><span class="lc138-go">Continue</span></a>';
@@ -427,8 +431,8 @@ const LC138=(()=>{
       const paying=STATE&&STATE.paying,other=STATE&&STATE.other,tok=STATE&&+STATE.bonus_tokens||10;
       if(paying)return'<div class="lc138-offer" data-lc138-offer><p class="small">'+ic("check")+" You are Pro. Thank you.</p></div>";
       /* 9.105.0 (LC140): Kyenzo's three buttons: Upgrade right now, Go on to the Pro Tour, Maybe I'm interested in another offer */
-      return'<div class="lc138-offer" data-lc138-offer><button type="button" class="lc138-pro" data-lc138-pro>'+ic("bolt")+" Upgrade right now</button>"
-        +'<p class="lc138-price" data-lc138-price>'+E(priceLine())+"</p>"
+      return'<div class="lc138-offer" data-lc138-offer><button type="button" class="lc138-pro" data-lc138-pro>'+ic("bolt")+" <span data-lc173-cta>"+E(proCta())+"</span></button>"
+        +'<p class="lc138-price" data-lc138-price data-lc173-line>'+E(priceLine())+"</p>"
         +(typeof LC145!=="undefined"&&LC145.gainLine&&LC145.gainLine()?'<p class="small lc138-gain">'+E(LC145.gainLine())+" <small>An estimate from your own games, not a promise.</small></p>":"")
         +'<p class="lc138-timer" data-lc138-timer data-tok="'+tok+'" aria-live="polite"></p>'
         +'<button type="button" class="btn btn-ghost btn-sm lc138-ptour" data-lc138-protour>'+ic("route")+" Go on to the Pro Tour</button>"
@@ -454,7 +458,7 @@ const LC138=(()=>{
     QA("[data-lc138-timer]").forEach(p=>{const tok=+p.getAttribute("data-tok")||(STATE&&STATE.bonus_tokens)||10;
       if(STATE&&STATE.bonus)p.textContent="Your "+tok+" bonus tokens are on your account.";
       else if(t){p.innerHTML="Join within <b>"+t+"</b> and get <b>"+tok+" free tokens</b> on top.";p.classList.remove("is-over")}
-      else if(STATE&&STATE.offer_seen_at){p.textContent="The bonus hour is over. The founding price stays.";p.classList.add("is-over")}
+      else if(STATE&&STATE.offer_seen_at){p.textContent="The bonus hour is over. The price above stays.";p.classList.add("is-over")}
       else p.textContent=""});
   }
   const closeSheet=()=>{const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()};   /* 9.110.0: the #dm page stays */
@@ -470,9 +474,8 @@ const LC138=(()=>{
       if(ch.kind==="route"){location.hash=ch.href;return}try{sessionStorage.setItem("lc105-focus",JSON.stringify({id:ch.id,title:ch.title,lvl:ch.lvl||1}))}catch(x){}location.hash=ch.kind==="eg"?"#endgame":"#middlegame";return}
     if(t.closest("[data-lc138-open]")){e.preventDefault();e.stopPropagation();closeSheet();if(route()===ROUTE){const v=Q("#view");if(v)mount(v)}else location.hash="#"+ROUTE;return}
     if(t.closest("[data-lc138-pro]")){e.preventDefault();e.stopPropagation();step("pro_click").catch(()=>{});closeSheet();
-      const href=STATE&&STATE.pro_href||"/buy/pro?src=dm_offer";
-      if(typeof LC44!=="undefined"&&LC44.checkout){try{await LC44.checkout("yearly",2)}catch(x){location.href=href}return}   /* LC44 shows the LC99 terms first */
-      location.href=href;return}
+      let cat="";try{const w=MODEL&&!MODEL.example&&(MODEL.wps||[])[0];cat=w?LC145.solFor({k:w.k,ph:w.ph||""}).cat:""}catch(x){}
+      try{LC173.open({from:"dm_offer",cat:cat})}catch(x){location.hash="#new-year"}return}
     if(t.closest("[data-lc138-protour]")){e.preventDefault();e.stopPropagation();closeSheet();
       try{if(typeof LC140!=="undefined")LC140.funnel("pro_tour_start")}catch(x){}
       try{if(typeof LC132!=="undefined"){LC132.start("dm","","pro");return}}catch(x){}location.hash="#pro-tour";return}
