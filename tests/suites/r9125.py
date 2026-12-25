@@ -154,6 +154,8 @@ with sync_playwright() as p:
 
     # ---------- S. the schedule page ----------
     c, pg = app('sys', '#system', FREE, wait=4200)
+    try: pg.wait_for_selector('[data-lc145-empty] form', timeout=15000)   # the page is built again after a few seconds: on a slow computer the look fell in between
+    except Exception: pass
     out('S1 nothing analysed [one question, no leak is named, no second form]', _js(pg, "[!!document.querySelector('[data-lc145-empty] form'), !/biggest leak is/i.test(document.querySelector('#view').innerText), ![...document.querySelectorAll('[data-lc126-sys]')].some(e => e.offsetParent)]"))
     ORD = "[...document.querySelector('#view').children].filter(x => x.offsetParent).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(x => x.hasAttribute('data-lc145-snav') ? 'views' : x.hasAttribute('data-lc140-sched') ? 'schedule' : x.hasAttribute('data-lc160-sys') ? 'fold' : x.id === 'v6-page' ? 'system' : '').filter(Boolean).join()"
     a = _js(pg, ORD); pg.evaluate("document.querySelector('[data-lc160-sys]').click()"); out('S2 the order, and the system behind one tap', [a, _js(pg, ORD)])
