@@ -130,7 +130,8 @@ const LC145=(()=>{
     return'<p class="lc145-gain">'+ic("arrow-trend-up")+" <b>"+E(l)+'</b> <small>An estimate from your last '+GAIN.n+" analysed games, not a promise.</small></p>"}
   /* 9.113.0 (2.5): what Pro holds, counted from the course data itself (never typed in) */
   function inside(){
-    try{const C=CONTENT||{},op=(C.openings||[]).filter(o=>o&&(o.tree||o.pgn)),gr=new Set(op.map(o=>o.group).filter(Boolean)),rp=new Set(op.map(o=>o.side==="b"?"b":"w"));
+    try{const C=CONTENT||{},op=(C.openings||[]).filter(o=>o&&(o.tree||o.pgn)&&!/model games/i.test(o.group||"")),   /* 9.130.0: the same count as on the offer page (LC155): lines, not the model games */
+      gr=new Set(op.map(o=>o.group).filter(Boolean)),rp=new Set(op.map(o=>o.side==="b"?"b":"w"));
       const steps=l=>(l||[]).reduce((a,x)=>a+((x&&x.steps)||[]).filter(st=>st&&(st.fen||st.ref)).length,0),cc=C.courses||{};
       return{lines:op.length,openings:gr.size,reps:rp.size,mg:steps(cc.middlegame)+(C.bridge||[]).length,eg:steps(cc.endgame)+(C.endgame||[]).length}}catch(e){return null}
   }

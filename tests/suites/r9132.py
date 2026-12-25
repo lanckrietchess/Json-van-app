@@ -157,6 +157,7 @@ with sync_playwright() as p:
     out('G3 the Studio hears it [channels, TikTok as a draft]', [pg.evaluate("window.__done"), (last('fn:/content/tt') or {}).get('mode')])
     pg.evaluate("document.querySelector('[data-lc122-tab=accounts]').click()"); pg.wait_for_timeout(700)
     out('G4 YouTube on the accounts page [name, numbers, Sync, Disconnect, no form by hand]', pg.evaluate("(() => { const b = [...document.querySelectorAll('.lc122-acc')].find(x => /Lanckriet Chess/.test(x.textContent) && /subscribers/.test(x.textContent)); return [!!b, !!b.querySelector('[data-lc122-sync=youtube]'), !!b.querySelector('[data-lc122-disc=youtube]'), !document.querySelector('[data-lc122-manual=youtube]')]; })()"))
+    out('Z1 one count of the opening lines [the plans page and the offer page agree, more than 1,000]', pg.evaluate("[LC145.inside().lines === LC155._t.counts().lines, LC145.inside().lines > 1000]"))
     c.close()
     # ---------- P: the page for coaches and creators (the reviewers of Meta, TikTok and Google read it too) ----------
     c = mkctx(br, 390, 844, True); pg = c.new_page(); watch(pg, 'r9132-creators'); pg.route(SB + '/**', lambda r: (CALLS.append([r.request.url.split('/rpc/')[-1], _json.loads(r.request.post_data or '{}')]), J(r, {'ok': True}))[1]); del CALLS[:]

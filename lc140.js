@@ -438,7 +438,7 @@ const LC140=(()=>{
     const pts=rankedPoints(),name=(M&&M.name)||(()=>{try{return App.profile.chess_com_username||App.profile.lichess_username||""}catch(e){return""}})();
     const last=(()=>{try{return +LC119._t.st().lastSync||0}catch(e){return 0}})();
     let h='<div class="panel lc140-sch"><p class="lc140-k">'+ic("calendar-check")+" Your personal training schedule</p>"
-      +"<h2>"+(name?E(name)+"’s road to 2000":"Your road to 2000")+"</h2>"
+      +"<h2>"+(M&&M.est&&+M.est.est>=2000?(name?E(name)+"’s next step":"Your next step"):name?E(name)+"’s road to 2000":"Your road to 2000")+"</h2>"
       +'<p class="small lc140-live">'+ic("rotate")+" Always up to date: this page follows every game you play. You never have to go back to the chat for it."
       +(last?" Last check of your games: "+E(new Date(last).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+".":"")
       +' <button type="button" class="btn btn-quiet btn-sm" data-lc140-sync>'+ic("arrows-rotate")+" Check my new games</button></p>";

@@ -41434,7 +41434,7 @@ const LC129=(()=>{
     if(Q("#lc129-css"))return;const s=D.createElement("style");s.id="lc129-css";
     s.textContent="#lc129-chip{position:fixed;left:12px;bottom:84px;z-index:85;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 7px;border-radius:999px;border:1px solid #38bdf8;background:#0f172a;color:#e2e8f0;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)}.lc129-cf{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}"
       /* 9.129.0: on a phone his face in the corner instead of a wide button over the text, and one row (language + the content switch) above the messages, so the messages get the screen */
-      +"@media(max-width:760px){#lc129-chip{left:auto;right:12px;bottom:18px;width:52px;height:52px;padding:0;justify-content:center;background:#0f172a;gap:0}#lc129-chip>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#lc129-chip .lc129-cf{width:48px;height:48px}#lc129-chip>i{font-size:20px}body:has(.lc140-backfix.is-on,#lc132-card,#lc150-ask,.lc148-fb,.lc117-offer,.lc69-bubble,.lc72-note,.lc42-claim) #lc129-chip{display:none!important}#lc129-chip .lc129-n{position:absolute;top:-4px;right:-4px;border:2px solid #0f172a;min-width:22px;height:22px}"
+      +"@media(max-width:760px){#lc129-chip{left:auto;right:12px;bottom:18px;width:52px;height:52px;padding:0;justify-content:center;background:#0f172a;gap:0}#lc129-chip>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#lc129-chip .lc129-cf{width:48px;height:48px}#lc129-chip>i{font-size:20px}body:has(.sheet-wrap,.lc140-backfix.is-on,#lc132-card,#lc150-ask,.lc148-fb,.lc117-offer,.lc69-bubble,.lc72-note,.lc42-claim) #lc129-chip{display:none!important}#lc129-chip .lc129-n{position:absolute;top:-4px;right:-4px;border:2px solid #0f172a;min-width:22px;height:22px}"
       +".lc129-page .lc129-top{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;align-items:stretch}.lc129-page .lc129-top .lc135-top{margin:0;flex:1 1 100%}.lc129-page .lc129-top:has(.lc141-bar) .lc135-top{flex:0 0 auto}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang,.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang label{height:100%}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang label>i{display:none}.lc129-page .lc129-top:has(.lc141-bar) .lc135-lang select{width:96px;flex:none}.lc129-page .lc129-top .lc141-bar{flex:1 1 180px;margin:0;padding:4px 8px;min-width:0}.lc129-page .lc129-top .lc141-bar:has(.lc141-parts){flex:1 1 100%}.lc129-page .lc129-top .lc141-ask{flex:1 1 100%;margin:0}}"
       +"#lc129-chip .lc129-n{background:#38bdf8;color:#0f172a;border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;padding:0 5px}"
       +".lc129-sheet{position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center}.lc129-box{width:min(560px,100%);height:min(88vh,880px);max-height:88vh;background:#1e293b;border:1px solid #334155;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:12px;gap:8px}"
@@ -42266,6 +42266,7 @@ const LC135=(()=>{
   function note(kind,label){
     if(tourOn()||/^(new-year|my-gift)$/.test(route())){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
     if(kind==="kyenzo"&&Q(".lc129-sheet"))return;          /* the DM is open: the message is on screen already */
+    if(kind==="kyenzo"&&Q(".lc140-backfix"))return;        /* 9.130.0: they are reading their schedule; the bar "Kyenzo sent you a message" comes by itself after a while (LC140) */
     const old=Q("#lc135-note");if(old)old.remove();
     const n=D.createElement("div");n.id="lc135-note";n.className="lc135-note-pop";n.setAttribute("role","status");n.setAttribute("aria-live","polite");
     n.innerHTML='<span class="lc135-dot" aria-hidden="true"></span><p><b>'+E(label)+'</b></p><button type="button" class="btn btn-primary btn-sm" data-lc135-nopen="'+E(kind)+'">Open</button><button type="button" class="lc135-x" data-lc135-nx aria-label="Close">×</button>';
@@ -42355,6 +42356,7 @@ const LC135=(()=>{
     D.head.appendChild(s);
   }
   function afterRender(){
+    if(/^(dm|coach-chat)$/.test(route())){const n=Q("#lc135-note");if(n)n.remove()}   /* 9.130.0: the chat is open: its "new message" note goes */
     if(QUEUE.length&&!tourOn()&&!/^(new-year|my-gift)$/.test(route()))setTimeout(flush,900);
     if(route()==="coach-chat"){/* the coach chat paints itself; its top is built by chatTop() */}
     if(!FPOLL&&sess()){FPOLL=setInterval(pollFriends,60000);setTimeout(pollFriends,4000)}
@@ -44067,7 +44069,7 @@ const LC140=(()=>{
     const pts=rankedPoints(),name=(M&&M.name)||(()=>{try{return App.profile.chess_com_username||App.profile.lichess_username||""}catch(e){return""}})();
     const last=(()=>{try{return +LC119._t.st().lastSync||0}catch(e){return 0}})();
     let h='<div class="panel lc140-sch"><p class="lc140-k">'+ic("calendar-check")+" Your personal training schedule</p>"
-      +"<h2>"+(name?E(name)+"’s road to 2000":"Your road to 2000")+"</h2>"
+      +"<h2>"+(M&&M.est&&+M.est.est>=2000?(name?E(name)+"’s next step":"Your next step"):name?E(name)+"’s road to 2000":"Your road to 2000")+"</h2>"
       +'<p class="small lc140-live">'+ic("rotate")+" Always up to date: this page follows every game you play. You never have to go back to the chat for it."
       +(last?" Last check of your games: "+E(new Date(last).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+".":"")
       +' <button type="button" class="btn btn-quiet btn-sm" data-lc140-sync>'+ic("arrows-rotate")+" Check my new games</button></p>";
@@ -44848,7 +44850,8 @@ const LC145=(()=>{
     return'<p class="lc145-gain">'+ic("arrow-trend-up")+" <b>"+E(l)+'</b> <small>An estimate from your last '+GAIN.n+" analysed games, not a promise.</small></p>"}
   /* 9.113.0 (2.5): what Pro holds, counted from the course data itself (never typed in) */
   function inside(){
-    try{const C=CONTENT||{},op=(C.openings||[]).filter(o=>o&&(o.tree||o.pgn)),gr=new Set(op.map(o=>o.group).filter(Boolean)),rp=new Set(op.map(o=>o.side==="b"?"b":"w"));
+    try{const C=CONTENT||{},op=(C.openings||[]).filter(o=>o&&(o.tree||o.pgn)&&!/model games/i.test(o.group||"")),   /* 9.130.0: the same count as on the offer page (LC155): lines, not the model games */
+      gr=new Set(op.map(o=>o.group).filter(Boolean)),rp=new Set(op.map(o=>o.side==="b"?"b":"w"));
       const steps=l=>(l||[]).reduce((a,x)=>a+((x&&x.steps)||[]).filter(st=>st&&(st.fen||st.ref)).length,0),cc=C.courses||{};
       return{lines:op.length,openings:gr.size,reps:rp.size,mg:steps(cc.middlegame)+(C.bridge||[]).length,eg:steps(cc.endgame)+(C.endgame||[]).length}}catch(e){return null}
   }
@@ -51483,11 +51486,14 @@ const LC90=(()=>{
      6 (last day) / 7 days old, so a server that does not run the intro week yet (week1 always false) never shows it to a brand-new player. */
   function due(w,l,b,a){return !!w&&((w.on===false&&+a>=7)||(w.on===true&&+w.left<=1&&+l<=0&&+b<=0&&+a>=6))}
   const CALM=/^(|home|dashboard|trim|account|quests|system|games)$/;   /* 9.125.0: not on the Upgrades page: that page asks the same question already */
+  /* 9.130.0: whoever got his first review, or opened his schedule for the first time, less than a day ago is still on the road: Kyenzo makes the offer there, in the DM,
+     and nothing slides over the schedule he is reading */
+  function onRoad(){try{const a=JSON.parse(localStorage.getItem("lc42-onb")||"{}")||{},b=JSON.parse(localStorage.getItem("lc140")||"{}")||{};return Date.now()-Math.max(+a.at||0,+a.doneAt||0,+b.planOpen||0)<DAY}catch(e){return false}}
   let busy=false,checkT=0;
   async function check(why){
     if(busy||rd(SEEN,0)||typeof window.__lcIab!=="undefined"&&window.__lcIab)return;
     if(owner()||paid()||!CALM.test(route())||Q(".sheet-wrap")||Q(".lc30-ask"))return;
-    if(!due(week(),left(),bonus(),age()))return;
+    if(!due(week(),left(),bonus(),age())||onRoad())return;
     busy=true;
     try{
       const c=await cfg();if(!c.on)return;

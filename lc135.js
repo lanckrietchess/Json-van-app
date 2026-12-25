@@ -271,6 +271,7 @@ const LC135=(()=>{
   function note(kind,label){
     if(tourOn()||/^(new-year|my-gift)$/.test(route())){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
     if(kind==="kyenzo"&&Q(".lc129-sheet"))return;          /* the DM is open: the message is on screen already */
+    if(kind==="kyenzo"&&Q(".lc140-backfix"))return;        /* 9.130.0: they are reading their schedule; the bar "Kyenzo sent you a message" comes by itself after a while (LC140) */
     const old=Q("#lc135-note");if(old)old.remove();
     const n=D.createElement("div");n.id="lc135-note";n.className="lc135-note-pop";n.setAttribute("role","status");n.setAttribute("aria-live","polite");
     n.innerHTML='<span class="lc135-dot" aria-hidden="true"></span><p><b>'+E(label)+'</b></p><button type="button" class="btn btn-primary btn-sm" data-lc135-nopen="'+E(kind)+'">Open</button><button type="button" class="lc135-x" data-lc135-nx aria-label="Close">×</button>';
@@ -360,6 +361,7 @@ const LC135=(()=>{
     D.head.appendChild(s);
   }
   function afterRender(){
+    if(/^(dm|coach-chat)$/.test(route())){const n=Q("#lc135-note");if(n)n.remove()}   /* 9.130.0: the chat is open: its "new message" note goes */
     if(QUEUE.length&&!tourOn()&&!/^(new-year|my-gift)$/.test(route()))setTimeout(flush,900);
     if(route()==="coach-chat"){/* the coach chat paints itself; its top is built by chatTop() */}
     if(!FPOLL&&sess()){FPOLL=setInterval(pollFriends,60000);setTimeout(pollFriends,4000)}

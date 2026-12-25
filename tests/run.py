@@ -1900,6 +1900,8 @@ EXPECT['r9110'] = [
     re.escape("P5 installed while the schedule was wanted: straight to the schedule [#system, the Pro offer asked]: ['#system', True]"),
     re.escape('P6 one thing at a time: no bar while a sheet is open: [True, False]'),
     re.escape('P7 after looking around, a bar brings them back to the DM [bar shown, Back to my messages]: [True, True]'),
+    re.escape('P7b a new message while they read their schedule [no note on top: the bar says it]: True'),
+    re.escape('P7c the first-week offer [waits on the day of the road, comes later]: [True, True]'),
     re.escape("P8 back in the DM page: ['#dm', True]"),
     re.escape('V1 FNV-1a as the build script [empty, "a"]: [\'811c9dc5\', \'e40c292c\']'),
     re.escape("V2 a clip plays only for exactly its text [match, edited text, unknown step]: ['assets/audio/tour/app-think.mp3', '', '']"),
@@ -2246,6 +2248,7 @@ EXPECT['r9132'] = [re.escape(x) for x in [
     'G2 TikTok not approved for posting yet: the inbox [the words, no choices asked]: [True, True]',
     "G3 the Studio hears it [channels, TikTok as a draft]: [['instagram', 'youtube', 'tiktok'], 'draft']",
     'G4 YouTube on the accounts page [name, numbers, Sync, Disconnect, no form by hand]: [True, True, True, True]',
+    re.escape('Z1 one count of the opening lines [the plans page and the offer page agree, more than 1,000]: [True, True]'),
     "P1 the page [headline, both pictures load, privacy + terms + how to stop, no sideways scroll]: ['Film one chess lesson. Post it everywhere.', [True, True], True, 0]",
     "P2 a request [an empty name is asked for, what is sent, thank you]: ['Your name, please.', 'Creator: @tomchess', 'tom@example.com', 'Thank you. Kyenzo answers by e-mail.']",
 ]] + ['ERRORS 0']
