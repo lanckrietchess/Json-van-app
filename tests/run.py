@@ -2110,7 +2110,7 @@ EXPECT['r9128'] = [
     re.escape('D1 the switches [off at first; one tap on "Messages from Kyenzo" asks the browser and switches only that one on]: [[\'games:false\', \'messages:false\'], 1, [False, True], [\'games:false\', \'messages:true\']]'),
     re.escape("D2 the games on too [the server knows, no second question of the browser], then both off [the address is gone here and there]: [[[True, True], 1], 'https://fcm.googleapis.com/fcm/send/t1', None, False, ['games:false', 'messages:false']]"),
     re.escape("D3 the owner [one switch: when a player writes; no question under a review]: [['messages:false'], 'When a player writes to me', False]"),
-    re.escape("E1 an iPhone in Safari [the button, the two steps, Account says it too]: ['Add the app first', False, True]"),
+    re.escape("E1 an iPhone in Safari [the button, the two steps, Account says it too]: ['Add the app first', True, True]"),
     re.escape('E2 the installed app asks on Home, once: 1'),
     re.escape('E3 the older local note [without the server messages: shown; with them: quiet]: [1, 1]'),
     re.escape("F1 nothing changed: nothing sent; another chess name: the server hears it [0, the name]: [0, 'student_two']"),

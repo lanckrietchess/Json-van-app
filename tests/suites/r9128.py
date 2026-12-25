@@ -97,8 +97,13 @@ with sync_playwright() as p:
     out('D3 the owner [one switch: when a player writes; no question under a review]', [pg.evaluate(SW), pg.evaluate("document.querySelector('.lc166-sw b').innerText"), pg.evaluate("LC166._t.due()")]); c.close(); P6['own'] = False
 
     # ---------- E. iPhone and the installed app ----------
-    c, pg = app('iphone', '#trim', FREE, wait=2500, ua=UA_IP, init=IOS, name='nobody', chess=none); pg.evaluate(PANEL); pg.wait_for_function(ASK, timeout=9000); a = pg.evaluate(ASK + ".querySelector('.btn').innerText"); pg.locator('[data-lc166=install]').click(); pg.wait_for_timeout(150)
-    b = pg.evaluate("(document.querySelector('.lc107-steps') || document.body).innerText.includes('Add to Home Screen')"); pg.evaluate("location.hash = '#account'"); pg.wait_for_timeout(1500)
+    c, pg = app('iphone', '#trim', FREE, wait=2500, ua=UA_IP, init=IOS, name='nobody', chess=none); pg.evaluate(PANEL); pg.wait_for_function(ASK, timeout=9000); a = pg.evaluate(ASK + ".querySelector('.btn').innerText"); 
+    # the suite's own SHUT closes every sheet again, so an observer notes that the two steps came
+    pg.evaluate("(() => { window.__two = false; new MutationObserver(() => { const s = document.querySelector('.lc107-steps'); if (s && /Add to Home Screen/.test(s.textContent)) window.__two = true; }).observe(document.body, { childList: true, subtree: true }); })()")
+    pg.locator('[data-lc166=install]').click()
+    try: pg.wait_for_function("window.__two", timeout=4000)
+    except Exception: pass
+    b = pg.evaluate("window.__two"); pg.evaluate("location.hash = '#account'"); pg.wait_for_timeout(1500)
     out('E1 an iPhone in Safari [the button, the two steps, Account says it too]', [a, b, pg.evaluate("!!document.querySelector('[data-lc166-acc]')")]); c.close()
     c, pg = app('home', '#home', FREE + "; localStorage.setItem('lc119-t', '1')", init=FAKE + ALONE)
     # Home may still draw itself again on a slow computer (LC148 asks again after every paint, so does this)
