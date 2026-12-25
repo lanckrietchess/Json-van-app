@@ -4,7 +4,7 @@
          -> signed-in check -> daily cap per member -> vision model -> placement checked here -> {ok:true, fen}.
    Secrets: ANTHROPIC_API_KEY (required), SUPABASE_URL + SUPABASE_ANON_KEY (sign-in check), SUPABASE_DB_URL (daily counter, in index.ts),
             optional FEN_SCAN_MODEL (default claude-sonnet-5-5), FEN_SCAN_DAILY (default 5), FEN_SCAN_ENABLED ("0" = switched off), ALLOWED_ORIGINS. */
-export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app"];
+export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app", "https://lanckrietchess.com", "https://www.lanckrietchess.com"];
 export const PROMPT = [
   "You read chess diagrams from photos (books, screens, real boards).",
   "Answer with ONE JSON object and nothing else: {\"fen\": string|null, \"confidence\": number between 0 and 1, \"orientation\": \"white_bottom\"|\"black_bottom\"}.",

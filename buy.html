@@ -11,7 +11,7 @@
 .c{max-width:420px;padding:24px;text-align:center}a{color:#38bdf8}.s{color:#94a3b8;font-size:14px}</style>
 </head>
 <body>
-<div class="c"><p><b>Opening the secure checkout…</b></p><p class="s">Pay with the same Gmail you will sign in with in the app.</p><p class="s"><a id="go" href="/app.html#upgrades">Tap here if nothing happens</a></p></div>
+<div class="c"><p><b>Opening the secure checkout…</b></p><p class="s">Use the same e-mail address as in the app.</p><p class="s"><a id="go" href="/app.html#upgrades">Tap here if nothing happens</a></p></div>
 <script>
 /* buy.html (9.85.0, LC113): the DM links /buy/pro, /buy/vip, /buy/ebook. Logs one click per device, link and day (lc113_dm_open), then
    opens the Stripe Payment Link. The addresses below are the fallback when the database does not answer within 1.5 s, so a buyer is
@@ -23,10 +23,14 @@
   var parts=location.pathname.split("/").filter(Boolean),q=new URLSearchParams(location.search);
   var tier=String(parts[0]==="buy"?parts[1]||"":q.get("tier")||"").toLowerCase().replace(/[^a-z]/g,"");
   if(!FALLBACK[tier]){location.replace("/app.html#upgrades");return}
+  /* 9.129.0 (asked by Kyenzo on 24 Dec 2026): Pro always starts with the first month, on the page with the price of today, the terms and the 14 days.
+     The yearly Payment Link is only for somebody who had the month: /buy/pro?plan=year */
+  var month=tier==="pro"&&q.get("plan")!=="year";
   var dev="";try{dev=localStorage.getItem("lc-hub-device")||localStorage.getItem("lc113-dev")||"";if(!dev){dev="b-"+Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("lc113-dev",dev)}}catch(e){dev=""}
   var email=String(q.get("email")||"").trim().toLowerCase(),src=String(q.get("src")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
   var done=false;
   function go(url){if(done)return;done=true;
+    if(month){url="/app.html?"+(src?"src="+encodeURIComponent(src)+"&":"")+"from=buy#new-year";document.getElementById("go").href=url;location.replace(url);return}
     if(/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email))url+=(url.indexOf("?")<0?"?":"&")+"prefilled_email="+encodeURIComponent(email);
     /* 9.105.0 (LC140): the app's device id, so a purchase made here follows the account that signs in on this device */
     var cr=String(dev||"").replace(/"/g,"");if(/^[A-Za-z0-9_-]{8,64}$/.test(cr))url+=(url.indexOf("?")<0?"?":"&")+"client_reference_id="+encodeURIComponent(cr);

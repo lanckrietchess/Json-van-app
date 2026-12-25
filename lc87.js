@@ -19,7 +19,11 @@
      as soon as Chrome offers its prompt again, which Chrome only does when the app is NOT installed; it also runs out after 60 days without a launch). Android and desktop Chrome share
      that storage between the browser and the installed app, so the landing page can say "Open the app" instead of a dead Install button.
      LC87.installed(), LC87.bip(), LC87.standalone(), LC87.gate(), LC87.out(url). */
-  var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.126.0";
+  var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.129.0";
+  /* 9.129.0: the address in every link the app makes. Opened on our own domain: that one; anywhere else (also in a preview): the Vercel address, which keeps working */
+  W.__lcSite=/(^|\.)lanckrietchess\.com$/i.test(location.hostname||"")?"https://lanckrietchess.com":"https://lanckrietchesstrainerhub.vercel.app";
+  /* one address only: www has its own storage in the browser, so somebody who types www would miss his own progress */
+  if(/^www\.lanckrietchess\.com$/i.test(location.hostname||"")){location.replace(W.__lcSite+location.pathname+location.search+location.hash);return}
   var RE=/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|TikTok|musical_ly|BytedanceWebview|Bytedance|trill_|Snapchat|Twitter|LinkedInApp|Pinterest|Line\//i;
   function isIab(ua){return RE.test(String(ua||""))}
   function appOf(ua){ua=String(ua||"");return/Instagram/i.test(ua)?"Instagram":/TikTok|musical_ly|Bytedance|trill_/i.test(ua)?"TikTok":/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(ua)?"Facebook":/Snapchat/i.test(ua)?"Snapchat":/Twitter/i.test(ua)?"X":/LinkedIn/i.test(ua)?"LinkedIn":/Pinterest/i.test(ua)?"Pinterest":/Line\//i.test(ua)?"LINE":"this app"}

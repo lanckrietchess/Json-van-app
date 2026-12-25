@@ -22,9 +22,9 @@ const LC41=(()=>{
     ["How is this different from videos and puzzle apps?","Videos show you how a strong player thinks. Puzzle apps give you positions. This app looks at your own games, shows the exact move where you lose, and trains the habit that stops it: MSPC (Move, Specifics, Priorities, Calculation)."],
     ["Is it worth it next to a private coach?","A private coach costs around €80 an hour and is not there at 2 a.m. after a painful loss. Pro costs less a month than one hour of coaching, is there day and night, and works on your own games. It does not replace a coach who watches you live: it gives you guided practice every single day."],
     ["Can I cancel?","Yes, any time, with the subscription link in your membership. Your plan stays active until the end of the period you paid for."],
-    ["Does the price go up later?","A yearly launch price stays the same for as long as your subscription stays active. If you cancel, the launch price ends. Monthly plans have no launch discount."],
+    ["Does the price go up later?","You see every amount and every date before you pay: your first month, and what a month costs after it. After that first month you can also take a whole year. A yearly launch price stays the same for as long as your subscription stays active."],
     ["How do I get access after I pay?","Sign in with the same email you used at checkout. Your membership switches on by itself, and VIP tokens appear in your wallet when you sign in."],
-    ["Can I give it to a friend?","Yes: one year of Pro as a gift, paid once with no renewal. You see the price before you pay (Gift a Friend on this page). Your friend signs in with their email and Pro switches on."],
+    ["Can I give it to a friend?","Yes, as a surprise: a month or a year of Pro, paid once, nothing renews. You get a card with a secret link to send or print, and their time only starts when they open it (Gift a Friend on this page)."],
     ["My question is not here.","Send a message to @lanckrietchess on Instagram. Kyenzo reads them himself."]];
   const E=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const li=a=>"<ul>"+a.map(x=>"<li>"+E(x)+"</li>").join("")+"</ul>";
@@ -39,6 +39,7 @@ const LC41=(()=>{
   }
   /* 9.126.0: today's prices (LC34, the live pricing call), the later price in words */
   function price(vip){
+    if(!vip)try{if(LC173.kind()==="first")return LC173.line()}catch(e){}   /* 9.129.0: the first month first */
     let p=null;try{p=LC34._t.pricingNow();if(vip)p=p.vip}catch(e){}
     const e=c=>"€"+(c/100).toFixed(c%100?2:0),Y=p&&p.yearly,t=p&&p.tranche||4,y=Y&&(+Y[t-1]||+p.base),b=p&&+p.base,m=p&&+p.monthly;
     if(!(y&&m)||(vip?b<59000:b<39900))return vip?"€59 a month, or €299.50 a year for the first 100 members (€599 after the first 300)":"€39 a month, or €199.50 a year for the first 100 members (€399 after the first 300)";
@@ -48,7 +49,7 @@ const LC41=(()=>{
     return'<div class="lc41"><h3>What do I get with Pro and VIP?</h3>'
       +'<div class="lc41-grid"><article class="lc41-card"><h4>Pro</h4><p class="lc41-price">'+price(0)+'</p>'+li(PRO)+'</article>'
       +'<article class="lc41-card vip"><h4>VIP</h4><p class="lc41-price">'+price(1)+'</p>'+li(VIP)+'</article></div>'
-      +'<p class="lc41-note">The yearly launch price stays the same for as long as your subscription stays active.</p>'
+      
       +'<h3>Questions people ask before they join</h3>'
       +FAQ.map(x=>"<details><summary>"+E(x[0])+"</summary><p>"+E(x[1])+"</p></details>").join("")
       +'<div class="btn-row">'+(inSheet?'<a class="btn btn-primary" href="#upgrades" data-close>See the plans</a>':'<button type="button" class="btn btn-primary" data-scroll="up-paths">See the plans</button>')+'</div></div>';

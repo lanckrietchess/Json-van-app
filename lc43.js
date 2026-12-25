@@ -144,6 +144,7 @@ const LC43=(()=>{
     if(t.closest("[data-lc43-other]")){e.preventDefault();const f=orig;try{sheet.close()}catch(x){}if(f)setTimeout(f,260)}
   }
   function open(what,fallback){
+    try{if(typeof LC173!=="undefined"&&LC173.kind()==="first"){LC173.open({from:"locked",label:typeof what==="string"?what:"",route:String(location.hash||"").replace(/^#/,"").split("?")[0]});return}}catch(e){}   /* 9.129.0: the one offer */
     if(typeof openSheet!=="function"){if(fallback)fallback();return}
     ctx={what:String(what||"")};orig=fallback||null;last=null;
     const wasOpen=Q(".lc43-sheet");if(wasOpen)return;

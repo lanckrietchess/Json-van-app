@@ -32,7 +32,7 @@ def sb(r):
         if fn == 'lc30_whoami':
             if 'owner-token' in auth: return J(r, {'ok': True, 'is_admin': True, 'email': 'lanckrietchess@gmail.com'})
             return J(r, {'ok': True, 'is_admin': False})
-        if fn == 'lc140_cfg_public': return J(r, {'ok': True, 'on': True, 'entry': 'app', 'gate': 'off'})
+        if fn == 'lc140_cfg_public': return J(r, {'ok': True, 'on': True, 'entry': 'app', 'gate': 'off', 'road': 'tour'})
         if fn == 'lc143_tester_me': return J(r, {'ok': True, 'tester': 'tester-token' in auth})
         if fn == 'lc136_session':
             return J(r, {'ok': True, 'token': 'tokGENERAL09', 'made': True, 'source': args.get('p_source'), 'platform': args.get('p_platform') or '',

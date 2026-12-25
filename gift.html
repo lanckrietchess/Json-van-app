@@ -89,8 +89,8 @@ footer{border-top:1px solid #1e293b;padding:14px 0 calc(18px + env(safe-area-ins
 <form class="panel" id="f" novalidate>
 <p class="msg" id="back" hidden>Nothing was charged. Your card is still here.</p>
 <fieldset><legend>What do you give?</legend><div class="opt">
-<label><input type="radio" name="plan" value="month" checked><b>1 month of Pro</b><span class="pr" id="p-m">…</span><small id="s-m">Everything open for a month.</small></label>
-<label><input type="radio" name="plan" value="year"><b>1 year of Pro</b><span class="pr" id="p-y">…</span><small id="s-y">Everything open for a whole year.</small></label>
+<label><input type="radio" name="plan" value="month" checked><b>1 month of Pro</b><span class="pr" id="p-m">…</span><small id="x-m" data-eur=""></small><small id="s-m">Everything open for a month.</small></label>
+<label><input type="radio" name="plan" value="year"><b>1 year of Pro</b><span class="pr" id="p-y">…</span><small id="x-y" data-eur=""></small><small id="s-y">Everything open for a whole year.</small></label>
 </div></fieldset>
 <div class="row"><label><span class="lb">Who is it for?</span><input class="in" name="to_name" maxlength="40" placeholder="Tom" autocomplete="off"></label><label><span class="lb">From</span><input class="in" name="from_name" maxlength="40" placeholder="Anna" autocomplete="given-name"></label></div>
 <div><label><span class="lb">Your message</span><textarea class="in" name="note" rows="3" maxlength="300" placeholder="Merry Christmas! See you on the board."></textarea></label>
@@ -142,7 +142,7 @@ footer{border-top:1px solid #1e293b;padding:14px 0 calc(18px + env(safe-area-ins
 /* LC171 (9.128.0): giving Pro as a surprise. This page sells the gift (the `gift` route of the stripe function decides the price) and is the giver's own page
    afterwards (/gift?k=<key>): the card to share, print or change, and whether it was opened. The receiver's page is g.html. No account needed. */
 (function(){"use strict";
-var $=function(i){return document.getElementById(i)},meta=function(n){return document.querySelector('meta[name="'+n+'"]').content},U=meta("lc-sb-url"),A=meta("lc-sb-key"),SITE="https://lanckrietchesstrainerhub.vercel.app",P=new URLSearchParams(location.search),KEY=(P.get("k")||"").toLowerCase();
+var $=function(i){return document.getElementById(i)},meta=function(n){return document.querySelector('meta[name="'+n+'"]').content},U=meta("lc-sb-url"),A=meta("lc-sb-key"),SITE=/(^|\.)lanckrietchess\.com$/i.test(location.hostname)?"https://lanckrietchess.com":"https://lanckrietchesstrainerhub.vercel.app",P=new URLSearchParams(location.search),KEY=(P.get("k")||"").toLowerCase();
 var ls={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var eur=function(c){return"€"+(c%100?(c/100).toFixed(2):c/100)},day=function(t){return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Brussels"})};
 var AU=ls.get("lc26-auth",null),TOK=AU&&AU.access_token&&+AU.exp>Date.now()+6e4?AU.access_token:"";
@@ -196,7 +196,7 @@ function drawCard(cv,g,look,url){
   x.save();x.shadowColor="rgba(2,6,23,.4)";x.shadowBlur=30;x.shadowOffsetY=12;x.fillStyle=T.box;x.beginPath();if(x.roundRect)x.roundRect(72,1022,W-144,262,30);else x.rect(72,1022,W-144,262);x.fill();x.restore();
   x.fillStyle="#ffffff";x.fillRect(96,1046,214,214);var m=url?qr(url):null;if(m){var cell=Math.floor(198/m.length),o=(214-cell*m.length)/2;x.fillStyle="#0b1220";m.forEach(function(r,a){r.forEach(function(v,b){if(v)x.fillRect(96+o+b*cell,1046+o+a*cell,cell,cell)})})}
   else{x.fillStyle="#cbd5e1";x.font="150px "+S;x.textAlign="center";x.fillText("♞",203,1206);x.textAlign="left"}
-  x.fillStyle=T.on;x.font="800 50px "+N;x.fillText("Scan it to unwrap",346,1106);x.fillStyle=T.os;x.font="400 25px "+N;x.fillText("or go to lanckrietchesstrainerhub.vercel.app/g",346,1160);x.fillText("and type:",346,1196);
+  x.fillStyle=T.on;x.font="800 50px "+N;x.fillText("Scan it to unwrap",346,1106);x.fillStyle=T.os;x.font="400 25px "+N;x.fillText("or go to "+SITE.replace("https://","")+"/g",346,1160);x.fillText("and type:",346,1196);
   x.fillStyle=T.on;x.font="800 42px ui-monospace,Menlo,Consolas,monospace";x.fillText(g.code?dash(g.code):"····-····-····",346,1250)}
 var dash=function(c){return c.slice(0,4)+"-"+c.slice(4,8)+"-"+c.slice(8)};
 var fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all(["500 90px Newsreader","italic 400 40px Newsreader","400 40px 'Schibsted Grotesk'","800 40px 'Schibsted Grotesk'"].map(function(f){return document.fonts.load(f)})),new Promise(function(r){setTimeout(r,2500)})]).catch(function(){}):Promise.resolve();
@@ -206,7 +206,7 @@ var f=$("f"),Q=null,DR="lc171-draft";
 function vals(){var o={};["to_name","from_name","note","email","to"].forEach(function(n){o[n]=f.elements[n].value.trim()});o.plan=f.elements.plan.value;return o}
 function paint(){var v=vals();if(!v.to_name&&!v.from_name&&!v.note)v={to_name:"Tom",from_name:"Anna",note:"Merry Christmas! See you on the board."};drawCard($("pre"),v,"dark","")}   /* an example until the first letter */
 function label(){var b=$("go"),p=f.elements.plan.value,c=Q&&(p==="month"?Q.month:Q.year);b.disabled=!c;b.textContent=c?"Give 1 "+p+" for "+eur(c):"Loading the price…"}
-function prices(q){if(!q||!q.ok||!(+q.amount>0)||!(+q.month_cents>0))return false;Q={year:+q.amount,month:+q.month_cents,std:+q.month_std_cents||0};$("p-m").textContent=eur(Q.month);$("p-y").textContent=eur(Q.year);
+function prices(q){if(!q||!q.ok||!(+q.amount>0)||!(+q.month_cents>0))return false;Q={year:+q.amount,month:+q.month_cents,std:+q.month_std_cents||0};$("p-m").textContent=eur(Q.month);$("p-y").textContent=eur(Q.year);[["x-m",Q.month],["x-y",Q.year]].forEach(function(z){$(z[0]).setAttribute("data-eur",z[1])});if(window.LCMoney)LCMoney.paint();
   $("s-m").textContent=Q.std>Q.month?"Everything open for a month. The normal price is "+eur(Q.std)+".":"Everything open for a month.";$("s-y").textContent="Everything open for a whole year. That is "+eur(Math.round(Q.year/12))+" a month.";label();return true}
 function quote(n){pay("gift_quote").then(function(q){if(prices(q))return;if(n<3)return setTimeout(function(){quote(n+1)},1500*(n+1));$("go").textContent="The shop does not answer";$("err").textContent="Check your connection and load this page again. Nothing was charged."})}
 function shop(){
@@ -261,5 +261,6 @@ if(/^[0-9a-f]{40}$/.test(KEY)){mine()}else shop();
 window.LC171G={qr:qr,drawCard:drawCard};
 })();
 </script>
+<script src="/assets/money.js" defer></script>
 </body>
 </html>

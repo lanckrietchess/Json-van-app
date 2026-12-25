@@ -27,6 +27,8 @@ def sb(r):
     u = r.request.url; body = r.request.post_data or ''
     try: args = _json.loads(body or '{}')
     except Exception: args = {}
+    mo = month_api(u, args)
+    if mo is not None: return J(r, mo)
     if '/functions/v1/translate' in u: CALLS.append(['translate', args]); return J(r, {'ok': True, 'out': {}})
     if '/rest/v1/rpc/' in u:
         fn = u.split('/rest/v1/rpc/')[1].split('?')[0]; CALLS.append([fn, args])
@@ -143,16 +145,16 @@ with sync_playwright() as p:
     click(pg, '[data-lc138-tab="mist"]', 700)
     out('E1 every leak has a free first sample', [pg.evaluate("document.querySelectorAll('#view .lc145-leak').length") >= 1, pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-leak')).every(l => !!l.querySelector('a[data-lc145-work]'))")])
     click(pg, '#view [data-lc145-support]', 900)
-    sh = pg.evaluate("(document.querySelector('.lc145-sheet') || {}).textContent || ''")
-    out('E2 the support sheet [estimate in Elo, not a promise, What\'s inside Pro, the terms]', [bool(__import__('re').search(r'estimate is about \+\d+ Elo within a year', sh)), 'not a promise' in sh, "What's inside Pro" in sh, pg.evaluate(HAS('.lc145-sheet .lc99-terms li'))])
-    out('E3 the box [unticked, the pay button off]', [pg.evaluate("document.querySelector('.lc145-sheet [data-lc145-payok]').checked"), pg.evaluate("document.querySelector('.lc145-sheet [data-lc145-paygo]').disabled")])
-    click(pg, '.lc145-sheet [data-lc145-payok]', 300)
-    out('E4 ticked [the pay button on]', pg.evaluate("!document.querySelector('.lc145-sheet [data-lc145-paygo]').disabled"))
+    pg.wait_for_timeout(700); sh = pg.evaluate("(document.querySelector('.lc173-sheet') || {}).textContent || ''")
+    out('E2 the offer sheet [what the leaks cost now, not a promise, what is open, when which amount is paid]', [bool(__import__('re').search(r'cost you about \d+ Elo right now', sh)), 'not a promise' in sh, bool(__import__('re').search(r'Everything open: [\d,]+ opening lines', sh)), pg.evaluate("document.querySelectorAll('.lc173-sheet .lc155-pay tr, .lc173-sheet .lc155-pay li').length") >= 2])
+    out('E3 the box [unticked, the pay button off]', [pg.evaluate("document.querySelector('.lc173-sheet [data-lc155-ok]').checked"), pg.evaluate("document.querySelector('.lc173-sheet [data-lc155-buy]').disabled")])
+    click(pg, '.lc173-sheet [data-lc155-ok]', 300)
+    out('E4 ticked [the pay button on]', pg.evaluate("!document.querySelector('.lc173-sheet [data-lc155-buy]').disabled"))
     out('E5 phone [overflow with the sheet open]', pg.evaluate(OVER))
     pg.screenshot(path='/tmp/r9113-pay.png')
-    click(pg, '.lc145-sheet [data-lc145-paygo]', 1500)
-    cn = last('lc100_consent_note') or {}
-    out('E6 pay [consent logged with the words shown, then the yearly checkout, already confirmed]', [cn.get('p_flow'), len(cn.get('p_wording') or '') > 20, pg.evaluate("JSON.stringify(window.__co.slice(-1))")])
+    pg.route('https://checkout.stripe.com/**', lambda r: r.fulfill(status=200, body='stripe')); click(pg, '.lc173-sheet [data-lc155-buy]', 1500)
+    cn = (MONTH['paid'] or [{}])[-1]
+    out('E6 pay [the consent goes along with the words shown, one payment, on to Stripe]', [cn.get('consent'), len(cn.get('consent_text') or '') > 60, len(MONTH['paid']), 'checkout.stripe.com' in pg.url]); pg.goto(APP + '#home'); pg.wait_for_timeout(2500); pg.evaluate(CLOSE)
     # ---------- F. #upgrades and #schedule ----------
     pg.evaluate("location.hash = '#upgrades'"); pg.wait_for_timeout(1800)
     up = pg.evaluate(TXT('[data-lc148-inside]'))

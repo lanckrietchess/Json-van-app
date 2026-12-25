@@ -141,7 +141,10 @@ const LC90=(()=>{
       if(sess()){const s=await rpc("lc89_paywall_seen",{});if(s&&s.data&&s.data.ok&&s.data.seen){wr(SEEN,Date.now());return}}
       if(sess()&&typeof LC97!=="undefined"){try{const t=await LC97.state();if(t&&t.ok&&t.trial&&t.trial.used)return}catch(e){}}   /* 9.62.0: had a trial: LC97's post-trial pop-up takes over */
       if(Q(".sheet-wrap")||paid())return;
-      wr(SEEN,Date.now());open({src:why||"day7"});
+      wr(SEEN,Date.now());
+      /* 9.129.0: the intro week is over: the same one offer as everywhere, the first month (LC173); this pop-up only while that offer is switched off */
+      if(typeof LC173!=="undefined"){try{await LC155.load()}catch(e){}if(LC173.kind()==="first"){log("shown");LC173.open({from:"day7",title:"Your first week is over"});return}}
+      open({src:why||"day7"});
     }finally{busy=false}
   }
   function log(kind){rpc("lc89_paywall_log",{p_kind:kind,p_device:dev()},true).catch(()=>{});try{Telemetry.log({e:"lc90",x:kind})}catch(e){}}
@@ -222,7 +225,7 @@ const LC90=(()=>{
   let ED=null,EDSTATE="";
   async function mount(view){
     if(!owner()){view.innerHTML='<section class="panel pad"><h1>Paywall &amp; Founding Offer Editor</h1><p class="muted">This page is for the owner.</p></section>';return null}
-    view.innerHTML='<section class="lc90-ed"><p class="lc90-tag">Owner</p><h1>Paywall &amp; Founding Offer Editor</h1><p class="muted">The pop-up a free player sees once, when the 3-tokens-a-day intro week ends. Everything here is live for every student the moment you press Save &amp; Publish.</p><div data-lc90-ed><p class="muted">Loading…</p></div></section>';
+    view.innerHTML='<section class="lc90-ed"><p class="lc90-tag">Owner</p><h1>Paywall &amp; Founding Offer Editor</h1><p class="muted">Since 9.129.0 a free player sees the first month of Pro when the intro week ends (All Links & Checkout Hub: the New Year / entry offer). This older pop-up only shows while that offer is switched off. Everything here is live for every student the moment you press Save &amp; Publish.</p><div data-lc90-ed><p class="muted">Loading…</p></div></section>';
     const r=await rpc("lc89_cfg_public",{p_k:"paywall"},true);
     if(missing(r)){EDSTATE="nosql";ED=clean(DEF)}else{EDSTATE=r&&r.status===200?"ok":"error";ED=clean(r&&r.data&&r.data.v&&Object.keys(r.data.v).length?r.data.v:DEF)}
     paintEd(view);stats(view);livePrices(view);return null;

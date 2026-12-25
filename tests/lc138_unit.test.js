@@ -101,7 +101,7 @@ t("timer: empty when the hour is over or not started", L.timerText(0) === "" && 
 t("card tour: the two tour buttons", /data-lc135-tour="auto"/.test(LC.ctaHTML({ cta: { lc138: "tour" } })) && /data-lc135-tour="manual"/.test(LC.ctaHTML({ cta: { lc138: "tour" } })));
 t("card plan: a clickable card that opens #my-plan", /href="#my-plan"/.test(LC.ctaHTML({ cta: { lc138: "plan" } })) && /data-lc138-open/.test(LC.ctaHTML({ cta: { lc138: "plan" } })));
 const off = LC.ctaHTML({ cta: { lc138: "offer" } });
-t("card offer (9.105.0): Upgrade right now first, the price, the timer, Go on to the Pro Tour, then Maybe I'm interested in another offer", /data-lc138-pro/.test(off) && /Upgrade right now/.test(off) && /data-lc138-price/.test(off)
+t("card offer (9.129.0): the first month first, the price, the timer, Go on to the Pro Tour, then Maybe I'm interested in another offer", /data-lc138-pro/.test(off) && /Start/.test(off) && !/199|year/.test(off) && /data-lc138-price/.test(off)
   && off.indexOf("data-lc138-pro") < off.indexOf("data-lc138-timer") && off.indexOf("data-lc138-timer") < off.indexOf("data-lc138-protour") && off.indexOf("data-lc138-protour") < off.indexOf("data-lc138-other") && /Maybe I(&#39;|')m interested in another offer/.test(off));
 L.setState({ now: new Date().toISOString(), other: true, bonus_tokens: 10 });
 t("card offer after the other offer: the button says the options are below", /disabled/.test(LC.ctaHTML({ cta: { lc138: "offer" } })) && /see the message below/.test(LC.ctaHTML({ cta: { lc138: "offer" } })));

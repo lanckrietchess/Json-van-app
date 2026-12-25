@@ -265,7 +265,7 @@ const LC122=(()=>{
   }
   const lines=a=>(a||[]).join("\n"),csv=a=>(a||[]).join(", ");
   /* ================= 9.100.0 LC136: Onboarding & DM Links ================= */
-  const APP_URL="https://lanckrietchesstrainerhub.vercel.app/";
+  const APP_URL=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app")+"/";
   const ONB_SRC=[["tiktok","TikTok"],["instagram","Instagram (bio, story)"],["messenger","Facebook / Messenger"],["youtube","YouTube"],["bio","Link in bio"]];
   const onbSlug=x=>String(x||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"direct";
   const onbOwn=()=>!!(S&&S.workspace&&S.workspace.kind==="owner");
@@ -766,7 +766,7 @@ const LC122=(()=>{
   const wsSet=()=>((S&&S.workspace)||{}).settings||{};
   /* 9.94.0: the quick-reply library of the composer (workspace settings.quick_replies; these until the owner saves his own) */
   const QR_DEF=[
-    {title:"Price: per week",text:"Fair question! Pro is €16.63 a month on the yearly plan: that is €3.84 a week. One hour with a private coach costs about €80. Chess.com gives you raw engine data; the Hub is a GPS: it finds YOUR leaks in your own games and gives you the exact training to fix them, every week."},
+    {title:"Price: the first month",text:"Fair question! You start with one month, and you see the exact price before you pay: {app_link}. One hour with a private coach costs about €80. Chess.com gives you raw engine data; the Hub is a GPS: it finds YOUR leaks in your own games and gives you the exact training to fix them. At the end of the month you see your own numbers, before and after."},
     {title:"Chess.com already reviews my games",text:"Chess.com tells you WHAT went wrong: the engine's move. The Hub tells you WHY you keep doing it and what to train: your Working Points, the one lesson for your biggest leak and a weekly schedule. Try it on your last game, free: {app_link}"},
     {title:"Send the app link",text:"Here is your personal link: it opens the review of your last game right away, and our chat comes along. {app_link}"},
     {title:"Not now / no time",text:"No stress. Three sessions of 20 minutes a week is enough: the app builds the schedule for you around your biggest leak. Your review stays waiting here: {app_link}"}];
@@ -1196,7 +1196,7 @@ const LC122=(()=>{
       +'<div class="lc122-grid"><label>Who<select name="view">'+[["active","Talked in the last … days"],["replied","Replied at least once"],["all","Every conversation"]].map(o=>'<option value="'+o[0]+'"'+((f.view||"active")===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+'</select></label><label>Days<input name="days" type="number" min="1" max="365" value="'+E(f.days||60)+'"></label>'
       +'<label>Platform<select name="platform"><option value="">All</option><option value="instagram"'+(f.platform==="instagram"?" selected":"")+'>Instagram</option><option value="facebook"'+(f.platform==="facebook"?" selected":"")+'>Messenger</option><option value="tiktok"'+(f.platform==="tiktok"?" selected":"")+">TikTok</option></select></label>"
       +'<label>Pause between messages (s)<input name="pause" type="number" min="2" max="60" value="'+E(f.pause||8)+'"></label></div>'
-      +'<label>General link (used where no personal link can be made)<input name="fallback" value="'+E(f.fallback||"https://lanckrietchesstrainerhub.vercel.app/app.html?src=dm_ig")+'"></label>'
+      +'<label>General link (used where no personal link can be made)<input name="fallback" value="'+E(f.fallback||APP_URL+"app.html?src=dm_ig")+'"></label>'
       +'<label class="lc122-chk"><input type="checkbox" name="replace"'+(f.replace===false?"":" checked")+'> Replace their pending follow-up draft (it is set aside, not deleted)</label>'
       +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">'+ic("eye")+" Preview</button></div></form>";
     if(pv){h+=pv.ok===false?'<p class="lc122-err">'+E(why(pv))+"</p>":'<div class="lc122-bpv"><p><b>'+nf(pv.total)+" people</b> · "+nf(pv.api)+" by API now (wrote you in the last 24 h) · "+nf(pv.manual)+" Copy & open"+(pv.personal?"":" · no personal links in this workspace (the general link is used)")+"</p>"
@@ -1451,7 +1451,7 @@ const LC122=(()=>{
     if(t.matches("[data-lc122-qall]")){QA("[data-lc122-qsel]").forEach(x=>{x.checked=t.checked});return}
     if(t.matches("[data-lc122-qop]")){const r=await rpc("smm_queue_opener_save",{p_ws:WS,p_lead:t.getAttribute("data-lc122-qop"),p_text:t.value});const it=((V.q&&V.q.items)||[]).find(x=>x.id===t.getAttribute("data-lc122-qop"));if(it)it.opener=t.value;if(!r||!r.ok)say(why(r),"bad");return}
     if(t.matches("[data-lc122-qlimit]")){const r=await rpc("smm_queue_settings_save",{p_ws:WS,p:{queue_daily_limit:+t.value}});if(r&&r.ok&&V.q){V.q.limit=r.queue_daily_limit;say("Daily limit saved.","good");paint()}return}
-    if(t.matches("[data-lc122-qr]")){const q=qrList()[+t.value],c=t.closest("[data-lc122-compose]"),ta=c&&Q("textarea",c);if(q&&ta){const fn=String((c.getAttribute("data-lc122-handle")||"").split(/[._]/)[0]||"");let txt=q.text.replace(/\{first_name\}/g,fn?fn.charAt(0).toUpperCase()+fn.slice(1):"").replace(/\{app_link\}/g,V.invUrl||"https://lanckrietchesstrainerhub.vercel.app/app.html");ta.value=ta.value.trim()?ta.value.trim()+"\n\n"+txt:txt;ta.focus()}t.value="";return}
+    if(t.matches("[data-lc122-qr]")){const q=qrList()[+t.value],c=t.closest("[data-lc122-compose]"),ta=c&&Q("textarea",c);if(q&&ta){const fn=String((c.getAttribute("data-lc122-handle")||"").split(/[._]/)[0]||"");let txt=q.text.replace(/\{first_name\}/g,fn?fn.charAt(0).toUpperCase()+fn.slice(1):"").replace(/\{app_link\}/g,V.invUrl||APP_URL+"app.html");ta.value=ta.value.trim()?ta.value.trim()+"\n\n"+txt:txt;ta.focus()}t.value="";return}
     if(t.matches("[data-lc122-ibstage]")){const r=await rpc("smm_lead_save",{p_ws:WS,p_lead:{id:t.getAttribute("data-lc122-ibstage"),stage:+t.value}});say(r.ok?"Step changed.":why(r),r.ok?"good":"bad");await afterChat();return}
     if(t.matches("[data-lc122-qual]")){const r=await rpc("smm_settings_save",{p_ws:WS,p_name:null,p_settings:{qualified_step:+t.value}});say(r.ok?"Saved.":why(r),r.ok?"good":"bad");if(r.ok){S=await rpc("smm_state",{p_ws:WS});paint()}return}
     if(t.matches('[data-lc122-ibq] select')){const f=t.form;V.ibf=Object.assign({},V.ibf||{},{platform:t.value||""});V.ib=null;paint();await loadInbox(false);paint();return}

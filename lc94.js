@@ -69,7 +69,7 @@ const LC94=(()=>{
   const sent=()=>lsGet(K_DONE,{})||{};
   const preview=h=>/-lanckrietchess\.vercel\.app$/i.test(String(h==null?location.hostname:h));
   /* 9.125.0: page checkers and crawlers are no players (a browser driven by a script counts only outside the live address: the tests) */
-  const robot=(ua,drv,host)=>/bot\b|crawl|spider|lighthouse|pagespeed|vercel|preview\b/i.test(String(ua||""))||(!!drv||/headless/i.test(String(ua||"")))&&/(^|\.)lanckrietchesstrainerhub\.vercel\.app$/i.test(String(host||""));
+  const robot=(ua,drv,host)=>/bot\b|crawl|spider|lighthouse|pagespeed|vercel|preview\b/i.test(String(ua||""))||(!!drv||/headless/i.test(String(ua||"")))&&/(^|\.)(lanckrietchesstrainerhub\.vercel\.app|lanckrietchess\.com)$/i.test(String(host||""));
   const excluded=()=>{try{return!!lsGet(K_X,0)||preview()||robot(navigator.userAgent,navigator.webdriver,location.hostname)||/[?&]lc94=0(&|$)/.test(location.search)}catch(e){return false}};
   let xAsked=0;
   /* the owner's device: never counted again; with a session token the server also drops its old rows (admin only) */

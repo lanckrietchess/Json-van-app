@@ -45,9 +45,29 @@ export function verifySignature(raw, header, secret, nowMs, tolSec) {
   return (parts.v1 || []).some((h) => { try { const b = Buffer.from(h, 'hex'); return b.length === want.length && timingSafeEqual(b, want); } catch (e) { return false; } });
 }
 export const WEBHOOK_MAX = 524288;   /* 512 KB: the largest body /webhook accepts (9.58.0) */
+/* 9.129.0: people pay in their own money (Stripe's adaptive pricing: pounds, dollars, kroner, rupees and 130 more; the customer pays the exchange, we
+   receive euro). Since Stripe's 2025 versions the session keeps its euro amounts and the other money stands in presentment_details; an older version turned
+   the session itself into the other currency and kept the euro in currency_conversion. inEuro() makes both the same, so an amount in our books is always euro cents. */
+export function inEuro(o) {
+  const c = o && o.object === 'checkout.session' && o.currency_conversion;
+  if (!c || String(c.source_currency || '').toLowerCase() !== 'eur' || c.amount_total == null) return o;
+  return Object.assign({}, o, { currency: 'eur', amount_total: c.amount_total, amount_subtotal: c.amount_subtotal != null ? c.amount_subtotal : c.amount_total });
+}
 const eqSecret = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return y.length >= 16 && x.length === y.length && timingSafeEqual(x, y); };
 
+/* 9.129.0: two addresses, one function. Somebody who pays on lanckrietchess.com comes back on lanckrietchess.com, somebody on the Vercel address comes back there
+   (their progress lives in the browser of that address). Calls without an address (webhooks, the owner's checks) use SITE_URL when that secret is set. */
 export function makeStripeHandler(sql, env, fetchImpl) {
+  const site = String((env && env.SITE_URL) || '').replace(/\/+$/, ''), at = (o) => Object.assign({}, env, { APP_URL: o + '/app.html', SUPPORT_URL: o + '/' });
+  const main = makeOne(sql, site ? at(site) : env, fetchImpl); let own = null, old = null;
+  return (req) => {
+    const o = String((req.headers && req.headers.get('origin')) || '');
+    if (/^https:\/\/(www\.)?lanckrietchess\.com$/.test(o)) return (own = own || makeOne(sql, at('https://lanckrietchess.com'), fetchImpl))(req);
+    if (site && o === DEFAULT_ORIGIN) return (old = old || makeOne(sql, at(DEFAULT_ORIGIN), fetchImpl))(req);
+    return main(req);
+  };
+}
+function makeOne(sql, env, fetchImpl) {
   const E = Object.assign({ APP_URL: DEFAULT_ORIGIN + '/app.html', SUPPORT_URL: DEFAULT_ORIGIN + '/', ALLOWED_ORIGINS: OWN_ORIGINS.join(','), STRIPE_COUNTRY: 'BE', STRIPE_API_BASE: 'https://api.stripe.com' }, env);
   /* 9.26.0: a secret that still points at the old address is moved to the live one, so a buyer never lands on a dead page after paying */
   ['APP_URL', 'SUPPORT_URL'].forEach((k) => { if (E[k]) E[k] = String(E[k]).replace(/^https:\/\/lanckrietchess-app\.vercel\.app(?=[/?#]|$)/i, DEFAULT_ORIGIN); });
@@ -56,12 +76,20 @@ export function makeStripeHandler(sql, env, fetchImpl) {
   const cors = (req) => { const o = req.headers.get('origin'); return o && origins.indexOf(o) >= 0 ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, OPTIONS', vary: 'origin' } : { vary: 'origin' }; };
   const json = (o, status, h) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ 'content-type': 'application/json' }, h || {}) });
   const limited = (ip) => { const t = now(), a = (hits.get(ip) || []).filter((x) => t - x < 6e4); a.push(t); hits.set(ip, a); if (hits.size > 5000) hits.clear(); return a.length > 10; };
+  /* every checkout may be paid in the customer's own currency (ADAPTIVE_PRICING=0 switches it off). A Stripe account that cannot do it gets the same checkout in euro */
   async function stripe(method, path, form) {
+    if (method === 'POST' && path === 'checkout/sessions' && form && !form.adaptive_pricing && String(E.ADAPTIVE_PRICING || '1') !== '0') {
+      try { return await stripeCall(method, path, Object.assign({ adaptive_pricing: { enabled: true } }, form)); }
+      catch (e) { if (!/adaptive[_ ]pricing/i.test(String(e.detail || ''))) throw e; console.error('adaptive pricing refused, the checkout goes on in euro'); }
+    }
+    return stripeCall(method, path, form);
+  }
+  async function stripeCall(method, path, form) {
     if (!E.STRIPE_SECRET_KEY) throw Object.assign(new Error('not_configured'), { status: 503 });
     const res = await doFetch(E.STRIPE_API_BASE + '/v1/' + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + E.STRIPE_SECRET_KEY }, form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}), body: form ? formEncode(form).toString() : undefined });
     const j = await res.json().catch(() => null);
-    if (!res.ok) { console.error('Stripe ' + res.status + ' ' + path + ': ' + ((j && j.error && j.error.message) || '')); throw Object.assign(new Error('stripe_error'), { status: 502 }); }
-    return j;
+    if (!res.ok) { console.error('Stripe ' + res.status + ' ' + path + ': ' + ((j && j.error && j.error.message) || '')); throw Object.assign(new Error('stripe_error'), { status: 502, detail: ((j && j.error && (j.error.param || '')) || '') + ' ' + ((j && j.error && j.error.message) || '') }); }
+    return inEuro(j);
   }
   /* ----- LC73 (9.37.0): the signed-in buyer, the saved Stripe customer and the referral discount ----- */
   async function userEmail(token) {
@@ -284,21 +312,26 @@ export function makeStripeHandler(sql, env, fetchImpl) {
   }
   /* `mysub`: Manage subscription inside the app. The member's own subscriptions (by the signed-in e-mail), stop at the end of the paid period,
      undo that, or open Stripe's own page for the card and the invoices. An id that is not on this account is refused. */
+  /* the running subscriptions of one address, read back from Stripe */
+  async function subsOf(email) {
+    const ids = new Set(), add = async (q, ...a) => { try { (await DB.prepare(q).bind(...a).all()).results.forEach((x) => { if (/^sub_[A-Za-z0-9]+$/.test(x.id || '')) ids.add(x.id); }); return true; } catch (e) { return false; } };
+    const ok = await add("SELECT subscription_id AS id FROM arena.lc34_pro_sales WHERE lower(email) = ? AND status = 'paid' AND subscription_id IS NOT NULL", email);
+    await add('SELECT s.subscription_id AS id FROM arena.lc34_pro_sales s JOIN public.lc155_claims c ON c.session_id = s.session_id WHERE c.email = ? AND s.subscription_id IS NOT NULL', email);
+    await add('SELECT subscription_id AS id FROM public.lc45_payment_events WHERE lower(email) = ? AND subscription_id IS NOT NULL', email);
+    const subs = []; let bad = false;
+    for (const id of Array.from(ids).slice(0, 6)) { try { const x = await stripe('GET', 'subscriptions/' + id); if (/^(active|trialing|past_due)$/.test(x.status || '')) subs.push(x); } catch (e) { bad = true; } }
+    return { ok, subs, bad };
+  }
   async function mysub(body, ip) {
     const op = String(body.op || 'get');
     if (op === 'get' ? readLimited(ip) : limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
     const email = await userEmail(body.token);
     if (!email) return { status: 401, body: { ok: false, reason: 'sign_in' } };
-    const ids = new Set(), add = async (q, ...a) => { try { (await DB.prepare(q).bind(...a).all()).results.forEach((x) => { if (/^sub_[A-Za-z0-9]+$/.test(x.id || '')) ids.add(x.id); }); return true; } catch (e) { return false; } };
-    const okA = await add("SELECT subscription_id AS id FROM arena.lc34_pro_sales WHERE lower(email) = ? AND status = 'paid' AND subscription_id IS NOT NULL", email);
-    await add('SELECT s.subscription_id AS id FROM arena.lc34_pro_sales s JOIN public.lc155_claims c ON c.session_id = s.session_id WHERE c.email = ? AND s.subscription_id IS NOT NULL', email);
-    await add('SELECT subscription_id AS id FROM public.lc45_payment_events WHERE lower(email) = ? AND subscription_id IS NOT NULL', email);
+    const { ok: okA, subs, bad } = await subsOf(email);
     if (!okA) return { status: 503, body: { ok: false, reason: 'server' } };
     const view = (x) => { const it = (x.items && x.items.data && x.items.data[0]) || {}, pr = it.price || {}, m = x.metadata || {}, tr = x.status === 'trialing' && !m.kept_days && !m.sprint_month;
       const std = +pr.unit_amount || 0, first = m.offer === 'lc155' && tr && +m.first_cents > 0 ? +m.first_cents : std;
       return { id: x.id, trial: tr, stopping: x.cancel_at_period_end === true || !!x.cancel_at, end: ((x.status === 'trialing' && +x.trial_end) || +x.current_period_end || +it.current_period_end || 0) * 1000, next_cents: first, cents: std, every: (pr.recurring && pr.recurring.interval) || '' }; };
-    const subs = []; let bad = false;
-    for (const id of Array.from(ids).slice(0, 6)) { try { const x = await stripe('GET', 'subscriptions/' + id); if (/^(active|trialing|past_due)$/.test(x.status || '')) subs.push(x); } catch (e) { bad = true; } }
     if (bad && !subs.length) return { status: 502, body: { ok: false, reason: 'stripe_error' } };   /* one unreadable id never hides the others */
     if (op === 'get') return { status: 200, body: { ok: true, subs: subs.map(view) } };
     const x = subs.find((k) => k.id === body.id); if (!x) return { status: 404, body: { ok: false, reason: 'no_subscription' } };
@@ -307,6 +340,25 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       if (op === 'portal') { const cus = typeof x.customer === 'string' ? x.customer : (x.customer || {}).id, u = await stripe('POST', 'billing_portal/sessions', { customer: cus, return_url: String(E.APP_URL) + '#account' }); return { status: 200, body: { ok: true, url: u.url } }; }
     } catch (e) { return { status: 502, body: { ok: false, reason: op === 'portal' ? 'portal_off' : 'stripe_error' } }; }
     return { status: 400, body: { ok: false, reason: 'bad_op' } };
+  }
+  /* LC172 (9.129.0): the owner gives free time to somebody who pays by card: the next payment moves back (no proration, nothing is charged) and the
+     licence runs as long. Only the owner's own sign-in opens this (public.admin_users). */
+  async function ownerTime(body, ip) {
+    if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
+    const me = await userEmail(body.token), adm = me && await q1('SELECT 1 AS ok FROM public.admin_users a JOIN auth.users u ON u.id = a.user_id WHERE lower(u.email) = ?', me);
+    if (!adm) return { status: 403, body: { ok: false, reason: 'not_owner' } };
+    const email = clean(body.email, 130).toLowerCase(), months = Math.max(0, Math.min(12, Math.floor(+body.months) || 0)), days = months ? 0 : Math.max(0, Math.min(366, Math.floor(+body.days) || 0));
+    if (!EMAIL34.test(email)) return { status: 400, body: { ok: false, reason: 'bad_email' } };
+    if (!months && !days) return { status: 400, body: { ok: false, reason: 'bad_time' } };
+    const subs = (await subsOf(email)).subs.filter((x) => !x.cancel_at_period_end && !x.cancel_at);
+    if (!subs.length) return { status: 404, body: { ok: false, reason: 'no_subscription' } };
+    const x = subs[0], it = (x.items && x.items.data && x.items.data[0]) || {}, end = Math.max(+x.current_period_end || 0, +it.current_period_end || 0, +x.trial_end || 0), to = new Date(end * 1000);
+    if (months) { const d = to.getUTCDate(); to.setUTCDate(1); to.setUTCMonth(to.getUTCMonth() + months); to.setUTCDate(Math.min(d, new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() + 1, 0)).getUTCDate())); } else to.setUTCDate(to.getUTCDate() + days);
+    const nd = Math.round((to.getTime() / 1000 - end) / 86400);
+    const lic = await q1("SELECT license_key FROM public.licenses WHERE lower(email) = ? AND source IN ('stripe', 'payment_link') AND status = 'active' AND coalesce(revoked, false) = false ORDER BY expires_at DESC NULLS LAST LIMIT 1", email);
+    if (!(await extendMonth(x.id, lic && lic.license_key, nd))) return { status: 502, body: { ok: false, reason: 'stripe_error' } };
+    const next = new Date((end + nd * 86400) * 1000).toISOString(), t = await q1('SELECT public._lc172_paused(?, ?::timestamptz, ?) AS told', email, next, clean(body.message, 1500));
+    return { status: 200, body: { ok: true, next, days: nd, told: !!(t && (t.told === true || t.told === 't')) } };
   }
   /* LC106 (9.74.0): Pro or VIP, monthly or yearly, with the Sprint price on the first payment. Signed in, the ticked box (LC99), and the
      database must say the member reached the Sprint's XP goal (the price itself is added in subscribe, from the database). */
@@ -503,6 +555,23 @@ export function makeStripeHandler(sql, env, fetchImpl) {
   const KEY34 = /^LC-[A-Za-z0-9_-]{2,200}$/i, SESSION34 = /^cs_[A-Za-z0-9_]{8,200}$/, EMAIL34 = /^[^@\s]{1,64}@[^@\s]{1,120}\.[^@\s]{2,24}$/;
   const rnd = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(9)), (b) => b.toString(16).padStart(2, '0')).join('');
   async function expireOpen() { await DB.prepare("UPDATE arena.lc34_pro_sales SET status = 'expired' WHERE status = 'open' AND expires < ?").bind(now()).run(); }
+  /* 9.129.0: the day's reference rates of the European Central Bank, for "about £8.90" next to a euro price in the app. Stripe charges its own rate on the
+     payment page. One row (public.lc173_fx), refreshed by the daily job; an old or missing row = no other currency is shown, never a wrong one. */
+  let fxC = null;
+  async function fxRates() {
+    if (fxC && now() - fxC.at < 36e5) return fxC.r;
+    const r = await q1("SELECT rates FROM public.lc173_fx WHERE id = 1 AND at > now() - interval '8 days'"); let x = r && r.rates; if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { x = null; } }
+    fxC = { at: now(), r: x || null }; return fxC.r;
+  }
+  async function fxRefresh() {
+    const had = await q1("SELECT 1 AS ok FROM public.lc173_fx WHERE id = 1 AND at > now() - interval '6 hours'"); if (had) return true;
+    try {
+      const r = await doFetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'); if (!r.ok) return false;
+      const t = await r.text(), o = {}; t.replace(/currency='([A-Z]{3})'\s+rate='([0-9.]+)'/g, (m, c, v) => { if (+v > 0) o[c] = +v; return m; });
+      if (Object.keys(o).length < 15) return false;
+      fxC = null; return await run1('INSERT INTO public.lc173_fx (id, rates, at) VALUES (1, ?::jsonb, now()) ON CONFLICT (id) DO UPDATE SET rates = EXCLUDED.rates, at = now()', JSON.stringify(o));
+    } catch (e) { console.error('fx: ' + (e && e.message)); return false; }
+  }
   async function pricingState(tier) {
     tier = tier === 3 ? 3 : 2; await expireOpen();
     const p = PT(tier), rows = (await DB.prepare("SELECT tranche, status, COUNT(*) AS n FROM arena.lc34_pro_sales WHERE plan = 'yearly' AND tier = ? AND tranche IN (1, 2, 3) AND status IN ('open', 'paid') GROUP BY tranche, status").bind(tier).all()).results;
@@ -596,7 +665,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     return { status: 200, body: { ok: true, url: sess.url, session: sess.id, plan, tier, tranche, amount_cents: amount, left: st.left, locked: !!(tranche && tranche < 4) } };
   }
   /* ----- LC125 (9.93.0): Kids, for parents (/kids). Monthly or yearly, a guest checkout (Stripe asks the e-mail), the ticked box (LC99),
-     the licence is tier 1 with flags.kids (kids mode only; the parent signs in with that e-mail). Prices: KIDS_MONTH_CENTS (999),
+     the access is kids_subs.until (kids mode only; the parent signs in with that e-mail). Prices: KIDS_MONTH_CENTS (999),
      KIDS_YEAR_CENTS (7900). Missing kids_subs table = the route refuses (not_ready), so no payment is taken without its record. ----- */
   const KIDS_P = () => ({ month: num(E.KIDS_MONTH_CENTS, 999), year: num(E.KIDS_YEAR_CENTS, 7900) });
   async function kidsBuy(body, ip) {
@@ -629,11 +698,10 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     await run1("INSERT INTO public.kids_subs (session_id, email, plan, amount_cents) VALUES (?, ?, ?, ?) ON CONFLICT (session_id) DO NOTHING", o.id, email, plan, +o.amount_total || 0);
     await run1("UPDATE public.kids_subs SET status = 'paid', paid_at = now(), email = ?, subscription_id = ?, customer_id = ? WHERE session_id = ?", email, o.subscription || null, o.customer || null, o.id);
     await afterPaid(o, email);
+    /* 9.129.0: the access is the row itself (until, read by public._kids_licensed). Before, a tier-1 licence was made here, and the live licences table
+       only takes tier 2 and 3: a parent would have paid and got nothing (nobody had bought Kids yet) */
     const until = now() + (plan === 'year' ? 366 : 31) * 864e5 + P34().graceMs;
-    const lic = await DB.prepare('SELECT license_key FROM public._lc_create_license(?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)')
-      .bind(email, 'stripe', 'Kids ' + (plan === 'year' ? 'yearly' : 'monthly'), 1, false, new Date(until).toISOString(), 0, { source: 'kids', kids: true, plan, session: o.id }, 3).first();
-    if (!lic || !lic.license_key) throw new Error('kids licence not created');   /* Stripe retries */
-    await run1('UPDATE public.kids_subs SET license_key = ? WHERE session_id = ?', lic.license_key, o.id);
+    await DB.prepare('UPDATE public.kids_subs SET until = ?::timestamptz, license_key = ? WHERE session_id = ?').bind(new Date(until).toISOString(), 'kids:' + o.id, o.id).run();   /* an error here makes Stripe try again */
   }
   /* LC128 (9.94.0): The Review Vault, one payment (VAULT_CENTS, default 6000), access by e-mail; VIP members have it included */
   const VAULT_C = () => num(E.VAULT_CENTS, 6000);
@@ -681,13 +749,12 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     if (!k) return false;
     if (ev.type === 'invoice.paid') {
       const end = o.lines && o.lines.data && o.lines.data[0] && o.lines.data[0].period && o.lines.data[0].period.end;
-      if (k.license_key && end) await run1('UPDATE public.licenses SET expires_at = GREATEST(coalesce(expires_at, to_timestamp(0)), ?::timestamptz) WHERE upper(license_key) = upper(?) AND coalesce(revoked, false) = false', new Date(end * 1000 + P34().graceMs).toISOString(), k.license_key);
+      if (end) await DB.prepare('UPDATE public.kids_subs SET until = GREATEST(coalesce(until, to_timestamp(0)), ?::timestamptz) WHERE session_id = ?').bind(new Date(end * 1000 + P34().graceMs).toISOString(), k.session_id).run();
       return true;
     }
-    if (ev.type === 'customer.subscription.deleted') { await run1("UPDATE public.kids_subs SET status = 'canceled', ended_at = now() WHERE session_id = ?", k.session_id); return true; }   /* the licence runs to its end date */
+    if (ev.type === 'customer.subscription.deleted') { await run1("UPDATE public.kids_subs SET status = 'canceled', ended_at = now() WHERE session_id = ?", k.session_id); return true; }   /* the paid time runs to its end */
     if (ev.type === 'charge.refunded' && o.refunded === true) {
-      await run1("UPDATE public.kids_subs SET status = 'refunded', ended_at = now() WHERE session_id = ?", k.session_id);
-      if (k.license_key) await run1("UPDATE public.licenses SET revoked = true WHERE upper(license_key) = upper(?)", k.license_key);
+      await run1("UPDATE public.kids_subs SET status = 'refunded', ended_at = now(), until = now() WHERE session_id = ?", k.session_id);
       return true;
     }
     return false;
@@ -959,7 +1026,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     await DB.prepare('INSERT OR IGNORE INTO arena.lc27_ledger (event_id, kind, creator, gross, fee, net, currency, ref, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(eventId, kind, creator, gross, fee, gross - fee, 'eur', ref || null, now()).run();
   }
   async function handle(ev) {
-    const o = ev.data && ev.data.object || {};
+    const o = inEuro(ev.data && ev.data.object) || {};
     if (await proEvent(ev, o)) return;
     if (ev.type === 'checkout.session.completed' && o.mode === 'payment' && o.payment_status === 'paid' && o.metadata && o.metadata.creator)
       return ledger(ev.id, 'donation', o.metadata.creator, o.amount_total, split(o.amount_total, o.metadata.fee_pct).fee, o.id);
@@ -984,6 +1051,39 @@ export function makeStripeHandler(sql, env, fetchImpl) {
     whAt = now(); return whCache;
   }
   const evLite = (e) => { const o = (e.data && e.data.object) || {}; return { id: e.id, type: e.type, created: new Date(e.created * 1000).toISOString(), obj: o.object || '', mode: o.mode || null, status: o.status || o.payment_status || null, amount: o.amount_total || o.amount_paid || o.amount || null, link: o.payment_link || null, meta: Object.keys(o.metadata || {}), lc: (o.metadata && o.metadata.lc) || null, api: e.api_version || null, pending: e.pending_webhooks }; };
+  /* 9.129.0 (asked by Kyenzo on 24 Dec 2026: "mijn klant zegt dat hij betaald heeft, maar ik zie nog geen betaling"): what happened at Stripe itself.
+     Every payment page of the last days (the app's own and the Payment Links) with how it ended: paid, free (the trial), refused by the bank and why,
+     on its way (a slow method such as a bank transfer), still open, or left without paying. Read only; the owner's session, or the ops token. */
+  const PAYWHY = { insufficient_funds: 'not enough money on the card', do_not_honor: 'their bank refused it without a reason', generic_decline: 'their bank refused it without a reason', card_declined: 'their bank refused the card', expired_card: 'the card has expired', incorrect_cvc: 'wrong security code', incorrect_number: 'wrong card number',
+    authentication_required: 'the bank asked for a confirmation that did not come', payment_intent_authentication_failure: 'the confirmation in their bank app failed or was not given', transaction_not_allowed: 'this card may not pay online or abroad', currency_not_supported: 'the card cannot pay in this currency', fraudulent: 'blocked as a possible fraud', lost_card: 'their bank refused the card', stolen_card: 'their bank refused the card' };
+  async function payTries(o) {
+    const days = Math.max(1, Math.min(60, Math.round(+o.days) || 14)), since = Math.floor(now() / 1000) - days * 86400, rows = [], used = {};
+    const why = (e) => (e ? PAYWHY[e.decline_code] || PAYWHY[e.code] || clean(e.message, 160) || 'refused' : '');
+    const refused = (pi) => !!(pi && pi.last_payment_error && pi.status !== 'succeeded' && pi.status !== 'processing');
+    let after = '';
+    for (let i = 0; i < 5; i++) {
+      const j = await stripe('GET', 'checkout/sessions?limit=100&created[gte]=' + since + '&expand[]=data.payment_intent' + (after ? '&starting_after=' + after : ''));
+      for (const s of j.data || []) {
+        const m = s.metadata || {}, c = s.customer_details || {}, pi = s.payment_intent && typeof s.payment_intent === 'object' ? s.payment_intent : null, mail = String(c.email || s.customer_email || '').toLowerCase();
+        if (mail === 'selftest@example.com' || m.src === 'selftest') continue;
+        if (pi) used[pi.id] = 1; const p = s.presentment_details || {}, e = inEuro(s);
+        rows.push({ at: s.created * 1000, email: mail, country: (c.address && c.address.country) || '', link: s.payment_link || '', what: clean(m.item || m.product || m.tier || m.plan || m.lc || (s.mode === 'subscription' ? 'subscription' : 'payment'), 40), src: clean(m.source || m.src, 40),
+          cents: e.amount_total || 0, shown: p.presentment_currency ? { cents: p.presentment_amount, cur: p.presentment_currency } : s.currency !== 'eur' ? { cents: s.amount_total, cur: s.currency } : null,
+          state: s.payment_status === 'paid' ? 'paid' : s.payment_status === 'no_payment_required' && s.status === 'complete' ? 'free' : s.status === 'complete' ? 'on_its_way' : refused(pi) ? 'refused' : s.status === 'open' ? 'open' : 'left', why: refused(pi) ? why(pi.last_payment_error) : '' });
+      }
+      if (!j.has_more || !(j.data || []).length) break; after = j.data[j.data.length - 1].id;
+    }
+    /* tries on a card that belong to no page above (a subscription, a renewal) */
+    const q = await stripe('GET', 'payment_intents?limit=100&created[gte]=' + since + '&expand[]=data.latest_charge');
+    for (const pi of q.data || []) {
+      if (used[pi.id] || !(refused(pi) || pi.status === 'succeeded' || pi.status === 'processing')) continue;
+      const ch = pi.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : null, b = (ch && ch.billing_details) || {};
+      rows.push({ at: pi.created * 1000, email: String(pi.receipt_email || b.email || '').toLowerCase(), country: (b.address && b.address.country) || '', link: '', what: clean(pi.description, 60) || 'payment', src: '', cents: pi.currency === 'eur' ? pi.amount : 0, shown: pi.currency === 'eur' ? null : { cents: pi.amount, cur: pi.currency },
+        state: pi.status === 'succeeded' ? 'paid' : pi.status === 'processing' ? 'on_its_way' : 'refused', why: refused(pi) ? why(pi.last_payment_error) : '' });
+    }
+    rows.sort((a, b) => b.at - a.at);
+    return { days, rows: rows.slice(0, 200), count: rows.reduce((n, r) => { n[r.state] = (n[r.state] || 0) + 1; return n; }, {}) };
+  }
   async function ops(body) {
     const tok = clean(body.token, 120);
     if (!/^[A-Za-z0-9_-]{24,120}$/.test(tok)) return { status: 403, body: { ok: false, reason: 'forbidden' } };
@@ -1012,6 +1112,7 @@ export function makeStripeHandler(sql, env, fetchImpl) {
       }
       return { status: 200, body: { ok: out.every((x) => x.ok && x.closed), yearly_cents: yr, runs: out } };
     }
+    if (body.op === 'payments') return { status: 200, body: Object.assign({ ok: true }, await payTries(body)) };
     const since = Math.floor(Date.parse(String(body.since || '')) / 1000) || Math.floor(now() / 1000) - 30 * 86400;
     const failed = [];
     let after = '';
@@ -1102,14 +1203,17 @@ export function makeStripeHandler(sql, env, fetchImpl) {
         else if (path === 'kids') r = await kidsBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'vault') r = await vaultBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'mysub') r = await mysub(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'owner-time') r = await ownerTime(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
+        else if (path === 'fx') r = { status: 200, body: { ok: !!(await fxRefresh()) } };   /* the daily job (cron lc173-fx) */
         else if (path === 'newyear-year') r = await newyearYear(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'newyear') r = await newyear(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'sprint') r = await sprintBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'downsell') r = await downsell(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
-        else if (path === 'pricing') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign(await pricingState(2), { vip: await pricingState(3), downsell: { cents: DL().cents, anchor_cents: DL().anchor, days: DL().days }, packs: Object.keys(PACKS).map((k) => ({ id: k, cents: PACKS[k].cents, tokens: PACKS[k].tokens })), portal: /^https:\/\/[^\s]{4,300}$/.test(String(E.BILLING_PORTAL_URL || '')) ? String(E.BILLING_PORTAL_URL) : '' }) };
+        else if (path === 'pricing') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign(await pricingState(2), { vip: await pricingState(3), fx: await fxRates(), downsell: { cents: DL().cents, anchor_cents: DL().anchor, days: DL().days }, packs: Object.keys(PACKS).map((k) => ({ id: k, cents: PACKS[k].cents, tokens: PACKS[k].tokens })), portal: /^https:\/\/[^\s]{4,300}$/.test(String(E.BILLING_PORTAL_URL || '')) ? String(E.BILLING_PORTAL_URL) : '' }) };
         else if (path === 'claim') r = await claim(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'entitlement') r = await entitlement(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'admin') r = await admin(body);
+        else if (path === 'owner-pay') { const me = await userEmail(body.token), adm = me && !limited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) && await q1('SELECT 1 AS ok FROM public.admin_users a JOIN auth.users u ON u.id = a.user_id WHERE lower(u.email) = ?', me); r = adm ? { status: 200, body: Object.assign({ ok: true }, await payTries(body)) } : { status: 403, body: { ok: false, reason: 'not_owner' } }; }
         else if (path === 'ops') r = await ops(body); else return json({ ok: false, reason: 'unknown_route' }, 404, h); }
       return json(r.body, r.status, h);
     } catch (e) { if (!e.status) console.error('stripe function: ' + (e && e.stack || e)); return json({ ok: false, reason: e.message === 'not_configured' ? 'not_configured' : 'server' }, e.status || 500, h); }

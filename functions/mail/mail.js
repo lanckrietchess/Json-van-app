@@ -9,7 +9,7 @@
                site (Supabase does not serve web pages from a function). A GET never does it: scanners open links by themselves.
    Sends through any SMTP server on port 465 (Gmail: an app password; Supabase allows 465, not 25 or 587), else through Resend.
    Test: node tests/mail.test.mjs. */
-const APP = "https://lanckrietchesstrainerhub.vercel.app", enc = new TextEncoder(), dec = new TextDecoder();
+const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, ""), enc = new TextEncoder(), dec = new TextDecoder();
 const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const b64 = (s) => { const b = enc.encode(s); let o = ""; for (let i = 0; i < b.length; i++) o += String.fromCharCode(b[i]); return btoa(o); };
 const lines = (s) => b64(s).replace(/.{76}/g, "$&\r\n");

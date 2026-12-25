@@ -42,7 +42,7 @@ const LC132=(()=>{
     {id:"p-system",route:"system",stop:4,sel:["[data-lc140-sched]",".fw-pt","[data-lc126-sys]","#view h1"],title:"4 · It follows every game you play",text:"This is your personal training schedule. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next.",say:"This is your personal training skedule. Every game you play updates it: your mistakes, how often and how badly they cost you, and the one lesson that trains them. With Pro every lesson it points at is open, so you always know what to do next."},
     {id:"p-lab",route:"eg-lab",stop:5,sel:[".lc108-tabs",".lc108-row","#view h1"],title:"5 · The Endgame and Middlegame Labs",text:"The positions you must know by heart, a checklist per endgame and per sacrifice, plans per pawn structure, and you play them out against Stockfish. Free shows the basics, Pro opens every position."},
     {id:"p-ranked",route:"ranked-mspc",stop:6,sel:["[data-lc120-open]","[data-lc120-s]",".lc120-step","#view h1"],title:"6 · Ranked MSPC, without limits",text:"Rated rounds of eight positions from my games, scored step by step: Move, Specifics, Priorities, Calculation. Free gives you one round a day, Pro as many as you want, so you see your thinking get better in numbers."},
-    {id:"p-end",route:"",stop:7,last:true,title:"That is Pro",text:"That is Pro: everything you just saw, for less than four euros a week, billed yearly. A private coach costs eighty euros for one hour."}];
+    {id:"p-end",route:"",stop:7,last:true,title:"That is Pro",text:"That is Pro. Start with one month, play your games, and see what changes in your own numbers. A private coach costs eighty euros for one hour."}];
   const TOURS={app:APP,pro:PRO};
   const STEPS=APP;                                                       /* kept for old callers (_t.STEPS) */
   const kindOf=k=>k==="pro"?"pro":"app";
@@ -210,8 +210,8 @@ const LC132=(()=>{
     const dots='<div class="lc132-dots" aria-hidden="true">'+Array.from({length:stops()},(x,j)=>j+1).map(k=>'<i class="'+(k<st.stop?"is-done":k===st.stop?"is-on":"")+'"></i>').join("")+"</div>";
     let btns="";
     if(st.id==="mode")btns='<div class="lc132-modes"><button type="button" class="btn btn-primary btn-sm" data-lc132="auto">'+ic("play")+' Automatic · I talk you through it</button><button type="button" class="btn btn-ghost btn-sm" data-lc132="manual">'+ic("hand-pointer")+" Manual · I tap Next</button></div>";
-    else if(st.last&&T.kind==="pro")btns='<div class="lc132-modes"><button type="button" class="btn btn-primary" data-lc132="up">'+ic("bolt")+" Upgrade right now</button>"
-      +(fromDm()||T.from==="dm"?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="dm">'+ic("comments")+" Back to my messages</button>":'<button type="button" class="btn btn-ghost btn-sm" data-lc132="trial">'+ic("star")+" Try Pro free</button>")
+    else if(st.last&&T.kind==="pro")btns='<div class="lc132-modes"><button type="button" class="btn btn-primary" data-lc132="up">'+ic("bolt")+" "+E(proCta())+"</button>"
+      +(fromDm()||T.from==="dm"?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="dm">'+ic("comments")+" Back to my messages</button>":"")
       +(i>1?'<button type="button" class="btn btn-quiet btn-sm" data-lc132="back">Back</button>':"")+"</div>";
     else if(st.last)btns='<div class="btn-row">'+(i>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="back">Back</button>':"")
       +(fromDm()||T.from==="dm"?'<button type="button" class="btn btn-primary btn-sm" data-lc132="dm">'+ic("comments")+" Back to my messages</button>"
@@ -223,6 +223,7 @@ const LC132=(()=>{
       +(lang&&lang!=="en"&&st.id!=="mode"?'<p class="lc132-sub">Voice in English · the text above is in your language</p>':"");
   }
 
+  const proCta=()=>{try{return LC173.cta()}catch(e){return"Start Pro"}};   /* 9.129.0: always the first month */
   /* ---------- the lock: nothing outside the card can be used ---------- */
   function onClick(e){
     const t=e.target;
@@ -240,9 +241,8 @@ const LC132=(()=>{
     else if(a==="mute"){ls.set(KM,!muted());if(muted())hush();else unlock();card(steps()[T.i]);if(!muted()&&!T.paused)play(steps()[T.i],true);else if(T.mode==="auto"&&!T.paused){/* the reading time takes over */clearTimeout(auto);const mine=T.i,st=steps()[mine];auto=setTimeout(()=>{if(T&&T.i===mine&&!T.paused){if(st.last)finish();else go(mine+1)}},readMs(st.text)*0.6)}}
     else if(a==="dm")finish();
     else if(a==="chat"){end(true);location.hash="#coach-chat"}
-    else if(a==="trial"){end(true);try{LC90.open({from:"pro-tour"})}catch(x){location.hash="#upgrades"}}
     else if(a==="up"){end(true);try{W.dispatchEvent(new CustomEvent("lc132-upgrade",{detail:{from:"pro-tour"}}))}catch(x){}
-      if(!W.__lc140Up){try{if(typeof LC44!=="undefined"&&LC44.checkout)LC44.checkout("yearly",2);else location.hash="#upgrades"}catch(x){location.hash="#upgrades"}}}
+      if(!W.__lc140Up){try{LC173.open({from:"pro_tour"})}catch(x){location.hash="#new-year"}}}
   }
   const OK_KEYS=["Tab","Escape","Enter"," ","Spacebar"];
   function onKey(e){

@@ -97,12 +97,12 @@ const LC145=(()=>{
         const cls="lc145-res small is-"+r.st;if(el.textContent!==t)el.textContent=t;if(el.className!==cls)el.className=cls;el.hidden=false});
     },250);
   }
-  function paidTap(cat,elo){
-    let trial=false;try{trial=typeof LC90!=="undefined"&&LC90.open&&!(typeof LC97!=="undefined"&&LC97.trialEligible&&LC97.trialEligible()===false)}catch(e){trial=false}
-    try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid")}catch(e){}
-    if(trial){try{LC90.open({from:"schedule-"+cat});return}catch(e){}}
-    openSupport(cat,elo);
+  /* 9.129.0: every Pro button of a leak opens the one offer (LC173): the first month, with this leak on top */
+  function openSupport(cat,elo){
+    try{if(typeof LC173!=="undefined"){LC173.open({cat:cat,elo:elo,from:"leak_"+cat});return}}catch(e){}
+    location.hash="#new-year";
   }
+  function paidTap(cat,elo){try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_paid")}catch(e){}openSupport(cat,elo)}
 
   /* one Working Point: the pain in their words, what it costs, the tag and the promise, and ONE button to the support sheet */
   function leakHTML(o,pay){
@@ -115,17 +115,7 @@ const LC145=(()=>{
             :'<button type="button" class="lc145-lnk small" data-lc145-support="'+E(s.cat)+'"'+(elo?' data-elo="'+elo+'"':"")+">Fix it faster with Pro →</button>")+"</p>")
       +(k?'<p class="lc145-res small" data-lc145-res="'+E(k)+'" hidden></p>':"")+"</div>";
   }
-  /* Think · Theory · Trim: what Pro does, the leak's own part first */
-  const TTT={think:["Think","Think correctly with less chaos: the MSPC trainer on 5,000+ positions from my own games, and Ranked MSPC to measure it."],
-    theory:["Theory","Get everything from my repertoires and courses: every opening chapter and level, my middlegame plans and the Endgame Lab, so you convert what you get."],
-    trim:["Trim","Every game becomes a lesson: 10 deep reviews a day, and your schedule follows every game you play."]};
-  function tttHTML(first){const order=[first].concat(["think","theory","trim"].filter(x=>x!==first)).filter((x,i,a)=>TTT[x]&&a.indexOf(x)===i);
-    return'<ul class="lc145-ttt">'+order.map((k,i)=>'<li'+(i===0&&first?' class="is-mine"':"")+"><b>"+TTT[k][0]+"</b> "+E(TTT[k][1])+"</li>").join("")+"</ul>"}
-  function priceOf(){try{const p=LC135._t.price();if(p&&p.year)return{year:p.year,week:p.week}}catch(e){}return{year:"€199.50",week:"€3.84"}}
-  /* a private coach: about €80 an hour; three lessons and a few game reviews = about €240, and the reviews are free here */
-  function anchorHTML(){const p=priceOf();
-    return'<p class="lc145-anchor">'+ic("scale-balanced")+" A private coach costs about €80 an hour: three lessons and a few game reviews are about €240. Your game reviews are already free here. For less than that, Pro gives you a full year of everything above: "+E(p.year)+" a year, about "+E(p.week)+" a week.</p>"}
-  /* 9.113.0 (2.1 / 2.3): what the leaks of their own games cost together, as an estimate of what fixing them is worth within a year.
+  /* 9.113.0 (2.1 / 2.3), 9.129.0: what the leaks of their own games cost together, now (it no longer talks about a year: the offer is one month).
      LC126's Elo cost per letter (about half of the win chance given away becomes a lost result; capped per letter), summed, rounded,
      capped at +500. An estimate, never a promise: the text says so every time. Kept in GAIN, refreshed after every analysed game. */
   let GAIN={n:0,elo:0,at:0};
@@ -135,7 +125,7 @@ const LC145=(()=>{
       GAIN={n:P.games||rows.length,elo:Math.min(500,Math.round(sum/10)*10),at:Date.now()}}catch(e){}
     return GAIN;
   }
-  function gainLine(){if(!(GAIN.elo>=20))return"";return"Fix these leaks and the estimate is about +"+GAIN.elo+" Elo within a year with Pro."}
+  function gainLine(){if(!(GAIN.elo>=20))return"";return"These leaks cost you about "+GAIN.elo+" Elo right now."}
   function gainHTML(){const l=gainLine();if(!l)return"";
     return'<p class="lc145-gain">'+ic("arrow-trend-up")+" <b>"+E(l)+'</b> <small>An estimate from your last '+GAIN.n+" analysed games, not a promise.</small></p>"}
   /* 9.113.0 (2.5): what Pro holds, counted from the course data itself (never typed in) */
@@ -150,46 +140,9 @@ const LC145=(()=>{
       +(x.mg?"<li><b>"+n(x.mg)+"</b> middlegame positions and how to play them</li>":"")
       +(x.eg?"<li><b>"+n(x.eg)+"</b> endgame positions, plus the Endgame Lab</li>":"")
       +"<li>The MSPC trainer on positions from my own 5,000+ games, and Ranked MSPC</li><li>10 deep game reviews a day, and a schedule that follows every game</li></ul></div>"}
-  /* 9.113.0 (4.2): pay from the support sheet itself: the same terms, the same UNTICKED box and wording as LC99, logged the same way, then Stripe */
-  function payHTML(cat){
-    const p=priceOf(),o={plan:"yearly",tier:2,flow:"yearly"};let terms=[],words="";
-    try{terms=LC99._t.confirmTerms(o,p.year)||[];words=LC99._t.confirmWords(o,p.year)||""}catch(e){}
-    if(!words)return'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc138-pro data-lc145-cta="support-'+E(cat)+'">'+ic("bolt")+" Upgrade to Pro</button></div>";
-    return'<div class="lc145-pay" data-lc145-pay="'+E(cat)+'"><ul class="lc99-terms">'+terms.map(x=>"<li>"+E(x)+"</li>").join("")+"</ul>"
-      +'<label class="lc99-ok"><input type="checkbox" data-lc145-payok> <span data-lc145-words>'+E(words)+"</span></label>"
-      +'<button type="button" class="btn btn-primary" data-lc145-paygo disabled>'+ic("lock")+" Upgrade to Pro · "+E(p.year)+' a year</button><p class="small muted">Payment is handled by Stripe; we never see your card.</p></div>';
-  }
-  async function payGo(box){
-    const b=Q("[data-lc145-paygo]",box);if(b)b.disabled=true;
-    const words=String((Q("[data-lc145-words]",box)||{}).textContent||"");let em="";try{const ss=LC26.sync.session();em=String(ss&&ss.user&&ss.user.email||"")}catch(e){}
-    try{const t=await LC26.sync.token(),dv=(()=>{try{return deviceId()}catch(e){return""}})();
-      await Promise.race([LC26.sync.http("/rest/v1/rpc/lc100_consent_note",{method:"POST",headers:t?{Authorization:"Bearer "+t}:{},body:JSON.stringify({p_flow:"yearly",p_version:LC99._t.CONSENT_V,p_wording:words,p_device:dv,p_email:em})}),new Promise(z=>setTimeout(z,4000))])}catch(e){}
-    try{if(typeof LC138!=="undefined")LC138.step("pro_click").catch(()=>{})}catch(e){}
-    try{LC44.checkout("yearly",2,{confirmed:true})}catch(e){location.hash="#upgrades"}
-  }
   function vipFits(w){return false}   /* 9.112.0: VIP is Pro + tokens upfront + the future courses, not 1-on-1: it is never pushed for a leak */
-  function proCardHTML(o){
-    o=o||{};if(paying()&&!o.preview)return"";
-    return'<aside class="lc145-pro" data-lc145-pro><p class="lc145-k">'+ic("route")+" Where these leaks get fixed</p>"
-      +"<p><b>Your best support to fix these leaks fast is Pro.</b> Every tag that says Pro opens with it, and the Book is included.</p>"
-      +gainHTML()+tttHTML(o.ttt||"")+anchorHTML()
-      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc138-pro data-lc145-cta="'+E(o.from||"plan")+'">'+ic("bolt")+' Upgrade to Pro</button><button type="button" class="btn btn-quiet btn-sm" data-lc145-tour>'+ic("route")+" See it first: the 2-minute Pro Tour</button></div>"
-      +"</aside>";
-  }
-  /* the "your best support" sheet behind every "Fix this with Pro" button: the leak, what it costs, Think · Theory · Trim with the
-     leak's part first, the coach anchor, then Upgrade (LC138's checkout) or the Pro Tour first */
-  function supportHTML(cat,elo){
-    const c=CATS[cat]||CATS.tactics;
-    return'<div class="lc145-sup" data-lc145-sup="'+E(cat)+'"><p class="lc145-pain">'+ic("triangle-exclamation")+" "+E(c.pain)+(+elo?' <span class="lc145-cost">≈ '+(+elo)+" Elo</span>":"")+"</p>"
-      +"<p><b>Your best support to fix this fast is Pro.</b> "+E(c.promise)+".</p>"+gainHTML()+tttHTML(c.ttt)+insideHTML()+anchorHTML()
-      +payHTML(cat)
-      +'<p><button type="button" class="btn btn-quiet btn-sm" data-lc145-tour>'+ic("route")+" See it first: the 2-minute Pro Tour</button></p></div>";
-  }
-  function openSupport(cat,elo){
-    try{if(typeof LC139!=="undefined")LC139.reason("offer","support_"+cat)}catch(e){}
-    try{if(typeof openSheet==="function"){openSheet({title:"Your best support: Pro",cls:"lc145-sheet",noFocus:true,html:supportHTML(cat,elo)});return}}catch(e){}
-    location.hash="#upgrades";
-  }
+  /* the card under the leaks: the one offer (LC173); nothing for a paying member */
+  function proCardHTML(o){o=o||{};if(paying()&&!o.preview)return"";try{return LC173.cardHTML({cat:o.cat||"",from:o.from||"plan",preview:o.preview})}catch(e){return""}}
   /* 9.112.0: a reviewed game makes its Working Point: the letter of the biggest mistake goes into the framework once per game */
   function ensureWP(k,key){
     if(!LETTERS[k])return null;const st=ls.get(K,{})||{};st.wp=st.wp||{};if(key&&st.wp[key])return st.wp[key];
@@ -229,8 +182,7 @@ const LC145=(()=>{
       +'<details class="lc145-more"'+(o.open?" open":"")+'><summary>Not ready yet? See an example and the options</summary>'
       +'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc145-example>'+ic("eye")+" See an example schedule</button></div>"
       +'<div class="lc145-opts"><a class="lc145-opt" href="/buy/ebook?src=plan_empty" data-lc145-opt="book"><b>The 2000+ Blueprint</b><small>The book · €9.99</small></a>'
-      +'<button type="button" class="lc145-opt" data-lc145-opt="trial"><b>Free trial</b><small>Pro for a week</small></button>'
-      +'<button type="button" class="lc145-opt is-pro" data-lc138-pro data-lc145-cta="empty"><b>Pro</b><small>Everything, under €4 a week billed yearly</small></button></div></details></section>';
+            +'<button type="button" class="lc145-opt is-pro" data-lc173-open="plan_empty"><b>Pro</b><small>Everything open for a month</small></button></div></details></section>';
   }
   /* one real position, labelled as an example: the Scholar's mate trap (3...Nf6?? 4.Qxf7#) */
   const EX_FEN="r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3";
@@ -336,8 +288,6 @@ const LC145=(()=>{
   function onSubmit(e){const f=e.target;if(f&&f.matches&&f.matches("[data-lc145-form]")){e.preventDefault();build(f)}}
   function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
-    const pk=t.closest("[data-lc145-payok]");if(pk){const box=pk.closest("[data-lc145-pay]"),g=box&&Q("[data-lc145-paygo]",box);if(g)g.disabled=!pk.checked;return}
-    const pg=t.closest("[data-lc145-paygo]");if(pg){e.preventDefault();const box=pg.closest("[data-lc145-pay]"),ok=box&&Q("[data-lc145-payok]",box);if(ok&&ok.checked)payGo(box);return}
     const wk=t.closest("[data-lc145-work]");if(wk){workMark(wk.getAttribute("data-k"),wk.getAttribute("data-lc145-work"));try{if(typeof LC140!=="undefined"&&LC140.funnel)LC140.funnel("schedule_work")}catch(x){}return}
     const pd=t.closest("[data-lc145-paid]");if(pd){e.preventDefault();paidTap(pd.getAttribute("data-lc145-paid"),+pd.getAttribute("data-elo")||0);return}
     const sp=t.closest("[data-lc145-support]");if(sp){e.preventDefault();openSupport(sp.getAttribute("data-lc145-support"),+sp.getAttribute("data-elo")||0);return}
@@ -349,9 +299,6 @@ const LC145=(()=>{
       const ex=D.createElement("div");ex.className="lc145-example";ex.setAttribute("data-lc145-exbox","");
       ex.innerHTML='<p class="lc145-exk">'+ic("eye")+" Example schedule · not your data. Yours is built from your own games.</p>"+mspcHTML({lead:"M",games:20})+h;
       const old=Q("[data-lc145-exbox]");if(old)old.remove();box.appendChild(ex);try{ex.scrollIntoView({block:"start",behavior:"smooth"})}catch(x){}return}
-    const op=t.closest("[data-lc145-opt]");if(op){const k=op.getAttribute("data-lc145-opt");
-      if(k==="trial"){e.preventDefault();try{if(typeof LC90!=="undefined"){LC90.open({from:"plan-empty"});return}}catch(x){}location.hash="#upgrades"}
-      return}
   }
   function css(){
     if(!D||Q("#lc145-css"))return;const s=D.createElement("style");s.id="lc145-css";
@@ -394,7 +341,7 @@ const LC145=(()=>{
   function watchView(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined")return;if(MO&&MO.__v===v)return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(SNAV.some(x=>x[0]===route())&&!Q("[data-lc145-snav]",v))snav()});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){try{snav();watchView();setTimeout(snav,600);setTimeout(paintResults,700)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,mineLine:mineLine,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,payHTML:payHTML,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,supportHTML:supportHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,tttHTML:tttHTML,anchorHTML:anchorHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
+  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,mineLine:mineLine,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
     _t:{leakOf:leakOf,SOL:SOL,CATS:CATS,parseName:parseName,pawnsOf:pawnsOf,exampleModel:exampleModel,EX_FEN:EX_FEN}};
 })();
 /*@@end lc145*/

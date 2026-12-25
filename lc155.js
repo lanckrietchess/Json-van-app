@@ -17,7 +17,7 @@ const LC155=(()=>{
         yearly launch price (openAfter; the stripe route newyear-year stops the monthly plan and keeps its paid days).
      6. Manage subscription (9.123.0): manage() on Account and Upgrades: what renews and when, Cancel in two taps, undo, card and invoices.
      4. hubHTML(): inside the Social Media Manager's onboarding card (lc122.js, Automations). Compact cards on #upgrades, Home, Community. */
-  const VERSION="9.126.0",W=window,D=document,PROD="https://lanckrietchesstrainerhub.vercel.app";
+  const VERSION="9.129.0",W=window,D=document,PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[...(r||D).querySelectorAll(s)];
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -41,9 +41,10 @@ const LC155=(()=>{
   /* ---------------- the state ---------------- */
   let S=null,SAT=0,SKEW=0,SP=null;
   async function load(force){
-    if(!force&&S&&Date.now()-SAT<3e5)return S;if(SP)return SP;
+    if(SP)return SP;if(!force&&S&&Date.now()-SAT<3e5)return S;
     SP=(async()=>{const r=await rpc("lc155_state",{});if(r&&r.ok){S=r;SAT=Date.now();SKEW=new Date(r.now).getTime()-Date.now()}else if(!S)S={ok:false};
-      const m=ls.get("lc155-month",null);if(!m||Date.now()-m.at>216e5){const p=await post("pricing",{});if(p&&+p.monthly>0){const t=+p.tranche||4,y=Array.isArray(p.yearly)?+p.yearly[t-1]||0:0;ls.set("lc155-month",{at:Date.now(),c:+p.monthly,y:y,t:t,base:+p.base||0})}}
+      const m=ls.get("lc155-month",null);if(!m||Date.now()-m.at>216e5){const p=await post("pricing",{});if(p&&+p.monthly>0){const t=+p.tranche||4,y=Array.isArray(p.yearly)?+p.yearly[t-1]||0:0;ls.set("lc155-month",{at:Date.now(),c:+p.monthly,y:y,t:t,base:+p.base||0,fx:p.fx||null})}}
+      try{if(typeof LC173!=="undefined")LC173.repaint()}catch(e){}   /* a price that was drawn before this answer came gets the real one */
       if(S&&S.offer&&S.offer.why==="used")put({claimed:true});
       if(S&&S.gw){ls.set("lc155-gw",{on:S.gw.on===true,ends_at:S.gw.ends_at||null});raceMenu()}
       return S})();
@@ -75,8 +76,16 @@ const LC155=(()=>{
     if(p.days){L.push(["Today","€0","Your "+p.days+" free days start, with full Pro"]);L.push([date(p.pay1),eur(p.first),p.ny?"Your first paid month, New Year price":"Your first paid month"])}
     else L.push(["Today",eur(p.first),p.ny?"Your first month, New Year price":"Your first month"]);
     L.push([date(p.pay2),eur(p.std),"Every month from here, until you cancel"]);return L}
+  const billTable=p=>"<table><tbody>"+linesOf(p).map(x=>"<tr><th>"+E(x[0])+"</th><td><b>"+E(x[1])+"</b></td><td>"+E(x[2])+"</td></tr>").join("")+"</tbody></table>";
+  const fx=c=>{try{return LC173.localHTML(c)}catch(e){return""}},fxNote=()=>{try{const t=LC173.payIn();return t?'<p class="small muted">'+E(t)+"</p>":""}catch(e){return""}};
+  const askHTML='<label class="lc99-ok"><input type="checkbox" data-lc155-ok> <span data-lc155-words>',payBtn=p=>'</span></label><button type="button" class="btn btn-primary lc155-go" data-lc155-buy disabled>'+ic("lock")+" "+(p.days?"Start free, then "+E(eur(p.first)):"Get Pro for "+E(eur(p.first)))+'</button><p class="lc155-safe">'+ic("shield-halved")+' <b>14 days to decide.</b> Not happy? You get all your money back.</p><p class="small muted">Stripe handles the payment. I never see your card.</p>'+fxNote()+'<p class="lc155-err" data-lc155-err role="alert"></p>';
+  /* 9.129.0: the payment alone, for LC173's sheet: what is paid and when, the unticked box, one button */
+  function payHTML(){
+    const o=S&&S.offer;if(!o||["ok","sign_in"].indexOf(o.why)<0)return"";
+    if(o.why==="sign_in")return'<div class="lc155-pay" data-lc155-offer><button type="button" class="btn btn-primary lc155-go" data-lc155-signin>'+ic("user")+' Sign in and start</button><p class="lc155-safe">'+ic("shield-halved")+" <b>14 days to decide.</b> Not happy? You get all your money back.</p></div>";
+    const p=plan(o,nowMs());return'<div class="lc155-pay lc155-bill" data-lc155-offer>'+billTable(p)+askHTML+E(words(p))+payBtn(p)+"</div>"}
   function billHTML(p,guest){
-    return'<div class="lc155-bill"><h3>'+(guest?"What a new account pays, and when":"What you pay, and when")+'</h3><table><tbody>'+linesOf(p).map(x=>"<tr><th>"+E(x[0])+"</th><td><b>"+E(x[1])+"</b></td><td>"+E(x[2])+"</td></tr>").join("")+"</tbody></table>"+(guest&&p.days?'<p class="small muted">Free trial used before? Then your first month starts, and is paid, today.</p>':"")
+    return'<div class="lc155-bill"><h3>'+(guest?"What a new account pays, and when":"What you pay, and when")+"</h3>"+billTable(p)+(guest&&p.days?'<p class="small muted">Free trial used before? Then your first month starts, and is paid, today.</p>':"")
       +'<ul class="lc155-rules"><li><b>Renews:</b> '+E(eur(p.std))+" a month, by itself, until you cancel in Account > Manage subscription.</li>"
       +"<li><b>Not happy?</b> In the first 14 days you get all your money back.</li></ul>"
       +'<details class="lc155-more"><summary>Good to know: cancel, once per account, a whole year</summary><ul class="lc155-rules">'
@@ -86,7 +95,7 @@ const LC155=(()=>{
   function priceHTML(o,p){const m=monthly();
     return'<div class="lc155-price">'+(m>p.first?'<span class="lc155-was"><s>'+E(eur(m))+"</s><small>normal price a month</small></span>":"")
       +(p.ny&&p.month>p.first&&p.month<p.std?'<span class="lc155-std"><b>'+E(eur(p.month))+"</b><small>first month from "+E(NYD())+"</small></span>":"")
-      +'<span class="lc155-now"><b>'+E(eur(p.first))+"</b><small>"+(p.cut?"your first month":"a month, entry price")+"</small></span></div>"}
+      +'<span class="lc155-now"><b>'+E(eur(p.first))+"</b><small>"+(p.cut?"your first month":"a month, entry price")+fx(p.first)+"</small></span></div>"}
   /* the day after the sale: "11 January" */
   function NYD(){try{return new Date(Date.parse(S.offer.ends_at)+36e5).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"})}catch(e){return"11 January"}}
   const WHY={used:"You already used this offer on this account. It works once per account.",already_member:"You already have Pro. Nothing to do here: enjoy it.",off:"This offer is not open right now.",not_ready:"This offer is not open right now.",
@@ -102,7 +111,7 @@ const LC155=(()=>{
       +'<p class="lc155-k">'+ic(p.ny?"champagne-glasses":"bolt")+(p.ny?" New Year offer":" Your first month of Pro")+"</p><h2>"+(p.ny?"Start the year with full Pro for "+E(eur(p.first)):p.cut?"One month of full Pro for "+E(eur(p.first)):"Full Pro for "+E(eur(p.std))+" a month")+"</h2>"
       +priceHTML(o,p)+(p.ny?cdHTML(o.ends_at,"Ends "+lastDay(o.ends_at)+" at midnight:"):"")+statusHTML(o,p)
       +(["ok","sign_in","off"].indexOf(o.why)>=0?(o.why==="sign_in"?billHTML(plan(Object.assign({},o,{trial_ok:true}),nowMs()),true):billHTML(p)):"");
-    if(o.why==="ok"||prev)h+='<label class="lc99-ok"><input type="checkbox" data-lc155-ok> <span data-lc155-words>'+E(words(p))+'</span></label><button type="button" class="btn btn-primary lc155-go" data-lc155-buy disabled>'+ic("lock")+" "+(p.days?"Start free, then "+E(eur(p.first)):"Get Pro for "+E(eur(p.first)))+'</button><p class="lc155-safe">'+ic("shield-halved")+' <b>14 days to decide.</b> Not happy? You get all your money back.</p><p class="small muted">Stripe handles the payment. I never see your card.</p><p class="lc155-err" data-lc155-err role="alert"></p>';
+    if(o.why==="ok"||prev)h+=askHTML+E(words(p))+payBtn(p);
     else if(o.why==="sign_in")h+='<button type="button" class="btn btn-primary lc155-go" data-lc155-signin>'+ic("user")+" Sign in and claim it</button>";
     return h+'<p class="lc155-ask'+(o.why==="sign_in"?"":" is-in")+'"><button type="button" class="btn btn-ghost btn-sm" data-lc155-ask>'+ic("comments")+" A question first? Ask me</button></p></section>"}   /* 9.127.0: the floating Kyenzo button lay over the buy button; here it stands under it */
   async function buy(b){
@@ -133,10 +142,13 @@ const LC155=(()=>{
   const RATE={1:"Founding Member",2:"Early Adopter",3:"Launch",4:"Pro"};
   function yearWords(y){return"I ask for my Pro year to start right away. I pay "+eur(y.y)+" today for one year, then the same each year until I cancel. My monthly plan stops, and the days I already paid for are added to my year. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back."}
   function fbHTML(){return'<div class="lc155-af"><p><b>Your first month of Pro is almost done.</b> Two short questions, so I can make it better for you. Kyenzo</p><form data-lc155-fb><fieldset class="lc155-stars"><legend>How was it?</legend>'+[1,2,3,4,5].map(n=>'<label><input type="radio" name="rating" value="'+n+'"><span>'+n+"</span></label>").join("")+'</fieldset><label>What helped you most?<textarea name="praise" rows="2" maxlength="1000"></textarea></label><label>What should I make better?<textarea name="improve" rows="2" maxlength="1000"></textarea></label><button type="submit" class="btn btn-primary lc155-go">Send</button><button type="button" class="lc155-quiet" data-lc155-af="skip">Skip</button><p class="lc155-err" data-lc155-err role="alert"></p></form></div>'}
+  /* the 13th month somebody earned in the 2-week Sprint: the route `newyear-year` adds it (LC106) */
+  const bonus13=()=>{try{const b=LC106.bonus&&LC106.bonus();return !!(b&&b.kind==="month")}catch(e){return false}};
   function yearHTML(){
     const y=yr(),std=+(S&&S.offer&&S.offer.std_cents)||3900,a=S&&S.after,save=std*12-y.y,left=S&&S.founding_left,n=RATE[y.t]||"Pro",c=counts()||{},end=a&&a.month_ends?date(a.month_ends):"";
-    return'<div class="lc155-af"><p class="lc155-k">'+ic("crown")+" "+E(n)+(y.t===1?" · for the first 100 members":"")+"</p><h3>Keep everything for a full year</h3>"
+    return'<div class="lc155-af"><p class="lc155-k">'+ic("crown")+" "+E(n)+(y.t===1?" · for the first 100 members":"")+"</p><h3>Keep everything for a full year</h3>"+(typeof LC174!=="undefined"?LC174.yearLine():"")
       +'<div class="lc155-price"><span class="lc155-now"><b>'+E(eur(y.y))+"</b><small>a year = "+E(eur(Math.round(y.y/12)))+" a month</small></span><span class=\"lc155-std\"><b>"+E(eur(std*12))+"</b><small>12 months at "+E(eur(std))+"</small></span></div>"
+      +(bonus13()?'<p class="lc155-ok">'+ic("gift")+" <b>Your Sprint bonus is in it:</b> 13 months for the price of 12.</p>":"")
       +'<ul class="lc155-rules">'+(save>0?"<li><b>You save "+E(eur(save))+" a year</b> compared with staying monthly.</li>":"")
       +(y.t<4?"<li><b>Your price stays "+E(eur(y.y))+"</b> every year, for as long as you keep your subscription."+(y.base>y.y?" When the launch places are gone, a year costs "+E(eur(y.base))+".":"")+"</li>":"")
       +(c.op?"<li>All "+nf(c.op)+" opening, "+nf(c.mg)+" middlegame and "+nf(c.eg)+" endgame chapters stay open, with your games and your training schedule.</li>":"")
@@ -153,6 +165,8 @@ const LC155=(()=>{
     let picked=false;
     const paint=h=>{const b=Q("[data-lc155-afbox]",AF&&AF.el);if(b){b.innerHTML=(pv?'<p class="lc155-prev">Preview: nothing is sent or paid.</p>':"")+h;try{AF.el.querySelector(".sheet").scrollTop=0}catch(e){}}};
     /* the app may hold an automatic sheet back for a moment (LC83: one at a time), so everything hangs on onMount; it is marked shown when it is really there */
+    /* 9.129.0 (LC174): what the month did for them comes first, from their own games; nothing true to show = straight to the two questions */
+    let rep="";if(o.step!=="year"&&typeof LC174!=="undefined"){try{rep=await Promise.race([LC174.report(),new Promise(r=>setTimeout(()=>r(""),3500))])||""}catch(e){}if(AF||Q(".sheet-wrap"))return null}
     openSheet({title:"Your month of Pro",cls:"lc155-sheet",noFocus:true,html:'<div data-lc155-afbox></div>',onClose(){AF=null;if(!pv&&!picked)rpc("lc155_follow",{p_event:"closed"})},onMount(sh){AF=sh;
     if(o.auto){if(S&&S.after)S.after.due=false;rpc("lc155_follow",{p_event:"shown"}).then(m=>{if(m&&m.ok===false){picked=true;if(AF)AF.close()}})}
     AF.el.addEventListener("submit",async e=>{const f=e.target;if(!f.matches("[data-lc155-fb]"))return;e.preventDefault();e.stopPropagation();const p={rating:(f.elements.rating&&f.elements.rating.value)||"",praise:f.elements.praise.value.trim(),improve:f.elements.improve.value.trim()};
@@ -161,14 +175,14 @@ const LC155=(()=>{
       paint(yearHTML())});
     AF.el.addEventListener("change",e=>{if(e.target.matches("[data-lc155-yok]")){const b=Q('[data-lc155-af="pay"]',AF.el);if(b)b.disabled=!e.target.checked}});
     AF.el.addEventListener("click",async e=>{const b=e.target.closest("[data-lc155-af]");if(!b)return;const a=b.getAttribute("data-lc155-af");
-      if(a==="skip"||a==="back")return paint(yearHTML());if(a==="year")return paint(yearPayHTML());
+      if(a==="report")return paint(fbHTML());if(a==="skip"||a==="back")return paint(yearHTML());if(a==="year")return paint(yearPayHTML());
       if(a==="month"){picked=true;if(!pv)rpc("lc155_follow",{p_event:"month"});AF.close();say("Fine. You stay on the monthly plan.");return}
       if(a!=="pay")return;const er=Q("[data-lc155-err]",AF.el);if(!Q("[data-lc155-yok]",AF.el).checked)return;if(pv){er.textContent="Preview: this opens the Stripe page.";return}
       b.disabled=true;er.textContent="";const r=await post("newyear-year",{consent:true,consent_v:cv(),consent_text:Q("[data-lc155-ywords]",AF.el).textContent,yearly_cents:yr().y});
       if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){picked=true;rpc("lc155_follow",{p_event:"year"});location.href=r.url;return}
       if(r&&r.reason==="changed"){try{localStorage.removeItem("lc155-month")}catch(x){}await load(true);paint(yearHTML());say("The price changed while this was open. Here is the new one.","bad");return}
       b.disabled=false;er.textContent=r&&r.reason==="already_member"?"You already have a yearly plan.":WHY[r&&r.reason]||"That did not work. Nothing was charged. Try again."});
-    paint(o.step==="year"?yearHTML():fbHTML())}});return AF}
+    paint(o.step==="year"?yearHTML():rep||fbHTML())}});return AF}
   const CALM=/^(home|community|upgrades|account|quests|system)$/;
   async function checkAfter(){if(busyAf||!signed()||owner()||quiet()||!CALM.test(route())||Q(".sheet-wrap"))return;busyAf=true;try{const s=await load();if(s&&s.after&&s.after.due&&!Q(".sheet-wrap")&&CALM.test(route()))await openAfter({auto:true})}catch(e){}finally{busyAf=false}}
 
@@ -269,7 +283,7 @@ const LC155=(()=>{
     const L=((H&&H.entries)||[]).filter(x=>!x.team&&x.race_at),g=x=>{const r=RC&&RC.by[x.email];return r&&r.o?r.o.gain:-9999};if(!L.length)return'<p class="small muted">Nobody yet.</p>';
     return'<button type="button" class="btn btn-ghost btn-sm" data-lc155-racecheck'+(RC&&RC.busy?" disabled":"")+">"+ic("rotate")+(RC&&RC.busy?" Checking "+RC.n+" of "+RC.of+"…":" Check who gained the most")+'</button><ul class="lc155-en">'
       +L.slice().sort((a,b)=>g(b)-g(a)||new Date(a.race_at)-new Date(b.race_at)).map(x=>{const r=RC&&RC.by[x.email],o=r&&r.o,low=o&&o.total!=null&&o.total-(o.games||0)<20;
-        return"<li><b>"+(o?sgn(o.gain)+" Elo · ":"")+'<a href="'+(x.site==="lichess"?"https://lichess.org/@/":"https://www.chess.com/member/")+encodeURIComponent(x.name)+'" target="_blank" rel="noopener noreferrer">'+E(x.name)+"</a></b> "+E(siteName(x.site))+" · "+E(x.email)+"<br><small>Joined "+date(x.race_at)+(o?" · "+o.tc+" "+o.start+" → "+o.now+(o.games?" in "+o.games+" games":""):r?" · "+E(r.err||"no rated game since joining"):"")+(low?" · fewer than 20 rated games before: not eligible":"")+"</small></li>"}).join("")+"</ul>"}
+        return"<li><b>"+(o?sgn(o.gain)+" Elo · ":"")+'<a href="'+(x.site==="lichess"?"https://lichess.org/@/":"https://www.chess.com/member/")+encodeURIComponent(x.name)+'" target="_blank" rel="noopener noreferrer">'+E(x.name)+"</a></b> "+E(siteName(x.site))+" · "+E(x.email)+"<br><small>Joined "+date(x.race_at)+(o?" · "+o.tc+" "+o.start+" → "+o.now+(o.games?" in "+o.games+" games":""):r?" · "+E(r.err||"no rated game since joining"):"")+(low?" · fewer than 20 rated games before: not eligible":"")+'</small><br><button type="button" class="btn btn-ghost btn-sm" data-lc172-for="'+E(x.email)+'" data-lc172-m="3" data-lc172-n="Elo race">'+ic("gift")+" Give 3 months of Pro</button></li>"}).join("")+"</ul>"}
   async function join(f){
     const v=n=>String((f.elements[n]&&f.elements[n].value)||"").trim(),mail=!!f.elements.mail.checked,err=Q("[data-lc155-err]",f),b=Q("button[type=submit]",f);b.disabled=true;err.textContent="";
     const r=await rpc("lc155_gw_join",{p_email:v("email"),p_mail:mail,p_via:st().mailLink?"link":"self",p_promo:v("promo"),p_url:v("url"),p_device:dev()});b.disabled=false;
@@ -315,18 +329,20 @@ const LC155=(()=>{
     const d=old||D.createElement("div");d.setAttribute("data-lc155-cards","");d.className="lc155-cards";d.innerHTML=h+(r!=="upgrades"?'<button type="button" class="lc155-x" data-lc155-hide aria-label="Hide for 3 days">×</button>':"");
     if(!old){const g=Q("[data-lc88]",v)||Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}
   }
-  function paintAll(){try{paintPage();paintCards();paintManage()}catch(e){console.error("lc155",e)}}
+  function paintAll(){try{paintPage();paintCards();paintManage();if(typeof LC173!=="undefined")LC173.repaint()}catch(e){console.error("lc155",e)}}
 
   /* ---------------- 4. All Links & Checkout Hub (owner; drawn inside lc122's onboarding card) ---------------- */
   let H=null,HE="";
   /* Kyenzo's DM texts: the numbers come from the app, the prices from the server */
-  const DMS=[["DM message: the New Year sale"],["Follow-up: no answer after 2 or 3 days"],["Last day: 10 January"]];
+  const DMS=[["DM message: the New Year sale"],["Follow-up: no answer after 2 or 3 days"],["Last day: 10 January"],["DM message: after 10 January"],["To a member whose first month is almost over: the year"]];
   function dmText(i){
-    const c=counts()||{},o=(H&&H.offer)||{},ny=eur(+o.ny_cents||999),std=eur(+o.renew_cents||+o.std_cents||3900),m=eur(monthly()),yy=yr(),Y=eur(yy.y)+" a year ("+eur(Math.round(yy.y/12))+" a month)",last=o.ny_ends?lastDay(o.ny_ends):"10 January",L=PROD+"/newyear",gwOn=o.gw_on===true&&(!o.gw_ends||Date.now()<new Date(o.gw_ends).getTime()),gwL=o.gw_ends?lastDay(o.gw_ends):"31 January";
+    const c=counts()||{},o=(H&&H.offer)||{},ny=eur(+o.ny_cents||999),std=eur(+o.renew_cents||+o.std_cents||3900),m=eur(monthly()),yy=yr(),last=o.ny_ends?lastDay(o.ny_ends):"10 January",L=PROD+"/newyear",gwOn=o.gw_on===true&&(!o.gw_ends||Date.now()<new Date(o.gw_ends).getTime()),gwL=o.gw_ends?lastDay(o.gw_ends):"31 January";
     const GWT=gwOn?"\n\n🏆 And there's a giveaway: whoever gains the most Elo until "+gwL+" wins 3 extra months of Pro. Free to join on the same page.":"";
     if(i===1)return"Hey, did you see my New Year sale? A full month of Pro for "+ny+" instead of "+m+", and if you never had the free trial you pay €0 today and get 7 days on top. Not happy? You get your money back."+GWT+"\n\nWhat do you want to fix first this year: openings, middlegame or endgames? Then I tell you where to start.\n\n"+L+"\n\nAfter that month it's "+std+" a month, and you can cancel any time in the app.";
-    if(i===2)return"Hey, last day for the New Year sale. Tonight at midnight the "+ny+" price for your first month of Pro is gone.\n\n"+L+GWT+"\n\nAfter that month it's "+std+" a month or "+Y+", and you can cancel any time. Not happy in the first 14 days? You get all your money back.";
-    return"Hey! Big New Year sale to start the year strong 🎉\n\nYour first month of Pro: "+ny+" instead of "+m+".\n\nYou get everything I use myself:\n♟️ My full opening repertoire: "+nf(c.groups)+" openings, "+nf(c.op)+" chapters, "+nf(c.lines)+" lines\n♟️ "+nf(c.mg)+" middlegame chapters, so you always have a plan\n♟️ "+nf(c.eg)+" endgame chapters, so you know how to finish a winning game\n♟️ "+nf(c.games)+" of my own games as examples, with positions to solve\n♟️ My MSPC thinking system and a training schedule made from YOUR games\n\nOne hour with a private coach costs about €80. This is a whole month for "+ny+".\n\nNever had the free trial? Then you get 7 free days on top and pay €0 today."+GWT+"\n\n👉 "+L+"\n\nNot happy in the first 14 days? You get all your money back, no questions.\n\nOnly until "+last+", once per person. After the first month it's "+std+" a month or "+Y+", and you can cancel any time in the app.\n\nQuestions? Just reply, I answer myself."}
+    if(i===2)return"Hey, last day for the New Year sale. Tonight at midnight the "+ny+" price for your first month of Pro is gone.\n\n"+L+GWT+"\n\nAfter that month it's "+std+" a month, and you can cancel any time. Not happy in the first 14 days? You get all your money back.";
+    if(i===3)return"Hey! What costs you the most games right now: openings, middlegame or endgames?\n\nI ask because you can try everything I have for one month: "+eur(+o.std_cents||1999)+" instead of "+m+" for your first month of Pro.\n\n♟️ All my openings, "+nf(c.op)+" chapters, and a plan for every middlegame and endgame I teach\n♟️ A training schedule made from YOUR games\n♟️ Coaching on every game you play\n\nAt the end of the month you see your own numbers, before and after. Not happy in the first 14 days? You get all your money back.\n\n👉 "+PROD+"/pro\n\nAfter that month it's "+std+" a month, and you can cancel any time in the app.";
+    if(i===4)return"Hey! Your first month of Pro is almost over. What changed the most in your chess?\n\nYour own numbers are in the app, under your account > Your month of Pro. Have a look, before and after.\n\nIf you want to keep going: a whole year is "+eur(yy.y)+". That is "+eur(Math.round(yy.y/12))+" a month instead of "+std+", and the days you already paid for are added to your year.\n\nNothing to do if you prefer to stay monthly. And tell me what I can make better for you, I read everything.";
+    return"Hey! Big New Year sale to start the year strong 🎉\n\nYour first month of Pro: "+ny+" instead of "+m+".\n\nYou get everything I use myself:\n♟️ My full opening repertoire: "+nf(c.groups)+" openings, "+nf(c.op)+" chapters, "+nf(c.lines)+" lines\n♟️ "+nf(c.mg)+" middlegame chapters, so you always have a plan\n♟️ "+nf(c.eg)+" endgame chapters, so you know how to finish a winning game\n♟️ "+nf(c.games)+" of my own games as examples, with positions to solve\n♟️ My MSPC thinking system and a training schedule made from YOUR games\n\nOne hour with a private coach costs about €80. This is a whole month for "+ny+".\n\nNever had the free trial? Then you get 7 free days on top and pay €0 today."+GWT+"\n\n👉 "+L+"\n\nNot happy in the first 14 days? You get all your money back, no questions.\n\nOnly until "+last+", once per person. After the first month it's "+std+" a month, and you can cancel any time in the app.\n\nQuestions? Just reply, I answer myself."}
   const badge=(t,k)=>'<em class="lc155-b is-'+k+'">'+E(t)+"</em>";
   const linkRow=(l,url,b,extra)=>'<div class="lc155-l"><div><b>'+E(l)+"</b> "+b+'<input readonly aria-label="'+E(l)+'" value="'+E(url||"")+'" placeholder="Missing: paste the address below"></div><span class="btn-row">'+(url?'<button type="button" class="btn btn-primary btn-sm" data-lc155-copy="'+E(url)+'">'+ic("copy")+" Copy</button>":"")+(extra||"")+"</span></div>";
   function hubInner(){
@@ -339,12 +355,12 @@ const LC155=(()=>{
     const ex=(c.extra||[]).slice();while(ex.length<3)ex.push({label:"",value:""});const en=(H.entries||[]).filter(x=>!x.team);
     return'<h4>Checkout: New Year and entry price</h4><div class="btn-row"><button type="button" class="btn '+(on?"btn-ghost":"btn-primary")+' btn-sm" data-lc155-set="on" data-v="'+!on+'">'+(on?"Switch the offer off":"Switch the offer on")+'</button><button type="button" class="btn '+(c.gw_on?"btn-ghost":"btn-primary")+' btn-sm" data-lc155-set="gw_on" data-v="'+!c.gw_on+'">'+(c.gw_on?"Switch the giveaway off":"Switch the giveaway on")+'</button><button type="button" class="btn btn-ghost btn-sm" data-lc155-set="gw_mail" data-v="'+!c.gw_mail+'">'+(c.gw_mail?"E-mail and promo prizes: on":"E-mail and promo prizes: off")+"</button></div>"
       +linkRow("New Year Pro · "+eur(+c.ny_cents)+" first month, then "+eur(+c.renew_cents||+c.std_cents),PROD+"/newyear",!on?badge("Off","bad"):ny?badge("Live until "+lastDay(c.ny_ends),"ok"):badge("Ended","bad"))
-      +linkRow("Pro test month · "+eur(+c.std_cents)+" once, then "+eur(+c.renew_cents||+c.std_cents)+" a month",PROD+"/app.html?src=pro#new-year",!on?badge("Off","bad"):ny?badge("Shows "+eur(+c.ny_cents)+" first until "+lastDay(c.ny_ends),"mid"):badge("Live","ok"))
+      +linkRow("Pro, always the price of today (your bio, after the sale) · "+eur(+c.std_cents)+" first month, then "+eur(+c.renew_cents||+c.std_cents),PROD+"/pro",!on?badge("Off","bad"):ny?badge("Shows "+eur(+c.ny_cents)+" first until "+lastDay(c.ny_ends),"mid"):badge("Live","ok"))
       +DMS.map((m,i)=>'<details class="lc122-det"'+(i?"":" open")+'><summary class="small">'+ic("comment")+" "+E(m[0])+'</summary><textarea readonly rows="'+(i?6:12)+'" class="lc155-dm" aria-label="'+E(m[0])+'">'+E(dmText(i))+'</textarea><button type="button" class="btn btn-primary btn-sm" data-lc155-copy="'+E(dmText(i))+'">'+ic("copy")+" Copy message</button></details>").join("")
       +'<button type="button" class="btn btn-ghost btn-sm" data-lc155-afpv>'+ic("eye")+" See the pop-up after their first month</button>"
       +'<p class="small muted">Claimed: '+nf(H.claims.paid)+" ("+nf(H.claims.newyear)+" at the New Year price). Checkouts open now: "+nf(H.claims.open)+".</p>"
-      +"<h4>Checkout: fixed links</h4>"+dmRow("pro","Founding year (Pro)")+dmRow("vip","VIP year")+dmRow("ebook","Book: The 2000+ Blueprint")
-      +(typeof LC171!=="undefined"?LC171.hubHTML():"")
+      +"<h4>Checkout: fixed links</h4>"+dmRow("pro","The founding year, only after the first month").replace(/\/buy\/pro"/g,'/buy/pro?plan=year"')+dmRow("vip","VIP year")+dmRow("ebook","Book: The 2000+ Blueprint")
+      +(typeof LC174!=="undefined"?LC174.ownerHTML():"")+(typeof LC171!=="undefined"?LC171.hubHTML():"")
       +"<h4>Giveaway: the most Elo gained wins 3 extra months</h4>"+linkRow("Giveaway",PROD+"/newyear",gw?badge("Open until "+lastDay(c.gw_ends),"ok"):badge("Closed","bad"))
       +'<details class="lc122-det"><summary class="small">Players in the race: '+nf(en.filter(x=>x.race_at).length)+"</summary><div data-lc155-racelist>"+raceList()+"</div></details>"
       +"<h4>Giveaway: e-mail and promo prizes</h4>"+linkRow("Link for your e-mail (marks it as read)",PROD+"/app.html?src=mail&gw=mail#new-year",gw&&c.gw_mail?badge("Open until "+lastDay(c.gw_ends),"ok"):badge("Closed","bad"))
@@ -399,8 +415,6 @@ const LC155=(()=>{
       try{const lv=LC26.levels,o=lv.minLevel;lv.minLevel=r=>r==="new-year"?1:o(r)}catch(e){}
       /* every Pro feature opens during this offer's free days too (LC111 holds the deepest levels back in the plain trial) */
       try{const A=window.__lcAccess,h=A&&A.trialHold;if(h)A.trialHold=function(){return st().claimed||(S&&S.after)?false:h.apply(A,arguments)}}catch(e){}
-      /* while the New Year price is open, a Pro button leads to it: never a worse price than the one in the message */
-      try{const op=LC90.open;LC90.open=function(o){if(o&&o.from&&o.from!=="vip"&&!o.preview&&best()){location.hash="#new-year";return}return op.apply(LC90,arguments)}}catch(e){}
       /* 9.124.1: someone new who came for the offer (or comes back from Stripe) gets that page: the first-run questions and the DM start wait for their next visit */
       const START=String(location.hash||""),here=()=>own()||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){return here()?v:f.apply(this,arguments)}}catch(e){}};
       if(typeof LC94!=="undefined")skip(LC94,"deepStart",true);skip(W.LC80,"firstRun",true);skip(W,"openOnboarding");if(typeof LC30!=="undefined")skip(LC30.level0,"ask");
@@ -414,6 +428,6 @@ const LC155=(()=>{
   function watch(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(MT||["upgrades","home","community","account"].indexOf(route())<0||(Q("[data-lc155-cards]",v)&&Q("[data-lc155-mcard]",v)))return;MT=setTimeout(()=>{MT=0;try{if(S){paintCards();paintManage()}}catch(e){}},250)});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){watch();try{if(["upgrades","home","community","account"].indexOf(route())>=0)setTimeout(()=>load().then(()=>{paintCards();paintManage()}).catch(()=>{}),500);if(CALM.test(route()))setTimeout(checkAfter,6000)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
+  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
 })();
 /*@@end lc155*/

@@ -56,12 +56,13 @@ const LC140=(()=>{
   function funnel(step){try{if(typeof LC94!=="undefined"&&LC94.step)LC94.step(step)}catch(e){}}
 
   /* ================= settings ================= */
-  const DEF={on:true,entry:"app",gate:"smart"};
+  const DEF={on:true,entry:"app",gate:"smart",road:"short"};   /* road (9.129.0): short = the schedule right after the review; tour = the app tour, 10 analysed games and the install first */
+  const short=()=>cfg().road!=="tour";
   function cfg(){const c=ls.get(KC,null);return Object.assign({},DEF,c&&c.v||{})}
   async function loadCfg(force){
     const c=ls.get(KC,null);if(!force&&c&&Date.now()-(+c.at||0)<6e5)return cfg();
     const r=await anon("lc140_cfg_public",{});
-    if(r&&r.ok)ls.set(KC,{at:Date.now(),v:{on:r.on!==false,entry:/^(app|landing|split)$/.test(r.entry||"")?r.entry:"app",gate:/^(smart|hard|off)$/.test(r.gate||"")?r.gate:"smart"}});
+    if(r&&r.ok)ls.set(KC,{at:Date.now(),v:{on:r.on!==false,entry:/^(app|landing|split)$/.test(r.entry||"")?r.entry:"app",gate:/^(smart|hard|off)$/.test(r.gate||"")?r.gate:"smart",road:r.road==="tour"?"tour":"short"}});
     return cfg();
   }
   function offHere(){try{const q=new URLSearchParams(location.search);if(q.get("lc140")==="0")ss.set("lc140-off",1)}catch(e){}return !!ss.get("lc140-off")}
@@ -529,10 +530,11 @@ const LC140=(()=>{
       +rows.map(k=>{const a=+((stp.app||{})[k])||0,b=+((stp.landing||{})[k])||0;return"<tr><td>"+E(lab[k])+"</td><td>"+a+" <small>"+pct(a,+arms.app||0)+"</small></td><td>"+b+" <small>"+pct(b,+arms.landing||0)+"</small></td></tr>"}).join("")+"</tbody></table>"
       :'<p class="small muted" data-lc140-rep>Loading the numbers…</p>';
     return'<section class="lc129-card lc140-own" data-lc140-own><h2>'+ic("route")+" The first road: DM first</h2>"
-      +'<p class="small muted">Every new player starts in your DM: the two boxes for the Chess.com / Lichess name, the review, the install step, the app tour, the schedule, the Pro offer. No first-run questions and no "How did you find us?".</p>'
+      +'<p class="small muted">Every new player starts in your DM: the two boxes for the Chess.com / Lichess name, the review, the training schedule, one month of Pro. No first-run questions and no "How did you find us?".</p>'
       +'<form class="lc140-cfg" data-lc140-cfg><label class="lc129-sw"><input type="checkbox" name="on"'+(c.on!==false?" checked":"")+"> DM first is on</label>"
       +'<label>A link opens <select name="entry">'+o("entry","app","straight into the app (the DM)")+o("entry","landing","the download page first")+o("entry","split","half and half (test which loses fewer people)")+"</select></label>"
       +'<label>Install step after the first mistake <select name="gate">'+o("gate","smart","smart: required where it is one tap")+o("gate","hard","strict: only after two tries")+o("gate","off","off: everything open in the browser")+"</select></label>"
+      +'<label>After the review <select name="road">'+o("road","short","short: the training schedule at once, the tour is a choice")+o("road","tour","long: the app tour, 10 analysed games and the install first")+"</select></label>"
       +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save</button></div></form>'
       +"<h3>Per road, last 30 days</h3>"+table+"</section>";
   }
@@ -543,7 +545,7 @@ const LC140=(()=>{
     const box=Q("[data-lc140-own]");if(box)box.outerHTML=ownerHTML();
   }
   async function saveCfg(f){
-    const p={on:!!f.elements.on.checked,entry:f.elements.entry.value,gate:f.elements.gate.value};
+    const p={on:!!f.elements.on.checked,entry:f.elements.entry.value,gate:f.elements.gate.value,road:f.elements.road.value};
     const r=await rpc("lc140_cfg_save",{p:p});
     if(r&&r.data&&r.data.ok){ls.set(KC,{at:Date.now(),v:Object.assign({},DEF,r.data.cfg||p)});say("Saved. New visitors get it within the hour.","good")}
     else say("Not saved: "+((r&&r.data&&(r.data.error||r.data.message))||"no answer"),"bad");
@@ -560,6 +562,8 @@ const LC140=(()=>{
       if(needApp()){schedGate();return}   /* 9.110.0: "To easily access your training schedule, download the app first" */
       goSchedule();return;
     }
+    if(t.closest("[data-lc140-keepx]")){e.preventDefault();put({keepX:Date.now()});const k=Q("[data-lc140-keep]");if(k)k.remove();return}
+    if(t.closest("[data-lc140-keepgo]")){e.preventDefault();const k=Q("[data-lc140-keep]");if(k)k.remove();put({keepX:Date.now()});schedGate(true);return}
     if(t.closest("[data-lc140-puz]")){e.preventDefault();e.stopPropagation();puzzleSheet();return}
     if(t.closest("[data-lc140-todm]")){e.preventDefault();document.querySelectorAll(".sheet-wrap").forEach(x=>x.remove());put({dmBack:Date.now()});setTimeout(()=>{try{openDm()}catch(er){}},120);return}
     if(t.closest("[data-lc140-install]")){e.preventDefault();e.stopPropagation();install();return}
@@ -651,20 +655,22 @@ const LC140=(()=>{
     document.querySelectorAll(".lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
     put({planOpen:Date.now()});
     history.replaceState(null,"","#system");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
-    try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(e){}
+    try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(e){}
   }
   /* 9.110.0: "Continue to my training schedule" (the card after the app tour): the app is installed first, then #system opens.
      iPhone keeps the Home Screen app's storage apart, so a guest there saves the progress with Google first (one step at a time). */
   const planWanted=()=>Date.now()-(+st().goPlan||0)<30*60e3;
-  const needApp=()=>on()&&!owner()&&!installed()&&!!(inv()||flowState()||st().fb)&&cfg().sched_app!==false;
+  const needApp=()=>on()&&!short()&&!owner()&&!installed()&&!!(inv()||flowState()||st().fb)&&cfg().sched_app!==false;
   function goSchedule(){
     put({goPlan:0,dmBack:0,planOpen:Date.now(),backAt:0});
     try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(er){}
     document.querySelectorAll(".sheet-wrap,.lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
     location.hash="#system";
-    try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:""})}catch(er){}
+    try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(er){}
   }
-  function schedGate(){
+  /* what costs them the most, in their own words, for the message that follows (from the review they just saw) */
+  function weakNow(){try{const m=(LC135._t.mistakes()||[])[0],p=m&&LC145.solFor({k:m.k}).pain;return p?p.charAt(0).toLowerCase()+p.slice(1):""}catch(e){return""}}
+  function schedGate(soft){
     if(typeof openSheet!=="function"){goSchedule();return}
     put({goPlan:Date.now()});if(!st().gateSeen){put({gateSeen:Date.now()});funnel("gate_seen")}
     document.querySelectorAll(".lc140-sgate").forEach(x=>{const w=x.closest(".sheet-wrap");if(w)w.remove()});
@@ -673,7 +679,7 @@ const LC140=(()=>{
       :sign?"On iPhone the Home Screen app keeps its own storage. Save your progress first, then add the app to your Home Screen."
       :W.__lcBip?"One tap, no store, no account. It takes a few seconds."
       :io?"Two taps in Safari: Share, then Add to Home Screen.":"One step in your browser menu: Install app.";
-    openSheet({title:"Download the app first",cls:"lc140-gsheet lc140-sgate",noFocus:true,html:'<p><b>To easily access your training schedule, download the app first.</b></p><p class="small muted">'+E(how)+"</p>"
+    openSheet({title:soft===true?"Keep it on your phone":"Download the app first",cls:"lc140-gsheet lc140-sgate",noFocus:true,html:"<p><b>"+(soft===true?"Your schedule stays one tap away, and it follows every game you play.":"To easily access your training schedule, download the app first.")+'</b></p><p class="small muted">'+E(how)+"</p>"
       +'<div class="btn-row">'+(sign?'<button type="button" class="btn btn-primary lc39-google" data-lc39-google>'+ic("shield-halved")+" Save my progress with Google</button>"
         :'<button type="button" class="btn btn-primary" data-lc140-install>'+ic(inA?"arrow-up-right-from-square":"download")+" "+(inA?"Open in "+(io?"Safari":"Chrome"):"Download the app")+"</button>")+"</div>"
       +(sign?'<p class="small muted lc140-gmail">No Google? <a href="#account" data-close>Use your e-mail</a>.</p>':"")});
@@ -688,10 +694,22 @@ const LC140=(()=>{
   /* #system on the DM road: install the app to keep the schedule (no close button) */
   function backBar(){   /* one thing at a time: the bar slides up after 15 s, only while no sheet is open */
     const b=Q(".lc140-backfix");if(!b)return;
-    const on2=Date.now()-(+b.getAttribute("data-at")||0)>15000*(+W.__lc140Speed||1)&&!Q(".sheet-wrap")&&!Q("#lc140-wall");
+    const on2=Date.now()-(+b.getAttribute("data-at")||0)>(short()?45000:15000)*(+W.__lc140Speed||1)&&!Q(".sheet-wrap")&&!Q("#lc140-wall")&&!Q("[data-lc140-keep]");
     b.classList.toggle("is-on",on2);
   }
+  /* 9.129.0, the short road: they look at their schedule first; then one quiet bar asks to keep it on the phone */
+  let SYS_AT=0;
+  function keepBar(){
+    if(route()!=="system")SYS_AT=0;else if(!SYS_AT)SYS_AT=Date.now();
+    const b=Q("[data-lc140-keep]");let tour=false;try{tour=typeof LC132!=="undefined"&&LC132.running()}catch(e){}
+    const want=on()&&!owner()&&route()==="system"&&!installed()&&!!(inv()||flowState()||st().fb)&&Date.now()-(+st().keepX||0)>3*864e5&&!Q(".sheet-wrap")&&!tour&&SYS_AT&&Date.now()-SYS_AT>20000*(+W.__lc140Speed||1);
+    if(!want){if(b)b.remove();return}
+    if(b)return;const d=document.createElement("div");d.className="lc140-back lc140-backfix is-on";d.setAttribute("data-lc140-keep","");
+    d.innerHTML='<p><b>Keep this schedule on your phone.</b> It follows every game you play.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-keepgo>'+ic("download")+' Add the app</button><button type="button" class="btn btn-quiet" data-lc140-keepx>Later</button></div>';
+    document.body.appendChild(d);if(!st().gateSeen){put({gateSeen:Date.now()});funnel("gate_seen")}
+  }
   function installWall(){
+    if(short()){const x=Q("#lc140-wall");if(x)x.remove();backBar();keepBar();return}
     backBar();const w=Q("#lc140-wall");
     let tour=false;try{tour=typeof LC132!=="undefined"&&LC132.running()}catch(e){}
     if(!on()||owner()||route()!=="system"||installed()||!(inv()||flowState()||st().fb)||Q(".sheet-wrap")||planLocked()||tour||cfg().sched_app===false){if(w)w.remove();return}   /* only on the DM road, never for an existing member */
@@ -744,7 +762,7 @@ const LC140=(()=>{
     if(a>=n)return{lock:false,f:f,ready:true};
     return{lock:true,f:f,text:"Analysing your first games: "+a+" / "+n};
   }
-  const planLocked=()=>on()&&!owner()&&fbState().lock;
+  const planLocked=()=>on()&&!owner()&&!short()&&fbState().lock;
   function lockCard(c,txt){
     c.setAttribute("data-lc140-lock","1");c.setAttribute("aria-disabled","true");c.classList.add("lc140-locked");
     const box=c.parentNode;let n=box&&box.querySelector("[data-lc140-wait]");
@@ -754,7 +772,7 @@ const LC140=(()=>{
   function freeCard(c,more){
     c.removeAttribute("data-lc140-lock");c.removeAttribute("aria-disabled");c.classList.remove("lc140-locked");
     const box=c.parentNode,n=box&&box.querySelector("[data-lc140-wait]");
-    if(more>0){const t=ic("rotate")+" Ready from your first games. The other "+more+" are still loading: your schedule updates as they come in.";
+    if(more){const t=ic("rotate")+(more<0?" Ready from your review. I am reading your other games now, so it gets sharper by the minute.":" Ready from your first games. The other "+more+" are still loading: your schedule updates as they come in.");
       if(n){if(n.innerHTML!==t)n.innerHTML=t}else{const d=D.createElement("p");d.setAttribute("data-lc140-wait","");d.className="lc140-waitl";d.innerHTML=t;c.after(d)}}
     else if(n)n.remove();
   }
@@ -764,8 +782,8 @@ const LC140=(()=>{
     if(f.st==="analyse")await countFirst();
     const S=fbState(),cards=document.querySelectorAll("[data-lc138-open]");
     let more=0;try{const L=LC119._t.st()||{};more=Math.max(0,(+L.total||0)-(+L.done||0))}catch(e){}
-    cards.forEach(c=>{if(S.lock)lockCard(c,S.text);else freeCard(c,f.st==="none"?0:more)});
-    if(S.lock&&cards.length&&!f.card)put({fb:Object.assign({},f,{card:Date.now()})});
+    cards.forEach(c=>{if(S.lock&&!short())lockCard(c,S.text);else freeCard(c,f.st==="none"?0:S.lock?-1:more)});
+    if(S.lock&&!short()&&cards.length&&!f.card)put({fb:Object.assign({},f,{card:Date.now()})});
     if(!S.lock&&(S.ready||S.late)&&f.st==="analyse"){
       const g=Object.assign({},st().fb,{st:"ready",readyAt:Date.now()});put({fb:g});W.__lc119Rush=false;
       if(g.card&&!g.told&&typeof openSheet==="function"&&!Q(".sheet-wrap")&&!(typeof LC132!=="undefined"&&LC132.running())){
@@ -831,7 +849,7 @@ const LC140=(()=>{
         if(d.done&&d.kind==="app")funnel("app_tour_done");
         if(d.kind==="pro"){if(d.done)funnel("pro_tour_done");if(inv()&&(d.from==="dm"||d.from==="resume"))setTimeout(()=>{openDm();setTimeout(()=>{const o=Q(".lc129-sheet [data-lc138-offer]");if(o)try{o.scrollIntoView({block:"center"})}catch(x){}},700)},300)}});
       W.addEventListener("lc132-upgrade",()=>{try{if(typeof LC138!=="undefined"&&inv())LC138.step("pro_click").catch(()=>{})}catch(e){}
-        try{if(typeof LC44!=="undefined"&&LC44.checkout)LC44.checkout("yearly",2);else location.hash="#upgrades"}catch(e){location.hash="#upgrades"}});
+        try{LC173.open({from:"pro_tour"})}catch(e){location.hash="#new-year"}});   /* 9.129.0: always the first month */
       W.addEventListener("lc39-signed-in",()=>{setTimeout(()=>claimPurchase().catch(()=>{}),1500);setTimeout(()=>tester(),800);setTimeout(afterSign,900)});
       setTimeout(()=>tester(),2500);
       setTimeout(()=>claimPurchase().catch(()=>{}),6000);

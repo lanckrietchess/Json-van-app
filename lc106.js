@@ -138,9 +138,12 @@ const LC106=(()=>{
     if(!s.week1_done&&w1end>Date.now())h+='<div class="lc106-row"><span><b>Week 1</b> '+nf(Math.min(s.xp,s.week1_xp||500))+" / "+nf(s.week1_xp||500)+" XP · keep your 3 tokens a day for one more week</span>"+bar(s.xp,s.week1_xp||500)+"</div>";
     else if(s.week1_done&&!over)h+='<p class="small muted">'+ic("check")+"Week 1 done: your 3 tokens a day stay for one more week ("+nf(s.week1_tokens||14)+" bonus tokens).</p>";
     if(active(s)){
+      /* 9.129.0: the first month of Pro comes first; the 13th month stays open meanwhile and goes on the year after it */
+      let first=false;try{first=month(s)&&LC173.kind()==="first"}catch(e){}
       const plans=month(s)?[["yearly",2,"Pro, 13 months"],["yearly",3,"VIP, 13 months"]]:[["monthly",2,"Pro, monthly"],["yearly",2,"Pro, yearly"],["monthly",3,"VIP, monthly"],["yearly",3,"VIP, yearly"]];
       h+='<p class="lc106-win">'+ic("gift")+"Goal reached. Your Sprint bonus: <b>"+E(rewardTxt(s))+"</b>. It ends in "+cd(s.reward_until)+".</p>"
-        +(full?'<div class="btn-row">'+plans.map((b,i)=>'<button type="button" class="btn btn-sm '+(i===0?"btn-primary":"btn-ghost")+'" data-lc106-buy="'+b[0]+'" data-lc106-tier="'+b[1]+'">'+E(b[2])+"</button>").join("")+"</div>":'<div class="btn-row"><a class="btn btn-primary btn-sm" href="#sprint">Claim my bonus</a></div>');
+        +(first?'<p class="small">It goes on top of your first year, and you take that after your first month. So start with the month, and your bonus waits.</p><div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc173-open="sprint">Start my first month</button></div>'
+        :full?'<div class="btn-row">'+plans.map((b,i)=>'<button type="button" class="btn btn-sm '+(i===0?"btn-primary":"btn-ghost")+'" data-lc106-buy="'+b[0]+'" data-lc106-tier="'+b[1]+'">'+E(b[2])+"</button>").join("")+"</div>":'<div class="btn-row"><a class="btn btn-primary btn-sm" href="#sprint">Claim my bonus</a></div>');
     }
     else if(s.reward_used)h+='<p class="small muted">'+ic("check")+"You used your Sprint bonus. Thank you.</p>";
     else if(!over&&!s.reward_at)h+='<p class="small muted">'+nf(Math.max(0,s.xp_goal-s.xp))+" XP or +"+Math.max(0,need-gain)+" rating to go for "+E(rewardTxt(s))+". Every drill, puzzle and game review counts.</p>";
@@ -181,7 +184,7 @@ const LC106=(()=>{
       +"<li>Link your Chess.com or Lichess account. Your start is your rating now, or your highest rating of the last 7 days when that is higher.</li>"
       +"<li>Your rating target depends on where you start: under 1000 +100, under 1400 +75, under 1800 +50, above that +30. The server reads your public rating, so nobody can fake it.</li>"
       +"<li>Your training target: "+nf(s.xp_goal||1500)+" XP in 14 days. That is the part you control.</li>"
-      +"<li>Reach either target and you get "+E(rewardTxt(s.joined?s:null))+". The bonus stays open until 48 hours after your Sprint and your free trial end.</li>"
+      +"<li>Reach either target and you get "+E(rewardTxt(s.joined?s:null))+". The bonus stays open long enough to take your first month of Pro before it.</li>"
       +"<li>Week 1: "+nf(s.week1_xp||500)+" XP in your first 7 days keeps your 3 tokens a day for one more week.</li>"
       +"<li>Reach your rating target and Kyenzo can put your result on the Wall of Love.</li>"
       +"<li>One Sprint per account and per chess account.</li></ul></div>";

@@ -3,7 +3,7 @@
    all rest on this. Pure logic (no Deno APIs): Node tests exactly this code; index.ts only wires the database and the real fetch.
    The browser sends {site, username} with the member's Supabase token. It never sends a rating, and if it did, the rating would be ignored.
    Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_DB_URL (all provided by Supabase), optional ALLOWED_ORIGINS. */
-export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app"];
+export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app", "https://lanckrietchess.com", "https://www.lanckrietchess.com"];
 const UA = "LanckrietChess-Hub/9.32 (rating check for the member who linked this account)";
 const MIN_GAP_MS = 10 * 60 * 1000;
 export function allowedOrigin(env, origin) {

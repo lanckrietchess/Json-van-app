@@ -56,24 +56,20 @@ const LC139=(()=>{
     o=o||{};
     if(o.pro)return"pro";
     if(o.trialing)return"trialing";
-    if(o.trialOk!==false&&o.book)return"trial";
-    if(!o.reviewed)return"review";
-    return o.trialOk===false?"pro":"book";
+    return o.reviewed||o.book?"pro":"review";   /* 9.129.0: the first month comes right after the review; the book is the quieter way in */
   }
   function ladderHTML(o){
-    o=o||{};const next=ladderStep(o),price=o.yearly||"EUR 199.50",week=o.week||"EUR 3.84";
+    o=o||{};const next=ladderStep(o);   /* 9.129.0: the first month; the year is the step after it, without a price */
     const rows=[["review","Your free game review","The mistake that costs you most, explained with MSPC.",o.reviewed],
-      ["book","The book · EUR 9.99","The whole method: Triple-T, MSPC and Working Points, so you can trust it first.",o.book],
-      ["trial","Pro free for 7 days","Every course level and 10 deep reviews a day. EUR 0 today, cancel in one tap.",o.trialing||o.pro],
-      ["pro","Pro · "+price+" a year","About "+week+" a week. A private coach costs EUR 80 for one hour.",o.pro]];
-    const btn={review:'<a class="btn btn-primary" href="#trim" data-lc139-ladder="review">Review my last game</a>',book:'<a class="btn btn-primary" href="/buy/ebook?src=ladder" data-lc139-ladder="book">Get the book</a>',
-      trial:'<button type="button" class="btn btn-primary" data-lc139-ladder="trial">Try Pro free</button>',pro:'<button type="button" class="btn btn-primary" data-lc139-ladder="pro">Get Pro for a year</button>'};
-    const second=next==="book"?'<button type="button" class="btn btn-ghost" data-lc139-ladder="'+(o.trialOk===false?"pro":"trial")+'">'+(o.trialOk===false?"Or go straight to Pro":"Or try Pro free")+"</button>"
-      :next==="trial"||next==="review"?'<a class="btn btn-ghost" href="/buy/ebook?src=ladder" data-lc139-ladder="book">Or start with the book</a>':"";
+      ["pro","One month of Pro"+(o.first?" · "+o.first:""),"Every course and level, and 10 deep reviews of your own games a day. A private coach costs about EUR 80 for one hour.",o.pro||o.trialing],
+      ["year","Then a whole year","When you have seen your own numbers after a month. You pay less than half a month.",false]];
+    const btn={review:'<a class="btn btn-primary" href="#trim" data-lc139-ladder="review">Review my last game</a>',
+      pro:'<button type="button" class="btn btn-primary" data-lc139-ladder="pro">'+E(o.cta||"Start my first month")+"</button>"};
+    const second=next!=="trialing"&&!o.pro&&!o.book?'<a class="btn btn-ghost" href="/buy/ebook?src=ladder" data-lc139-ladder="book">Or the book first · €9.99</a>':"";
     const head=next==="pro"&&o.pro?"You are Pro. Thank you.":next==="trialing"?"Your Pro trial is running.":"Your next step";
     return'<section class="section lc139-ladder" data-lc139-ladderbox><div class="panel"><p class="lc139-k">'+ic("stairs")+" The road</p><h2>"+E(head)+"</h2>"
       +'<ol class="lc139-steps">'+rows.map(r=>'<li class="'+(r[3]?"is-done":r[0]===next?"is-next":"")+'"><b>'+E(r[1])+"</b><span>"+E(r[2])+"</span></li>").join("")+"</ol>"
-      +(btn[next]?'<div class="btn-row">'+btn[next]+second+"</div>":"")+"</div></section>";
+      +(btn[next]&&!o.pro?'<div class="btn-row">'+btn[next]+second+"</div>":"")+"</div></section>";
   }
   /* the Growth extra: plain tables (pure, from the server's JSON) */
   const pct=(a,b)=>b>0?Math.round(a/b*100)+"%":"–";
@@ -156,7 +152,7 @@ const LC139=(()=>{
   /* ================= 5. #upgrades: the ladder ================= */
   async function paintLadder(){
     const v=Q("#view");if(!v||route()!=="upgrades"||Q("[data-lc139-ladderbox]",v))return;
-    let pro=false,trialing=false,trialOk=true,book=false,reviewed=false,yearly="",week="";
+    let pro=false,trialing=false,trialOk=true,book=false,reviewed=false,first="",cta="";try{cta=LC173.cta();const f=LC155.state().offer;if(+f.first_cents>0&&(f.why==="ok"||f.why==="sign_in"))first=LC173._t.eur(+f.first_cents)}catch(e){}
     try{pro=License.tier()>=2}catch(e){}
     try{trialing=typeof LC97!=="undefined"&&!!LC97.trialing()}catch(e){}
     try{trialOk=typeof LC97==="undefined"||LC97.trialEligible()!==false}catch(e){}
@@ -164,7 +160,7 @@ const LC139=(()=>{
     try{const s=Store.get("lc42-onb",null);reviewed=!!(s&&(s.step==="done"||s.m&&s.m.list&&s.m.list.length))}catch(e){}
     try{reviewed=reviewed||(typeof LC119!=="undefined"&&((await LC119._t.all())||[]).some(g=>g&&g.ana&&g.ana.v))}catch(e){}
     if(route()!=="upgrades"||Q("[data-lc139-ladderbox]",v))return;
-    const box=D.createElement("div");box.innerHTML=ladderHTML({pro:pro,trialing:trialing,trialOk:trialOk,book:book,reviewed:reviewed,yearly:yearly||undefined,week:week||undefined});
+    const box=D.createElement("div");box.innerHTML=ladderHTML({pro:pro,trialing:trialing,trialOk:trialOk,book:book,reviewed:reviewed,first:first,cta:cta});
     v.insertBefore(box.firstChild,v.firstChild);
   }
   /* ================= 6. #growth extra ================= */
@@ -178,6 +174,22 @@ const LC139=(()=>{
     GX=x;const cfg=x.cfg||st().cfg||{nudge_on:true,nudge_minutes:60,book_trial_on:true,book_trial_days:3,nudge_pro_body:"",nudge_book_body:""};
     const box=D.createElement("div");box.innerHTML=growthHTML(x,cfg);host.appendChild(box.firstChild);
     const wk=(x.weekly||[])[0];if(wk&&st().seenWeek!==wk.week){put({seenWeek:wk.week});say("Your weekly digest is ready: it is on the Growth dashboard.","")}
+    paintErrs(host,days).catch(()=>{});
+  }
+  /* 9.129.0: what broke on the players' phones (LC177 collects it, lc177_list), under the leaks: the errors most people saw first, and one button that copies them for whoever repairs the app */
+  let EX=null;
+  const phoneOf=u=>(/iPhone|iPad|iPod/.test(u||"")?"iPhone":/Android/.test(u||"")?"Android":/Windows/.test(u||"")?"Windows":/Macintosh/.test(u||"")?"Mac":"computer")+(/Instagram/i.test(u||"")?" in Instagram":/TikTok|musical_ly|Bytedance/i.test(u||"")?" in TikTok":/FBAN|FBAV/.test(u||"")?" in Facebook":"");
+  function errsHTML(x){
+    const R=(x&&x.rows)||[],when=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})};
+    return'<section class="lc137-card lc139-g" data-lc139-errs><div class="lc137-h"><h2>'+ic("bug")+" What broke on their phones</h2></div>"
+      +(R.length?'<ul class="lc139-el">'+R.slice(0,8).map(r=>"<li><b>"+E(r.kind==="boot"?"The app stayed empty for 20 seconds":r.msg)+"</b><span>"+E([(+r.people||0)>0?r.people+(+r.people===1?" person":" people"):"only your own device",phoneOf(r.ua),(r.routes||[]).length?"on "+r.routes.map(p=>"#"+p).join(", "):"","version "+(r.builds||[]).join(", "),"last "+when(r.last)].filter(Boolean).join(" · "))+"</span></li>").join("")+"</ul>"
+        +(R.length>8?'<p class="small muted">And '+(R.length-8)+" more.</p>":"")+'<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc139-errcopy>'+ic("copy")+" Copy for Claude</button></div>"
+        :'<p class="small muted">Nothing broke in this period. When something goes wrong on somebody\'s phone, it shows here by itself.</p>')+"</section>";
+  }
+  const errsText=x=>((x&&x.rows)||[]).slice(0,20).map((r,i)=>(i+1)+". ["+r.kind+"] "+r.msg+"\n   "+(r.people||0)+" people, "+r.n+" times, "+phoneOf(r.ua)+", pages "+((r.routes||[]).join(", ")||"-")+", versions "+(r.builds||[]).join(", ")+", "+(r.src||"-")+"\n   "+String(r.stack||"").split("\n").slice(0,3).join(" | ")).join("\n");
+  async function paintErrs(host,days){
+    if(!host||Q("[data-lc139-errs]",host))return;const x=await rpc("lc177_list",{p_days:Math.min(60,days)});if(!x||!x.ok||route()!=="growth"||Q("[data-lc139-errs]",host))return;
+    EX=x;const box=D.createElement("div");box.innerHTML=errsHTML(x);host.appendChild(box.firstChild);
   }
   async function digestNote(){
     if(!owner()||route()==="growth")return;
@@ -190,9 +202,9 @@ const LC139=(()=>{
   /* ================= events ================= */
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
+    if(t.closest("[data-lc139-errcopy]")){try{await navigator.clipboard.writeText("What broke on the phones of my players (Lanckriet Chess):\n"+errsText(EX));say("Copied. Paste it in your chat with Claude.","good")}catch(x){say("Copying did not work here.","bad")}return}
     const ld=t.closest("[data-lc139-ladder]");if(ld){const k=ld.getAttribute("data-lc139-ladder");
-      if(k==="trial"){e.preventDefault();try{LC90.open({from:"ladder"})}catch(x){location.hash="#upgrades"}return}
-      if(k==="pro"){e.preventDefault();try{if(typeof LC44!=="undefined")LC44.checkout("yearly",2);else location.href="/buy/pro?src=ladder"}catch(x){location.href="/buy/pro?src=ladder"}return}
+      if(k==="pro"){e.preventDefault();try{LC173.open({from:"ladder"})}catch(x){location.hash="#new-year"}return}
       return}
     const cb=t.closest("[data-lc139-club]");if(cb){e.preventDefault();const r=await rpc("lc139_club_done",{p_id:+cb.getAttribute("data-lc139-club")});if(r&&r.ok)cb.textContent=cb.textContent==="Mark handled"?"Handled ✓":"Mark handled";return}
     const sb=t.closest("[data-lc139-salesbox] summary");if(sb){const box=Q("[data-lc139-sales]");if(box&&!box.getAttribute("data-loaded")){box.setAttribute("data-loaded","1");box.innerHTML=salesHTML(await rpc("lc139_sales",{p_days:90}))}return}
@@ -211,7 +223,7 @@ const LC139=(()=>{
       +".lc139-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s}.lc139-steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;column-gap:8px;padding:8px 10px;border:1px solid #334155;border-radius:10px;background:#0f172a}"
       +".lc139-steps li::before{content:counter(s);grid-row:span 2;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#334155;color:#e2e8f0;font-weight:800;font-size:13px}"
       +".lc139-steps li b{font-size:14px}.lc139-steps li span{color:#94a3b8;font-size:13px}.lc139-steps li.is-done{opacity:.65}.lc139-steps li.is-done::before{content:'✓';background:#22c55e;color:#0f172a}.lc139-steps li.is-next{border-color:#38bdf8}.lc139-steps li.is-next::before{background:#38bdf8;color:#0f172a}"
-      +".lc139-g h3{margin:8px 0 2px;font-size:14px}.lc139-g textarea{width:100%}";
+      +".lc139-g h3{margin:8px 0 2px;font-size:14px}.lc139-g textarea{width:100%}.lc139-el{list-style:none;margin:0;padding:0;display:grid;gap:8px}.lc139-el li{display:grid;gap:2px;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a}.lc139-el b{font-size:14px;overflow-wrap:anywhere}.lc139-el span{color:#94a3b8;font-size:13px}";
     D.head.appendChild(s);
   }
   let busyR=0;
@@ -229,6 +241,6 @@ const LC139=(()=>{
     try{new MutationObserver(()=>{const r=route();if(r==="home"&&Q("[data-lc126-home]:not([data-lc139-top])"))homeFocus();if(r==="upgrades"&&!Q("[data-lc139-ladderbox]"))paintLadder().catch(()=>{})}).observe(Q("#view")||D.body,{childList:true})}catch(e){}
   }
   return{init:init,afterRender:afterRender,version:VERSION,reason:reason,progressCheck:progressCheck,modeDay:modeDay,
-    _t:{firstLast:firstLast,gainOf:gainOf,ladderStep:ladderStep,ladderHTML:ladderHTML,growthHTML:growthHTML,salesHTML:salesHTML,codeName:codeName,cleanCode:cleanCode,homeFocus:homeFocus,paintGrowth:paintGrowth,paintLadder:paintLadder,st:st}};
+    _t:{firstLast:firstLast,errsHTML:errsHTML,errsText:errsText,gainOf:gainOf,ladderStep:ladderStep,ladderHTML:ladderHTML,growthHTML:growthHTML,salesHTML:salesHTML,codeName:codeName,cleanCode:cleanCode,homeFocus:homeFocus,paintGrowth:paintGrowth,paintLadder:paintLadder,st:st}};
 })();
 /*@@end lc139*/

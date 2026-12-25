@@ -24,7 +24,7 @@ const LC151=(()=>{
   const sess=()=>{try{return LC26.sync.session()}catch(e){return null}};
   const signed=()=>{const s=sess();return !!(s&&(s.access_token||s.user))};
   const device=()=>{try{return deviceId()}catch(e){return ls.get("lc-hub-device","")||""}};
-  const HOST="https://lanckrietchesstrainerhub.vercel.app";
+  const HOST=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
   function endpoint(){let u="",k="";try{const c=CONFIG.features.supabase;u=c.url;k=c.anonKey}catch(e){}return/^https:\/\//.test(u||"")&&k?{u:String(u).replace(/\/+$/,""),k:k}:null}
   async function anon(fn,args){const ep=endpoint();if(!ep)return null;
     try{const r=await fetch(ep.u+"/rest/v1/rpc/"+fn,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:ep.k,Authorization:"Bearer "+ep.k},body:JSON.stringify(args||{})});return r.ok?await r.json():null}catch(e){return null}}

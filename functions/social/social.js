@@ -25,7 +25,7 @@ import { route as smmRoute, cron as smmCron } from "./smm.js";
 import { FB_GRAPH, fbMode, isFb, fbDialog, fbExchange, appCheck } from "./fblogin.js";
 /* 9.90.0: an account connected through Facebook Login (it has a page_id) calls graph.facebook.com and the Instagram id; an Instagram-login token graph.instagram.com and "me" */
 const igHost = (row) => (isFb(row) ? FB_GRAPH : "https://graph.instagram.com");
-export const APP_URL = "https://lanckrietchesstrainerhub.vercel.app/app.html";
+export const APP_URL = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "") + "/app.html";
 const IG_SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments,instagram_business_manage_messages";
 const enc = new TextEncoder();
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

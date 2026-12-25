@@ -67,6 +67,7 @@ CARDS = {
     "g": dict(k="Lanckriet Chess", t="There is a gift for you.", s="Tap to unwrap it.", b=box, gold=1),
     "review": dict(k="Free game review", t="The move that lost your last game, explained.", s="Type your Chess.com or Lichess name. My coach shows you what went wrong and how to see it next time.", b=both),
     "newyear": dict(k="New Year sale · until 10 January", t="Full Pro: first month €9.99", s="Then €39 a month until you cancel. Not happy in 14 days? All your money back.", b=both, gold=1),
+    "pro": dict(k="Lanckriet Chess Pro", t="Start with one month.", s="Every course, every level, and coaching on the games you play. Not happy in 14 days? All your money back.", b=both, gold=1),
     "kids": dict(k="Lanckriet Chess Kids", t="Screen time that teaches them to think.", s="The rules, the basics, puzzles and a friendly bot. You see how it goes.", b=from_fen("8/8/2k5/8/3Q4/8/4K3/8")),
     "seniors": dict(k="Calm mode", t="Chess for later life.", s="Big pieces, slow steps, and a movement break between games.", b=from_fen(START)),
     "clubs": dict(k="For clubs and coaches", t="Every student trains on their own mistakes.", s="The thinking system, the courses and a review of every game. One link per club.", b=both),
@@ -81,10 +82,13 @@ CSS = """*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;backgro
 def main():
     os.makedirs(OUT, exist_ok=True)
     face = "data:image/png;base64," + b64("assets/images/coach/happy/happy_1.png")
+    only = sys.argv[1:]                                                 # python3 tools/share_images.py pro = just that one
     with sync_playwright() as p:
         br = p.chromium.launch()
         pg = br.new_page(viewport={"width": 1200, "height": 630})
         for name, c in CARDS.items():
+            if only and name not in only:
+                continue
             pg.set_content('<!doctype html><meta charset="utf-8"><style>%s</style><svg width="0" height="0" style="position:absolute">%s</svg><div><p class="k">%s</p><h1>%s</h1><p class="s">%s</p>'
                            '<div class="who"><img src="%s" alt=""><div><b>Kyenzo · Lanckriet Chess</b><span>Chess coach, from 304 to 2105 Elo</span></div></div></div>%s'
                            % (CSS, all_pieces(), c["k"], c["t"], c["s"], face, c["b"]))

@@ -86,11 +86,6 @@ t("What's inside Pro: lines, openings, repertoires, middlegame and endgame posit
 const ih = ctx.LC145.insideHTML();
 t("What's inside Pro: the sentence Kyenzo asked for", /5<\/b> opening lines in 4 openings and 2 repertoires \(White and Black\)/.test(ih) && /middlegame positions and how to play them/.test(ih));
 t("estimate: nothing analysed = no line (never a number out of nothing)", ctx.LC145.gainLine() === "" && ctx.LC145.gainHTML() === "");
-ctx.LC99 = { _t: { confirmTerms: () => ["You pay €199.50 today.", "It renews every year; cancel any time."], confirmWords: () => "I ask for Pro to start right away. I can still withdraw within 14 days.", CONSENT_V: "w2" } };
-const ph = ctx.LC145.payHTML("opening");
-t("pay box: the LC99 terms, an UNTICKED box, the pay button off until it is ticked", /lc99-terms/.test(ph) && /<input type="checkbox" data-lc145-payok>/.test(ph) && /data-lc145-paygo disabled/.test(ph) && !/checked/.test(ph), ph.slice(0, 300));
-ctx.LC99 = null;
-t("pay box: without LC99 the plain Upgrade button (never a box without its words)", /data-lc138-pro/.test(ctx.LC145.payHTML("x")) && !/payok/.test(ctx.LC145.payHTML("x")));
 
 /* fixed translations of the automatic messages */
 const files = fs.readdirSync(path.join(ROOT, "data/i18n/auto")).filter((f) => /\.json$/.test(f));
@@ -106,6 +101,14 @@ const ap = ctx.LC146._t.tplApply;
 t("translations: a fixed line", ap(TPL, "Open today's session") === "Open de sessie van vandaag");
 t("translations: a line with placeholders keeps the person's own words", ap(TPL, "Training day. Today: Think on your leak, about 20 minutes.") === "Trainingsdag. Vandaag: Think on your leak, ongeveer 20 minuten.");
 t("translations: Kyenzo's own words are never in the list", ap(TPL, "hey man, how is it going?") === null);
+
+/* LC148: the training days in their own calendar */
+const cal = ctx.LC148._t.calendar({ days: [1, 3, 6], s: [{ title: "Think", min: 20 }, { title: "Theory", min: 25 }] }, new Date(2026, 11, 25, 12, 0));   /* Friday 25 December */
+t("calendar: starts on the first coming training day at 19:00", /dates=20261226T190000\/20261226T192500/.test(cal.google), cal.google);
+t("calendar: the picked days, twelve weeks", decodeURIComponent(cal.google).includes("RRULE:FREQ=WEEKLY;BYDAY=MO,WE,SA;COUNT=36") && cal.ics.includes("RRULE:FREQ=WEEKLY;BYDAY=MO,WE,SA;COUNT=36"));
+t("calendar: the file is complete and opens the session", /^BEGIN:VCALENDAR\r\n/.test(cal.ics) && /END:VCALENDAR$/.test(cal.ics) && /app\.html#schedule/.test(cal.ics) && /TRIGGER:-PT10M/.test(cal.ics));
+t("calendar: today counts only before seven in the evening", /dates=20261226T19/.test(ctx.LC148._t.calendar({ days: [6], s: [] }, new Date(2026, 11, 26, 18, 0)).google) && /dates=20270102T19/.test(ctx.LC148._t.calendar({ days: [6], s: [] }, new Date(2026, 11, 26, 20, 0)).google));
+t("calendar: without days nothing", ctx.LC148._t.calendar({ days: [] }) === null && ctx.LC148._t.calendar(null) === null);
 
 /* LC140: the name on both sites -> ask which one */
 const lc140 = load("lc140.js");

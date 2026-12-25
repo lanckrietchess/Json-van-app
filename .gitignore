@@ -5,3 +5,5 @@ tests/shots/
 __pycache__/
 .env
 server/admin-token.txt
+dist/
+.wrangler/

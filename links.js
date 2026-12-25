@@ -141,6 +141,10 @@ export async function fulfil(sql,env,o){
   }
 }
 
+/* 9.129.0: a Payment Link may be paid in the customer's own money (adaptive pricing is always on for them). The product is found by its euro amount, so an
+   event of an older Stripe version, whose session stands in the other currency, is turned back into euro first (currency_conversion) */
+export function inEuro(s){const c=s&&s.currency_conversion;if(!c||String(c.source_currency||"").toLowerCase()!=="eur"||c.amount_total==null)return s;
+  return Object.assign({},s,{currency:"eur",amount_total:c.amount_total,amount_subtotal:c.amount_subtotal!=null?c.amount_subtotal:c.amount_total})}
 export async function handle(req,ctx){
   const {sql,env,nowSec}=ctx;
   if(req.method==="OPTIONS")return new Response(null,{status:204});
@@ -151,7 +155,7 @@ export async function handle(req,ctx){
   const type=ev&&ev.type,obj=ev&&ev.data&&ev.data.object;
   try{
     if(type==="checkout.session.completed"||type==="checkout.session.async_payment_succeeded"){
-      const s=obj;
+      const s=inEuro(obj);
       if(!s||!s.payment_link)return J({ok:true,ignored:"not_a_payment_link"});
       if(s.payment_status!=="paid"&&s.payment_status!=="no_payment_required")return J({ok:true,ignored:"unpaid"});
       const email=emailOf(s),prod=productFor(s,env);

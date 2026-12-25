@@ -48,6 +48,8 @@ def sb(r):
     u = r.request.url; body = r.request.post_data or ''
     try: args = _json.loads(body or '{}')
     except Exception: args = {}
+    mo = month_api(u, args)
+    if mo is not None: return J(r, mo)
     if '/rest/v1/rpc/' in u:
         fn = u.split('/rest/v1/rpc/')[1].split('?')[0]; CALLS.append([fn, args])
         if fn == 'lc126_invite_open': return J(r, {'ok': True, 'name': 'Anna', 'username': 'anna_b', 'site': 'chesscom', 'claimed': False, 'messages': 1})
@@ -111,17 +113,17 @@ with sync_playwright() as p:
     out('T1 As-Is [a tag on the leaking phase, only the three tag texts, links to a page]', [len(t1) >= 1, set(t1) <= OK_TAGS, pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-tag')).every(a => /^#[a-z-]+$/.test(a.getAttribute('href')))")])
     out('T2 the MSPC frame [built on MSPC, 4 letters, the lead marked, games counted]', [pg.evaluate("(document.querySelector('[data-lc145-mspc] .lc145-k') || {}).textContent || ''").strip(), pg.evaluate("document.querySelectorAll('[data-lc145-mspc] li').length"),
         pg.evaluate("document.querySelectorAll('[data-lc145-mspc] li.is-lead').length"), '12 most recent analysed games' in pg.evaluate(TXT('[data-lc145-mspc]'))])
-    pro = pg.evaluate(TXT('[data-lc145-pro]'))
-    out('T3 the Pro card [the line, one Upgrade button + the tour (9.112.0), no VIP by default]', ['Your best support to fix these leaks fast is Pro' in pro, [pg.evaluate("document.querySelectorAll('[data-lc145-pro] [data-lc138-pro]').length"), pg.evaluate("document.querySelectorAll('[data-lc145-pro] [data-lc145-tour]').length")], 'VIP' in pro])
+    pro = pg.evaluate(TXT('[data-lc173-card]'))
+    out('T3 the Pro card (9.129.0) [the first month with its price, one start button + the tour, no yearly price, no VIP]', ['One month of Pro for €9.99' in pro, [pg.evaluate("document.querySelectorAll('[data-lc173-card] [data-lc173-open]').length"), pg.evaluate("document.querySelectorAll('[data-lc173-card] [data-lc173-tour]').length")], '199' in pro, 'VIP' in pro])
     click(pg, '[data-lc138-tab="mist"]', 600)
     t2 = pg.evaluate(TAGS)
     out('T4 Mistakes & Working Points [a tag on every mistake and Working Point, only the three texts]', [pg.evaluate("document.querySelectorAll('.lc138-m').length") + pg.evaluate("document.querySelectorAll('.lc138-wpc').length") == len(t2), set(t2) <= OK_TAGS])
     over = []
     for tab in ('asis', 'mist', 'next'):
         click(pg, '[data-lc138-tab="%s"]' % tab, 500); over.append(pg.evaluate(OVER))
-    out('T5 phone 360 px [overflow per tab, tab height, Pro button height]', [over, pg.evaluate("Math.round(document.querySelector('[data-lc138-tab]').getBoundingClientRect().height) >= 44"), pg.evaluate("Math.round(document.querySelector('[data-lc145-pro] button').getBoundingClientRect().height) >= 44")])
-    click(pg, '[data-lc145-pro] [data-lc138-pro]', 900)
-    out('T6 See Pro [the Pro checkout, yearly]', pg.evaluate("window.__co.slice(-1)"))
+    out('T5 phone 360 px [overflow per tab, tab height, Pro button height]', [over, pg.evaluate("Math.round(document.querySelector('[data-lc138-tab]').getBoundingClientRect().height) >= 44"), pg.evaluate("Math.round(document.querySelector('[data-lc173-card] button').getBoundingClientRect().height) >= 44")])
+    click(pg, '[data-lc173-card] [data-lc173-open]', 1500)
+    out('T6 the button [the offer sheet: the month, the unticked box; no checkout behind its back]', [pg.evaluate("(document.querySelector('.lc173-sheet .lc173-now b') || {}).textContent"), pg.evaluate("document.querySelector('.lc173-sheet [data-lc155-ok]').checked"), pg.evaluate("(window.__co || []).length")]); pg.evaluate(CLOSE)
     # the schedule follows the newest games by itself
     pg.evaluate("window.__lc138RefreshMs = 300; const all = LC119._t.all; LC119._t.all = async () => { const l = await all(); l.push(Object.assign({}, l[0], { id: 'g12', t: Date.now() })); return l; }")
     pg.evaluate("dispatchEvent(new CustomEvent('lc119-game', { detail: {} }))"); pg.wait_for_timeout(2500)
@@ -129,12 +131,12 @@ with sync_playwright() as p:
     # a paying member: no card, "In your Pro"
     pg.evaluate("App.access = Object.assign({}, App.access || {}, { tier: 'pro' })"); pg.evaluate("dispatchEvent(new CustomEvent('lc119-game', { detail: {} }))"); pg.wait_for_timeout(2000)
     click(pg, '[data-lc138-tab="mist"]', 600)
-    out('T8 a Pro member [no Pro card, tags say In your Pro]', [pg.evaluate(HAS('[data-lc145-pro]')), set(pg.evaluate(TAGS)) == {'In your Pro'}])
+    out('T8 a Pro member [no Pro card, tags say In your Pro]', [pg.evaluate(HAS('[data-lc173-card]')), set(pg.evaluate(TAGS)) == {'In your Pro'}])
     c.close()
     # ---------- 2. #system: the same tags and frame ----------
     c, pg = fresh(br, 'system', APP + '#system', '', 360, 740)
     pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(400); pg.evaluate("location.hash = '#system'"); pg.wait_for_timeout(3500); pg.evaluate(CLOSE); pg.wait_for_timeout(300)
-    out('S1 #system [MSPC frame, tags, Pro card, overflow]', [pg.evaluate(HAS('[data-lc140-sched] [data-lc145-mspc]')), len(pg.evaluate(TAGS)) >= 1, pg.evaluate(HAS('[data-lc140-sched] [data-lc145-pro]')), pg.evaluate(OVER)])
+    out('S1 #system [MSPC frame, tags, Pro card, overflow]', [pg.evaluate(HAS('[data-lc140-sched] [data-lc145-mspc]')), len(pg.evaluate(TAGS)) >= 1, pg.evaluate(HAS('[data-lc140-sched] [data-lc173-card]')), pg.evaluate(OVER)])
     c.close()
     # ---------- 3. the empty state ----------
     c, pg = fresh(br, 'empty', APP + '#home', "localStorage.removeItem('lc42-onb')", 360, 740, games=False)
@@ -143,9 +145,9 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('[data-lc145-more], .lc145-more').open = true"); click(pg, '[data-lc145-example]', 800)
     ex = pg.evaluate(TXT('[data-lc145-exbox]'))
     out('E2 the example [labelled, a real position, tags, overflow]', ['not your data' in ex, pg.evaluate("document.querySelectorAll('[data-lc145-exbox] .lc138-m').length"), pg.evaluate("document.querySelectorAll('[data-lc145-exbox] .lc145-tag').length") >= 2, pg.evaluate(OVER)])
-    out('E3 the options [book EUR 9.99, free trial, Pro]', [pg.evaluate("(document.querySelector('[data-lc145-opt=book]') || {}).getAttribute && document.querySelector('[data-lc145-opt=book]').getAttribute('href')"), pg.evaluate(HAS('[data-lc145-opt=trial]')), pg.evaluate(HAS('.lc145-opts [data-lc138-pro]'))])
-    click(pg, '[data-lc145-opt=trial]', 600)
-    out('E4 free trial [LC90 opened from the empty schedule]', pg.evaluate("window.__lc90.slice(-1)"))
+    out('E3 the options [book EUR 9.99, the month]', [pg.evaluate("(document.querySelector('[data-lc145-opt=book]') || {}).getAttribute && document.querySelector('[data-lc145-opt=book]').getAttribute('href')"), pg.evaluate(HAS('.lc145-opts [data-lc173-open=plan_empty]'))])
+    click(pg, '.lc145-opts [data-lc173-open=plan_empty]', 1500)
+    out('E4 Pro from the empty schedule [the offer sheet]', pg.evaluate(HAS('.lc173-sheet [data-lc173=first]'))); pg.evaluate(CLOSE)
     pg.evaluate("window.fetch = (u) => Promise.resolve(new Response('{}', { status: /chess\\.com/.test(String(u)) ? 200 : 404 }))")
     pg.evaluate("document.querySelector('[data-lc145-form] input[name=u]').value = 'anna_b'"); click(pg, '[data-lc145-form] button[type=submit]', 1500)
     out('E5 build my schedule [the import started for anna_b on Chess.com, the busy line]', [(pg.evaluate("window.__mf") or [None, None])[:2], pg.evaluate(HAS('[data-lc145-busy]'))])

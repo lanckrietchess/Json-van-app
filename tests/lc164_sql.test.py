@@ -29,7 +29,8 @@ KEEP = set('''lc_ops_tokens lc_purchase_events lc_subscription_audit lc14_keys l
  lc151_ledger lc151_partners lc73_links lc73_partners lc73_views lc98_lanes lc143_testers lc94_excluded lc94_funnel_archive admin_users lc71_items smm_members social_member_links smm_accounts smm_tokens social_tokens smm_interactions
  smm_messages smm_sync token_spend token_ledger token_grant_log token_bonus sync_accounts sync_games lc19_golden_tickets lc106_ref_pending lc111_none'''.split())
 # these clean themselves when the account goes: a trigger on auth.users, or a reference to it with on delete cascade (looked up in the SQL below)
-OWN = {'lc166_subs': 'lc166_user_gone', 'lc170_mail': 'references auth.users on delete cascade', 'lc171_gifts': 'lc171_user_gone', 'lc170_out': 'delete from public.lc170_out where to_email'}
+OWN = {'lc166_subs': 'lc166_user_gone', 'lc170_mail': 'references auth.users on delete cascade', 'lc171_gifts': 'lc171_user_gone', 'lc170_out': 'delete from public.lc170_out where to_email', 'lc172_given': 'create or replace function public._lc172_tidy()',
+       'lc174_months': 'delete from public.lc174_months x where not exists (select 1 from auth.users', 'lc177_errors': "delete from public.lc177_errors where at < now() - interval '60 days'"}   # lc172_given: every night the address of an account that is gone is emptied. The other two: sql/20261228100000_lc178_tidy.sql
 MEMBER = {t for t, c in LIVE.items() if 'member_id' in c}   # hang on lc7_members (foreign keys, on delete cascade or set null): gone with the member row
 
 print('--- the list against the live tables')

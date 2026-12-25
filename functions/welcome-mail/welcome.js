@@ -5,9 +5,9 @@
    A repeated call never sends a second mail (sent_at is set, and Resend gets an Idempotency-Key).
    Secrets: RESEND_API_KEY and WELCOME_FROM (for example  Lanckriet Chess <hello@your-verified-domain>)  (both required), optional ALLOWED_ORIGINS,
             WELCOME_REPLY_TO. SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_DB_URL come from Supabase. */
-export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app"];
+export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app", "https://lanckrietchess.com", "https://www.lanckrietchess.com"];
 export const SUBJECT = "Your bonus token is inside";
-export const SITE = "https://lanckrietchesstrainerhub.vercel.app";
+export const SITE = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 export function mailBody(key) {
   const text = [
