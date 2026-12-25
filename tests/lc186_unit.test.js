@@ -64,4 +64,10 @@ const c5 = Object.assign({}, ctx, { document: Object.assign({}, doc, { documentE
 let S5 = null; try { vm.runInContext(fs.readFileSync(path.join(ROOT, "lc155.js"), "utf8") + "\n;this.LC155=LC155;", c5); S5 = c5.LC155._t; } catch (e) { console.log(e.message); }
 t("anna@gmial.com -> gmail.com; a good or a rare address stays", S5 && S5.slip("anna@gmial.com") === "anna@gmail.com" && S5.slip("a@hotmail.con") === "a@hotmail.com" && S5.slip("a@gmail.com") === "" && S5.slip("a@mycompany.be") === "" && S5.slip("nope") === "");
 
+/* 8. three positions for free (9.132.1) */
+const T0 = 1e12, tr = { r: "kgames", at: T0 };
+t("the calm page: only on this road, only the page they tapped, two hours, not after the full schedule", T.tries({ road: true, tr, route: "kgames" }, T0 + 6e4) && !T.tries({ road: false, tr, route: "kgames" }, T0) && !T.tries({ road: true, tr, route: "trim" }, T0) && !T.tries({ road: true, tr, route: "kgames" }, T0 + 3 * 36e5) && !T.tries({ road: true, full: 1, tr, route: "kgames" }, T0) && !T.tries({ road: true, route: "kgames" }, T0));
+t("how it went, as it was", T.doneTitle(3, 3) === "All 3 at the first try." && T.doneTitle(1, 3) === "You found 1 of 3 at the first try." && T.doneTitle(0, 3) === "That was your first taste of week 1.");
+t("the texts claim nothing the courses do not have", !/every move/.test(T.WEEK.opening.d) && !/day 1/i.test(Object.values(T.WEEK).map((x) => x.d).join(" ")));
+
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

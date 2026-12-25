@@ -12,7 +12,7 @@ const LC186=(()=>{
        4 the full schedule is one tap away, and it is the normal page for everybody else and after FRESH days
      Nothing here writes to the server; the DM thread gets its messages from LC138 as before. ?lc186=0 = off for one tab.
      Suites: node tests/lc186_unit.test.js, python tests/run.py r9135. */
-  const VERSION="9.132.0",K="lc186",MAX=3,MINELO=5,FRESH=3*864e5,W=typeof window!=="undefined"?window:{},D=typeof document!=="undefined"?document:null;
+  const VERSION="9.132.1",K="lc186",MAX=3,MINELO=5,PEAK=2105,FRESH=3*864e5,W=typeof window!=="undefined"?window:{},D=typeof document!=="undefined"?document:null;
   const Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -37,6 +37,10 @@ const LC186=(()=>{
   function start(){if(STARTED)return;STARTED=true;try{const s=st();if(starts({hash:route()==="home"?"":route(),reviewed:reviewed(),road:road(),full:s.full,at:s.at},Date.now()))location.replace("#system")}catch(e){}}
   const want=()=>{const s=st();return route()==="system"&&wants({road:road(),full:s.full,at:s.at},Date.now())};
   const on=()=>{const v=D&&Q("#view");return !!(v&&v.classList.contains("lc186-on"))};
+  /* 9.132.1: "Try 3 positions for free" opens the free part of week 1 with nothing else around it: the way back on top, the board under it, and at the end
+     the way to the first month. Only that page, and at most two hours. pure: */
+  const TRY_MS=2*36e5,tries=(o,now)=>!!(o.road&&!o.full&&o.tr&&o.tr.r&&o.tr.r===o.route&&now-(+o.tr.at||0)<TRY_MS);
+  const trying=()=>{const s=st();return tries({road:road(),full:s.full,tr:s.tr,route:route()},Date.now())};
 
   /* ================= the review's buttons (LC42, LC140) ================= */
   function stepHTML(more){return more
@@ -56,7 +60,7 @@ const LC186=(()=>{
   const WEEK={
     review:{t:"Stop giving pieces away",d:"Before every move you ask what their last move threatens. 10 positions a day, from games I played myself."},
     tactics:{t:"See the shot before you play",d:"Checks, captures and threats, theirs first. 10 positions a day, from games I played myself."},
-    opening:{t:"An opening you really know",d:"One line a day, with the reason behind every move. You start with what players under 2000 play the most."},
+    opening:{t:"An opening you really know",d:"One line a day, with my own notes along the way. You start with what players under 2000 play the most."},
     middlegame:{t:"A plan when the opening ends",d:"What to do in the positions you get, one pawn structure at a time."},
     endgame:{t:"Finish the games you are winning",d:"The endings you need, played out against Stockfish until they are easy."},
     clock:{t:"Time left when it matters",d:"Won positions against the clock, and a look at the games you lost on time."},
@@ -94,15 +98,15 @@ const LC186=(()=>{
   function example(M,leak){const l=(M&&M.mistakes||[]).filter(m=>m.fen&&m.from&&m.to);return l.filter(m=>leak&&m.k===leak.k)[0]||l[0]||null}
   const FAQ=[["What do I pay today?",p=>p.days?"Nothing. You get "+p.days+" free days first. After that your first month costs "+p.first+", then "+p.std+" a month until you cancel.":p.first+" for your first month. After that "+p.std+" a month until you cancel."],
     ["What if it is not for me?",p=>(p.days?"Cancel in the app before the free days end and you pay nothing. ":"Cancel in the app any time. ")+"And in the first 14 days after you start you get all your money back."],
-    ["How much time does it take?",()=>"Three sessions of 20 to 30 minutes a week."],
+    ["How much time does it take?",()=>"About ten minutes a day. Rather three longer sessions a week? That works too, you pick your days in the app."],
     ["And without Pro?",()=>"Your game reviews and this schedule stay free. You train on the free part of every course and three positions from my games a day."]];
 
   /* ================= drawing ================= */
-  let M=null,DRAWN={},SEEN=false,GO=0;
+  let M=null,DRAWN={},SEEN=false,GO=0,TOPAY=0;
   const price=()=>{try{const o=LC155.state().offer,g=o&&o.why==="sign_in",p=o&&["ok","sign_in"].indexOf(o.why)>=0?LC155._t.plan(g?Object.assign({},o,{trial_ok:+o.trial_days>0}):o,Date.now()):null;return p?{days:p.days,first:LC155._t.eur(p.first),std:LC155._t.eur(p.std),cut:p.cut,ny:p.ny,last:p.ny?LC155._t.lastDay(o.ends_at):""}:null}catch(e){return null}};
   const counts=()=>{try{return LC155.counts()}catch(e){return null}};
   /* the first moment: the review that was just closed is enough for a first version (LC138's full model follows within seconds) */
-  function quick(){try{const s=LC42._t.st(),T=LC138._t,l=T.mistakesFrom((s.m&&s.m.list||[]).filter(x=>x&&x.fen),[]);if(!l.length)return null;const x=ls.get("lc136-start",{})||{};return{mistakes:l,wps:T.workingPoints(null,[],l),phases:[],analysed:0,target:0,user:s.user||x.u||"",site:s.site||x.site||""}}catch(e){return null}}
+  function quick(){try{const s=LC42._t.st(),T=LC138._t,l=T.mistakesFrom((s.m&&s.m.list||[]).filter(x=>x&&x.fen),[]);if(!l.length)return null;const x=ls.get("lc136-start",{})||{},r=s.g1&&s.g1.pgn?T.ratingsFrom([s.g1])[0]:null;return{mistakes:l,wps:T.workingPoints(null,[],l),phases:[],analysed:0,target:0,est:r?{est:r.me}:null,user:s.user||x.u||"",site:s.site||x.site||""}}catch(e){return null}}
   function headHTML(){const n=M&&(M.user||M.name)||"",m=madeFrom(M);
     return'<p class="lc186-k">'+ic("calendar-check")+" Your training schedule</p><h1>"+(demo(M)?"This is how your schedule works.":(n?E(n)+", this":"This")+" is what holds you back.")+"</h1><p class=\"lc186-from\">"+(m.busy?ic("rotate")+" ":"")+E(m.t)+"</p>"}
   function leaksHTML(){
@@ -111,10 +115,28 @@ const LC186=(()=>{
     if(x){let s="";try{s=LC138._t.boardSvg(x.fen,{flip:x.side==="b",from:x.from,to:x.to,bfrom:x.bfrom,bto:x.bto,size:320})}catch(e){}
       if(s)b='<figure class="lc186-pos">'+s+"<figcaption>"+(demo(M)?"One of my lost games":x.src==="review"?"The game you just went through":"One of your games")+". "+(demo(M)?"I":"You")+" played <b>"+E(x.no?x.no+(x.side==="b"?"...":".")+" "+x.san:x.san)+"</b>"+(x.best?", better was <b>"+E(x.best)+"</b>":"")+".</figcaption></figure>"}
     return L.map((l,i)=>'<article class="lc186-leak"><p class="lc186-no">'+(i?"And this":"This costs you the most")+"</p><h2>"+E(l.pain)+"</h2>"+(l.elo&&+(M&&M.analysed)>=MINELO?'<p class="lc186-elo">'+ic("arrow-trend-down")+" About <b>"+l.elo+" Elo</b> <small>an estimate from your own games</small></p>":l.n>1?'<p class="lc186-elo">'+ic("arrow-trend-down")+" <b>"+l.n+" times</b> in the games I read so far</p>":"")+(i?"":b)+"</article>").join("")}
+  const freeLeft=()=>{try{return LC95._t.freeLeft()}catch(e){return 3}};
   function weeksHTML(){
     const L=leaksOf(M),c=counts(),cat=L[0]?L[0].cat:"tactics";let sm=null;try{sm=cat==="review"?["#kgames"]:(LC145._t.CATS[cat]||{}).sample}catch(e){}
     return'<h2>Your next four weeks</h2><ol class="lc186-wk">'+weeksOf(L).map(w=>{const p=inPro(w.cat,c);return'<li><span class="lc186-w">Week '+w.w+"</span><div><b>"+E(w.t)+"</b><p>"+E(w.d)+"</p>"+(p?'<small>'+ic("lock-open")+" In Pro: "+E(p)+"</small>":"")+"</div></li>"}).join("")+"</ol>"
-      +(sm?'<a class="btn btn-ghost lc186-try" href="'+E(sm[0])+'" data-lc145-work="'+E(cat)+'" data-k="'+E(L[0]&&L[0].k||"")+'">'+ic("play")+" Try day 1 for free</a>":"")}
+      +(sm&&sm[0]==="#kgames"&&!freeLeft()?'<p class="lc186-tom">'+ic("circle-check")+" You did today’s three free positions. Three new ones tomorrow.</p>":sm?'<a class="btn btn-ghost lc186-try" href="'+E(sm[0])+'" data-lc186-try="'+E(String(sm[0]).slice(1))+'" data-lc145-work="'+E(cat)+'" data-k="'+E(L[0]&&L[0].k||"")+'">'+ic("play")+(sm[0]==="#kgames"?" Try 3 positions for free":" Try it for free")+"</a>":"")}
+  /* the bar on top of the free part */
+  /* their rating, as far as the schedule knows it (LC138's estimate from their own games) */
+  const level=()=>{const t=st().tr;return Math.round(+(t&&t.elo)||+(M&&M.est&&M.est.est)||+(()=>{try{return App.profile.elo}catch(e){return 0}})()||0)};
+  function barHTML(){const lv=level();
+    return'<a class="lc186-back" href="#system">'+ic("arrow-left")+" My schedule</a><p>"+(route()==="kgames"?"<b>Week 1, to try for free.</b> Three positions from my own games"+(lv>0&&lv<=PEAK?", from when I was at about your level":"")+". First look at their last move, then at your checks and captures. Then play.":"<b>This part is free.</b> Take your time, your schedule waits for you.")+"</p>"}
+  function bar(){
+    const v=Q("#view"),want=trying();let b=Q("[data-lc186-bar]");D.documentElement.classList.toggle("lc186-tr",want);
+    if(!want||!v){if(b)b.remove();return}
+    if(!b){b=D.createElement("div");b.className="lc186-bar";b.setAttribute("data-lc186-bar","");b.innerHTML=barHTML()}
+    if(b.parentNode!==v)v.insertBefore(b,v.firstChild);
+  }
+  /* LC95 shows this after the last free position of the day, in place of its lock card */
+  const doneTitle=(ok,n)=>ok>=n?"All "+n+" at the first try.":ok>0?"You found "+ok+" of "+n+" at the first try.":"That was your first taste of week 1.";
+  function doneHTML(ok){const p=price();
+    return'<div class="panel pad lc186-done"><h2>'+E(doneTitle(+ok||0,3))+'</h2><p>Week 1 is ten of these a day, until it is a habit: their last move first, then your own checks and captures.</p>'
+      +(p?"<p><b>Go on today?</b> With everything open your first month costs "+E(p.first)+(p.days?", and the first "+p.days+" days are free":"")+".</p>":"")
+      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc186-topay>'+(p&&p.days?"Start free":"Start my first month")+'</button><a class="btn btn-ghost" href="#system">Back to my schedule</a></div><p class="small muted">Or come back tomorrow: three new ones every day, free.</p></div>'}
   function offerHTML(){
     let k="wait";try{k=LC173.kind()}catch(e){}
     if(k!=="first"&&k!=="wait"){try{return LC173.cardHTML({from:"road",cat:(leaksOf(M)[0]||{}).cat})}catch(e){return""}}
@@ -140,6 +162,7 @@ const LC186=(()=>{
       if(!st().at)put({at:Date.now()});try{LC155.load().then(paint,paint)}catch(e){}}
     if(!M)M=quick();
     v.classList.add("lc186-on");D.documentElement.classList.add("lc186-page");paint();
+    if(TOPAY){const t=TOPAY;TOPAY=0;if(Date.now()-t<15e3)setTimeout(jump,350)}
   }
   function close(){const v=Q("#view"),d=Q("[data-lc186]");if(d)d.remove();if(v)v.classList.remove("lc186-on");if(D)D.documentElement.classList.remove("lc186-page")}
   /* the price stays in reach at the bottom: from the moment they scroll on, and not while the payment itself is on screen */
@@ -151,10 +174,14 @@ const LC186=(()=>{
   function onClick(e){const t=e.target;if(!t||!t.closest)return;
     if(t.closest("[data-lc186-go]")){e.preventDefault();e.stopPropagation();go();return}
     if(t.closest("[data-lc186-jump]")){e.preventDefault();jump();return}
+    const tr=t.closest("[data-lc186-try]");if(tr){put({tr:{r:tr.getAttribute("data-lc186-try"),at:Date.now(),elo:Math.round(+(M&&M.est&&M.est.est)||0)}});return}   /* the link itself does the rest */
+    if(t.closest("[data-lc186-topay]")){e.preventDefault();TOPAY=Date.now();location.hash="#system";return}
     if(t.closest("[data-lc186-full]")){e.preventDefault();put({full:Date.now()});close();W.scrollTo(0,0);return}
   }
   function css(){if(Q("#lc186-css"))return;const s=D.createElement("style");s.id="lc186-css";
     s.textContent="#view.lc186-on>*:not([data-lc186]){display:none!important}html.lc186-page #lc129-chip:not(.is-own),html.lc186-page #lc119-pill,html.lc186-page .lc140-backfix,.lc186 h1>button{display:none!important}html.lc186-page .n5-tab{animation:none!important;box-shadow:none!important}html.lc186-page #lc129-chip.is-own{bottom:calc(104px + env(safe-area-inset-bottom))}"
+      +"html.lc186-tr #lc129-chip:not(.is-own),html.lc186-tr #lc119-pill,html.lc186-tr #lc88,html.lc186-tr #lc135-note,html.lc186-tr .lc140-backfix,html.lc186-tr .lc95-hd,html.lc186-tr .lc95-climb,html.lc186-tr .lc95-tabs{display:none!important}html.lc186-tr .n5-tab{animation:none!important;box-shadow:none!important}"
+      +".lc186-bar{order:-101;width:100%;max-width:1100px;margin:0 auto 14px;display:grid;gap:6px}#view:has(.lc186-done) .lc186-bar p{display:none}.lc186-tom{color:#cbd5e1}.lc186-tom i{color:#4ade80}.lc186-bar p{margin:0;color:#cbd5e1;line-height:1.5}.lc186-bar b{color:#f8fafc}.lc186-back{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#7dd3fc;font-weight:600;text-decoration:none}.lc186-done{display:grid;gap:12px}.lc186-done>*{margin:0}"
       +"#view>.lc186{width:100%;max-width:640px}.lc186{margin:0 auto;display:grid;gap:44px;padding-bottom:96px}.lc186-p:empty{display:none}.lc186-p>*{margin:0}.lc186 h1{font-size:clamp(28px,7.6vw,38px);line-height:1.12;letter-spacing:-.02em;color:#f8fafc;text-wrap:balance}.lc186 h2{font-size:clamp(22px,5.8vw,27px);line-height:1.2;letter-spacing:-.01em;color:#f8fafc;text-wrap:balance}"
       +".lc186-head{display:grid;gap:10px}.lc186-k{color:#7dd3fc;font-weight:600;font-size:15px}.lc186-from{color:#94a3b8}.lc186-leaks{display:grid;gap:34px}.lc186-leak{display:grid;gap:10px}.lc186-leak>*{margin:0}.lc186-no{color:#fca5a5;font-weight:600;font-size:15px}.lc186-elo{color:#cbd5e1}.lc186-elo i{color:#f87171}.lc186-elo small{color:#94a3b8}"
       +".lc186-pos{margin:8px 0 0;display:grid;gap:10px;justify-items:center}.lc186-pos svg{width:min(100%,320px);height:auto;border-radius:12px}.lc186-pos figcaption{color:#cbd5e1;text-align:center;text-wrap:balance}"
@@ -167,11 +194,11 @@ const LC186=(()=>{
     try{css();W.addEventListener("click",onClick,true);W.addEventListener("scroll",stick,{passive:true});W.addEventListener("resize",stick);
       /* the short schedule follows every game that is read (LC138 builds the model for LC140's page, which stands behind this one) */
       W.addEventListener("lc138-built",e=>{M=e&&e.detail||M;if(on())paint()});
-      W.addEventListener("hashchange",()=>{if(route()!=="system")close()});
+      W.addEventListener("hashchange",()=>{if(route()!=="system")close();if(!trying())bar()});
     }catch(e){console.error("lc186",e)}
   }
-  function afterRender(){start();if(want())open();else close()}
-  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,road:road,on:on,reviewed:reviewed,quiet:()=>on()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:()=>{if(on())paint()},_t:{wants:wants,starts:starts,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
+  function afterRender(){start();if(want())open();else close();bar()}
+  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,road:road,on:on,reviewed:reviewed,trying:trying,level:level,doneHTML:doneHTML,quiet:()=>on()||trying()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:()=>{if(on())paint()},_t:{wants:wants,starts:starts,tries:tries,doneTitle:doneTitle,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
 })();
 if(typeof module!=="undefined")module.exports=LC186;
 /*@@end lc186*/
