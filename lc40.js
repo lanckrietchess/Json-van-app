@@ -68,10 +68,10 @@ const LC40=(()=>{
       +'<p class="form-msg" data-lc39-gmsg aria-live="polite"></p>'
       +'<button type="button" class="btn btn-quiet lc40-guest" data-close data-lc40-guest>Continue as guest</button></div>';
   }
-  function openAuth(mail){   /* mail: an address that is known already (9.132.0: typed at the payment) */
+  function openAuth(mail,send){   /* mail: an address that is known already (9.132.0: typed at the payment). send: they just asked for the code */
     if(Q(".lc40-auth")||typeof openSheet!=="function")return;
     authSheet=openSheet({title:"Sign in",cls:"lc40-auth",html:authHTML()});
-    if(typeof mail==="string"&&mail)setTimeout(()=>{const i=Q(".lc40-auth form[data-lc39-mail] input[name=email]");if(i&&!i.value)i.value=mail},60);
+    if(typeof mail==="string"&&mail)setTimeout(()=>{const i=Q(".lc40-auth form[data-lc39-mail] input[name=email]");if(i&&!i.value)i.value=mail;if(i&&send===true&&i.value===mail)try{i.form.requestSubmit()}catch(e){}},60);
   }
   function onClick(e){
     const t=e.target&&e.target.closest?e.target:null;if(!t)return;

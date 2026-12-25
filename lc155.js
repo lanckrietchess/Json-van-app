@@ -148,11 +148,27 @@ const LC155=(()=>{
   W.__lcHoldDm=()=>(own()||onCame()||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
   const comeBack=to=>put({back:Date.now(),to:to||"new-year"});   /* after the sign-in: back to the page it started on (9.128.0: also #my-gift) */
   const paid=()=>{try{return LC145.paying()}catch(e){return false}};
-  function signIn(){comeBack(paid()?"my-month":["system","my-plan","dm"].indexOf(route())>=0?route():"");try{LC40._t.openAuth(st().mail||"")}catch(e){location.hash="#account"}}
+  function signIn(send){comeBack(paid()?"my-month":["system","my-plan","dm"].indexOf(route())>=0?route():"");try{LC40._t.openAuth(st().mail||"",send===true)}catch(e){location.hash="#account"}}
   /* Stripe's "back": the page the payment started on, not the plans page */
   const cancelTo=()=>{const f=st().from;return["system","my-plan","new-year","dm","my-month"].indexOf(f)>=0?f:""};
   /* after a payment without an account: Pro is open on this phone; one sign-in with the same address opens it everywhere (LC34's welcome shows it) */
-  function savedHTML(){const m=st().mail;if(signed()||!m)return"";return'<div class="lc155-save"><p><b>One last thing.</b> Pro is linked to <b>'+E(m)+'</b>. Sign in with that address once, and it opens on all your devices.</p><button type="button" class="btn btn-ghost" data-lc155-signin>'+ic("envelope")+" Send me my sign-in code</button></div>"}
+  /* right after paying without an account. One sign-in and Pro is on every device: with any account, because the purchase moves to it (lc186_claim_sale, the id
+     of the paid session is the key). Inside Instagram / TikTok Google refuses to sign anybody in and that window forgets everything: first to Safari / Chrome. */
+  const iab=()=>{try{return !!(W.LC87&&W.LC87.on)}catch(e){return false}};
+  function savedHTML(){
+    const s=st();if(signed()||!s.sess)return"";const w=iab()?W.LC87.where||"your browser":"";
+    if(iab())return'<div class="lc155-save"><p><b>One step to keep it.</b> You are in a small window inside another app, and it forgets you when you close it. Open your Pro in '+w+' once and sign in there.</p><button type="button" class="btn btn-primary" data-lc155-out>'+ic("arrow-up-right-from-square")+" Open my Pro in "+w+"</button></div>";
+    return'<div class="lc155-save"><p><b>One step to keep it.</b> Sign in once, and your Pro opens on every device.</p><button type="button" class="btn btn-primary lc39-google" data-lc39-google>Sign in with Google</button><button type="button" class="lc155-link" data-lc155-code>Or with a code by e-mail</button></div>'}
+  /* the paid session of somebody without an account (LC34 tells it), until it stands on an account */
+  function paidNow(session){if(!signed()&&/^cs_[A-Za-z0-9_]{8,200}$/.test(session||"")&&st().moved!==session)put({sess:session,back:Date.now(),to:"my-month"})}
+  let MOVING=false;
+  async function moveSale(){
+    const s=st().sess;if(!s||MOVING||!signed()||W.__lcSim)return;MOVING=true;
+    try{const r=await rpc("lc186_claim_sale",{p_session:s});
+      if(r&&r.ok){put({sess:"",moved:s});if(r.moved)say("Your Pro is on this account now.");try{const x=await LC30.authed("lc36_claim_my_licence",{p_device:deviceId()});if(x&&x.ok&&x.key&&typeof License!=="undefined")License.apply(x,x.key,"email")}catch(e){}}
+      else if(r&&["has_account","too_old","not_found","bad_session"].indexOf(r.error)>=0){put({sess:"",moved:s});if(r.error==="has_account")say("Your Pro is linked to "+(st().mail||"the address you paid with")+". Sign in with that address to open it on every device.","")}
+    }catch(e){}finally{MOVING=false}}
+  function outside(){try{LC87.out(location.origin+location.pathname+(()=>{try{const x=LC94.src();return x?"?src="+encodeURIComponent(x):""}catch(e){return""}})()+"#upgrades?paid="+st().sess)}catch(e){location.hash="#account"}}
 
   /* what the plan renews into, for LC73's trial reminder */
   function renewText(){const o=S&&S.offer,a=S&&S.after;if(!(a&&o))return"";return"Pro costs "+eur(+o.std_cents)+" a month until you cancel (your first paid month has the price you signed up for)"}
@@ -404,6 +420,8 @@ const LC155=(()=>{
     const t=e.target;if(!t||!t.closest)return;let b;
     if(dead(e))return;
     if((b=t.closest("[data-lc155-buy]")))return void buy(b);
+    if(t.closest("[data-lc155-out]"))return outside();
+    if(t.closest("[data-lc155-code]"))return signIn(!!st().mail);   /* the code goes out at once, to the address they paid with */
     if(t.closest("[data-lc155-signin]")){const i=Q("[data-lc155-mail]",t.closest("[data-lc155-offer]")||D);if(i&&MAILRE.test(i.value.trim()))put({mail:i.value.trim()});return signIn()}
     if((b=t.closest("[data-lc155-slip]"))){const i=Q("[data-lc155-mail]",b.closest("[data-lc155-offer]"));if(i){i.value=b.getAttribute("data-lc155-slip");put({mail:i.value})}const x=b.closest("[data-lc155-typo]");if(x)x.hidden=true;return}
     if(t.closest("[data-lc155-ask]")){TAP=Date.now();const c=Q("#lc129-chip");if(c)c.click();else location.hash="#coach-chat";return}
@@ -451,7 +469,8 @@ const LC155=(()=>{
       if(typeof LC94!=="undefined")skip(LC94,"deepStart",true);skip(W.LC80,"firstRun",true);skip(W,"openOnboarding");if(typeof LC30!=="undefined")skip(LC30.level0,"ask");
       const q=new URLSearchParams(location.search);if(q.get("gw")==="mail"){put({mailLink:true});q.delete("gw");const s=q.toString();history.replaceState(history.state,"",location.pathname+(s?"?"+s:"")+location.hash)}
       D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("input",onInput);D.addEventListener("submit",onSubmit);setInterval(tick,1000);
-      W.addEventListener("lc39-signed-in",()=>{const back=Date.now()-(+st().back||0)<18e5?st().to||"new-year":"";if(back){GO=Date.now();put({back:0})}setTimeout(()=>load(true).then(()=>{if(back&&route()!==back)location.hash="#"+back;paintAll()}),900)});
+      setTimeout(()=>{if(st().sess)moveSale()},5000);
+      W.addEventListener("lc39-signed-in",()=>{setTimeout(moveSale,700);const back=Date.now()-(+st().back||0)<18e5?st().to||"new-year":"";if(back){GO=Date.now();put({back:0})}setTimeout(()=>load(true).then(()=>{if(back&&route()!==back)location.hash="#"+back;paintAll()}),900)});
     }catch(e){console.error("lc155",e)}
   }
   /* #upgrades, Home and Community draw themselves again after their own data arrives: keep the cards, without a loop */
@@ -459,6 +478,6 @@ const LC155=(()=>{
   function watch(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(MT||["upgrades","home","community","account"].indexOf(route())<0||(Q("[data-lc155-cards]",v)&&Q("[data-lc155-mcard]",v)))return;MT=setTimeout(()=>{MT=0;try{if(S){paintCards();paintManage()}}catch(e){}},250)});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){watch();try{if(["upgrades","home","community","account"].indexOf(route())>=0)setTimeout(()=>load().then(()=>{paintCards();paintManage()}).catch(()=>{}),500);if(CALM.test(route()))setTimeout(checkAfter,6000)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,savedHTML:savedHTML,cancelTo:cancelTo,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
+  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,savedHTML:savedHTML,paidNow:paidNow,cancelTo:cancelTo,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
 })();
 /*@@end lc155*/

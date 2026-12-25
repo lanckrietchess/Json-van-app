@@ -130,6 +130,12 @@ ok(sv({'named': 'Here you go'}).get('error') == 'needs_link' and sv({'named': 'H
    and sv({'ask': '', 'named': ''})['script']['ask'].startswith('Let me show you'), 'own texts, with the link in them; empty = the default again')
 ok(sv({'ask': 'x' * 601}).get('error') == 'too_long' and sv({'ask': 'x'}, U1).get('error') == 'not_allowed', 'limits and rights')
 ok(PG("select public._smm_open_drafts('%s', 20) - 'style'" % WSP).get('ok'), 'a partner’s workspace runs without the owner’s script')
+# 9.132.0 (LC186): without a choice of his own the link is the end of the script, the question for the name is the choice next to it
+q("select public.smm_script_save('%s', '%s'::jsonb)" % (WS, J({'ask_on': True})), OWN); apply('lc186', S('20261231110000_lc186_link_first.sql')); apply('lc186 again', S('20261231110000_lc186_link_first.sql'))
+ok(PG("select public._lc138_script('%s') ->> 'ask_on'" % WS) in ('true', True), 'his own choice (ask the name first) stays')
+PG("update public.smm_workspaces set settings = settings #- '{dm_script,ask_on}' where id = '%s'" % WS); z = PG("select public._lc138_script('%s')" % WS)
+ok(z['ask_on'] is False and z['on'] is True and z['ask'].startswith('Let me show you') and '{app_link}' in z['named'], 'no choice saved: the link at once; every text is still there')
+q("select public.smm_script_save('%s', '%s'::jsonb)" % (WS, J({'ask_on': True})), OWN)
 PG("update public.smm_leads set last_in_at = now() where id = '%s'" % I); r = PG("select public._lc185_drafts()")
 ok(r.get('ok') and any(x['ws'] == WS and 'error' not in x for x in r['done']), 'the job after each sync works ' + str(r)[:200])
 

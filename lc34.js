@@ -228,14 +228,16 @@ const LC34=(()=>{
       let acc=null;try{acc=await Access.accept(r.key,"stripe")}catch(e){acc={ok:false,message:"Could not switch on automatically."}}
       try{refreshChip()}catch(e){}
       const rate=r.locked_cents?eur(r.locked_cents)+"/year":"";
-      done('<p class="lc34-lead"><b>'+(r.founding?"Welcome, Founding Member.":r.early?"Welcome, Early Adopter.":"Welcome to Pro.")+"</b></p>"+
+      try{LC155.paidNow(session)}catch(e){}
+      const save=(()=>{try{return LC155.savedHTML()}catch(e){return""}})();   /* 9.132.0: paid without an account: the next step is one sign-in with the same address, before anything else (inside Instagram Pro would only live in that window) */
+      const h2=Q(".sheet-head h2",sheet.el);if(h2)h2.textContent=r.founding?"Welcome, Founding Member":r.early?"Welcome, Early Adopter":"Welcome to Pro";
+      done('<p class="lc34-lead"><b>'+(acc&&acc.ok?"Everything is open now.":"Your payment came through.")+"</b></p>"+
         (r.founding||r.early?'<p class="lc34-pills">'+(r.founding?'<span class="lc34-pill is-founding">'+ic("crown")+" Founding Member</span> ":"")+'<span class="lc34-pill is-early">'+ic("rocket")+" Early Adopter</span></p>":"")+
         (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
-        (acc&&acc.ok?'<p class="small">Pro is switched on for this device.</p>':'<p class="small muted">Keep this key to switch Pro on on another device.</p>')+
-        '<p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p>'
-        +(()=>{try{return LC155.savedHTML()}catch(e){return""}})()   /* 9.132.0: paid without an account: one sign-in with the same address */
+        save
         /* 9.129.0 (LC174): one clear first step after paying: one goal for this month. It takes ten seconds, and at the end of the month they see what it did */
-        +'<div class="lc34-first"><p><b>One thing first.</b> Pick what this month should do for you. I give you three small steps a week, and you see your own numbers: before and after.</p><a class="btn btn-primary" href="#my-month" data-lc34-close>Pick my goal</a></div>',"Later");
+        +'<div class="lc34-first"><p><b>'+(save?"Then pick your goal.":"One thing first.")+'</b> '+(save?"What should this month do for you?":"Pick what this month should do for you.")+' I give you three small steps a week, and you see your own numbers: before and after.</p><a class="btn '+(save?"btn-ghost":"btn-primary")+'" href="#my-month" data-lc34-close>Pick my goal</a></div>'
+        +'<details class="lc34-keep"'+(acc&&acc.ok?"":" open")+'><summary>My Pro key</summary><p class="small muted">'+(acc&&acc.ok?"You only need it when you cannot sign in on another device.":"Pro could not switch itself on. Copy this key and paste it on the Upgrades page.")+'</p><p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p></details>',"Later");
       try{setTimeout(()=>{if(typeof rerender==="function")rerender()},400)}catch(e){}
       return;
     }
