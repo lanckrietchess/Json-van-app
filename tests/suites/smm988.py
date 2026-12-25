@@ -179,6 +179,19 @@ with sync_playwright() as p:
     ls = [x[1] for x in CALLS if x[0] == 'smm_lead_save'][-1]
     out('step override [stage, tags]', [ls['p_lead'].get('stage'), ls['p_lead'].get('tags')])
     pg.evaluate(CLOSE); pg.wait_for_timeout(500)
+    # 9.130.0 (LC183): a message they took back, one that was removed, one they changed; "Remove" and "Remove this person" ask first, then the server
+    KEEPM = LEAD['messages']
+    LEAD['messages'] = [dict(KEEPM[0], id=11), dict(KEEPM[1], id=12, edited=True), {'id': 13, 'dir': 'in', 'body': '', 'at': '2026-12-02T09:05:00Z', 'unsent': True}, {'id': 14, 'dir': 'out', 'body': '', 'at': '2026-12-02T09:06:00Z', 'removed': True}]
+    tab(pg, 'leads'); pg.evaluate("document.querySelector('.lc122-lead').click()"); pg.wait_for_timeout(1200)
+    out('chat [taken back, removed, changed by them, Remove only where there are words]', pg.evaluate("""(() => { const t = document.querySelector('[data-lc122-thread]'), g = [...t.querySelectorAll('.lc122-gone')].map(x => x.textContent);
+      return [g[0], g[1], /changed by them/.test(t.innerText), [...t.querySelectorAll('[data-lc122-rmmsg]')].map(b => b.getAttribute('data-lc122-rmmsg')).join()] })()"""))
+    pg.evaluate("window.__ask = []; window.confirm = m => { window.__ask.push(m); return true }; document.querySelector('[data-lc122-rmmsg=\"12\"]').click()"); pg.wait_for_timeout(900)
+    out('Remove a message [asked first, its id to the server]', [pg.evaluate("window.__ask.length"), [x[1].get('p_id') for x in CALLS if x[0] == 'smm_message_remove']])
+    pg.evaluate("document.querySelector('[data-lc122-details]').click()"); pg.wait_for_timeout(1000)
+    pg.evaluate("document.querySelector('[data-lc122-forget]').click()"); pg.wait_for_timeout(1200)
+    fg = [x[1] for x in CALLS if x[0] == 'smm_lead_forget']
+    out('Remove this person [asked first, confirmed to the server, the card and the chat closed]', [pg.evaluate("window.__ask.length"), [(x.get('p_lead'), x.get('p_confirm')) for x in fg], pg.evaluate("!document.querySelector('.lc122-sh') && !document.querySelector('.lc122-chathead')")])
+    LEAD['messages'] = KEEPM; pg.evaluate("delete window.confirm")
     tab(pg, 'drafts')
     out('drafts [two, variant shown, buttons per draft]', pg.evaluate("[document.querySelectorAll('.lc122-draft').length, /variant B/.test(document.querySelectorAll('.lc122-draft')[1].innerText), document.querySelectorAll('.lc122-draft')[0].querySelectorAll('button').length]"))
     pg.evaluate("document.querySelectorAll('.lc122-draft')[1].querySelector('[data-lc122-rephrase]').click()"); pg.wait_for_timeout(900)

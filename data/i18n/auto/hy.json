@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Անվճար փորձ կամ անվճար տարբերակ"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Քո անձնական մարզման ծրագիրը պատրաստ է: Այն սկսվում է հենց նոր տեսած սխալից և դառնում է ավելի ճշգրիտ, մինչ ես նայում եմ քո վերջին 100 խաղերը:"
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Նայիր այն: Եվ ասա ինձ, թե ինչն է քեզ դուր գալիս, և ինչը պետք է ավելի լավը լինի. օգտագործիր Feedback կոճակը այս զրույցի վերևում կամ պարզապես գրիր այստեղ:"
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Քո ծրագիրը բաց է և դառնում է ավելի ճշգրիտ, մինչ ես կարդում եմ քո մյուս խաղերը: Սեղմիր ներքևում:"
+],
+[
+"What costs you the most right now: {weak}.",
+"Ինչն է հիմա քեզ ամենաթանկը նստում. {weak}:"
+],
+[
+"missing what their last move threatens",
+"չես տեսնում, թե ինչ է սպառնում նրանց վերջին քայլը"
+],
+[
+"moving before you have read the whole board",
+"քայլ ես անում՝ առանց ամբողջ տախտակը կարդալու"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"հանգիստ քայլ, երբ կար շախ կամ խփում"
+],
+[
+"stopping your calculation one move too early",
+"դադարում ես հաշվարկել մեկ քայլ շուտ"
+],
+[
+"the clock in the moments that decide",
+"ժամացույցը վճռորոշ պահերին"
+],
+[
+"the same kind of mistake coming back in your games",
+"նույն տեսակի սխալը, որը կրկնվում է քո խաղերում"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Իմ խորհուրդը մեկ ամիս Pro-ն է: Դու ուղղում ես հենց դա, ամեն դասընթաց և ամեն մակարդակ բաց է, և հավելվածը մարզում է քեզ քո խաղացած ամեն խաղում: Ամսվա վերջում տեսնում ես քո սեփական թվերը՝ առաջ և հետո:"
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"Քո առաջին ամիսն արժե {a} մինչև հունվարի 10-ը, հետո ամսական {b}: Չեղարկիր ցանկացած պահի:"
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"Քո առաջին ամիսն արժե {a}, հետո ամսական {b}: Չեղարկիր ցանկացած պահի:"
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Pro-ի քո առաջին ամիսը. {a}, հետո ամսական {b}: Չեղարկիր ցանկացած պահի:"
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Մնա անվճար տարբերակում. ամեն խաղի վերլուծություն և քո մարզման ծրագիրը մնում են անվճար: Որոշիր հետո:"
+],
+[
+"Open my training schedule",
+"Բացել իմ մարզման ծրագիրը"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"Կազմված է քո սեփական խաղերից: Այն դառնում է ավելի ճշգրիտ, մինչ ես կարդում եմ մյուսները:"
+],
+[
+"Or first a 2-minute tour of the app",
+"Կամ նախ հավելվածի 2 րոպեանոց շրջայց"
+],
+[
+"Start my first month · {a}",
+"Սկսել իմ առաջին ամիսը · {a}"
+],
+[
+"Start with {n} free days",
+"Սկսել {n} անվճար օրով"
+],
+[
+"Keep the free version",
+"Մնալ անվճար տարբերակում"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Բարի գալուստ Pro, {name}: Հիմա ամեն դասընթաց և ամեն մակարդակ բաց է:"
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Ընտրիր մեկ նպատակ այս ամսվա համար: Դրա համար շաբաթական ստանում ես երեք փոքր քայլ, իսկ վերջում տեսնում ես քո սեփական թվերը՝ առաջ և հետո:"
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"Ինչ-որ բան չի՞ ստացվում: Գրիր ինձ այստեղ: Ամեն հաղորդագրություն ես ինքս եմ կարդում:"
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Բարի գալուստ, {name}: Pro-ի քո անվճար օրերը սկսվեցին. ամեն դասընթաց և ամեն մակարդակ բաց է:"
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"Լավ օգտագործիր դրանք: Ընտրիր մեկ նպատակ, արա առաջին շաբաթվա երեք փոքր քայլերը, և կիմանաս՝ արդյոք սա քեզ համար աշխատում է:"
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Իմ խորհուրդը հաջորդ քայլի համար. մեկ ամիս Pro: Բացվում է դասընթացների ամեն մակարդակ, և հավելվածը մարզում է քեզ քո խաղացած ամեն խաղում: Ամսվա վերջում տեսնում ես քո սեփական թվերը՝ առաջ և հետո:"
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Բարև {name}, ինչպե՞ս է գնում գիրքը: Կարդացել ես, թե ինչպես են աշխատում MSPC-ն և Working Points-ը: Pro-ում հավելվածը դա անում է քո սեփական խաղերով. ամեն վերլուծություն, դասընթացների ամեն մակարդակ և քո թույլ կողմերի վրա կառուցված ծրագիր:"
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Փորձիր մեկ ամիս: Չեղարկում ես մեկ հպումով:"
+],
+[
+"Pick my goal",
+"Ընտրել իմ նպատակը"
+],
+[
+"See my first month",
+"Տեսնել իմ առաջին ամիսը"
+],
+[
+"Open",
+"Բացել"
 ]
 ]
 }

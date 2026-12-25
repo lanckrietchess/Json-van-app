@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Besplatna proba ili besplatna verzija"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Tvoj osobni plan treninga je spreman. Kreće od greške koju si upravo vidio i postaje precizniji dok prolazim kroz tvojih zadnjih 100 partija."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Pogledaj ga. I reci mi što ti se sviđa, a što bi trebalo biti bolje: koristi gumb Feedback na vrhu ovog chata ili samo napiši ovdje."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Tvoj plan je otvoren i postaje precizniji dok čitam tvoje ostale partije. Dodirni ispod."
+],
+[
+"What costs you the most right now: {weak}.",
+"Što te sada najviše košta: {weak}."
+],
+[
+"missing what their last move threatens",
+"ne vidiš čime prijeti njihov zadnji potez"
+],
+[
+"moving before you have read the whole board",
+"vučeš potez prije nego što pročitaš cijelu ploču"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"miran potez iako je postojao šah ili uzimanje"
+],
+[
+"stopping your calculation one move too early",
+"prestaješ računati jedan potez prerano"
+],
+[
+"the clock in the moments that decide",
+"sat u odlučujućim trenucima"
+],
+[
+"the same kind of mistake coming back in your games",
+"ista vrsta greške koja se vraća u tvojim partijama"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Moj savjet je jedan mjesec Pro-a. Popravljaš točno to, svaki tečaj i svaka razina su otvoreni, a aplikacija te trenira na svakoj partiji koju odigraš. Na kraju mjeseca vidiš vlastite brojke, prije i poslije."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"Tvoj prvi mjesec stoji {a} do 10. siječnja, zatim {b} mjesečno. Otkaži kad god želiš."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"Tvoj prvi mjesec stoji {a}, zatim {b} mjesečno. Otkaži kad god želiš."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Tvoj prvi mjesec Pro-a: {a}, zatim {b} mjesečno. Otkaži kad god želiš."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Zadrži besplatnu verziju: svaka analiza partije i tvoj plan treninga ostaju besplatni. Odluči kasnije."
+],
+[
+"Open my training schedule",
+"Otvori moj plan treninga"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"Napravljen od tvojih vlastitih partija. Postaje precizniji dok čitam ostale."
+],
+[
+"Or first a 2-minute tour of the app",
+"Ili prvo obilazak aplikacije od 2 minute"
+],
+[
+"Start my first month · {a}",
+"Započni moj prvi mjesec · {a}"
+],
+[
+"Start with {n} free days",
+"Započni s {n} besplatnih dana"
+],
+[
+"Keep the free version",
+"Zadrži besplatnu verziju"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Dobro došao u Pro, {name}! Svaki tečaj i svaka razina sada su otvoreni."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Odaberi jedan cilj za ovaj mjesec. Dobivaš tri mala koraka tjedno za njega, a na kraju vidiš vlastite brojke, prije i poslije."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"Zapeo si na nečemu? Piši mi ovdje. Svaku poruku čitam sam."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Dobro došao, {name}! Tvoji besplatni dani Pro-a su počeli: svaki tečaj i svaka razina su otvoreni."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"Iskoristi ih dobro. Odaberi jedan cilj, napravi tri mala koraka prvog tjedna i znat ćeš radi li ovo za tebe."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Moj savjet za sljedeći korak: jedan mjesec Pro-a. Otvara se svaka razina tečajeva, a aplikacija te trenira na svakoj partiji koju odigraš. Na kraju mjeseca vidiš vlastite brojke, prije i poslije."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Bok {name}, kako ide knjiga? Pročitao si kako rade MSPC i Working Points. Uz Pro to aplikacija radi s tvojim partijama: svaka analiza, svaka razina tečajeva i plan izgrađen na tvojim slabostima."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Isprobaj jedan mjesec. Otkazuješ jednim dodirom."
+],
+[
+"Pick my goal",
+"Odaberi moj cilj"
+],
+[
+"See my first month",
+"Pogledaj moj prvi mjesec"
+],
+[
+"Open",
+"Otvori"
 ]
 ]
 }

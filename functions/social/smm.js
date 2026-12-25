@@ -35,11 +35,13 @@
    fill() knows {app_link} / {general_link} (the general link; personal links are made by the SQL). */
 
 import { corpus, insights, pickTarget, ruleChallenger, aiPrompt, parseAi } from "./corpus.js";
-import { ttScopes, ttHas, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttSync, ttCheck, ttExplain } from "./tiktok.js";
+import { ttScopes, ttReady, ttAuthUrl, ttRedirect, ttExchange, ttRefresh, ttRevoke, ttSync, ttCheck, ttExplain } from "./tiktok.js";
+import { contentRoute, contentCron, ytConnect, ytCallback, syncYt } from "./content.js";   /* 9.130.0: YouTube, TikTok posts and the video files (content.js uses jfetch, log, videoOf from here) */
+import { ytSetup, ytRevoke } from "./youtube.js";
 /* 9.95.0: one key check per 5 minutes is plenty (Connect and the public setup page both ask it) */
 let TT_CHECK = null;
 async function ttChecked(env, F, fresh) { if (!fresh && TT_CHECK && Date.now() - TT_CHECK.at < 300000 && TT_CHECK.key === String(env.TIKTOK_CLIENT_KEY || "")) return TT_CHECK.r; const r = await ttCheck(env, F); TT_CHECK = { at: Date.now(), key: String(env.TIKTOK_CLIENT_KEY || ""), r }; return r; }
-import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo, fbDead, fbProbe, fbPageToken, FB_RECONNECT } from "./fblogin.js";
+import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo, fbDead, fbProbe, fbPageToken, FB_RECONNECT, FB_NEED, FB_NICE, fbExtra } from "./fblogin.js";
 const GRAPH = "https://graph.instagram.com/v21.0";
 const FB_HOST = "https://graph.facebook.com/v21.0";
 /* the Instagram id for media / profile calls, "me" (= the Page) for messages and conversations with a Facebook token */
@@ -49,7 +51,7 @@ const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers:
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function hmac(secret, msg) { const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)))); }
 const same = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-async function jfetch(F, url, opt, ms) {
+export async function jfetch(F, url, opt, ms) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
   try { const r = await F(url, Object.assign({}, opt || {}, { signal: c.signal })); let d = null; try { d = await r.json(); } catch (e) { d = null; } return { ok: r.ok, status: r.status, data: d }; }
   catch (e) { return { ok: false, status: 0, data: { error: { message: String(e && e.message || e) } } }; }
@@ -64,7 +66,7 @@ export function insightValue(d) {
   return v == null || isNaN(Number(v)) ? null : Number(v);
 }
 export const IG_SMM_SCOPES = "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments,instagram_business_manage_insights";
-const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "") + "/app.html";
+export const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "") + "/app.html";
 
 /* ---------------- pure helpers (tests/smm.test.mjs) ---------------- */
 export function fill(tpl, v) {
@@ -119,10 +121,9 @@ async function uidOf(ctx, req) {
 const RANK = { viewer: 1, editor: 2, owner: 3 };
 async function roleOf(sql, uid, ws) {
   if (!uid || !/^[0-9a-f-]{36}$/.test(String(ws || ""))) return 0;
-  const a = await sql`select 1 from public.admin_users where user_id = ${uid}::uuid`;
-  if (a.length) return 3;
-  const m = await sql`select role from public.smm_members where workspace_id = ${ws}::uuid and user_id = ${uid}::uuid`;
-  return m.length ? RANK[m[0].role] || 0 : 0;
+  /* 9.130.0 (LC184): one rule, in the database: the owner of the app opens somebody else's workspace only when that person lets him in */
+  const m = await sql`select public._smm_role_of(${ws}::uuid, ${uid}::uuid) as role`;
+  return RANK[m[0] && m[0].role] || 0;
 }
 const stateKey = (env) => String(env.SOCIAL_STATE_SECRET || env.SOCIAL_CRON_KEY || env.SUPABASE_SERVICE_ROLE_KEY || "");
 export async function wsState(env, platform, ws, now) { const b = "w." + platform + "." + ws + "." + Math.floor((now || Date.now()) / 1000); return b + "." + (await hmac(stateKey(env), b)); }
@@ -215,7 +216,7 @@ async function wsOfAccount(sql, igId) {
 }
 async function automation(sql, ws, kind) { const r = await sql`select enabled, live, config from public.smm_automations where workspace_id = ${ws}::uuid and kind = ${kind}`; return r[0] || null; }
 async function settingsOf(sql, ws) { const r = await sql`select settings from public.smm_workspaces where id = ${ws}::uuid`; return (r[0] && r[0].settings) || {}; }
-async function log(sql, ws, kind, lead, detail, meta) { await sql`select public._smm_log(${ws}::uuid, ${kind}, ${lead}::uuid, ${String(detail || "").slice(0, 500)}, ${sql.json(meta || {})})`; }
+export async function log(sql, ws, kind, lead, detail, meta) { await sql`select public._smm_log(${ws}::uuid, ${kind}, ${lead}::uuid, ${String(detail || "").slice(0, 500)}, ${sql.json(meta || {})})`; }
 
 async function phrase(ctx, ws, a, text) {
   if (!a.config || !a.config.ai_phrasing) return text;
@@ -226,7 +227,7 @@ async function autoSend(ctx, ws, kind, a, leadId, recipient, text, extra) {
   const { sql } = ctx, F = ctx.fetch || fetch;
   const g = (await sql`select public._smm_guard(${ws}::uuid, ${kind}, ${leadId}::uuid) as g`)[0].g;
   if (g !== "ok") {
-    await log(sql, ws, g === "cooldown" ? "skipped_dup" : g === "off" ? "skipped_guard" : "skipped_cap", leadId, kind + ": " + g, { auto: kind });
+    await log(sql, ws, g === "cooldown" ? "skipped_dup" : g === "off" || g === "opt_out" ? "skipped_guard" : "skipped_cap", leadId, kind + ": " + g, { auto: kind });
     /* 9.93.0: a cap or a guard never loses the message: it waits as a draft (only the same person's cooldown drafts nothing) */
     if (g !== "cooldown" && text) await sql`select public._smm_draft(${ws}::uuid, ${leadId}::uuid, 'opener', ${text}, ${"Not sent automatically (" + g + "): send it by hand"}, ${(extra && extra.test) || null}::uuid, ${(extra && extra.variant) || null})`;
     return { sent: false, why: g };
@@ -390,7 +391,11 @@ export async function ingest(ctx, body) {
     }
     /* direct messages and our own echoes */
     for (const m of entry.messaging || []) {
-      const msg = m.message; if (!msg || msg.is_deleted || msg.is_unsupported) continue;
+      const msg = m.message;
+      /* 9.130.0 (LC183): somebody takes a message back, or changes its words: the app does the same at once. Meta tests this in the review of an inbox */
+      if (msg && msg.is_deleted) { const g = msg.mid ? (await sql`select public._smm_unsend(${ws}::uuid, ${String(msg.mid)}) as l`)[0].l : null; out.push(g ? "taken_back" : "taken_back_unknown"); continue; }
+      const ed = m.message_edit; if (ed && ed.mid) { const g = (await sql`select public._smm_msg_edit(${ws}::uuid, ${String(ed.mid)}, ${String(ed.text || "")}) as l`)[0].l; out.push(g ? "edited" : "edit_unknown"); continue; }
+      if (!msg || msg.is_unsupported) continue;
       const echo = !!msg.is_echo, other = String(echo ? (m.recipient && m.recipient.id) : (m.sender && m.sender.id) || "");
       if (!other || own.has(other)) continue;
       const lid = (await sql`select public._smm_touch_lead(${ws}::uuid, ${plat}, ${other}, '', ${echo ? "manual" : "inbound_dm"}, '', '') as id`)[0].id;
@@ -420,6 +425,27 @@ export async function ingest(ctx, body) {
     }
   }
   return out;
+}
+
+/* 9.130.0 (LC183): Disconnect ends it at the platform too. Google asks for this in its developer policies (take the permission back right away, the data gone within
+   seven days), and what TikTok and YouTube told us about the videos goes with it. Meta: the Page stops sending us messages and comments. Best effort at the platform,
+   always done here */
+async function disconnect(ctx, ws, uid, platform) {
+  const { sql, env } = ctx, F = ctx.fetch || fetch;
+  const a = (await sql`select a.id, a.page_id, t.access_token, t.refresh_token from public.smm_accounts a left join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = ${platform}`)[0];
+  if (!a) return { ok: false, error: "not_connected" };
+  let revoked = null;
+  try {
+    if (platform === "youtube" && (a.refresh_token || a.access_token)) revoked = await ytRevoke(F, a.refresh_token || a.access_token);
+    if (platform === "tiktok" && a.access_token) revoked = await ttRevoke(env, F, a.access_token);
+    if (platform === "instagram" && a.page_id && a.access_token) { const r = await jfetch(F, "https://graph.facebook.com/v21.0/me/subscribed_apps?access_token=" + encodeURIComponent(a.access_token), { method: "DELETE" }); revoked = !!r.ok; }
+  } catch (e) { revoked = false; }
+  await sql`delete from public.smm_tokens where account_id = ${a.id}::uuid`;
+  let posts = 0;
+  if (platform === "youtube" || platform === "tiktok") posts = (await sql`delete from public.smm_posts where workspace_id = ${ws}::uuid and platform = ${platform}`).count || 0;
+  await sql`update public.smm_accounts set status = 'disconnected', external_id = '', stats = ${sql.json({})}, last_error = '', updated_at = now() where id = ${a.id}::uuid`;
+  await log(sql, ws, "sync", null, platform + " disconnected" + (revoked ? ", permission taken back at the platform" : "") + (posts ? ", " + posts + " videos and their numbers removed" : ""), {});
+  return { ok: true, revoked, posts };
 }
 
 /* a Messenger person's name (Messenger has no @handle): the Page asks once, best effort */
@@ -559,7 +585,8 @@ export async function route(req, ctx, path, url) {
       return back("connected=tiktok");
     } catch (e) { return fail("database", "Saving the connection failed: " + String((e && e.message) || e).slice(0, 200)); }
   }
-  if (req.method === "GET" && path === "/smm/setup") return J(Object.assign(await setupInfo(env, F), { tiktok_ready: ttReady(env), tiktok_redirect: ttRedirect(env), tiktok_owner_redirect: ttRedirect(env, true), tiktok: await ttChecked(env, F) }));
+  if (req.method === "GET" && path === "/smm/callback/youtube") return ytCallback(ctx, url);
+  if (req.method === "GET" && path === "/smm/setup") return J(Object.assign(await setupInfo(env, F), { youtube: ytSetup(env), tiktok_ready: ttReady(env), tiktok_redirect: ttRedirect(env), tiktok_owner_redirect: ttRedirect(env, true), tiktok: await ttChecked(env, F) }));
   if (req.method === "POST" && path === "/smm/capture") {
     let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
     const key = String(b.key || ""); if (key.length < 20) return J({ ok: false, error: "key" }, 401);
@@ -593,7 +620,7 @@ export async function route(req, ctx, path, url) {
   const uid = await uidOf(ctx, req); if (!uid) return J({ ok: false, error: "sign_in" }, 401);
   const ws = String(b.ws || ""), role = await roleOf(sql, uid, ws);
   if (!role) return J({ ok: false, error: "not_allowed" }, 403);
-  const need = { "/smm/connect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/sync_comments": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/check": 2 }[path] || 3;
+  const need = { "/smm/connect": 3, "/smm/disconnect": 3, "/smm/sync": 2, "/smm/send": 2, "/smm/ai": 2, "/smm/sync_dms": 2, "/smm/tag_all": 2, "/smm/ai_drafts": 2, "/smm/meta_check": 2, "/smm/sync_comments": 2, "/smm/corpus": 2, "/smm/challenger": 2, "/smm/content/ig": 2, "/smm/content/tt": 2, "/smm/content/yt": 2, "/smm/content/upload": 2, "/smm/content/ttinfo": 2, "/smm/content/ttcheck": 2, "/smm/content/drop": 2, "/smm/content/check": 2 }[path] || 3;
   if (role < need) return J({ ok: false, error: "not_allowed" }, 403);
   if (path === "/smm/connect") {
     if (b.platform === "tiktok") {
@@ -604,6 +631,7 @@ export async function route(req, ctx, path, url) {
       return J({ ok: true, login: "tiktok", mode: chk.mode, check: chk, url: ttAuthUrl(env, await wsState(env, "tiktok", ws), { basic: !!b.basic }) });
     }
     if (b.platform === "tiktok_check") return J({ ok: true, check: await ttChecked(env, F, true) });
+    if (b.platform === "youtube") return J(await ytConnect(ctx, ws));
     if (b.platform !== "instagram") return J({ ok: false, error: "This platform has no DM API for this app yet: keep it as a manual account (stats by hand, leads by import)." });
     if (!env.IG_APP_ID || !env.IG_APP_SECRET) return J({ ok: false, error: "IG_APP_ID / IG_APP_SECRET are not set on the social function yet." });
     const redirect = String(env.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/social/smm/callback/instagram";
@@ -613,17 +641,19 @@ export async function route(req, ctx, path, url) {
     }
     return J({ ok: true, url: "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: env.IG_APP_ID, redirect_uri: redirect, response_type: "code", scope: IG_SMM_SCOPES, state: await wsState(env, "instagram", ws) }).toString() });
   }
+  if (path === "/smm/disconnect") return J(await disconnect(ctx, ws, uid, String(b.platform || "")));
   if (path === "/smm/corpus") return J(await runCorpus(ctx, ws, uid, b));
   if (path === "/smm/tag_all") return J(await tagAll(ctx, ws, b));
   if (path === "/smm/sync_comments") return J(await syncComments(ctx, ws, b));
   if (path === "/smm/ai_drafts") return J(await aiDrafts(ctx, ws, uid, b));
   if (path === "/smm/meta_check") return J(await metaCheck(ctx, ws));
   if (path === "/smm/sync" && b.platform === "tiktok") return J(await syncTt(ctx, ws));
+  if (path === "/smm/sync" && b.platform === "youtube") return J(await syncYt(ctx, ws));
   if (path === "/smm/sync") return J(await syncIg(ctx, ws));
   if (path === "/smm/sync_dms") return J(await syncDms(ctx, ws, b));
   if (path === "/smm/challenger") return J(await challenger(ctx, ws, b));
   if (path === "/smm/content/ig") return J(await contentIg(ctx, ws, b));
-  if (path === "/smm/content/tt") return J(await contentTt(ctx, ws, b));
+  if (path.startsWith("/smm/content/") && path !== "/smm/content/check") { const r = await contentRoute(ctx, path, ws, b); if (r) return r; }
   if (path === "/smm/content/check") return J(await contentStep(ctx, ws, String(b.id || "")));
   if (path === "/smm/send") {
     const d = (await sql`select d.*, l.ext_user_id, l.last_in_at, l.handle, l.platform from public.smm_drafts d join public.smm_leads l on l.id = d.lead_id where d.id = ${String(b.draft || "")}::uuid and d.workspace_id = ${ws}::uuid`)[0];
@@ -688,11 +718,11 @@ export async function metaCheck(ctx, ws) {
   let pr = await fbProbe(F, a.access_token, a.page_id), healed = false;
   if (!pr.ok && pr.dead) { const t2 = await fbHeal(ctx, ws, { token: a.access_token, igId: a.external_id, username: a.username, accountId: a.id, pageId: a.page_id }, { data: { error: { code: 190, message: pr.error } } }); if (t2) { pr = await fbProbe(F, t2.token, a.page_id); healed = pr.ok; } }
   const st = a.stats || {}, granted = String(a.scopes || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const need = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_messaging", "instagram_basic", "instagram_manage_messages"];
+  const need = FB_NEED;
   if (pr.ok && a.status !== "connected") await sql`update public.smm_accounts set status = 'connected', last_error = null, stats = stats - 'needs_reconnect', updated_at = now() where id = ${a.id}::uuid`;
   return { ok: true, login: "facebook", alive: pr.ok, healed, error: pr.ok ? null : pr.notPage ? pr.error : FB_RECONNECT, meta_error: pr.ok ? null : pr.error,
     page: { id: a.page_id, name: (pr.ok && pr.name) || st.page_name || "" }, instagram: { id: a.external_id, username: a.username },
-    missing: need.filter((p) => granted.indexOf(p) < 0), messenger: granted.indexOf("pages_messaging") >= 0, can_renew: !!a.has_user };
+    missing: need.filter((p) => granted.indexOf(p) < 0), nice: FB_NICE.filter((p) => granted.indexOf(p) < 0), extra: fbExtra(granted), messenger: granted.indexOf("pages_messaging") >= 0, can_renew: !!a.has_user };
 }
 
 /* ---------------- 9.89.0: Sync All DMs (Instagram conversations API, resumable) ---------------- */
@@ -759,6 +789,27 @@ export async function syncDms(ctx, ws, b) {
       status = ${err ? "error" : done ? "done" : "running"}, last_error = ${err}, finished_at = ${err || done ? new Date().toISOString() : null} where id = ${job.id}::uuid returning *`)[0];
   if (err || done) await log(sql, ws, err ? "error" : "sync", null, (fbm ? "Messenger " : "") + (err ? "DM sync stopped: " + err : "DM sync done: " + job.added + " messages added, " + job.duplicates + " already known, " + job.new_leads + " new leads"), { job: job.id });
   return { ok: !err, done: done || !!err, error: err, job };
+}
+
+/* 9.130.0 (LC183): the newest ten conversations of a connected workspace, every 15 minutes (cron). Meta only pushes messages to us when the app is Live and its webhook is
+   set up; until then this brings a new DM in within a quarter of an hour instead of six. One request, nothing in the sync list; what a webhook already brought is known by
+   its id and is not added again */
+export async function freshDms(ctx, ws, fbm) {
+  const { sql } = ctx, F = ctx.fetch || fetch, tk = await igToken(sql, ws);
+  if (!tk || (fbm && !isFb(tk))) return { ok: false, error: "not_connected", added: 0 };
+  const q = { platform: fbm ? "messenger" : "instagram", fields: "id,updated_time,participants,messages.limit(20){id,created_time,from,to,message,attachments}", limit: "10", access_token: tk.token };
+  const r = await jfetch(F, hostOf(tk) + "/" + dmNode(tk) + "/conversations?" + new URLSearchParams(q), {}, 12000);
+  if (!r.ok) return { ok: false, error: errOf(r), added: 0 };
+  const convs = (r.data && r.data.data) || [], me = fbm ? { igId: tk.pageId, username: "", token: tk.token } : whoAmI(convs, tk);
+  let added = 0;
+  for (const c of convs) {
+    if (!c.updated_time || !(Date.now() - Date.parse(c.updated_time) < 864e5)) continue;   /* older ones: the full sync has them */
+    const th = convToThread(c, me || tk); if (!th.ext && !th.handle) continue;
+    const res = (await sql`select public._smm_ingest_thread(${ws}::uuid, ${fbm ? "facebook" : "instagram"}, ${th.ext}, ${th.handle}, ${fbm ? th.name : ""}, 'dm_sync', ${sql.json(th.messages)}, 'api') as r`)[0].r || {};
+    added += Number(res.added || 0);
+  }
+  if (added) await log(sql, ws, "sync", null, added + " new " + (fbm ? "Messenger " : "") + "message" + (added > 1 ? "s" : "") + " came in", {});
+  return { ok: true, added };
 }
 
 /* ---------------- 9.89.0: Full DM Corpus Analysis + the next challenger ---------------- */
@@ -906,11 +957,13 @@ export async function challenger(ctx, ws, b) {
 }
 
 /* ---------------- 9.93.0: content concepts: Instagram publish / schedule, TikTok draft ---------------- */
-async function videoOf(ctx, c) {
-  if (c.video_url && /^https:\/\//.test(c.video_url)) return c.video_url;
-  if (!c.library_id) return null;
+export async function videoOf(ctx, c) {
   const { sql, env } = ctx, F = ctx.fetch || fetch;
-  let row = []; try { row = await sql`select path from arena.lc35_content where id::text = ${String(c.library_id)}`; } catch (e) { row = []; }
+  /* 9.130.0: a video this workspace uploaded itself (only from its own folder), then an address, then a clip of the Creator Studio (that library is the owner's: only his workspace) */
+  const own = c.video_path && String(c.video_path).indexOf("ws/" + c.workspace_id + "/") === 0 ? String(c.video_path) : "";
+  if (!own && c.video_url && /^https:\/\//.test(c.video_url)) return c.video_url;
+  if (!own && !c.library_id) return null;
+  let row = own ? [{ path: own }] : []; if (!own) try { row = await sql`select c.path from arena.lc35_content c where c.id::text = ${String(c.library_id)} and exists (select 1 from public.smm_workspaces w where w.id = ${c.workspace_id}::uuid and w.kind = 'owner')`; } catch (e) { row = []; }
   if (!row.length || !row[0].path) return null;
   const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   const r = await jfetch(F, base + "/storage/v1/object/sign/creator-content/" + String(row[0].path).split("/").map(encodeURIComponent).join("/"),
@@ -919,7 +972,6 @@ async function videoOf(ctx, c) {
   return r.ok && u ? base + "/storage/v1" + (u.charAt(0) === "/" ? u : "/" + u) : null;
 }
 const igSet = (sql, id, o) => sql`update public.smm_content set ig = ${sql.json(o)}, updated_at = now() where id = ${id}::uuid`;
-const ttSet = (sql, id, o) => sql`update public.smm_content set tt = ${sql.json(o)}, updated_at = now() where id = ${id}::uuid`;
 export async function contentIg(ctx, ws, b) {
   const { sql } = ctx;
   const c = (await sql`select * from public.smm_content where id = ${String(b.id || "")}::uuid and workspace_id = ${ws}::uuid`)[0];
@@ -970,29 +1022,6 @@ export async function contentStep(ctx, ws, id, waitMs) {
   await log(sql, ws, "sent", null, "Published on Instagram: " + (c.title || c.caption).slice(0, 80), { content: c.id, media: p.data.id });
   return { ok: true, status: "published", permalink: link };
 }
-/* TikTok: the video goes to the creator's TikTok inbox as a draft (Content Posting API, video.upload); they finish and post it in TikTok */
-export async function contentTt(ctx, ws, b) {
-  const { sql } = ctx, F = ctx.fetch || fetch;
-  const c = (await sql`select * from public.smm_content where id = ${String(b.id || "")}::uuid and workspace_id = ${ws}::uuid`)[0];
-  if (!c) return { ok: false, error: "not_found" };
-  const a = (await sql`select a.id, a.scopes, t.access_token from public.smm_accounts a join public.smm_tokens t on t.account_id = a.id where a.workspace_id = ${ws}::uuid and a.platform = 'tiktok' and a.status = 'connected'`)[0];
-  if (!a) return { ok: false, manual: true, error: "TikTok is not connected for this workspace: download the video, then upload it in TikTok yourself." };
-  if (!ttHas(a.scopes, "video.upload")) return { ok: false, manual: true, error: "Your TikTok connection has no video.upload permission: it is off by default. Once TikTok approved the Content Posting API for the app, add video.upload to the secret TIKTOK_EXTRA_SCOPES and press Connect TikTok again (Accounts & AI). Until then: Copy caption & open." };
-  const url = await videoOf(ctx, c); if (!url) return { ok: false, manual: true, error: "This concept has no video: add an https link or a Creator Studio clip." };
-  const vid = await F(url); if (!vid.ok) { await ttSet(sql, c.id, { status: "error", error: "video download " + vid.status }); return { ok: false, error: "The video could not be downloaded (" + vid.status + ")." }; }
-  const bytes = new Uint8Array(await vid.arrayBuffer()), size = bytes.length;
-  if (size > 64 * 1024 * 1024) return { ok: false, manual: true, error: "The video is over 64 MB: upload it in TikTok yourself." };
-  const init = await jfetch(F, "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/", { method: "POST", headers: { Authorization: "Bearer " + a.access_token, "Content-Type": "application/json; charset=UTF-8" },
-    body: JSON.stringify({ source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: size, total_chunk_count: 1 } }) });
-  const d = init.data && init.data.data;
-  if (!init.ok || !d || !d.upload_url) { const e = (init.data && init.data.error && (init.data.error.message || init.data.error.code)) || ("HTTP " + init.status); await ttSet(sql, c.id, { status: "error", error: e }); await log(sql, ws, "error", null, "TikTok draft: " + e, { content: c.id }); return { ok: false, manual: true, error: "TikTok refused: " + e }; }
-  const put = await F(d.upload_url, { method: "PUT", headers: { "Content-Type": "video/mp4", "Content-Length": String(size), "Content-Range": "bytes 0-" + (size - 1) + "/" + size }, body: bytes });
-  if (!put.ok) { await ttSet(sql, c.id, { status: "error", error: "upload " + put.status }); return { ok: false, error: "The upload to TikTok failed (" + put.status + ")." }; }
-  await ttSet(sql, c.id, { status: "draft", at: new Date().toISOString(), publish_id: String(d.publish_id || "") });
-  await log(sql, ws, "sent", null, "Sent to the TikTok inbox as a draft: " + (c.title || c.caption).slice(0, 80), { content: c.id });
-  return { ok: true, status: "draft", note: "Open TikTok: the video waits in your inbox (notifications). Add the caption there and post it." };
-}
-
 /* ---------------- 9.97.0: the multi-tag engine's AI part and AI drafts for a bulk update ---------------- */
 /* The rules (SQL _smm_auto_tags) tag every lead for free; the AI only reads the conversations the rules may have missed (a rating
    written as words, "money is tight", a struggle in other words) on the WORKSPACE's own key, scrubbed (no names, links, e-mails,
@@ -1140,15 +1169,28 @@ export async function cron(ctx) {
   /* 9.93.0: content that is due (scheduled) or still processing on Instagram */
   let due = []; try { due = await sql`select id, workspace_id from public.smm_content where (ig->>'status' = 'scheduled' and coalesce((ig->>'at')::timestamptz, now()) <= now() + interval '1 minute') or ig->>'status' = 'container' order by updated_at limit 10`; } catch (e) { due = []; }
   for (const c of due) { try { const r = await contentStep(ctx, c.workspace_id, c.id, 0); out.push("content_" + (r.status || (r.ok ? "ok" : "error"))); } catch (e) { out.push("content_error"); } }
+  try { out.push(...await contentCron(ctx)); } catch (e) { out.push("content_cron_error"); }   /* 9.130.0: TikTok and YouTube */
+  /* 9.130.0 (LC183): Google's rule: numbers of a video that were not read again for 30 days go away (a channel that was taken away, a video that left the list) */
+  try { await sql`delete from public.smm_posts where platform = 'youtube' and synced_at < now() - interval '30 days'`; } catch (e) {}
+  /* 9.130.0 (LC183): new DMs, every run of this cron (15 minutes) */
+  const fresh0 = Date.now();
+  let live = []; try { live = await sql`select workspace_id, stats from public.smm_accounts where platform = 'instagram' and status = 'connected' and last_sync_at is not null order by updated_at desc limit 8`; } catch (e) { live = []; }
+  for (const a of live) {
+    if (Date.now() - fresh0 > 15000) break;
+    try { const n = await freshDms(ctx, a.workspace_id, false); if (n.added) out.push("fresh_dms_" + n.added); if (a.stats && a.stats.messenger) { const m = await freshDms(ctx, a.workspace_id, true); if (m.added) out.push("fresh_fb_" + m.added); } } catch (e) { out.push("fresh_error"); }
+  }
   /* 9.93.0: the numbers come in by themselves: posts + views and the DMs of every connected workspace, at most every 6 hours each */
   const budget0 = Date.now();
-  let accs = []; try { accs = await sql`select workspace_id, platform from public.smm_accounts where status = 'connected' and platform in ('instagram', 'tiktok') and (last_sync_at is null or last_sync_at < now() - interval '6 hours') order by last_sync_at nulls first limit 4`; } catch (e) { accs = []; }
+  let accs = []; try { accs = await sql`select workspace_id, platform from public.smm_accounts where status = 'connected' and platform in ('instagram', 'tiktok', 'youtube') and (last_sync_at is null or last_sync_at < now() - interval '6 hours') order by last_sync_at nulls first limit 4`; } catch (e) { accs = []; }
   for (const a of accs) {
     if (Date.now() - budget0 > 40000) break;
     try {
       if (a.platform === "tiktok") { const r = await syncTt(ctx, a.workspace_id); out.push("auto_tt_" + (r.ok ? "ok" : "error")); continue; }
+      if (a.platform === "youtube") { const r = await syncYt(ctx, a.workspace_id); out.push("auto_yt_" + (r.ok ? "ok" : "error")); continue; }
       const r = await syncIg(ctx, a.workspace_id, true); out.push("auto_ig_" + (r.ok ? "ok" : "error"));
       const d = await syncDms(Object.assign({}, ctx, { syncBudgetMs: 8000 }), a.workspace_id, {}); out.push("auto_dms_" + (d.ok ? (d.done ? "done" : "more") : "error"));
+      /* 9.130.0 (LC183): and the comments on this week's posts (before: only with the button "Update & Sync All Channels") */
+      try { const c = await syncComments(Object.assign({}, ctx, { syncBudgetMs: 6000 }), a.workspace_id, { days: 7 }); out.push("auto_comments_" + (c.ok ? "ok" : "error")); } catch (e) { out.push("auto_comments_error"); }
       /* 9.97.0: Messenger through the same Page token */
       const fbAcc = (await sql`select stats from public.smm_accounts where workspace_id = ${a.workspace_id}::uuid and platform = 'instagram' and page_id is not null and status = 'connected'`)[0];
       if (fbAcc && fbAcc.stats && fbAcc.stats.messenger) { const m = await syncDms(Object.assign({}, ctx, { syncBudgetMs: 6000 }), a.workspace_id, { platform: "facebook" }); out.push("auto_fb_" + (m.ok ? (m.done ? "done" : "more") : "error")); }

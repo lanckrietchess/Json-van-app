@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Бесплатный пробный период или бесплатная версия"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Твой личный план тренировок готов. Он начинается с ошибки, которую ты только что увидел, и становится точнее, пока я просматриваю твои последние 100 партий."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Загляни в него. И скажи, что тебе нравится, а что должно быть лучше: нажми кнопку Feedback вверху этого чата или просто напиши здесь."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Твой план открыт, и он становится точнее, пока я читаю твои остальные партии. Нажми ниже."
+],
+[
+"What costs you the most right now: {weak}.",
+"Что сейчас обходится тебе дороже всего: {weak}."
+],
+[
+"missing what their last move threatens",
+"ты не видишь, чем грозит их последний ход"
+],
+[
+"moving before you have read the whole board",
+"ты ходишь, не прочитав всю доску"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"тихий ход, хотя был шах или взятие"
+],
+[
+"stopping your calculation one move too early",
+"ты прекращаешь расчёт на один ход раньше"
+],
+[
+"the clock in the moments that decide",
+"часы в решающие моменты"
+],
+[
+"the same kind of mistake coming back in your games",
+"одна и та же ошибка, которая возвращается в твоих партиях"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Мой совет: один месяц Pro. Ты исправляешь именно это, открыт каждый курс и каждый уровень, а приложение тренирует тебя на каждой твоей партии. В конце месяца ты видишь свои собственные цифры, до и после."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"Первый месяц стоит {a} до 10 января, затем {b} в месяц. Отменить можно в любой момент."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"Первый месяц стоит {a}, затем {b} в месяц. Отменить можно в любой момент."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Твой первый месяц Pro: {a}, затем {b} в месяц. Отменить можно в любой момент."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Оставайся на бесплатной версии: каждый разбор партии и твой план тренировок остаются бесплатными. Решай потом."
+],
+[
+"Open my training schedule",
+"Открыть мой план тренировок"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"Составлен по твоим партиям. Он становится точнее, пока я читаю остальные."
+],
+[
+"Or first a 2-minute tour of the app",
+"Или сначала 2-минутный тур по приложению"
+],
+[
+"Start my first month · {a}",
+"Начать мой первый месяц · {a}"
+],
+[
+"Start with {n} free days",
+"Начать с {n} бесплатных дней"
+],
+[
+"Keep the free version",
+"Остаться на бесплатной версии"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Добро пожаловать в Pro, {name}! Теперь открыт каждый курс и каждый уровень."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Выбери одну цель на этот месяц. Для неё ты получаешь три маленьких шага в неделю, а в конце видишь свои собственные цифры, до и после."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"Что-то не получается? Напиши мне здесь. Я сам читаю каждое сообщение."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Добро пожаловать, {name}! Твои бесплатные дни Pro начались: открыт каждый курс и каждый уровень."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"Используй их с толком. Выбери одну цель, сделай три маленьких шага первой недели, и ты поймёшь, работает ли это для тебя."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Мой совет для следующего шага: один месяц Pro. Открывается каждый уровень курсов, а приложение тренирует тебя на каждой твоей партии. В конце месяца ты видишь свои собственные цифры, до и после."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Привет, {name}, как идёт книга? Ты прочитал, как работают MSPC и Working Points. В Pro приложение делает это с твоими партиями: каждый разбор, каждый уровень курсов и план, построенный на твоих слабых местах."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Попробуй один месяц. Отмена в одно касание."
+],
+[
+"Pick my goal",
+"Выбрать мою цель"
+],
+[
+"See my first month",
+"Посмотреть мой первый месяц"
+],
+[
+"Open",
+"Открыть"
 ]
 ]
 }

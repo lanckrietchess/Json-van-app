@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "फ़्री ट्रायल या फ़्री वर्ज़न"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"तुम्हारा निजी ट्रेनिंग शेड्यूल तैयार है। यह उस गलती से शुरू होता है जो तुमने अभी देखी, और जैसे-जैसे मैं तुम्हारे आख़िरी 100 गेम देखता हूँ, यह और सटीक होता जाता है।"
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"एक नज़र डालो। और मुझे बताओ कि तुम्हें क्या पसंद है और क्या बेहतर होना चाहिए: इस चैट के ऊपर Feedback बटन इस्तेमाल करो, या बस यहीं लिख दो।"
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"तुम्हारा शेड्यूल खुला है, और जैसे-जैसे मैं तुम्हारे बाकी गेम पढ़ता हूँ, यह और सटीक होता जाता है। नीचे टैप करो।"
+],
+[
+"What costs you the most right now: {weak}.",
+"अभी तुम्हें सबसे ज़्यादा नुकसान इससे हो रहा है: {weak}।"
+],
+[
+"missing what their last move threatens",
+"उनकी आख़िरी चाल की धमकी न देखना"
+],
+[
+"moving before you have read the whole board",
+"पूरा बोर्ड पढ़ने से पहले चाल चलना"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"शह या मार मौजूद होने पर भी शांत चाल चलना"
+],
+[
+"stopping your calculation one move too early",
+"गणना एक चाल पहले ही रोक देना"
+],
+[
+"the clock in the moments that decide",
+"निर्णायक पलों में घड़ी"
+],
+[
+"the same kind of mistake coming back in your games",
+"एक ही तरह की गलती जो तुम्हारे गेम में बार-बार आती है"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"मेरी सलाह है एक महीना Pro। तुम ठीक वही सुधारते हो, हर कोर्स और हर लेवल खुला है, और ऐप तुम्हारे हर गेम पर तुम्हें कोच करता है। महीने के अंत में तुम अपने ख़ुद के आँकड़े देखते हो, पहले और बाद के।"
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"तुम्हारा पहला महीना 10 जनवरी तक {a} का है, उसके बाद {b} प्रति माह। कभी भी रद्द करो।"
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"तुम्हारा पहला महीना {a} का है, उसके बाद {b} प्रति माह। कभी भी रद्द करो।"
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Pro का तुम्हारा पहला महीना: {a}, उसके बाद {b} प्रति माह। कभी भी रद्द करो।"
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- फ़्री वर्ज़न रखो: हर गेम रिव्यू और तुम्हारा ट्रेनिंग शेड्यूल मुफ़्त रहता है। बाद में तय करो।"
+],
+[
+"Open my training schedule",
+"मेरा ट्रेनिंग शेड्यूल खोलो"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"तुम्हारे अपने गेम से बना। जैसे-जैसे मैं बाकी गेम पढ़ता हूँ, यह और सटीक होता जाता है।"
+],
+[
+"Or first a 2-minute tour of the app",
+"या पहले ऐप का 2 मिनट का टूर"
+],
+[
+"Start my first month · {a}",
+"मेरा पहला महीना शुरू करो · {a}"
+],
+[
+"Start with {n} free days",
+"{n} मुफ़्त दिनों के साथ शुरू करो"
+],
+[
+"Keep the free version",
+"फ़्री वर्ज़न रखो"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Pro में स्वागत है, {name}! अब हर कोर्स और हर लेवल खुला है।"
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"इस महीने के लिए एक लक्ष्य चुनो। उसके लिए तुम्हें हफ़्ते में तीन छोटे कदम मिलते हैं, और अंत में तुम अपने ख़ुद के आँकड़े देखते हो, पहले और बाद के।"
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"कहीं अटक गए? मुझे यहाँ लिखो। हर संदेश मैं ख़ुद पढ़ता हूँ।"
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"स्वागत है, {name}! Pro के तुम्हारे मुफ़्त दिन शुरू हो गए हैं: हर कोर्स और हर लेवल खुला है।"
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"इनका अच्छा इस्तेमाल करो। एक लक्ष्य चुनो, पहले हफ़्ते के तीन छोटे कदम पूरे करो, और तुम्हें पता चल जाएगा कि यह तुम्हारे लिए काम करता है या नहीं।"
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"अगले कदम के लिए मेरी सलाह: एक महीना Pro। हर कोर्स लेवल खुल जाता है, और ऐप तुम्हारे हर गेम पर तुम्हें कोच करता है। महीने के अंत में तुम अपने ख़ुद के आँकड़े देखते हो, पहले और बाद के।"
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"हाय {name}, किताब कैसी चल रही है? तुमने पढ़ा कि MSPC और Working Points कैसे काम करते हैं। Pro में ऐप यही काम तुम्हारे अपने गेम के साथ करता है: हर रिव्यू, हर कोर्स लेवल और तुम्हारी कमज़ोरियों पर बना शेड्यूल।"
+],
+[
+"Try it for one month. You cancel in one tap.",
+"एक महीना आज़माओ। एक टैप में रद्द हो जाता है।"
+],
+[
+"Pick my goal",
+"मेरा लक्ष्य चुनो"
+],
+[
+"See my first month",
+"मेरा पहला महीना देखो"
+],
+[
+"Open",
+"खोलो"
 ]
 ]
 }

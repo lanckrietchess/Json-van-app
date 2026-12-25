@@ -55,7 +55,11 @@ const LC122=(()=>{
   const say=(m,k)=>{try{toast(m,k||"")}catch(e){}};
   const isOwner=()=>{try{return !!((typeof LC49!=="undefined"&&LC49.owner())||Admin.active)}catch(e){return false}};
   const isBiz=()=>{try{return !!V71.studio().business}catch(e){return false}};
-  const allowed=()=>isOwner()||isBiz();
+  const allowed=()=>isOwner()||isBiz()||toolOn();
+  /* 9.130.0 (LC184): somebody the owner gave the tool to (a coach without a profit split, the account of the reviewers): the server says so, the
+     device remembers it for that e-mail address, so the menu shows it */
+  const mail=()=>{try{const s=LC26.sync.session();return s&&s.email?String(s.email).toLowerCase():""}catch(e){return""}};
+  const toolOn=()=>{const m=mail();return !!m&&lsGet("lc122-tool","")===m};
   const cfg=()=>{try{return LC26.sync.cfg()}catch(e){return{url:"",key:""}}};
   async function tok(){try{return await LC26.sync.token()}catch(e){return""}}
   async function rpc(name,args){
@@ -132,6 +136,8 @@ const LC122=(()=>{
   async function boot(){
     B=await rpc("smm_bootstrap",{});
     if(!B||B.ok===false){paint();return}
+    if((B.workspaces||[]).length&&!B.admin)lsSet("lc122-tool",mail());else if(toolOn())lsSet("lc122-tool","");
+    try{Nav5.paintBiz()}catch(e){}
     const list=B.workspaces||[];const keep=lsGet("lc122-ws","");
     WS=(list.find(w=>w.id===keep)||list[0]||{}).id||"";
     if(WS)await loadState();else paint();
@@ -159,9 +165,39 @@ const LC122=(()=>{
         const first=((l&&l.snapshots)||[])[0],id=V.snapId&&((l&&l.snapshots)||[]).some(x=>x.id===V.snapId)?V.snapId:first&&first.id;
         if(id&&!(V.snap&&V.snap.snapshot&&V.snap.snapshot.id===id)){V.snapId=id;V.snap=await rpc("smm_snapshot_get",{p_ws:WS,p_id:id})}
         if(V.cmpId&&!(V.cmp&&V.cmp.snapshot&&V.cmp.snapshot.id===V.cmpId))V.cmp=await rpc("smm_snapshot_get",{p_ws:WS,p_id:V.cmpId})}
-      else if(t==="accounts"||t==="import"){V.sync=await rpc("smm_sync_list",{p_ws:WS})}
+      else if(t==="accounts"||t==="import"){const own=t==="accounts"&&B&&B.admin&&wsKind()==="owner",[sy,al]=await Promise.all([rpc("smm_sync_list",{p_ws:WS}),own?rpc("smm_access_list",{}):null]);V.sync=sy;if(al)V.acl=al}
     }catch(e){console.error("lc122",e)}
     if(my===busy&&t===tab)paint();
+  }
+
+  const wsKind=()=>((S&&S.workspace)||{}).kind||"";
+  /* ---------------- 9.130.0 (LC184): the log-in, who has the tool, who may look in ---------------- */
+  function gateHTML(){
+    const m=mail();
+    if(!m)return'<section class="lc122-card lc122-login" data-lc122-gate="in"><h1>Log in to your workspace</h1><p>Your messages, comments, videos and numbers of Instagram, YouTube and TikTok in one place.</p>'
+      +'<button type="button" class="btn btn-primary lc39-google" data-lc39-google>Continue with Google</button>'
+      +'<p class="small muted lc122-or">or with an e-mail address and password</p>'
+      +'<form data-lc122-login class="lc122-form"><label>E-mail address<input name="email" type="email" autocomplete="username" required maxlength="200"></label><label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="200"></label>'
+      +'<div class="btn-row"><button class="btn btn-ghost" type="submit">Log in</button></div><p class="small" data-lc122-loginmsg aria-live="polite"></p></form>'
+      +'<p class="small muted">No workspace yet? <a href="/creators">See what it does and ask for one</a>.</p></section>';
+    if(!B)return'<section class="lc122-card lc122-login" data-lc122-gate="wait"><p class="muted">One moment…</p></section>';
+    if(B.ok===false)return'<section class="lc122-card lc122-login" data-lc122-gate="err"><p class="lc122-err">'+E(why(B))+"</p></section>";
+    return'<section class="lc122-card lc122-login" data-lc122-gate="none"><h1>No workspace on this address</h1><p>You are signed in as <b>'+E(m)+'</b>. This address has no workspace yet, or its access was stopped.</p>'
+      +'<div class="btn-row"><a class="btn btn-primary" href="/creators">Ask for a workspace</a><a class="btn btn-ghost" href="#account">Sign in with another address</a></div></section>';
+  }
+  const invite=p=>"Hi"+(p.name?" "+String(p.name).split(" ")[0]:"")+", your workspace is ready.\n\n1. Open "+APP_URL+"app.html#smm\n2. Press Continue with Google and pick "+p.email+"\n3. Go to Settings and connect your Instagram, YouTube and TikTok\n\nOnly you can open it. Questions? Just ask me.";
+  function accessHTML(){
+    if(!(B&&B.admin&&wsKind()==="owner"))return"";
+    const L=(V.acl&&V.acl.people)||[],st=p=>!p.active?'<span class="lc122-err">access is off</span>':p.open?'<span class="lc122-ok">workspace open</span>'+(p.accounts&&p.accounts.length?" · "+E(p.accounts.map(a=>({instagram:"Instagram",tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[a]||a)).join(", ")):" · nothing connected yet"):p.signed_up?"signed in, has not opened it yet":"has not signed in yet";
+    return'<section class="lc122-card" data-lc122-acl><h2>'+ic("handshake")+' Give this tool to a partner</h2><p class="small muted">Your partner gets an own workspace, with own accounts, leads and videos. You do not see what is in it, unless your partner lets you in. The people of Business partners have it by themselves.</p>'
+      +'<form data-lc122-aclform class="lc122-form"><div class="lc122-grid"><label>Name<input name="name" maxlength="80" placeholder="Chess club Ostend"></label><label>E-mail address they sign in with<input name="email" type="email" required maxlength="200" placeholder="name@gmail.com"></label></div><div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Give access</button></div></form>'
+      +(V.acl&&V.acl.ok===false?'<p class="lc122-err small">'+E(why(V.acl))+"</p>":L.length?L.map((p,i)=>'<div class="lc122-acc" data-lc122-aclrow="'+E(p.email)+'"><div><b>'+E(p.name||p.email)+"</b><small>"+(p.name?E(p.email)+" · ":"")+st(p)+(p.lets_you_in?" · lets you in":"")+"</small></div>"
+          +'<div class="btn-row">'+(p.active?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aclcopy="'+i+'">'+ic("copy")+' Copy the invite</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-aclstop="'+E(p.email)+'">Stop</button>':'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aclon="'+E(p.email)+'">Switch on again</button>')+"</div></div>").join(""):V.acl?'<p class="small muted">Nobody yet.</p>':"")+"</section>";
+  }
+  function supportHTML(){
+    if(!B||B.admin||wsKind()==="owner"||!canOwn())return"";
+    const on=!!(((S&&S.workspace)||{}).settings||{}).support_access;
+    return'<section class="lc122-card" data-lc122-support><h2>'+ic("lock")+' Who can open this workspace</h2><p class="small">'+(on?"You, and Lanckriet Chess to help you.":"Only you.")+'</p><label class="lc122-sw"><input type="checkbox" data-lc122-supportsw'+(on?" checked":"")+"> Let Lanckriet Chess look in to help me</label><p class=\"small muted\">Switch it off again when the question is solved.</p></section>";
   }
 
   /* ---------------- HTML ---------------- */
@@ -416,6 +452,8 @@ const LC122=(()=>{
     h+='<div class="lc122-acc"><div><b>'+ic("camera-retro")+" Instagram</b> "+(ig&&ig.status==="connected"?'<span class="lc122-ok">@'+E(ig.username)+"</span>":ig&&ig.status==="error"?'<span class="lc122-err">error</span>':'<span class="muted">not connected</span>')
       +(ig?"<small>"+(ig.stats&&ig.stats.followers_count!=null?nf(ig.stats.followers_count)+" followers · "+nf(ig.stats.media_count)+" posts · ":"")+"synced "+E(ago(ig.last_sync_at)||"never")+(ig.last_error?' · <span class="lc122-err">'+E(ig.last_error)+"</span>":"")+"</small>":"<small>Comments, DMs, private replies and stats. Needs a professional (Business or Creator) account.</small>")
       +(noMsg?'<small class="lc122-err">Connected without DM permission: Reconnect to allow messages.</small>':"")+metaInfoHTML(ig)+"</div>"
+      /* Meta wants the app to say this before the window opens (App Review, business_management) */
+      +(canOwn()&&!(ig&&ig.status==="connected")?'<p class="small muted">In Meta\'s window: tick your Facebook Page and the Instagram account linked to it, and allow every permission. Without them your messages cannot come in.</p>':"")
       +'<div class="btn-row">'+(canOwn()?'<button type="button" class="btn '+(ig&&ig.status==="connected"?"btn-ghost":"btn-primary")+' btn-sm" data-lc122-connect="instagram">'+ic("plug")+(ig?" Reconnect":" Connect")+"</button>":"")
       +(ig&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync>'+ic("rotate")+" Sync</button>":"")+(ig&&canEdit()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-metachk>'+ic("stethoscope")+" Check connection</button>":"")+(ig&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="instagram">Disconnect</button>':"")+"</div></div>";
     h+=syncCard();
@@ -434,7 +472,15 @@ const LC122=(()=>{
       +"<small>Same Meta connection as Instagram. Messenger chats come into the Inbox with their history, tags, drafts, personal app links and the bulk update; replies go by API inside Messenger's 24 h window, otherwise Copy & open.</small>"
       +(igs.messenger?"":'<small class="lc122-err">pages_messaging is not granted: add it to the Facebook Login for Business configuration, then Reconnect.</small>')+"</div>"
       +'<div class="btn-row">'+(canEdit()&&igs.messenger&&ig.status==="connected"?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-syncfb>'+ic("rotate")+" Sync Messenger</button>":"")+"</div></div>";
-    ["youtube","facebook"].filter(p=>!(p==="facebook"&&ig&&igs.page_id)).forEach(p=>{const a=acc(p),nm={tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[p];
+    /* 9.130.0: YouTube through Google's own sign-in: upload and read only (functions/social/youtube.js) */
+    const yt=acc("youtube"),ytOn=yt&&yt.status==="connected";
+    h+='<div class="lc122-acc"><div><b>'+ic("youtube")+" YouTube</b> "+(ytOn?'<span class="lc122-ok">'+E((yt.stats&&yt.stats.channel_title)||yt.username)+"</span>":yt&&yt.status==="error"?'<span class="lc122-err">error</span>':'<span class="muted">not connected</span>')
+      +(ytOn||yt&&yt.status==="error"?"<small>"+(yt.stats&&yt.stats.followers!=null?nf(yt.stats.followers)+" subscribers · "+nf(yt.stats.video_count)+" videos · ":"")+"synced "+E(ago(yt.last_sync_at)||"never")+(yt.last_error?' · <span class="lc122-err">'+E(yt.last_error)+"</span>":"")+"</small>":"<small>Post Shorts and videos, now or at a time, and see your views here.</small>")
+      +(ytOn&&!(yt.stats&&yt.stats.public)?"<small>Google has not checked this app yet: your videos and numbers show here, but a video posted from the app stays private.</small>":"")
+      +'<small class="muted">By connecting you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>. What we keep is in our <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a> and in <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google’s</a>. Stop any time: Disconnect, or in <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">your Google account</a>.</small></div>'
+      +'<div class="btn-row">'+(canOwn()?'<button type="button" class="btn '+(ytOn?"btn-ghost":"btn-primary")+' btn-sm" data-lc122-connect="youtube">'+ic("plug")+(ytOn||yt&&yt.status==="error"?" Reconnect":" Connect")+"</button>":"")
+      +(ytOn&&canEdit()?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-sync="youtube">'+ic("rotate")+" Sync</button>":"")+(ytOn&&canOwn()?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-disc="youtube">Disconnect</button>':"")+"</div></div>";
+    ["youtube","facebook"].filter(p=>!(p==="facebook"&&ig&&igs.page_id)&&!(p==="youtube"&&ytOn)).forEach(p=>{const a=acc(p),nm={tiktok:"TikTok",youtube:"YouTube",facebook:"Facebook"}[p];
       h+='<form class="lc122-acc" data-lc122-manual="'+p+'"><div><b>'+E(nm)+'</b> <span class="muted small">manual: no DM API for this app</span><small>'+(a&&a.stats&&a.stats.followers!=null?nf(a.stats.followers)+" followers · updated "+E(ago(a.last_sync_at)):"Enter your numbers to keep them with the rest.")+"</small></div>"
         +(canEdit()?'<div class="lc122-mini"><input name="username" placeholder="@username" value="'+E(a?a.username:"")+'"><input name="followers" type="number" min="0" placeholder="followers" value="'+E(a&&a.stats?a.stats.followers||"":"")+'"><button class="btn btn-ghost btn-sm" type="submit">Save</button></div>':"")+"</form>"});
     h+="</section>";
@@ -444,6 +490,7 @@ const LC122=(()=>{
         +'<label>Model (optional)<input name="model" maxlength="80" value="'+E(ai?ai.model:"")+'" placeholder="picked by Test"></label>'
         +'<label>API key<input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="'+(ai&&ai.has_key?"leave empty to keep "+E(ai.key_hint):"paste the key")+'"></label></div>'
         +'<div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save</button>'+(ai&&ai.has_key?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aitest>Test</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-aidel>Delete the key</button>':"")+"</div></form>":"")+"</section>";
+    h+=accessHTML()+supportHTML();
     if(w.capture_key)h+='<section class="lc122-card"><h2>Capture endpoint</h2><p class="small muted">Follows and likes have no Instagram webhook. Another tool (Make, Zapier, a phone shortcut) can report them here; each one becomes a lead card with an opener draft (never sent by itself). Keep the key private.</p>'
       +'<code class="lc122-code">POST '+E(w.capture_url)+'</code><code class="lc122-code">{"key":"'+E(w.capture_key)+'","handle":"username","event":"follow","topic":"","post":""}</code><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc122-copytext="'+E(w.capture_key)+'">'+ic("copy")+" Copy the key</button></div></section>";
     return h;
@@ -781,11 +828,14 @@ const LC122=(()=>{
   /* 9.97.0: which Page and Instagram account the Meta login linked, Messenger, missing permissions, a refused token */
   function metaInfoHTML(ig){
     const st=(ig&&ig.stats)||{};if(!ig||!(st.page_id||st.page_name))return"";
-    const miss=st.perm_missing||[],chk=V.metaChk;
+    const chk=V.metaChk,own=isOwner(),known=chk&&chk.ok&&chk.missing,miss=known?chk.missing:st.perm_missing||[],nice=(known?chk.nice:st.perm_nice)||[],extra=(known?chk.extra:st.perm_extra)||[],
+      can={instagram_content_publish:"post reels",instagram_manage_comments:"read comments",instagram_manage_insights:"see reel views",pages_read_user_content:"read comments on your Page"},cannot=nice.filter(p=>can[p]);
     let h="<small>Facebook Page: <b>"+E(st.page_name||st.page_id)+"</b> · Instagram: <b>@"+E(ig.username||"")+"</b> · Messenger: "+(st.messenger?'<span class="lc122-ok">on</span>':'<span class="lc122-err">off</span>')+"</small>";
     if(st.needs_reconnect||ig.status==="error")h+='<small class="lc122-err">'+E(ig.last_error||"Meta refused the Page token: press Reconnect and tick your Page and Instagram account.")+"</small>";
-    if(miss.length)h+='<small class="lc122-err">Missing in your Meta login: '+E(miss.join(", "))+". Add them to the Facebook Login for Business configuration in the Meta app, then Reconnect.</small>";
-    h+='<small class="muted">Messages from people without a role in your Meta app only come in once the app is Live and pages_messaging, pages_read_engagement and instagram_manage_messages have Advanced Access.</small>';
+    if(miss.length)h+='<small class="lc122-err">Missing in your Meta login: '+E(miss.join(", "))+(own?". Add them to the Facebook Login for Business configuration in the Meta app, then Reconnect.":". Press Reconnect and allow every permission.")+"</small>";
+    if(cannot.length)h+='<small class="lc122-err">Not possible yet: '+E(cannot.map(p=>can[p]).join(", "))+(own?". Add "+E(cannot.join(", "))+" to that configuration, then Reconnect.":". Press Reconnect and allow every permission.")+"</small>";
+    if(extra.length&&own)h+='<small class="lc122-err">The configuration also asks for '+E(extra.join(", "))+": this app never uses that. Take it out before Meta checks the app.</small>";
+    h+='<small class="muted">New messages come in by themselves, within 15 minutes; comments and numbers every 6 hours. At once, the second somebody writes: when the Meta app is Live, its webhook is set up and Meta approved the app.</small>';
     if(chk)h+=chk.ok===false?'<small class="lc122-err">'+E(why(chk))+"</small>":'<small class="'+(chk.alive?"lc122-ok":"lc122-err")+'">'+(chk.alive?"Checked: the Page token works"+(chk.healed?" (renewed just now)":""):E(chk.error||"Meta refused the token"))+(!chk.alive&&chk.meta_error?" · Meta: "+E(chk.meta_error):"")+"</small>";
     return h;
   }
@@ -825,7 +875,7 @@ const LC122=(()=>{
     else if(V.ib.ok===false)list+='<p class="lc122-err">'+E(why(V.ib))+"</p>";
     else if(!L.length&&!((V.ib.members||[]).length))list+='<p class="muted small">Nobody here. People come in from DMs and comments (Instagram connected), Sync all DMs, the Import tab or Add lead.</p>';
     else list+=L.map(l=>'<button type="button" class="lc122-ibrow'+(l.id===open?" is-open":"")+(l.unread?" is-unread":"")+'" data-lc122-ibopen="'+E(l.id)+'"><span class="lc122-av">'+E(String(l.handle||l.display_name||"?").charAt(0).toUpperCase())+"</span>"
-      +'<span class="lc122-ibmain"><b>@'+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+'<small class="lc122-ibprev">'+E(lastBy(l))+E(l.last_text||"No messages yet")+"</small></span>"
+      +'<span class="lc122-ibmain"><b>@'+E(l.handle||"unknown")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")+'<small class="lc122-ibprev">'+E(lastBy(l))+E(l.last_text||(l.last_dir?"Message taken back or removed":"No messages yet"))+"</small></span>"
       +'<span class="lc122-ibside"><small>'+E(ago(l.last_at))+"</small>"+(l.unread?'<i class="lc122-dot" title="Unread"></i>':"")+(+l.drafts?'<em class="lc122-ibd">'+ic("pen")+" draft</em>":"")+(l.platform==="tiktok"?'<em class="lc122-ibp">TikTok</em>':l.platform==="facebook"?'<em class="lc122-ibp">Messenger</em>':"")+phaseChip(l)
       +'<em class="lc122-stg">'+(l.outcome?E(l.outcome):+l.stage?l.stage+". "+E(stepName(+l.stage)):"New")+"</em>"+(l.app_tier&&l.app_tier!=="free"?'<em class="lc122-tag is-ok">'+E(TIERN[l.app_tier]||l.app_tier)+"</em>":"")+(l.app_ebook?'<em class="lc122-tag">E-book</em>':"")+((l.tags||[]).includes("new_lead")?'<em class="lc122-tag is-new">New lead · '+(l.platform==="tiktok"?"TT":l.platform==="facebook"?"FB":"IG")+"</em>":"")+((l.tags||[]).includes("dm_funnel")?'<em class="lc122-tag is-ok">In the app</em>':"")+"</span></button>").join("");
     if(V.ib&&(V.ib.members||[]).length)list+='<p class="small muted lc122-ibsep">'+(f.view==="direct"?"Customers who came in directly or through a referral (no DM flow):":"Customers without a DM lead:")+"</p>"+V.ib.members.map(m=>{const a=m.app||{},mm=a.member||{};return'<button type="button" class="lc122-ibrow is-member'+(V.pfEmail===m.email?" is-open":"")+'" data-lc122-member="'+E(m.email)+'"><span class="lc122-av">'+E(String(mm.name||m.email||"?").charAt(0).toUpperCase())+'</span><span class="lc122-ibmain"><b>'+E(mm.name||m.email)+'</b><small class="lc122-ibprev">'+E(m.email)+(mm.attr_platform?" · "+E(mm.attr_platform):"")+(mm.referred?" · referral":"")+'</small></span><span class="lc122-ibside"><em class="lc122-tag is-ok">'+E(TIERN[a.tier]||"Free")+"</em>"+(a.ebook?'<em class="lc122-tag">E-book</em>':"")+(a.trialing?'<em class="lc122-tag is-new">Trial</em>':"")+"</span></button>"}).join("");
@@ -833,17 +883,19 @@ const LC122=(()=>{
     const pfOn=!!(open||V.pfEmail);
     return'<div class="lc122-ib'+(open?" has-open":"")+(pfOn?" has-pf":"")+(V.pfEmail&&!open?" has-member":"")+'">'+list+'<div class="lc122-chat" data-lc122-chat>'+chatHTML()+'</div><aside class="lc122-pfbox" data-lc122-pfbox>'+(pfOn?profileHTML():"")+"</aside></div>";
   }
+  /* 9.130.0 (LC183): a message they took back ("unsend") or you removed shows that, never the words */
+  const bodyOf=m=>m.unsent?'<span class="lc122-gone">'+(m.dir==="in"?"They took this message back.":"You took this message back.")+"</span>":m.removed?'<span class="lc122-gone">Removed from the app.</span>':"<span>"+E(m.body)+"</span>";
   function chatHTML(){
     if(!V.ibId)return'<div class="lc122-chatempty">'+ic("comments")+'<p class="muted">Pick a person on the left to read the chat, see the draft and answer.</p><p class="small muted">Sending from here uses the platform\'s official API, only to people who wrote you, inside the platform\'s reply window, one message at a time, pressed by you. Everything else is Copy & open: you send it in the Instagram or TikTok app yourself.</p></div>';
     const r=V.ibLead;if(!r)return'<p class="muted">Loading…</p>';if(r.ok===false)return'<p class="lc122-err">'+E(why(r))+"</p>";
     const l=r.lead||{},row=((V.ib&&V.ib.leads)||[]).find(x=>x.id===l.id)||{},win=windowOf(Object.assign({can_api:!!l.ext_user_id},l),!!wsSet().human_agent),ro=canEdit()?"":" disabled";
-    const msgs=(r.messages||[]).map(m=>'<div class="lc122-msg '+(m.dir==="in"?"is-in":"is-out")+(m.automated||m.sent_by==="auto"?" is-auto":"")+'"><small class="lc122-by">'+E(whoOf(m,l.handle))+(m.variant?" · version "+E(m.variant):"")+"</small><span>"+E(m.body)+"</span><small>"+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+(m.stage?" · step "+E(m.stage):"")+"</small></div>").join("")||'<p class="muted small">No messages yet.</p>';
+    const msgs=(r.messages||[]).map(m=>'<div class="lc122-msg '+(m.dir==="in"?"is-in":"is-out")+(m.automated||m.sent_by==="auto"?" is-auto":"")+(m.unsent||m.removed?" is-gone":"")+'"><small class="lc122-by">'+E(whoOf(m,l.handle))+(m.variant?" · version "+E(m.variant):"")+"</small>"+bodyOf(m)+"<small>"+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+(m.stage?" · step "+E(m.stage):"")+(m.edited?" · changed by them":"")+(canEdit()&&!m.unsent&&!m.removed?' · <button type="button" class="lc122-rm" data-lc122-rmmsg="'+E(m.id)+'">Remove</button>':"")+"</small></div>").join("")||'<p class="muted small">No messages yet.</p>';
     const pend=(r.drafts||[]).filter(x=>x.status==="pending"),d=pend.find(x=>x.kind==="opener_reply")||pend[0],prof=l.handle?(l.platform==="tiktok"?"https://www.tiktok.com/@"+encodeURIComponent(l.handle):"https://instagram.com/"+encodeURIComponent(l.handle)):"";
     const steps=allN().map(n=>'<option value="'+n+'"'+(+l.stage===n?" selected":"")+">"+(n?n+". "+E(stepName(n)):"0. New")+"</option>").join("");
     return'<div class="lc122-chathead"><button type="button" class="btn btn-quiet btn-sm lc122-back" data-lc122-ibback>'+ic("arrow-left")+'</button><div><b>@'+E(l.handle||"lead")+"</b>"+(l.display_name?" <small>"+E(l.display_name)+"</small>":"")
       +tagLine(l)+'<small class="muted">'+E(l.platform==="tiktok"?"TikTok":l.platform==="facebook"?"Messenger":"Instagram")+" · "+E(SRC[l.source]||l.source)+(prof?' · <a href="'+E(prof)+'" target="_blank" rel="noopener">profile</a>':"")+"</small></div>"
       +'<div class="lc122-chatctl lc122-onbhost"><select data-lc122-ibstage="'+E(l.id)+'"'+ro+">"+steps+'</select>'+(onbOwn()&&canEdit()&&(l.platform==="instagram"||l.platform==="facebook")?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-onblead="'+E(l.id)+'" data-mode="msg" title="Copy a message with their personal app link">'+ic("link")+" App link</button>":"")+'<button type="button" class="btn btn-ghost btn-sm" data-lc122-lead="'+E(l.id)+'" data-lc122-details>'+ic("id-card")+" Details</button></div></div>"
-      +'<p class="lc122-win k-'+win.k+'">'+ic(win.k==="open"?"circle-check":win.k==="human"?"user-pen":"hand")+" "+E(win.t)+"</p>"
+      +'<p class="lc122-win k-'+win.k+'">'+ic(win.k==="open"?"circle-check":win.k==="human"?"user-pen":"hand")+" "+E(win.t)+"</p>"+((l.tags||[]).indexOf("opt_out")>=0?'<p class="lc122-win k-manual">'+ic("hand")+" They asked you to stop. The app sends and drafts nothing for them any more. “Start” from them switches it on again.</p>":"")
       +'<div class="lc122-thread lc122-chatthread" data-lc122-thread>'+msgs+"</div>"
       +(canEdit()?'<div class="lc122-compose" data-lc122-compose data-lc122-handle="'+E(l.handle||"")+'" data-lc122-plat="'+E(l.platform||"instagram")+'"'+(d?' data-lc122-draft="'+E(d.id)+'"':"")+">"
         +(d?'<small class="muted">Draft: '+E((d.kind||"").replace("_"," "))+(d.variant?" · version "+E(d.variant):"")+(d.reason?" · "+E(d.reason):"")+"</small>":'<small class="muted">Write a reply. It goes out only when you press Send.</small>')
@@ -1022,43 +1074,16 @@ const LC122=(()=>{
     if(!canEdit())return"";
     return'<details class="lc122-det lc122-addtr"><summary>'+ic("plus")+' Add a like, follow, story reply or comment by hand</summary><form class="lc122-mini" data-lc122-addtr><select name="trigger">'+TRIG.map(t=>'<option value="'+t[0]+'">'+E(t[1])+"</option>").join("")+'</select><input name="handle" placeholder="@username" required><select name="platform"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select><input name="text" placeholder="Their comment / reply (optional)"><button class="btn btn-ghost btn-sm" type="submit">Add as new lead</button></form><p class="small muted">Instagram sends no webhook for likes and follows: add them here, import a list (Import) or send them from another tool to the capture address (Accounts & AI).</p></details>';
   }
-  /* --- Content concepts --- */
-  const ST={idle:"",scheduled:"Scheduled",container:"Processing on Instagram",published:"Published",error:"Error",manual:"Posted by hand",draft:"In your TikTok inbox",sending:"Sending"};
+  /* --- Content (9.130.0: LC179, one video for every channel) --- */
   function contentHTML(){
-    const r=V.ct;
-    let h='<section class="lc122-card"><h2>'+ic("film")+' Content concepts</h2><p class="small muted">Put a video ready once, then send it per channel: Instagram now or at a time (the server publishes it, also when this page is closed), TikTok as a draft in your TikTok inbox (you add the sound and post it there). Without a connection or permission you get the manual way: copy the caption, open the app.</p>'
-      +(canEdit()?'<details class="lc122-det"'+(r&&r.items&&!r.items.length?" open":"")+'><summary>'+ic("plus")+' New concept</summary><form class="lc122-form" data-lc122-ctform><div class="lc122-grid"><label>Title (for you)<input name="title" maxlength="120" required></label><label>Video address (https, mp4)<input name="video_url" placeholder="https://…/video.mp4"></label></div><label>Caption (Instagram / TikTok)<textarea name="caption" rows="4" maxlength="2200" placeholder="Hook, value, CTA: comment ROADMAP…"></textarea></label><details class="lc122-det"><summary class="small">From the Creator Studio library</summary><label>Library clip id<input name="library_id" placeholder="The clip id from the Creator Studio cloud"></label></details><div class="btn-row"><button class="btn btn-primary btn-sm" type="submit">Save concept</button></div></form></details>':"")+"</section>";
-    if(!r)return h+'<p class="muted">Loading…</p>';
-    if(r.ok===false)return h+'<p class="lc122-err">'+E(why(r))+"</p>";
-    const now=new Date(Date.now()+3600e3),pad=n=>String(n).padStart(2,"0"),dflt=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+"T"+pad(now.getHours())+":00";
-    (r.items||[]).forEach(c=>{
-      const ig=c.ig||{},tt=c.tt||{},igs=ig.status||"idle",tts=tt.status||"idle";
-      h+='<section class="lc122-card lc122-ct" data-lc122-ct="'+E(c.id)+'"><div class="lc122-h"><h2>'+E(c.title||"Concept")+'</h2><small class="muted">'+E(ago(c.created_at))+"</small></div>"
-        +(c.caption?'<p class="small lc122-pre">'+E(c.caption)+"</p>":"")+(c.video_url?'<p class="small"><a href="'+E(c.video_url)+'" target="_blank" rel="noopener">'+ic("film")+" Video</a></p>":c.library_id?'<p class="small muted">Library clip '+E(c.library_id)+"</p>":'<p class="small lc122-err">No video yet: edit the concept.</p>')
-        +'<div class="lc122-two"><div class="lc122-ch"><b>'+ic("instagram")+" Instagram</b> "+(ST[igs]?'<em class="lc122-tag'+(igs==="error"?" is-bad":igs==="published"?" is-ok":"")+'">'+E(ST[igs])+"</em>":"")
-          +(igs==="scheduled"&&ig.at?'<small> for '+E(new Date(ig.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small>":"")+(ig.error?'<small class="lc122-err">'+E(ig.error)+"</small>":"")+(ig.permalink?'<small><a href="'+E(ig.permalink)+'" target="_blank" rel="noopener">Open the post</a></small>':"")
-          +(canEdit()&&igs!=="published"&&igs!=="container"?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-igpub>'+ic("paper-plane")+' Publish now</button></div><div class="btn-row"><input type="datetime-local" data-lc122-igat value="'+E(dflt)+'"><button type="button" class="btn btn-ghost btn-sm" data-lc122-igsch>'+ic("clock")+" Schedule at</button></div>":"")
-          +(canEdit()&&igs==="scheduled"?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ctmark="ig|idle">Cancel the schedule</button>':"")
-          +(canEdit()&&igs==="container"?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-igcheck>'+ic("rotate")+" Check now</button>":"")
-          +'<div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctcopy="instagram">'+ic("copy")+" Copy caption & open</button>"+(canEdit()&&igs!=="published"?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ctmark="ig|manual">I posted it</button>':"")+"</div></div>"
-        +'<div class="lc122-ch"><b>'+ic("tiktok")+" TikTok</b> "+(ST[tts]?'<em class="lc122-tag'+(tts==="error"?" is-bad":tts==="draft"?" is-ok":"")+'">'+E(ST[tts])+"</em>":"")+(tt.error?'<small class="lc122-err">'+E(tt.error)+"</small>":"")
-          +(canEdit()&&tts!=="draft"&&tts!=="manual"?'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc122-ttdraft>'+ic("upload")+" Upload as draft</button></div>":"")
-          +'<div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctcopy="tiktok">'+ic("copy")+" Copy caption & open</button>"+(canEdit()&&tts!=="manual"?'<button type="button" class="btn btn-quiet btn-sm" data-lc122-ctmark="tt|manual">I posted it</button>':"")+"</div></div></div>"
-        +(canEdit()?'<div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctedit>'+ic("pen")+' Edit</button><button type="button" class="btn btn-quiet btn-sm" data-lc122-ctdel>'+ic("trash")+" Delete</button></div>":"")+"</section>";
-    });
-    if(!(r.items||[]).length)h+='<p class="muted small">No concepts yet.</p>';
-    return h;
-  }
-  async function contentAct(btn,path,body,okMsg){
-    btn.disabled=true;say("Working…");const r=await fn(path,body);btn.disabled=false;
-    if(r.ok)say(r.note||okMsg,"good");else say((r.error||"Not done.")+(r.manual?" Use Copy caption & open.":""),"bad");
-    V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return r;
+    const put=(a,r)=>{a.items=r&&r.ok!==false?r.items||[]:null;a.error=r&&r.ok===false?why(r):"";return a};
+    const a=put({ws:WS,can:canEdit(),accounts:(S&&S.accounts)||[],rpc:rpc,fn:fn,go:()=>{tab="accounts";lsSet("lc122-tab",tab);paint();loadTab()}},V.ct);a.reload=async()=>{V.ct=await rpc("smm_content_list",{p_ws:a.ws});put(a,V.ct)};
+    return LC179.html(a);
   }
   function bodyHTML(){
-    if(!allowed())return'<p class="muted">The Social Media Manager is part of the Business tools.</p>';
     if(!B)return'<p class="muted">Loading…</p>';
     if(B.ok===false)return'<p class="lc122-err">'+E(why(B))+"</p>";
-    if(!WS)return'<p class="muted">No workspace yet. Business partners get one automatically; ask Kyenzo if yours is missing.</p>';
+    if(!WS)return'<p class="muted">No workspace yet. Ask Kyenzo.</p>';
     if(!S)return'<p class="muted">Loading…</p>';
     if(S.ok===false)return'<p class="lc122-err">'+E(why(S))+"</p>";
     return({inbox:inboxHTML,queue:queueHTML,bulk:bulkHTML,overview:overviewHTML,playbook:playbookHTML,content:contentHTML,steps:playbookHTML,leads:leadsHTML,drafts:draftsHTML,automations:autoHTML,ab:abHTML,corpus:corpusHTML,analysis:analysisHTML,accounts:accountsHTML,log:logHTML,import:importHTML}[tab]||overviewHTML)();
@@ -1262,7 +1287,9 @@ const LC122=(()=>{
       +ta("tried","The question after their +200 Elo answer",2)+SCRIPT_KEYS.map(k=>ta(k[0],"When they tried: "+k[1],3)).join("")
       +'<div class="btn-row"><button class="btn btn-ghost btn-sm" type="submit">Save the script</button></div></form></section>';
   }
-  function pageHTML(){return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
+  function pageHTML(){
+    if((!allowed()&&!((B&&B.workspaces)||[]).length)||(B&&B.ok!==false&&!B.admin&&!(B.workspaces||[]).length))return'<section class="lc122">'+gateHTML()+"</section>";
+    return'<section class="lc122">'+head()+'<div class="lc122-body" data-lc122-body>'+bodyHTML()+"</div></section>"}
   /* 9.95.0: TikTok's own login page only says "client_key": this panel says what TikTok accepts and what to fix */
   let TTCHK=null;
   function ttCheckHTML(){const c=TTCHK;if(!c)return"";
@@ -1282,7 +1309,7 @@ const LC122=(()=>{
     const r=await rpc("smm_lead_get",{p_ws:WS,p_lead:id});
     if(!r||r.ok===false||!r.lead){say(why(r),"bad");return}
     const l=r.lead,ro=canEdit()?"":" disabled",ai=S&&S.ai&&S.ai.has_key;
-    const msgs=(r.messages||[]).map(m=>'<div class="lc122-msg '+(m.dir==="in"?"is-in":"is-out")+'"><span>'+E(m.body)+"</span><small>"+E(ago(m.at))+(m.automated?" · auto":"")+(m.variant?" · "+E(m.variant):"")+(m.stage?" · step "+E(m.stage):"")+"</small></div>").join("")||'<p class="muted small">No messages yet.</p>';
+    const msgs=(r.messages||[]).map(m=>'<div class="lc122-msg '+(m.dir==="in"?"is-in":"is-out")+(m.unsent||m.removed?" is-gone":"")+'">'+bodyOf(m)+"<small>"+E(ago(m.at))+(m.automated?" · auto":"")+(m.variant?" · "+E(m.variant):"")+(m.stage?" · step "+E(m.stage):"")+"</small></div>").join("")||'<p class="muted small">No messages yet.</p>';
     const pend=(r.drafts||[]).filter(d=>d.status==="pending");
     const html='<div class="lc122-sheet"><p class="small muted">'+E(SRC[l.source]||l.source)+(l.source_topic?" · "+E(l.source_topic):"")+" · since "+E(new Date(l.created_at).toLocaleDateString("en-GB"))+(l.platform==="instagram"&&l.handle?' · <a href="https://instagram.com/'+E(encodeURIComponent(l.handle))+'" target="_blank" rel="noopener">profile</a>':"")+"</p>"
       +'<form data-lc122-leadform data-id="'+E(l.id)+'" class="lc122-form"><div class="lc122-grid"><label>Step<select name="stage"'+ro+">"+allN().map(n=>'<option value="'+n+'"'+(+l.stage===n?" selected":"")+">"+(n?n+". "+E(stepName(n)):"0. New")+"</option>").join("")+"</select></label>"
@@ -1296,7 +1323,8 @@ const LC122=(()=>{
       +"<h3>Conversation</h3><div class=\"lc122-thread\">"+msgs+"</div>"
       +(canEdit()?'<form data-lc122-logmsg data-id="'+E(l.id)+'" class="lc122-mini"><select name="dir"><option value="in">They wrote</option><option value="out">I wrote</option></select><input name="body" placeholder="Log a message sent outside the app"><button class="btn btn-ghost btn-sm" type="submit">Log</button></form>':"")
       +"<h3>Drafts</h3>"+(pend.length?pend.map(d=>draftHTML(d,l)).join(""):'<p class="muted small">No pending drafts.</p>')
-      +(canEdit()&&ai?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aidraft="'+E(l.id)+'">'+ic("wand-magic-sparkles")+" Draft the next message</button><div data-lc122-aiout></div>":"")+"</div>";
+      +(canEdit()&&ai?'<button type="button" class="btn btn-ghost btn-sm" data-lc122-aidraft="'+E(l.id)+'">'+ic("wand-magic-sparkles")+" Draft the next message</button><div data-lc122-aiout></div>":"")
+      +(canEdit()?'<details class="lc122-det"><summary class="small">They ask you to remove their data</summary><p class="small muted">Empties everything this app knows about this person: the messages, name, notes, tags and rating. The chat in Instagram, Messenger or TikTok stays there. This cannot be undone.</p><button type="button" class="btn btn-ghost btn-sm lc122-forget" data-lc122-forget="'+E(l.id)+'">'+ic("user-slash")+" Remove this person</button></details>":"")+"</div>";
     /* an open lead card is refreshed in place (the app never stacks two sheets with the same title, LC88) */
     const live=V.sheet&&V.sheet.el&&V.sheet.el.isConnected&&!V.sheet.el.closest(".is-closing");
     const funnel=()=>{try{if(typeof LC137!=="undefined"){const fh=Q("[data-lc137-leadhost]",V.sheet&&V.sheet.el||D);if(fh)LC137.leadPanel(fh,WS,id,canEdit())}}catch(e){}};
@@ -1363,16 +1391,6 @@ const LC122=(()=>{
     if(t.closest("[data-lc122-opcancel]")){V.opNew=null;paint();return}
     const opd=t.closest("[data-lc122-opdel]");if(opd){if(!confirm("Delete this opener? Leads keep their messages."))return;const r=await rpc("smm_opener_delete",{p_ws:WS,p_id:opd.getAttribute("data-lc122-opdel")});say(r.ok?"Deleted.":why(r),r.ok?"":"bad");if(r.ok)await reloadPlaybook();return}
     const gb=t.closest("[data-lc122-genb]");if(gb){await genB(gb);return}
-    const ctx9=t.closest("[data-lc122-ct]"),cid=ctx9&&ctx9.getAttribute("data-lc122-ct");
-    if(cid&&t.closest("[data-lc122-igpub]")){if(!confirm("Publish this on Instagram now?"))return;await contentAct(t.closest("button"),"/content/ig",{ws:WS,id:cid},"Published on Instagram.");return}
-    if(cid&&t.closest("[data-lc122-igsch]")){const v=(Q("[data-lc122-igat]",ctx9)||{}).value;if(!v){say("Pick a date and time.","bad");return}const at=new Date(v);if(isNaN(at)||at.getTime()<Date.now()+60e3){say("Pick a time in the future.","bad");return}await contentAct(t.closest("button"),"/content/ig",{ws:WS,id:cid,at:at.toISOString()},"Scheduled: the server publishes it at "+at.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+".");return}
-    if(cid&&t.closest("[data-lc122-igcheck]")){await contentAct(t.closest("button"),"/content/check",{ws:WS,id:cid},"Checked.");return}
-    if(cid&&t.closest("[data-lc122-ttdraft]")){await contentAct(t.closest("button"),"/content/tt",{ws:WS,id:cid},"In your TikTok inbox: open TikTok, add the sound and post it.");return}
-    const cm=t.closest("[data-lc122-ctmark]");if(cid&&cm){const [ch,stt]=cm.getAttribute("data-lc122-ctmark").split("|");const r=await rpc("smm_content_mark",{p_ws:WS,p_id:cid,p_channel:ch,p_status:stt});say(r.ok?"Saved.":why(r),r.ok?"good":"bad");V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return}
-    const ccp=t.closest("[data-lc122-ctcopy]");if(cid&&ccp){const c=((V.ct&&V.ct.items)||[]).find(x=>x.id===cid)||{};let ok=false;try{ok=await copyText(c.caption||"")}catch(x){}say(ok?"Caption copied: paste it in the app.":"Copy the caption by hand.");window.open(ccp.getAttribute("data-lc122-ctcopy")==="tiktok"?"https://www.tiktok.com/upload":"https://www.instagram.com/","_blank","noopener");if(c.video_url)window.open(c.video_url,"_blank","noopener");return}
-    if(cid&&t.closest("[data-lc122-ctdel]")){if(!confirm("Delete this concept?"))return;const r=await rpc("smm_content_delete",{p_ws:WS,p_id:cid});say(r.ok?"Deleted.":r.error==="busy"?"Instagram is still processing it: wait a moment.":why(r),r.ok?"":"bad");V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return}
-    if(cid&&t.closest("[data-lc122-ctedit]")){const c=((V.ct&&V.ct.items)||[]).find(x=>x.id===cid)||{};const tl=prompt("Title",c.title||"");if(tl==null)return;const cap=prompt("Caption",c.caption||"");if(cap==null)return;const vu=prompt("Video address (https)",c.video_url||"");if(vu==null)return;
-      const r=await rpc("smm_content_save",{p_ws:WS,p_item:{id:cid,title:tl,caption:cap,video_url:vu.trim(),library_id:c.library_id||""}});say(r.ok?"Saved.":r.error==="url"?"The video address must start with https://":why(r),r.ok?"good":"bad");V.ct=await rpc("smm_content_list",{p_ws:WS});paint();return}
     const isn=t.closest("[data-lc122-ibsend]");if(isn){const w=windowOf(Object.assign({can_api:!!((V.ibLead&&V.ibLead.lead)||{}).ext_user_id},(V.ibLead&&V.ibLead.lead)||{}),!!wsSet().human_agent);composeSend(isn,w.k==="manual"?"copy":"send");return}
     const icp=t.closest("[data-lc122-ibcopy]");if(icp){composeSend(icp,"copy");return}
     const ist=t.closest("[data-lc122-ibsent]");if(ist){composeSend(ist,"sent");return}
@@ -1409,6 +1427,10 @@ const LC122=(()=>{
       if(r.ok&&r.text){const ta=Q("textarea",d.el);if(ta)ta.value=r.text;say("Rephrased. Check it, then send.","good")}else say("AI: "+(r.error||"no answer"),"bad");return}
     const ad=t.closest("[data-lc122-aidraft]");if(ad){ad.disabled=true;const r=await fn("/ai",{ws:WS,action:"draft",lead:ad.getAttribute("data-lc122-aidraft")});ad.disabled=false;
       const out=Q("[data-lc122-aiout]");if(out)out.innerHTML=r.ok?'<div class="lc122-pre">'+E(r.text)+'</div><button type="button" class="btn btn-ghost btn-sm" data-lc122-copytext="'+E(r.text)+'">'+ic("copy")+" Copy</button>":'<p class="lc122-err">'+E(r.error||"No answer")+"</p>";return}
+    const ac=t.closest("[data-lc122-aclcopy]");if(ac){const p=((V.acl&&V.acl.people)||[])[+ac.getAttribute("data-lc122-aclcopy")];let ok=false;if(p)try{ok=await copyText(invite(p))}catch(x){}say(ok?"Copied. Paste it in a message.":"Could not copy.",ok?"good":"bad");return}
+    const as=t.closest("[data-lc122-aclstop],[data-lc122-aclon]");if(as){const stop=as.hasAttribute("data-lc122-aclstop"),em=as.getAttribute(stop?"data-lc122-aclstop":"data-lc122-aclon");
+      if(stop&&!confirm("Stop the access of "+em+"? The workspace closes and its accounts rest. Nothing in it is lost: switch it on again and it goes on."))return;
+      const r=await rpc("smm_access_set",{p_email:em,p_name:"",p_on:!stop});say(r&&r.ok?(stop?"Access stopped.":"Access is on again."):why(r||{}),r&&r.ok?"good":"bad");V.acl=await rpc("smm_access_list",{});paint();return}
     const ct=t.closest("[data-lc122-copytext]");if(ct){let ok=false;try{ok=await copyText(ct.getAttribute("data-lc122-copytext"))}catch(x){}say(ok?"Copied.":"Could not copy.");return}
     const tc=t.closest("[data-lc122-ttcheck]");if(tc){const r=await fn("/connect",{ws:WS,platform:"tiktok_check"});TTCHK=r.check||{ready:false,error:r.error};paint();return}
     const cn=t.closest("[data-lc122-connect]");if(cn){const pf=cn.getAttribute("data-lc122-connect"),r=await fn("/connect",{ws:WS,platform:pf,basic:cn.getAttribute("data-basic")==="1"});
@@ -1416,7 +1438,10 @@ const LC122=(()=>{
       if(r.ok&&r.url){if(pf==="tiktok"&&r.mode==="sandbox")say("Sandbox key: log in with a TikTok account that is a target user of the sandbox.");setTimeout(()=>{location.href=r.url},pf==="tiktok"?900:0)}
       else{say(r.error||"Could not start the connection.","bad");if(r.check)paint()}return}
     if(t.closest("[data-lc122-sync]")){const pf=t.closest("[data-lc122-sync]").getAttribute("data-lc122-sync")||"";say("Syncing…");const r=await fn("/sync",pf?{ws:WS,platform:pf}:{ws:WS});say(r.ok?"Synced "+nf(r.posts)+" posts.":"Sync: "+(r.error||"?"),r.ok?"good":"bad");refreshAfter();return}
-    const dc=t.closest("[data-lc122-disc]");if(dc){if(!confirm("Disconnect this account? Its token is deleted; leads stay."))return;const r=await rpc("smm_account_disconnect",{p_ws:WS,p_platform:dc.getAttribute("data-lc122-disc")});say(r.ok?"Disconnected.":why(r),r.ok?"":"bad");refreshAfter();return}
+    const rm=t.closest("[data-lc122-rmmsg]");if(rm){if(!confirm("Remove this message from the app? It stays in the platform's own chat."))return;const r=await rpc("smm_message_remove",{p_ws:WS,p_id:+rm.getAttribute("data-lc122-rmmsg")});say(r.ok?"Removed from the app.":why(r),r.ok?"":"bad");if(r.ok&&V.ibId){V.ibLead=await rpc("smm_lead_get",{p_ws:WS,p_lead:V.ibId});paint()}return}
+    const fg=t.closest("[data-lc122-forget]");if(fg){if(!confirm("Remove everything about this person? This cannot be undone."))return;const r=await rpc("smm_lead_forget",{p_ws:WS,p_lead:fg.getAttribute("data-lc122-forget"),p_confirm:true});say(r.ok?"Done. "+nf(r.messages||0)+" messages emptied.":why(r),r.ok?"":"bad");if(r.ok){V.sheetLead=null;try{if(V.sheet)V.sheet.close()}catch(x){}V.ibId=null;V.ibLead=null;await refreshAfter()}return}
+    /* 9.130.0: also ends it at the platform (functions/social/smm.js, disconnect); the database part alone when the server gives no answer */
+    const dc=t.closest("[data-lc122-disc]");if(dc){const pf=dc.getAttribute("data-lc122-disc");if(!confirm("Disconnect this account? The connection ends at the platform too"+(pf==="youtube"||pf==="tiktok"?", and its videos and numbers leave the app.":". Your leads and chats stay.")))return;let r=await fn("/disconnect",{ws:WS,platform:pf});if(!r||r.ok===false&&!/not_allowed|not_connected/.test(String(r.error||"")))r=await rpc("smm_account_disconnect",{p_ws:WS,p_platform:pf});say(r.ok?"Disconnected.":why(r),r.ok?"":"bad");refreshAfter();return}
     if(t.closest("[data-lc122-aitest]")){say("Testing the key…");const r=await fn("/ai",{ws:WS,action:"test"});say(r.ok?"The key works ("+r.model+").":"The provider said: "+(r.error||"?"),r.ok?"good":"bad");refreshAfter();return}
     if(t.closest("[data-lc122-aidel]")){if(!confirm("Delete the AI key? It is removed from the vault."))return;const r=await rpc("smm_ai_delete",{p_ws:WS});say(r.ok?"Key deleted.":why(r),r.ok?"":"bad");refreshAfter();return}
     if(t.closest("[data-lc122-aiana]")){const b=t.closest("button");b.disabled=true;say("The AI is reading the numbers…");const r=await fn("/ai",{ws:WS,action:"analyze",days:+(V.days||60)});b.disabled=false;
@@ -1444,6 +1469,7 @@ const LC122=(()=>{
   async function onChange(e){
     const t=e.target;if(!t||!t.closest||!t.closest("[data-lc122-page]"))return;
     if(t.matches("[data-lc122-ws]")){WS=t.value;V={};S=null;paint();loadState();return}
+    if(t.matches("[data-lc122-supportsw]")){const on=t.checked,r=await rpc("smm_support_access",{p_ws:WS,p_on:on});if(r&&r.ok){S.workspace.settings=Object.assign({},S.workspace.settings||{},{support_access:on});say(on?"Lanckriet Chess can look in now.":"Only you can open it again.","good")}else say(why(r||{}),"bad");paint();return}
     if(t.matches("[data-lc122-onbsrc]")){V.onbSrc=t.value==="other"?"other-source":t.value;paint();return}
     if(t.matches("[data-lc122-onbv]")){V.onbV=t.value;paint();return}
     if(t.matches("[data-lc122-onbother]")){V.onbSrc=onbSlug(t.value);paint();return}
@@ -1470,6 +1496,13 @@ const LC122=(()=>{
   const kv=txt=>{const o={};String(txt||"").split(/\r?\n/).forEach(l=>{const i=l.indexOf(":");if(i<1)return;const k=l.slice(0,i).trim().toLowerCase(),v=l.slice(i+1).split(",").map(s=>s.trim()).filter(Boolean);if(k&&v.length)o[k]=v});return o};
   async function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const val=n=>{const x=f.elements[n];return x?(x.type==="checkbox"?x.checked:x.value):undefined};
+    if(f.matches("[data-lc122-login]")){e.preventDefault();const m=Q("[data-lc122-loginmsg]",f),b=Q("button[type=submit]",f);if(b)b.disabled=true;if(m)m.textContent="Logging in…";
+      const r=await LC26.sync.password(val("email"),val("password"));f.elements.password.value="";if(b)b.disabled=false;
+      if(!r.ok){if(m)m.textContent=r.error;return}
+      B=null;try{await LC39.signedIn(r.email)}catch(x){}return}
+    if(f.matches("[data-lc122-aclform]")){e.preventDefault();const r=await rpc("smm_access_set",{p_email:val("email"),p_name:val("name"),p_on:true});
+      if(!r||!r.ok){say(r&&r.error==="email"?"That is not an e-mail address.":why(r||{}),"bad");return}
+      V.acl=await rpc("smm_access_list",{});say("Done. Copy the invite and send it.","good");paint();return}
     if(f.matches("[data-lc122-qimp]")){e.preventDefault();qImport(f);return}
     if(f.matches("[data-lc122-onbq]")){e.preventDefault();V.onbQ=String(val("q")||"").trim();V.onbLeads=null;paint();await loadOnb();paint();return}
     if(f.matches("[data-lc122-onbtpl]")){e.preventDefault();const r=await rpc("smm_onboard_msg_save",{p_ws:WS,p_personal:val("p"),p_general:val("g")});
@@ -1494,8 +1527,6 @@ const LC122=(()=>{
     if(f.matches("[data-lc122-mlead]")){e.preventDefault();const r=await rpc("smm_member_lead",{p_ws:WS,p_email:V.pfEmail,p_handle:String(val("handle")||"").replace(/^@/,""),p_platform:"instagram"});say(r.ok?"DM lead made.":r.error==="handle"?"Add their Instagram username.":why(r),r.ok?"good":"bad");if(r.ok){await loadInbox(false);openChat(r.lead)}return}
     if(f.matches("[data-lc122-addtr]")){e.preventDefault();const r=await rpc("smm_trigger_add",{p_ws:WS,p_trigger:val("trigger"),p_platform:val("platform"),p_handle:String(val("handle")||"").replace(/^@/,""),p_text:val("text")||"",p_topic:""});
       say(r.ok?(r.draft?"New lead with its opener as the draft.":"New lead (no opener for this trigger yet: write one in the Playbook)."):r.error==="handle"?"That username does not look right.":why(r),r.ok?"good":"bad");if(r.ok){f.reset();V.ibf=Object.assign({},V.ibf||{},{view:"new"});await loadInbox(false);openChat(r.lead)}return}
-    if(f.matches("[data-lc122-ctform]")){e.preventDefault();const r=await rpc("smm_content_save",{p_ws:WS,p_item:{title:val("title"),caption:val("caption"),video_url:String(val("video_url")||"").trim(),library_id:val("library_id")||""}});
-      say(r.ok?"Concept saved.":r.error==="url"?"The video address must start with https://":r.error==="texts"?"Give it a title or a caption.":why(r),r.ok?"good":"bad");if(r.ok){V.ct=await rpc("smm_content_list",{p_ws:WS});paint()}return}
     if(f.matches("[data-lc122-filter]")){e.preventDefault();const o={};if(val("q"))o.q=val("q");if(val("stage")!=="")o.stage=+val("stage");if(val("source"))o.source=val("source");if(val("intent"))o.intent=val("intent");if(val("pinned"))o.pinned=true;if(val("active"))o.active=true;V.filter=o;V.leads=null;paint();loadTab();return}
     if(f.matches("[data-lc122-auto]")){e.preventDefault();const k=f.getAttribute("data-lc122-auto"),cur=((S.automations||{})[k]||{}).config||{},c=Object.assign({},cur);
       if(k==="comment_reply"){c.keywords=String(val("keywords")||"").split(",").map(s=>s.trim()).filter(Boolean).slice(0,30);c.any_comment=!!val("any_comment");c.public_reply=!!val("public_reply");c.public_templates=String(val("public_templates")||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,10);c.dm_template=val("dm_template")}
@@ -1548,8 +1579,8 @@ const LC122=(()=>{
   function mount(view){
     tab=lsGet("lc122-tab","inbox");if(tab==="steps")tab="playbook";if(!TABS.some(t=>t[0]===tab))tab="inbox";
     view.innerHTML='<div data-lc122-page>'+pageHTML()+"</div>";
-    try{const h=String(location.hash||""),m=h.match(/[?&](connected|error)=([^&]*)/);if(m){const pl=/tiktok/.test(h)?"TikTok":"Instagram";say(m[1]==="connected"?pl+" is connected.":pl+" not connected: "+decodeURIComponent(m[2])+" (the reason is also in Activity).",m[1]==="connected"?"good":"bad");history.replaceState(null,"",location.pathname+location.search+"#"+ROUTE);tab="accounts"}}catch(e){}
-    if(allowed())boot();
+    try{const h=String(location.hash||""),m=h.match(/[?&](connected|error)=([^&]*)/);if(m){const pl=/tiktok/.test(h)?"TikTok":/youtube/.test(h)?"YouTube":"Instagram";say(m[1]==="connected"?pl+" is connected.":pl+" not connected: "+decodeURIComponent(m[2])+" (the reason is also in Activity).",m[1]==="connected"?"good":"bad");history.replaceState(null,"",location.pathname+location.search+"#"+ROUTE);tab="accounts"}}catch(e){}
+    if(allowed()||mail())boot();
     const iv=setInterval(async()=>{try{
       if(tab!=="inbox"||!WS||D.visibilityState!=="visible"||!Q("[data-lc122-page]"))return;
       const ta=Q("[data-lc122-compose] textarea"),typing=ta&&(D.activeElement===ta||ta.value!==ta.defaultValue);
@@ -1561,7 +1592,7 @@ const LC122=(()=>{
   }
   function css(){
     if(Q("#lc122-css"))return;const s=D.createElement("style");s.id="lc122-css";
-    s.textContent=".lc122{display:grid;gap:12px;max-width:1100px;margin:0 auto;min-width:0}.lc122 h1{margin:2px 0}.lc122-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
+    s.textContent=".lc122-login{max-width:460px;margin:24px auto;padding:22px 18px;gap:12px}.lc122-login h1{font-size:22px;margin:0}.lc122-login p{margin:0}.lc122-or{text-align:center}.lc122-login .btn{min-height:48px}.lc122{display:grid;gap:12px;max-width:1100px;margin:0 auto;min-width:0}.lc122 h1{margin:2px 0}.lc122-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
       +".lc122-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end}.lc122-ws{display:grid;gap:4px;font-size:13px;color:#cbd5e1}"
       +".lc122-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:6px}.lc122-groups button{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:48px;padding:6px 4px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:800;font-size:13px}.lc122-groups button[aria-selected=true]{background:#38bdf8;color:#0f172a;border-color:#38bdf8}.lc122-groups em{font-style:normal;background:#0f172a;color:#38bdf8;border-radius:999px;padding:0 6px;font-size:11px}@media(max-width:520px){.lc122-groups{grid-template-columns:repeat(3,minmax(0,1fr))}.lc122-groups span{font-size:12px}}.lc122-tabs button[hidden]{display:none}"
       +".lc122-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.lc122-tabs button{flex:0 0 auto;display:flex;gap:6px;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:700;font-size:14px}"
@@ -1580,7 +1611,7 @@ const LC122=(()=>{
       +".lc122-pfbox{display:none;min-width:0}.lc122-ib.has-pf .lc122-pfbox{display:block}.lc122-pf{display:grid;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:10px 12px}.lc122-pf p{margin:0}.lc122-pfg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lc122-pfg .lc122-kc b{font-size:18px}"
       +"@media (min-width:1100px){.lc122-ib.has-pf{grid-template-columns:280px minmax(0,1fr) 270px!important}}@media (max-width:1099px){.lc122-ib.has-member .lc122-chat{display:none}.lc122-ib.has-pf:not(.has-member) .lc122-pfbox{grid-column:1/-1}}"
       +".lc122-ibrow.is-member{opacity:.95;border-style:dashed}.lc122-ibsep{margin:8px 4px 2px}.lc122-addtr{margin:4px 0}.lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 140px}"
-      +".lc122-ct .lc122-ch{display:grid;gap:6px;align-content:start}.lc122-km .lc122-tbl td{vertical-align:middle}.lc122-kmini{display:grid;gap:4px;margin:4px 0 8px}"
+      +".lc122-km .lc122-tbl td{vertical-align:middle}.lc122-kmini{display:grid;gap:4px;margin:4px 0 8px}"
       +".lc122-note{margin:0;padding:8px 12px;border-radius:10px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);font-size:13.5px}.lc122-err{color:#fbbf24}.lc122-ok{color:#4ade80}"
       +".lc122-leads{display:grid;gap:6px}.lc122-onbwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.lc122-onbwrap>.lc122-onbmade{grid-column:1/-1}.lc122-onbbtn{align-self:center;white-space:nowrap}.lc122-onb{margin-bottom:12px;border-color:#38bdf8}.lc122-onb h3{margin:0}.lc122-onb h4{margin:4px 0;font-size:14px;color:#38bdf8}.lc122-onbpart{display:grid;gap:6px;border-top:1px solid #334155;padding-top:8px}.lc122-onbpart p{margin:0}.lc122-onbrow2{display:flex;gap:10px;flex-wrap:wrap}.lc122-onbrow2 label{display:grid;gap:2px}.lc122-onburl,.lc122-onbmade input{width:100%;min-width:0;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:7px 9px;font:inherit;font-size:13px}.lc122-onblist{display:grid;gap:6px;max-height:420px;overflow:auto}.lc122-onbli{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;border:1px solid #334155;border-radius:10px;padding:7px 9px;background:#0f172a}.lc122-onbli>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc122-onbli .lc122-onbmade,.lc122-onbli .lc122-err{grid-column:1/-1;margin:0}.lc122-onbmade{display:grid;gap:4px;color:#94a3b8}.lc122-onbtpl textarea{width:100%}@media(max-width:560px){.lc122-onbli,.lc122-onbwrap{grid-template-columns:1fr}.lc122-onbli .btn-row{justify-content:flex-start}}.lc122-lead{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;color:#e2e8f0;cursor:pointer;min-width:0}"
       +".lc122-lead.is-pin{border-color:#fbbf24}.lc122-lead small{grid-column:1/-1;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc122-lead em{font-style:normal;color:#38bdf8}.lc122-lead em.is-pin{color:#fbbf24}"
@@ -1596,7 +1627,7 @@ const LC122=(()=>{
       +".lc122-acc{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #334155;border-radius:12px;background:#0f172a;padding:10px 12px}.lc122-acc small{display:block;color:#94a3b8}"
       +".lc122-ttchk{flex-basis:100%;border-top:1px solid #334155;padding-top:8px;font-size:13px}.lc122-ttchk ul{margin:6px 0;padding:0;list-style:none}.lc122-ttchk li{color:#cbd5e1;margin:3px 0;overflow-wrap:anywhere}.lc122-ttchk li.is-ok{color:#4ade80}.lc122-ttchk li.is-bad{color:#f87171}"
       +".lc122-mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lc122-mini input{flex:1 1 120px;min-width:0}.lc122-code{display:block;background:#0f172a;border-radius:8px;padding:6px 8px;font-size:12.5px;overflow-wrap:anywhere}"
-      +".lc122-thread{display:grid;gap:6px;max-height:340px;overflow:auto;padding:4px}.lc122-msg{max-width:85%;padding:7px 10px;border-radius:12px;display:grid;gap:2px;font-size:14px;overflow-wrap:anywhere}.lc122-msg.is-in{background:#334155;justify-self:start}.lc122-msg.is-out{background:#0c4a6e;justify-self:end}.lc122-msg small{color:#94a3b8;font-size:11px}"
+      +".lc122-thread{display:grid;gap:6px;max-height:340px;overflow:auto;padding:4px}.lc122-msg{max-width:85%;padding:7px 10px;border-radius:12px;display:grid;gap:2px;font-size:14px;overflow-wrap:anywhere}.lc122-msg.is-in{background:#334155;justify-self:start}.lc122-msg.is-out{background:#0c4a6e;justify-self:end}.lc122-msg small{color:#94a3b8;font-size:11px}.lc122-msg.is-gone{background:none;border:1px dashed #334155}.lc122-gone{color:#94a3b8;font-style:italic}.lc122-rm{background:none;border:0;padding:4px 2px;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer}.lc122-rm:hover{color:#fca5a5}"
       +".lc122-sheet{display:grid;gap:8px}.lc122-pb{height:8px;border-radius:6px;background:#0f172a;overflow:hidden;margin-top:6px}.lc122-pb i{display:block;height:8px;background:#38bdf8;border-radius:6px}"
       +".lc122-cc .is-chal{border-color:#38bdf8}.lc122-cc.is-proposed{border-color:#fbbf24}.lc122-cc textarea{min-height:90px}.lc122-hyp td:first-child{color:#94a3b8;white-space:nowrap;width:1%}.lc122-rules li.sev3{color:#fde68a}"
       +".lc122-kcc{display:grid;gap:4px;margin:8px 0;padding:10px 12px;border:1px solid #334155;border-radius:12px;background:#1e293b}.lc122-ccwrap{display:grid;gap:10px}.lc122-ov-cc .lc122-cc{background:#0f172a}.lc122-det summary{cursor:pointer}@media(max-width:520px){.lc122-st{grid-template-columns:110px 1fr 30px}.lc122-tabs span{font-size:13px}}"
@@ -1613,9 +1644,12 @@ const LC122=(()=>{
       D.addEventListener("dragover",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(z){e.preventDefault();z.classList.add("is-over")}});
       D.addEventListener("dragleave",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(z)z.classList.remove("is-over")});
       D.addEventListener("drop",e=>{const z=e.target&&e.target.closest&&e.target.closest("[data-lc122-qdrop]");if(!z)return;e.preventDefault();z.classList.remove("is-over");if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)qFiles([...e.dataTransfer.files])});
+      window.__lcTool=toolOn;   /* Nav5: the Business menu for somebody who has only this tool */
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="Social Media Manager";ROUTE_TITLES[ROUTE]="social media manager"}catch(e){}}
       try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc122){lv.__lc122=1;lv.minLevel=r=>r===ROUTE?1:o(r)}}catch(e){}
-      try{const it=Nav5._t.BIZ.sections[0].items;if(!it.some(x=>x.href==="#"+ROUTE))it.push({href:"#"+ROUTE,icon:"comments",label:"Social Media Manager",note:"DM pipeline, comment automations, A/B scripts, DM Sales KPIs",when:allowed})}catch(e){}
+      try{const it=Nav5._t.BIZ.sections[0].items;if(!it.some(x=>x.href==="#"+ROUTE))it.push({href:"#"+ROUTE,icon:"comments",label:"Social Media Manager",note:"DM pipeline, comment automations, A/B scripts, DM Sales KPIs",when:allowed});
+        /* somebody who has only this tool sees only this tool in the Business menu */
+        it.forEach(x=>{if(x.href==="#"+ROUTE||x.__lc122)return;const o=x.when;x.__lc122=1;x.when=()=>(isOwner()||isBiz())&&(!o||!!o())})}catch(e){}
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()},300)}).observe(D.body,{childList:true,subtree:true});
     }catch(e){console.error("lc122",e)}
   }

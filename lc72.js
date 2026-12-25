@@ -274,7 +274,7 @@ const LC72=(()=>{
     const r=await rpc("lc72_auto_get",{}),d=r.data||{},m=await me();
     const L={welcome:"Welcome: the first time a member is signed in",trial:"After the 7-day trial starts",pro:"After Pro starts",vip:"After VIP starts",buyer:"After a book or course purchase",
       inv_hello:"Personal link: after sign-in, with the card of their biggest blunder ({move}, {mistake})",inv_fixed:"They found the better move ({tendency})",schedule:"They made their training schedule ({schedule})",
-      day2:"Day 2: a mistake from their latest game ({move}, {mistake}, with its card)",day3:"Day 3: check-in on the schedule ({schedule})",day7:"Day 7: the free trial, with their own progress ({progress}); not for members",
+      day2:"Day 2: a mistake from their latest game ({move}, {mistake}, with its card)",day3:"Day 3: check-in on the schedule ({schedule})",day7:"Day 7: one month of Pro, with their own progress ({progress}); not for members",
       elo50:"+50 Elo ({gain}, {start}, {now}, {upsell})",challenge:"A finished challenge ({challenge}, {upsell})"};
     const ORDER=["welcome","inv_hello","inv_fixed","schedule","day2","day3","day7","elo50","challenge","trial","pro","vip","buyer"];
     host.innerHTML='<div class="lc72-tabs">'+[["inbox","Inbox"],["auto","Automated messages"]].map(x=>'<button type="button" class="lc72-tab'+(chatTab===x[0]?" is-on":"")+'" data-lc72="ctab" data-t="'+x[0]+'">'+x[1]+"</button>").join("")+"</div>"

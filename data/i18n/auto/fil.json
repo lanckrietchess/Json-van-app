@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Libreng trial o ang libreng bersyon"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Handa na ang personal mong training schedule. Nagsisimula ito sa pagkakamaling kakakita mo lang, at mas nagiging eksakto habang dinadaanan ko ang huling 100 laro mo."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Tingnan mo. At sabihin mo sa akin kung ano ang gusto mo at ano ang dapat pang pagandahin: gamitin ang Feedback button sa itaas ng chat na ito, o isulat mo lang dito."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Bukas na ang schedule mo, at mas nagiging eksakto habang binabasa ko ang iba mo pang laro. Pindutin sa ibaba."
+],
+[
+"What costs you the most right now: {weak}.",
+"Ang pinakanagpapatalo sa iyo ngayon: {weak}."
+],
+[
+"missing what their last move threatens",
+"hindi makita kung ano ang banta ng huling tira nila"
+],
+[
+"moving before you have read the whole board",
+"tumira bago mabasa ang buong board"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"tahimik na tira kahit may check o capture"
+],
+[
+"stopping your calculation one move too early",
+"huminto sa pagkalkula nang isang tira na mas maaga"
+],
+[
+"the clock in the moments that decide",
+"ang orasan sa mga sandaling nagpapasya"
+],
+[
+"the same kind of mistake coming back in your games",
+"parehong uri ng pagkakamali na bumabalik sa mga laro mo"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Ang payo ko ay isang buwan ng Pro. Iyon mismo ang aayusin mo, bukas ang bawat kurso at level, at kino-coach ka ng app sa bawat larong lalaruin mo. Sa dulo ng buwan, makikita mo ang sarili mong mga numero, bago at pagkatapos."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"Ang unang buwan mo ay {a} hanggang Enero 10, pagkatapos ay {b} bawat buwan. Puwedeng kanselahin anumang oras."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"Ang unang buwan mo ay {a}, pagkatapos ay {b} bawat buwan. Puwedeng kanselahin anumang oras."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Ang unang buwan mo ng Pro: {a}, pagkatapos ay {b} bawat buwan. Puwedeng kanselahin anumang oras."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Manatili sa libreng bersyon: libre pa rin ang bawat game review at ang training schedule mo. Magpasya mamaya."
+],
+[
+"Open my training schedule",
+"Buksan ang training schedule ko"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"Gawa mula sa sarili mong mga laro. Mas nagiging eksakto habang binabasa ko ang iba."
+],
+[
+"Or first a 2-minute tour of the app",
+"O 2-minutong tour muna ng app"
+],
+[
+"Start my first month · {a}",
+"Simulan ang unang buwan ko · {a}"
+],
+[
+"Start with {n} free days",
+"Magsimula sa {n} libreng araw"
+],
+[
+"Keep the free version",
+"Manatili sa libreng bersyon"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Welcome sa Pro, {name}! Bukas na ngayon ang bawat kurso at bawat level."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Pumili ng isang layunin para sa buwang ito. May tatlong maliliit na hakbang ka bawat linggo para dito, at sa dulo makikita mo ang sarili mong mga numero, bago at pagkatapos."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"May hindi ka makuha? Sumulat sa akin dito. Ako mismo ang nagbabasa ng bawat mensahe."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Welcome, {name}! Nagsimula na ang mga libreng araw mo ng Pro: bukas ang bawat kurso at bawat level."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"Gamitin mo nang mabuti. Pumili ng isang layunin, gawin ang tatlong maliliit na hakbang ng unang linggo, at malalaman mo kung gumagana ito para sa iyo."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Ang payo ko para sa susunod na hakbang: isang buwan ng Pro. Bubukas ang bawat level ng kurso, at kino-coach ka ng app sa bawat larong lalaruin mo. Sa dulo ng buwan, makikita mo ang sarili mong mga numero, bago at pagkatapos."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Hi {name}, kumusta ang libro? Nabasa mo na kung paano gumagana ang MSPC at ang Working Points. Sa Pro, ginagawa ito ng app gamit ang sarili mong mga laro: bawat review, bawat level ng kurso at isang schedule na nakabatay sa mga kahinaan mo."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Subukan mo nang isang buwan. Isang pindot lang para magkansela."
+],
+[
+"Pick my goal",
+"Piliin ang layunin ko"
+],
+[
+"See my first month",
+"Tingnan ang unang buwan ko"
+],
+[
+"Open",
+"Buksan"
 ]
 ]
 }

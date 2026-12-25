@@ -84,13 +84,14 @@ const LC39=(()=>{
   /* 9.126.0: Google refuses a sign-in inside Instagram, TikTok and Facebook. The button was hidden there and only the e-mail was left. Now it
      opens this page in Chrome / Safari (LC87.out) with ?signin=1, where goOn() takes them straight to Google. The DM thread, the chess name
      and the source come along (LC140.resumeUrl); a page someone came for (the New Year offer, a book) stays the page. */
-  const KEEP=/^(new-year|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors)$/;
+  const KEEP=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|smm)$/;
   /* 9.126.0: Google comes back to the page where the sign-in started (a parent in Kids mode, a reader of a book page), not to Home.
      The pages of the DM road (the review, the messages, the schedule) are not in here: LC140 decides there. */
-  const BACK=/^(new-year|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|friends|refer|feedback|withdraw|giveaway|account|kgames|think|learn-mspc|openings|middlegame|endgame|eg-lab|mg-lab|ranked|progress|partner-hub|biz-courses|content-studio)$/;
+  const BACK=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|friends|refer|feedback|withdraw|giveaway|account|kgames|think|learn-mspc|openings|middlegame|endgame|eg-lab|mg-lab|ranked|progress|partner-hub|biz-courses|content-studio|smm)$/;
   function outsideUrl(){
     let u="";try{if(typeof LC140!=="undefined")u=LC140._t.resumeUrl()}catch(e){}
     const x=new URL(u||"/app.html",location.href),r=hashNow();
+    try{if(typeof LC171!=="undefined"&&LC171.code())x.searchParams.set("gift",LC171.code())}catch(e){}   /* 9.128.0: a gift goes along */
     x.searchParams.set("signin","1");x.hash=KEEP.test(r)?r:"";return x.href;
   }
   function readSignin(){
@@ -119,7 +120,7 @@ const LC39=(()=>{
     try{window.dispatchEvent(new Event("lc39-signed-in"))}catch(e){}
     say("Signed in. Your progress is synced.","good");
     try{rerender()}catch(e){}
-    setTimeout(()=>{try{askMail(false)}catch(e){}},1800);
+    setTimeout(()=>{try{if(hashNow()!=="smm")askMail(false)}catch(e){}},1800);
   }
   async function captureOauth(){
     let h="";try{h=sessionStorage.getItem("lc39-oauth")||"";sessionStorage.removeItem("lc39-oauth")}catch(e){}
@@ -147,6 +148,7 @@ const LC39=(()=>{
     try{
       if(!sess()||typeof openSheet!=="function"||Q(".lc39-mailsheet"))return;
       if(!force&&(rd(MK,null)||rd("lc36-consent",0)))return;
+      if(!force&&window.__lcOwnPage&&window.__lcOwnPage()){setTimeout(()=>askMail(false),2e4);return}   /* 9.128.0: not in front of the offer or a gift; on the next page */
       try{if(typeof LC57!=="undefined"&&LC57.openIncentive())return}catch(e){}
        openSheet({title:"Email updates?",cls:"lc39-sheet lc39-mailsheet",noFocus:true,html:'<p>May we use your email to send you invitations to live events, new lessons and Hub news? You can change this at any time in your account.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc39-mail-yes data-close>Yes, keep me posted</button><button type="button" class="btn btn-ghost" data-lc39-mail-no data-close>No thanks</button></div><p class="form-msg" data-lc39-mmsg aria-live="polite"></p>'});
     }catch(e){}
@@ -195,7 +197,7 @@ const LC39=(()=>{
   }
   const acct=site=>{let a=null;try{a=Elo.acct(site)}catch(e){}if(a&&a.user)return a;try{const p=App.profile||{},u=site==="lichess"?p.lichess_username:p.chess_com_username;if(u)return{user:String(u),site:site}}catch(e){}return a};   /* 9.25.0: the name from the first-run questions counts too */
   function libRows(list){
-    return list.map((g,i)=>'<button type="button" class="lc39-g is-'+g.res+'" data-lc39-game="'+i+'"><span class="lc39-gr">'+(g.res==="win"?"W":g.res==="draw"?"D":"L")+'</span><span class="lc39-gm"><b>vs '+E(g.opp)+(g.oppR?' ('+E(g.oppR)+')':'')+'</b><small>'+(g.color==="w"?"White":"Black")+' · '+E(g.tc||"")+' · '+new Date(g.t).toLocaleDateString()+'</small></span><span class="lc52-spark" data-lc52-spark></span><span class="lc39-gt">Trim</span></button>').join("");
+    return list.map((g,i)=>'<button type="button" class="lc39-g is-'+g.res+'" data-lc39-game="'+i+'"><span class="lc39-gr">'+(g.res==="win"?"W":g.res==="draw"?"D":"L")+'</span><span class="lc39-gm"><b>vs '+E(g.opp)+(g.oppR?' ('+E(g.oppR)+')':'')+'</b><small>'+(g.color==="w"?"White":"Black")+' · '+E(g.tc||"")+' · '+new Date(g.t).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+'</small></span><span class="lc52-spark" data-lc52-spark></span><span class="lc39-gt">Trim</span></button>').join("");
   }
   function paintLibrary(route,view){
     if(route!=="trim")return;
@@ -215,7 +217,8 @@ const LC39=(()=>{
           try{if(force)delete libCache[cur+":"+String(a.user).toLowerCase()+":20"];list=await games(cur,a.user,20);window.__lc52list=list;box.innerHTML=list.length?libRows(list):'<p class="muted">No games found for '+E(a.user)+' yet.</p>';if(!force)autoTrim(view,list)}
           catch(e){box.innerHTML='<p class="form-msg is-bad">Could not load your games right now. Check your connection and try again.</p>'}
         };
-        card.innerHTML='<div class="lc39-libhead"><h2 class="lc39-hl">Trim your library</h2><div class="seg" role="group" aria-label="Game source">'+sites.map(s=>'<button type="button" data-lc39-site="'+s+'" aria-pressed="'+(s===cur)+'">'+nameOf(s)+'</button>').join("")+'</div></div><p class="muted small">Pick a game. Your Hub loads it into the review below.</p><div data-lc39-list></div><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc39-refresh>Refresh</button></div>';
+        /* 9.130.0: one title (the fold's own "Your Game Library"), a switch only when there is something to switch */
+        card.innerHTML='<div class="lc39-libhead"><p class="muted">'+(sites.length>1?"Your latest games.":"Your latest games on "+nameOf(cur)+".")+' Pick one, the review starts right away.</p>'+(sites.length>1?'<div class="seg" role="group" aria-label="Game source">'+sites.map(s=>'<button type="button" data-lc39-site="'+s+'" aria-pressed="'+(s===cur)+'">'+nameOf(s)+'</button>').join("")+'</div>':"")+'</div><div data-lc39-list></div><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc39-refresh>Refresh</button></div>';
         card.addEventListener("click",e=>{
           const s=e.target.closest("[data-lc39-site]");if(s){cur=s.getAttribute("data-lc39-site");QA("[data-lc39-site]",card).forEach(b=>b.setAttribute("aria-pressed",String(b===s)));paint(false);return}
           if(e.target.closest("[data-lc39-refresh]")){paint(true);return}
@@ -616,6 +619,6 @@ const LC39=(()=>{
       setInterval(()=>{try{if(document.visibilityState!=="visible"||!drip())return;const v=Q("#view"),d=doneMap(),st=qst();const nx=nextQuest();const on=Q("#lc39-q");if(v&&(!on&&nx.q&&!NOSTRIP.test(hashNow())||on&&nx.q&&st.id&&st.id!==nx.q.id))paintStrip(hashNow(),v)}catch(e){}},2500);
     }catch(e){console.error("lc39",e)}
   }
-  return{init:init,afterRender:afterRender,gate:gate,drip:drip,openVideo:openVideo,mountCommunity:mountCommunity,goOn:goOn,_t:{outsideUrl:outsideUrl,games:games,turnHTML:turnHTML,endScore:endScore,paintLibrary:paintLibrary,autoTrim:autoTrim,embed:embed,https:https,nextQuest:nextQuest,findBlunder:findBlunder,quickWin:quickWin,boardHTML:boardHTML,libRows:libRows,videoUrl:videoUrl,applyVideo:applyVideo,saveVideo:saveVideo,paintStrip:paintStrip}};
+  return{init:init,afterRender:afterRender,gate:gate,drip:drip,openVideo:openVideo,mountCommunity:mountCommunity,goOn:goOn,signedIn:afterSignIn,_t:{outsideUrl:outsideUrl,games:games,turnHTML:turnHTML,endScore:endScore,paintLibrary:paintLibrary,autoTrim:autoTrim,embed:embed,https:https,nextQuest:nextQuest,findBlunder:findBlunder,quickWin:quickWin,boardHTML:boardHTML,libRows:libRows,videoUrl:videoUrl,applyVideo:applyVideo,saveVideo:saveVideo,paintStrip:paintStrip}};
 })();
 /*@@end lc39*/

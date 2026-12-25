@@ -438,7 +438,7 @@ const LC140=(()=>{
     const pts=rankedPoints(),name=(M&&M.name)||(()=>{try{return App.profile.chess_com_username||App.profile.lichess_username||""}catch(e){return""}})();
     const last=(()=>{try{return +LC119._t.st().lastSync||0}catch(e){return 0}})();
     let h='<div class="panel lc140-sch"><p class="lc140-k">'+ic("calendar-check")+" Your personal training schedule</p>"
-      +"<h2>"+(name?E(name)+"’s road to 2000":"Your road to 2000")+"</h2>"
+      +"<h2>"+(M&&M.est&&+M.est.est>=2000?(name?E(name)+"’s next step":"Your next step"):name?E(name)+"’s road to 2000":"Your road to 2000")+"</h2>"
       +'<p class="small lc140-live">'+ic("rotate")+" Always up to date: this page follows every game you play. You never have to go back to the chat for it."
       +(last?" Last check of your games: "+E(new Date(last).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+".":"")
       +' <button type="button" class="btn btn-quiet btn-sm" data-lc140-sync>'+ic("arrows-rotate")+" Check my new games</button></p>";
@@ -458,6 +458,14 @@ const LC140=(()=>{
     h+='<div class="btn-row"><a class="btn btn-ghost btn-sm" href="#my-plan">'+ic("table-columns")+" Open it as tabs · download</a></div></div>";
     return h;
   }
+  /* 9.130.0: the panel stands on the page at once (with one line), so nothing jumps down when the schedule comes in */
+  function schedBox(){
+    const v=Q("#view");if(!v)return null;let box=Q("[data-lc140-sched]",v);if(box)return box;
+    box=D.createElement("section");box.className="section";box.setAttribute("data-lc140-sched","");box.style.margin="4px 0 12px";
+    const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild);
+    box.innerHTML='<div class="panel lc140-sch is-wait"><p class="lc140-k">'+ic("calendar-check")+' Your personal training schedule</p><p class="muted">'+ic("spinner")+" Building it from your games…</p></div>";
+    return box;
+  }
   async function paintSystem(){
     if(SYS_BUSY||route()!=="system")return;SYS_BUSY=true;
     try{
@@ -466,10 +474,7 @@ const LC140=(()=>{
         const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back lc140-backfix";
         b.innerHTML='<p><b>Kyenzo sent you a message.</b> Your schedule stays here: the MSPC System page, always up to date.</p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
         b.setAttribute("data-at",String(Date.now()));v.appendChild(b)}
-      let box=Q("[data-lc140-sched]",v);
-      if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc140-sched","");box.style.marginBottom="12px";
-        const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild);
-        box.innerHTML='<div class="panel lc140-sch"><p class="lc140-k">'+ic("calendar-check")+' Your personal training schedule</p><p class="muted">'+ic("spinner")+" Building it from your games…</p></div>"}
+      const box=schedBox();if(!box)return;
       let M=null;try{if(typeof LC138!=="undefined")M=await Promise.race([LC138._t.build(),new Promise(r=>setTimeout(()=>r(null),8000))])}catch(e){M=null}
       if(route()!=="system"||!box.isConnected)return;
       box.innerHTML=schedHTML(M);
@@ -614,7 +619,8 @@ const LC140=(()=>{
   }
   function afterRender(){
     css();
-    if(route()==="system")setTimeout(()=>paintSystem().catch(()=>{}),400);
+    if(route()==="system"){if(typeof LC138!=="undefined")schedBox();setTimeout(()=>paintSystem().catch(()=>{}),400)}
+    if(+st().planOpen&&!owner())claimReview();
     if(route()==="dm-funnel"&&owner()&&!REP)ownerLoad().catch(()=>{});
   }
   function arm(){
@@ -646,14 +652,15 @@ const LC140=(()=>{
     LC129.open=function(){if(W.__lcHoldDm&&W.__lcHoldDm())return;if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
   }
   /* the schedule card (#my-plan) always opens the MSPC System page; Level 2 is claimed by itself and the Pro offer is asked for */
-  function planRoute(){
+  function planRoute(e){
     if(!on()||owner()||String(location.hash).replace(/^#/,"")!=="my-plan")return;
+    /* 9.130.0: only the first time, from the DM. Whoever has his schedule open asked for this page: "Full plan" and "Open it as tabs · download" always jumped back */
+    if(+st().planOpen||!(inv()||flowState())||/^(system|schedule)\b/.test(String(e&&e.oldURL||"").split("#")[1]||""))return;
     if(planLocked()){   /* still analysing: back where the card was, with the puzzles */
       history.replaceState(null,"",mem()?"#coach-chat":"#dm");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}setTimeout(()=>{if(!Q(".lc140-puzsheet"))puzzleSheet()},700);return}
     if(needApp()){history.replaceState(null,"",mem()?"#coach-chat":"#dm");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}setTimeout(schedGate,500);return}
-    try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(e){}
     document.querySelectorAll(".lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
-    put({planOpen:Date.now()});
+    put({planOpen:Date.now()});claimReview();
     history.replaceState(null,"","#system");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
     try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(e){}
   }
@@ -662,12 +669,13 @@ const LC140=(()=>{
   const planWanted=()=>Date.now()-(+st().goPlan||0)<30*60e3;
   const needApp=()=>on()&&!short()&&!owner()&&!installed()&&!!(inv()||flowState()||st().fb)&&cfg().sched_app!==false;
   function goSchedule(){
-    put({goPlan:0,dmBack:0,planOpen:Date.now(),backAt:0});
-    try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(er){}
+    put({goPlan:0,dmBack:0,planOpen:Date.now(),backAt:0});claimReview();
     document.querySelectorAll(".sheet-wrap,.lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
     location.hash="#system";
     try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(er){}
   }
+  /* the review that led to this schedule is done (also for somebody whose schedule was open already before 9.130.0) */
+  function claimReview(){try{const p=+st().planOpen||0;if(p&&p>=(+LC42._t.st().at||0))LC42.roadClaim()}catch(e){}}
   /* what costs them the most, in their own words, for the message that follows (from the review they just saw) */
   function weakNow(){try{const m=(LC135._t.mistakes()||[])[0],p=m&&LC145.solFor({k:m.k}).pain;return p?p.charAt(0).toLowerCase()+p.slice(1):""}catch(e){return""}}
   function schedGate(soft){

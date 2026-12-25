@@ -23,7 +23,10 @@ const LC88=(()=>{
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const route=()=>{let h="";try{h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase()}catch(e){h=""}return h.split(/[\/?&]/)[0]};
-  const NOBAR=/^(admin|privacy|level0|studio|wall-cms|social-proof|giveaway-admin|landing-editor|reset)$/;
+  /* 9.130.0: the pages where Kyenzo and his partners work are no place for a player's quest */
+  const NOBAR=/^(admin|admin-lc30|analytics|backups|biz-courses|consents|content-studio|contrib|dm-funnel|dm-sales|fw-record|give-access|giveaway-admin|growth|kids-admin|landing-editor|lanes|level0|mod-queue|my-socials|partner-hub|partners-admin|paywall-editor|privacy|proof-inbox|reset|review-queue|seg-videos|smm|social-proof|studio|trial-lab|wall-cms)$/;
+  /* 9.130.0: the training schedule is the guide on its own three pages: no quest, sprint, save tip, game note or offer above it (keep-your-review and a purchase that waits may) */
+  const PLAN=/^(system|my-plan|schedule)$/,NOPLAN=/^(level|quest|done|sprint|core|game|kick|hero|save|book|upgrade|mission)$/;
   /* the guiding blocks, highest priority first. sel: where it lives; kind: shown in the banner's small label */
   const SOURCES=[
     {id:"iab",model:()=>{try{return typeof LC94!=="undefined"?LC94.iabStep():null}catch(e){return null}},kind:"Keep it"},   /* 9.58.0: in an Instagram / TikTok browser, after the first review */
@@ -152,7 +155,7 @@ const LC88=(()=>{
       const on=document.documentElement.classList.contains("lc88-on");if(!on){busy=false;return}
       /* 9.85.0: LC113 leaves out sales steps for people who paid (window.__lcSkip) */
       const skip=id=>{try{return typeof window.__lcSkip==="function"&&window.__lcSkip(id)}catch(e){return false}};
-      const r=route(),list=SOURCES.map(s=>{if(skip(s.id))return Object.assign({},s,{present:false});if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
+      const r=route(),list=SOURCES.map(s=>{if(skip(s.id)||(PLAN.test(r)&&NOPLAN.test(s.id)))return Object.assign({},s,{present:false});if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
       const id=NOBAR.test(r)?"":pick(list,graceNow());
       const src=list.filter(s=>s.id===id)[0];
       /* a sheet on screen (a level-up, a guide, anything the player opened) is the one thing to look at: the banner waits behind it */

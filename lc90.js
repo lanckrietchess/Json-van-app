@@ -130,11 +130,14 @@ const LC90=(()=>{
      6 (last day) / 7 days old, so a server that does not run the intro week yet (week1 always false) never shows it to a brand-new player. */
   function due(w,l,b,a){return !!w&&((w.on===false&&+a>=7)||(w.on===true&&+w.left<=1&&+l<=0&&+b<=0&&+a>=6))}
   const CALM=/^(|home|dashboard|trim|account|quests|system|games)$/;   /* 9.125.0: not on the Upgrades page: that page asks the same question already */
+  /* 9.130.0: whoever got his first review, or opened his schedule for the first time, less than a day ago is still on the road: Kyenzo makes the offer there, in the DM,
+     and nothing slides over the schedule he is reading */
+  function onRoad(){try{const a=JSON.parse(localStorage.getItem("lc42-onb")||"{}")||{},b=JSON.parse(localStorage.getItem("lc140")||"{}")||{};return Date.now()-Math.max(+a.at||0,+a.doneAt||0,+b.planOpen||0)<DAY}catch(e){return false}}
   let busy=false,checkT=0;
   async function check(why){
     if(busy||rd(SEEN,0)||typeof window.__lcIab!=="undefined"&&window.__lcIab)return;
     if(owner()||paid()||!CALM.test(route())||Q(".sheet-wrap")||Q(".lc30-ask"))return;
-    if(!due(week(),left(),bonus(),age()))return;
+    if(!due(week(),left(),bonus(),age())||onRoad())return;
     busy=true;
     try{
       const c=await cfg();if(!c.on)return;

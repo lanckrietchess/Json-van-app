@@ -149,7 +149,7 @@ const LC95=(()=>{
   function tierPicker(){return'<div class="lc95-tp" role="group" aria-label="Level">'+TIERS.map(t=>'<button type="button" class="btn btn-sm '+(S.tier===t?"btn-primary":"btn-quiet")+'" data-lc95-tier="'+t+'">'+t+"</button>").join("")+"</div>"}
   function lockCard(kind){
     const n=kind==="done"?"That was today’s "+FREE_N+".":kind==="mist"?"The mistakes I made at your level":"Every opening I played, with the positions that decided the games";
-    return'<div class="panel pad lc95-lock">'+ic("lock")+'<h2>'+E(n)+'</h2><p>'+(kind==="done"?"New ones tomorrow. Pro trains every position from my games: the brilliant moves, the mistakes per level and every opening.":kind==="mist"?"Pro shows the exact positions where I lost points at your rating, and what I should have played. That is the fastest way past your level.":"Pro opens my openings with my real score and the positions they produced.")+'</p><button type="button" class="btn btn-primary" data-lc95="pro">Try Pro free</button></div>';
+    return'<div class="panel pad lc95-lock">'+ic("lock")+'<h2>'+E(n)+'</h2><p>'+(kind==="done"?"New ones tomorrow. Pro trains every position from my games: the brilliant moves, the mistakes per level and every opening.":kind==="mist"?"Pro shows the exact positions where I lost points at your rating, and what I should have played. That is the fastest way past your level.":"Pro opens my openings with my real score and the positions they produced.")+'</p><button type="button" class="btn btn-primary" data-lc95="pro">'+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button></div>';
   }
   function openingsHTML(o){
     if(!o||!o.length)return'<div class="panel pad"><p>No openings yet.</p></div>';

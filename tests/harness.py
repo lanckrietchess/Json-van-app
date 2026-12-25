@@ -3,6 +3,13 @@ with tests/vendor and GitHub with tests/fixtures, and gives each suite mkctx(),
 watch(), out() and errs. Run suites through tests/run.py."""
 import json, os, sys, time, threading, functools, http.server
 from playwright.sync_api import sync_playwright
+# a slow or busy computer: LC_SLOW=1.7 python tests/run.py ... makes every fixed wait that much longer (a cold start of the app can take more than 3 s)
+import os as _oslow
+_SLOW = float(_oslow.environ.get('LC_SLOW') or 1)
+if _SLOW != 1:
+    from playwright.sync_api import Page as _PgS
+    _wft = _PgS.wait_for_timeout
+    _PgS.wait_for_timeout = lambda self, ms: _wft(self, ms * _SLOW)
 TESTS = os.environ.get('LC_TESTS') or os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(TESTS)
 SITE = REPO; VENDOR = TESTS + '/vendor'; FIX = TESTS + '/fixtures'; SHOTS = TESTS + '/shots'
 os.makedirs(SHOTS, exist_ok=True)

@@ -23,6 +23,10 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; 
 /* ---------- pure ---------- */
 const m1 = fbl.fbMissing(["pages_show_list", "instagram_basic", "instagram_manage_messages", "pages_manage_metadata"], [{ scope: "pages_show_list", target_ids: ["777"] }, { scope: "instagram_basic", target_ids: [] }], "1122", "1784");
 ok("fbMissing: missing pages_read_engagement + pages_messaging, the Page 1122 not ticked for pages_show_list", m1.missing.join() === "pages_read_engagement,pages_messaging" && m1.unticked.join() === "pages_show_list" && !m1.messenger && m1.dms, m1);
+/* 9.130.0 (LC184): the real login of 6 Dec 2026: one right was missing, posting was in it, and two rights nobody uses */
+const real = "pages_show_list,ads_management,ads_read,business_management,pages_messaging,instagram_basic,instagram_manage_comments,instagram_content_publish,instagram_manage_messages,pages_manage_metadata,public_profile".split(","), m3 = fbl.fbMissing(real, [], "1122", "1784");
+ok("the real login: what is missing, what cannot be done yet, what must go before the review", m3.missing.join() === "pages_read_engagement" && m3.nice.join() === "instagram_manage_insights,pages_read_user_content" && m3.extra.join() === "ads_management,ads_read", m3);
+ok("a full login without extras asks for nothing", fbl.fbMissing(fbl.FB_NEED.concat(fbl.FB_NICE, ["public_profile", "email"]), [], "1", "2").extra.length === 0 && fbl.fbExtra(null).length === 0 && fbl.fbExtra(["facebook_login_for_business"]).length === 0);
 const m2 = fbl.fbMissing(fbl.FB_NEED, [{ scope: "pages_messaging", target_ids: ["1122"] }], "1122", "1784");
 ok("fbMissing: everything granted for the right Page", !m2.missing.length && !m2.unticked.length && m2.messenger, m2);
 const imp = { data: { error: { message: "Any of the pages_read_engagement, pages_manage_metadata,\n pages_read_user_content, pages_manage_ads, pages_show_list or\n pages_messaging permission(s) must be granted before impersonating a\n user's page.", code: 190 } } };

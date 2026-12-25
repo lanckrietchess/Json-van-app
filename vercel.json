@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html|newyear\\.html|pro\\.html|gift\\.html|g\\.html|kids\\.html|seniors\\.html|stage\\.html)",
+      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|buy\\.html|newyear\\.html|pro\\.html|gift\\.html|g\\.html|kids\\.html|creators\\.html|connect\\.html|seniors\\.html|stage\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -105,8 +105,16 @@
       "destination": "/clubs.html"
     },
     {
+      "source": "/creators",
+      "destination": "/creators.html"
+    },
+    {
       "source": "/stage",
       "destination": "/stage.html"
+    },
+    {
+      "source": "/connect/:platform",
+      "destination": "/connect.html"
     }
   ],
   "redirects": [

@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "ניסיון חינם או הגרסה החינמית"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"תוכנית האימונים האישית שלך מוכנה. היא מתחילה מהטעות שראית עכשיו, והיא נעשית מדויקת יותר בזמן שאני עובר על 100 המשחקים האחרונים שלך."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"תסתכל עליה. וספר לי מה אתה אוהב ומה צריך להיות טוב יותר: השתמש בכפתור Feedback בראש הצ'אט הזה, או פשוט כתוב כאן."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"התוכנית שלך פתוחה, והיא נעשית מדויקת יותר בזמן שאני קורא את שאר המשחקים שלך. הקש למטה."
+],
+[
+"What costs you the most right now: {weak}.",
+"מה שעולה לך הכי הרבה כרגע: {weak}."
+],
+[
+"missing what their last move threatens",
+"לא לראות במה המהלך האחרון שלהם מאיים"
+],
+[
+"moving before you have read the whole board",
+"לשחק לפני שקראת את כל הלוח"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"מהלך שקט כשהיה שח או הכאה"
+],
+[
+"stopping your calculation one move too early",
+"להפסיק לחשב מהלך אחד מוקדם מדי"
+],
+[
+"the clock in the moments that decide",
+"השעון ברגעים המכריעים"
+],
+[
+"the same kind of mistake coming back in your games",
+"אותו סוג של טעות שחוזר במשחקים שלך"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"העצה שלי היא חודש אחד של Pro. אתה מתקן בדיוק את זה, כל קורס וכל רמה פתוחים, והאפליקציה מאמנת אותך בכל משחק שאתה משחק. בסוף החודש אתה רואה את המספרים שלך, לפני ואחרי."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"החודש הראשון שלך עולה {a} עד 10 בינואר, ואז {b} לחודש. אפשר לבטל בכל רגע."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"החודש הראשון שלך עולה {a}, ואז {b} לחודש. אפשר לבטל בכל רגע."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"החודש הראשון שלך ב-Pro: {a}, ואז {b} לחודש. אפשר לבטל בכל רגע."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- להישאר בגרסה החינמית: כל ניתוח משחק ותוכנית האימונים שלך נשארים בחינם. תחליט אחר כך."
+],
+[
+"Open my training schedule",
+"פתח את תוכנית האימונים שלי"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"נבנתה מהמשחקים שלך. היא נעשית מדויקת יותר בזמן שאני קורא את האחרים."
+],
+[
+"Or first a 2-minute tour of the app",
+"או קודם סיור של 2 דקות באפליקציה"
+],
+[
+"Start my first month · {a}",
+"התחל את החודש הראשון שלי · {a}"
+],
+[
+"Start with {n} free days",
+"התחל עם {n} ימים בחינם"
+],
+[
+"Keep the free version",
+"להישאר בגרסה החינמית"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"ברוך הבא ל-Pro, {name}! כל קורס וכל רמה פתוחים עכשיו."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"בחר מטרה אחת לחודש הזה. אתה מקבל בשבילה שלושה צעדים קטנים בשבוע, ובסוף אתה רואה את המספרים שלך, לפני ואחרי."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"נתקעת במשהו? כתוב לי כאן. אני קורא כל הודעה בעצמי."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"ברוך הבא, {name}! ימי ה-Pro החינמיים שלך התחילו: כל קורס וכל רמה פתוחים."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"נצל אותם היטב. בחר מטרה אחת, עשה את שלושת הצעדים הקטנים של השבוע הראשון, ותדע אם זה עובד בשבילך."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"העצה שלי לצעד הבא: חודש אחד של Pro. כל רמה בקורסים נפתחת, והאפליקציה מאמנת אותך בכל משחק שאתה משחק. בסוף החודש אתה רואה את המספרים שלך, לפני ואחרי."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"היי {name}, איך הולך עם הספר? קראת איך MSPC ו-Working Points עובדים. ב-Pro האפליקציה עושה את זה עם המשחקים שלך: כל ניתוח, כל רמה בקורסים ותוכנית שבנויה על נקודות החולשה שלך."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"נסה חודש אחד. מבטלים בהקשה אחת."
+],
+[
+"Pick my goal",
+"בחר את המטרה שלי"
+],
+[
+"See my first month",
+"ראה את החודש הראשון שלי"
+],
+[
+"Open",
+"פתח"
 ]
 ]
 }

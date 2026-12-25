@@ -68,6 +68,13 @@ export async function checkMemberState(env, platform, state, now) {
 }
 
 /* ---------- storage ---------- */
+/* 9.130.0 (LC183): the log of events keeps who and when, never the words of a DM or a comment (those live in the inbox only, where they can be taken back or removed) */
+export function lean(o, depth) {
+  if (depth > 12 || o === null || typeof o !== "object") return o;
+  if (Array.isArray(o)) return o.map((x) => lean(x, (depth || 0) + 1));
+  const out = {}; for (const [k, v] of Object.entries(o)) out[k] = (k === "text" || k === "title" || k === "payload") && typeof v === "string" ? "(" + v.length + " characters)" : k === "attachments" ? "(" + (Array.isArray(v) ? v.length : 1) + ")" : lean(v, (depth || 0) + 1);
+  return out;
+}
 async function store(sql, platform, kind, payload, sigOk) {
   try {
     await sql`insert into public.social_webhook_events (platform, kind, payload, sig_ok) values (${platform}, ${String(kind || "").slice(0, 60)}, ${sql.json(payload || {})}, ${!!sigOk})`;
@@ -107,7 +114,7 @@ export async function route(req, ctx, path, url) {
     if (!ok) return J({ ok: false, error: "signature" }, 401);
     let body = {}; try { body = JSON.parse(raw); } catch (e) { body = { raw: raw.slice(0, 2000) }; }
     const kind = platform === "instagram" ? String((body.entry && body.entry[0] && body.entry[0].changes && body.entry[0].changes[0] && body.entry[0].changes[0].field) || body.object || "event") : String(body.event || "event");
-    await store(sql, platform, kind, body, true);
+    await store(sql, platform, kind, platform === "instagram" ? lean(body, 0) : body, true);
     /* 9.88.0 (LC122): the Social Media Manager reads comments and DMs at once (its own dedup, guards and test mode); a failure never fails the webhook */
     if (platform === "instagram" && (body.object === "instagram" || body.object === "page")) {   /* 9.97.0: "page" = Messenger of the same Page */ try { await smmIngest(ctx, body); } catch (e) { console.error("smm ingest", e); } }
     return J({ ok: true });

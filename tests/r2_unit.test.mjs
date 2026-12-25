@@ -75,6 +75,8 @@ const mkReq = (m, u, h, b) => new Request('https://x.supabase.co/functions/v1/so
 const rows = []; const sql = (s, ...v) => { rows.push([s.join('?'), v]); return Promise.resolve([]); }; sql.json = o => o;
 const C = { env: Object.assign({ IG_APP_SECRET: sec, IG_WEBHOOK_VERIFY_TOKEN: 'verify-me', TIKTOK_CLIENT_SECRET: sec }, env), sql, fetch: async () => new Response('{}', { status: 401 }) };
 const route = (r) => { const u = new URL(r.url); return W2.route(r, C, u.pathname.replace(/^.*\/social/, ''), u); };
+{ const L = W2.lean({ object: 'instagram', entry: [{ id: '9', messaging: [{ sender: { id: '1' }, message: { mid: 'm', text: 'my secret', attachments: [{ type: 'image', payload: { url: 'x' } }] } }], changes: [{ field: 'comments', value: { id: 'c', text: 'nice', from: { username: 'anna' } } }] }] }, 0), T = JSON.stringify(L);
+  ok('event log: who and when, never the words of a DM or a comment', !/my secret|nice|"url"/.test(T) && /"mid":"m"/.test(T) && /9 characters/.test(T) && L.entry[0].changes[0].value.from.username === 'anna'); }
 let res = await route(mkReq('GET', '/webhook/instagram?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=4242'));
 ok('GET webhook: Meta verification answers the challenge', res.status === 200 && (await res.text()) === '4242');
 res = await route(mkReq('GET', '/webhook/instagram?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=4242'));

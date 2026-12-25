@@ -49,6 +49,9 @@ const LC173=(()=>{
   function plan(o){try{return LC155._t.plan(o.why==="sign_in"?Object.assign({},o,{trial_ok:true}):o,Date.now())}catch(e){return null}}
   /* one line for a chat, a card or a tour: always the month, never a number that is not the server's */
   function line(){const o=offer(),k=kindOf(o,false);if(k==="first"){const p=plan(o);if(p)return"Your first month of Pro: "+eur(p.first)+(p.cut?", then "+eur(p.std)+" a month":" a month")+". Cancel any time."}return"Pro: "+eur(normal())+" a month. Cancel any time."}
+  /* 9.130.0: the smaller Pro buttons (a locked position, a round that is over, the community). "Try Pro free" only while this account still has its free days */
+  function small(){const o=offer(),k=kindOf(o,false),p=k==="first"&&plan(o);return p&&!p.days?"Start for "+eur(p.first):k==="back"?"Start Pro":"Try Pro free"}
+  const smallHTML=()=>'<span data-lc173-small>'+E(small())+"</span>";
   function cta(){const o=offer(),k=kindOf(o,false),p=k==="first"&&plan(o);return p?(p.days?"Start with "+p.days+" free days":"Start my first month · "+eur(p.first)):"Start Pro"}
 
   /* true words only. The two TikTok quotes: from DMs to Kyenzo, December 2026, without a name because their yes for a name was not asked */
@@ -89,7 +92,7 @@ const LC173=(()=>{
   function repaint(){
     /* cards and buttons that were drawn before the server's answer: the words "Pro, €39 a month" become the first month */
     try{QA("[data-lc173-card]").forEach(c=>{if(c.contains(D.activeElement))return;const h=cardHTML({cat:c.getAttribute("data-c")||"",from:c.getAttribute("data-f")||""});if(h){const x=D.createElement("div");x.innerHTML=h;if(x.firstElementChild&&x.firstElementChild.outerHTML!==c.outerHTML)c.replaceWith(x.firstElementChild)}});
-      QA("[data-lc173-cta]").forEach(x=>{if(x.textContent!==cta())x.textContent=cta()});QA("[data-lc173-line]").forEach(x=>{if(x.textContent!==line())x.textContent=line()})}catch(e){}
+      QA("[data-lc173-cta]").forEach(x=>{if(x.textContent!==cta())x.textContent=cta()});QA("[data-lc173-line]").forEach(x=>{if(x.textContent!==line())x.textContent=line()});QA("[data-lc173-small]").forEach(x=>{if(x.textContent!==small())x.textContent=small()})}catch(e){}
     const b=Q("[data-lc173-box]");if(b&&OPT&&!b.contains(D.activeElement)){b.innerHTML=sheetHTML(modelOf(OPT));stick()}}
   /* the start button stays in reach at the bottom of the sheet and steps aside when the real pay button (or the sign-in button) is on screen */
   let IO=null;
@@ -134,8 +137,8 @@ const LC173=(()=>{
     D.head.appendChild(s)}
   function init(){try{css();net();D.addEventListener("click",onClick,true)}catch(e){console.error("lc173",e)}}
   /* the pages with the offer on them ask for the price right away (home, community, upgrades and account do that in LC155) */
-  function afterRender(){const r=String(location.hash||"").replace(/^#/,"").split(/[?&\/]/)[0];if(/^(my-plan|system|schedule|dm|coach-chat|pro-tour|openings|middlegame|endgame|kgames|vip)$/.test(r)&&!offer())setTimeout(()=>{try{LC155.load()}catch(e){}},250)}
-  return{init:init,afterRender:afterRender,version:VERSION,open:open,cardHTML:cardHTML,line:line,cta:cta,local:local,localHTML:localHTML,payIn:payIn,quoteHTML:quoteHTML,proof:proof,repaint:repaint,short:short,kind:()=>kindOf(offer(),member()),
+  function afterRender(){const r=String(location.hash||"").replace(/^#/,"").split(/[?&\/]/)[0];if(/^(my-plan|system|schedule|dm|coach-chat|pro-tour|openings|middlegame|endgame|kgames|ranked-mspc|vip)$/.test(r)&&!offer())setTimeout(()=>{try{LC155.load()}catch(e){}},250)}
+  return{init:init,afterRender:afterRender,version:VERSION,open:open,cardHTML:cardHTML,line:line,cta:cta,small:small,smallHTML:smallHTML,local:local,localHTML:localHTML,payIn:payIn,quoteHTML:quoteHTML,proof:proof,repaint:repaint,short:short,kind:()=>kindOf(offer(),member()),
     _t:{kindOf:kindOf,passes:passes,convert:convert,currencyOf:currencyOf,sheetHTML:sheetHTML,PROOF:PROOF,eur:eur}};
 })();
 /*@@end lc173*/

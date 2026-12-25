@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Ingyenes próba vagy ingyenes verzió"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Elkészült a személyes edzésterved. Abból a hibából indul, amit most láttál, és egyre pontosabb lesz, ahogy átnézem az utolsó 100 játszmádat."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Nézd meg. És írd meg, mi tetszik és minek kellene jobbnak lennie: használd a Feedback gombot a chat tetején, vagy csak írd ide."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Az edzésterved nyitva van, és egyre pontosabb lesz, ahogy elolvasom a többi játszmádat. Koppints lent."
+],
+[
+"What costs you the most right now: {weak}.",
+"Ami most a legtöbbe kerül neked: {weak}."
+],
+[
+"missing what their last move threatens",
+"nem látod, mit fenyeget az ellenfél utolsó lépése"
+],
+[
+"moving before you have read the whole board",
+"lépsz, mielőtt az egész táblát átnézted volna"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"csendes lépés, pedig volt sakk vagy ütés"
+],
+[
+"stopping your calculation one move too early",
+"egy lépéssel túl korán hagyod abba a számolást"
+],
+[
+"the clock in the moments that decide",
+"az óra a döntő pillanatokban"
+],
+[
+"the same kind of mistake coming back in your games",
+"ugyanaz a fajta hiba, ami visszatér a játszmáidban"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Azt tanácsolom: egy hónap Pro. Pont ezt javítod ki, minden kurzus és szint nyitva van, és az app minden játszmádnál edz téged. A hónap végén látod a saját számaidat, előtte és utána."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"Az első hónapod {a} január 10-ig, utána havi {b}. Bármikor lemondhatod."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"Az első hónapod {a}, utána havi {b}. Bármikor lemondhatod."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Az első Pro hónapod: {a}, utána havi {b}. Bármikor lemondhatod."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Maradj az ingyenes verziónál: minden játszmaelemzés és az edzésterved ingyenes marad. Dönts később."
+],
+[
+"Open my training schedule",
+"Edzéstervem megnyitása"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"A saját játszmáidból készült. Egyre pontosabb lesz, ahogy a többit olvasom."
+],
+[
+"Or first a 2-minute tour of the app",
+"Vagy előbb egy 2 perces bemutató az appról"
+],
+[
+"Start my first month · {a}",
+"Első hónapom indítása · {a}"
+],
+[
+"Start with {n} free days",
+"Kezdés {n} ingyenes nappal"
+],
+[
+"Keep the free version",
+"Maradok az ingyenes verziónál"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Üdv a Próban, {name}! Most minden kurzus és minden szint nyitva van."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Válassz egy célt erre a hónapra. Hetente három kis lépést kapsz hozzá, és a végén látod a saját számaidat, előtte és utána."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"Elakadtál valamiben? Írj nekem ide. Minden üzenetet én magam olvasok el."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Üdv, {name}! Elindultak az ingyenes Pro napjaid: minden kurzus és minden szint nyitva van."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"Használd ki őket jól. Válassz egy célt, csináld meg az első hét három kis lépését, és tudni fogod, hogy ez neked beválik-e."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"A következő lépésre ezt tanácsolom: egy hónap Pro. Minden kurzusszint megnyílik, és az app minden játszmádnál edz téged. A hónap végén látod a saját számaidat, előtte és utána."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Szia {name}, hogy haladsz a könyvvel? Elolvastad, hogyan működik az MSPC és a Working Points. A Próban az app ezt a saját játszmáiddal teszi meg: minden elemzés, minden kurzusszint és egy terv, ami a gyenge pontjaidra épül."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Próbáld ki egy hónapig. Egy koppintással lemondhatod."
+],
+[
+"Pick my goal",
+"Célom kiválasztása"
+],
+[
+"See my first month",
+"Első hónapom megtekintése"
+],
+[
+"Open",
+"Megnyitás"
 ]
 ]
 }

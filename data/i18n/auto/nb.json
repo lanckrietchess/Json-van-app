@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Gratis prøveperiode eller gratisversjonen"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Den personlige treningsplanen din er klar. Den starter med feilen du nettopp så, og den blir mer presis mens jeg går gjennom de siste 100 partiene dine."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Ta en titt. Og si hva du liker og hva som bør bli bedre: bruk Feedback-knappen øverst i denne chatten, eller bare skriv det her."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Planen din er åpen, og den blir mer presis mens jeg leser de andre partiene dine. Trykk under."
+],
+[
+"What costs you the most right now: {weak}.",
+"Det som koster deg mest akkurat nå: {weak}."
+],
+[
+"missing what their last move threatens",
+"å ikke se hva det siste trekket deres truer"
+],
+[
+"moving before you have read the whole board",
+"å trekke før du har lest hele brettet"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"et rolig trekk når det fantes en sjakk eller et slag"
+],
+[
+"stopping your calculation one move too early",
+"å slutte å regne ett trekk for tidlig"
+],
+[
+"the clock in the moments that decide",
+"klokka i de avgjørende øyeblikkene"
+],
+[
+"the same kind of mistake coming back in your games",
+"den samme typen feil som kommer igjen i partiene dine"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Mitt råd er én måned med Pro. Du fikser akkurat det, hvert kurs og hvert nivå er åpent, og appen coacher deg på hvert parti du spiller. På slutten av måneden ser du dine egne tall, før og etter."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"Den første måneden koster {a} til og med 10. januar, deretter {b} i måneden. Avslutt når du vil."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"Den første måneden koster {a}, deretter {b} i måneden. Avslutt når du vil."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Din første måned med Pro: {a}, deretter {b} i måneden. Avslutt når du vil."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Behold gratisversjonen: hver partianalyse og treningsplanen din forblir gratis. Bestem deg senere."
+],
+[
+"Open my training schedule",
+"Åpne treningsplanen min"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"Laget av dine egne partier. Den blir mer presis mens jeg leser de andre."
+],
+[
+"Or first a 2-minute tour of the app",
+"Eller først en omvisning i appen på 2 minutter"
+],
+[
+"Start my first month · {a}",
+"Start min første måned · {a}"
+],
+[
+"Start with {n} free days",
+"Start med {n} gratis dager"
+],
+[
+"Keep the free version",
+"Behold gratisversjonen"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Velkommen til Pro, {name}! Hvert kurs og hvert nivå er åpent nå."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Velg ett mål for denne måneden. Du får tre små steg i uka for det, og til slutt ser du dine egne tall, før og etter."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"Står du fast? Skriv til meg her. Jeg leser hver melding selv."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Velkommen, {name}! Gratisdagene dine med Pro har startet: hvert kurs og hvert nivå er åpent."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"Bruk dem godt. Velg ett mål, ta de tre små stegene i uke én, og du vet om dette fungerer for deg."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Mitt råd for neste steg: én måned med Pro. Hvert kursnivå åpner seg, og appen coacher deg på hvert parti du spiller. På slutten av måneden ser du dine egne tall, før og etter."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Hei {name}, hvordan går det med boka? Du har lest hvordan MSPC og Working Points fungerer. Med Pro gjør appen det med dine egne partier: hver analyse, hvert kursnivå og en plan bygget på svakhetene dine."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Prøv det i én måned. Du avslutter med ett trykk."
+],
+[
+"Pick my goal",
+"Velg målet mitt"
+],
+[
+"See my first month",
+"Se min første måned"
+],
+[
+"Open",
+"Åpne"
 ]
 ]
 }

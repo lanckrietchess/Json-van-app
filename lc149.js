@@ -149,7 +149,7 @@ const LC149=(()=>{
   function paintBadge(n){
     if(route()!=="community")return;const v=Q("#view");if(!v)return;let b=Q("[data-lc149-cbar]",v);
     const h='<a class="lc149-cbar" href="#friends">'+ic("user-group")+" Friends"+(n?' <span class="lc149-badge">'+n+"</span>":"")+"</a>";
-    if(!b){b=D.createElement("div");b.setAttribute("data-lc149-cbar","");v.prepend(b)}if(b.innerHTML!==h)b.innerHTML=h;
+    if(!b){b=D.createElement("div");b.setAttribute("data-lc149-cbar","");const h1=Q(".lc153-hd",v);if(h1)h1.after(b);else v.prepend(b)}/* 9.130.0: under the title, not above it */if(b.innerHTML!==h)b.innerHTML=h;
   }
 
   function onClick(e){

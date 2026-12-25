@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "უფასო საცდელი ან უფასო ვერსია"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"შენი პირადი სავარჯიშო გეგმა მზადაა. ის იწყება შეცდომით, რომელიც ახლა ნახე, და უფრო ზუსტი ხდება, სანამ შენს ბოლო 100 პარტიას გადავხედავ."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"გადახედე. და მითხარი, რა მოგწონს და რა უნდა იყოს უკეთესი: გამოიყენე Feedback ღილაკი ამ ჩატის ზემოთ, ან უბრალოდ აქ დაწერე."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"შენი გეგმა ღიაა და უფრო ზუსტი ხდება, სანამ შენს სხვა პარტიებს ვკითხულობ. შეეხე ქვემოთ."
+],
+[
+"What costs you the most right now: {weak}.",
+"რა გიჯდება ახლა ყველაზე ძვირად: {weak}."
+],
+[
+"missing what their last move threatens",
+"ვერ ხედავ, რით იმუქრება მათი ბოლო სვლა"
+],
+[
+"moving before you have read the whole board",
+"სვლას აკეთებ, სანამ მთელ დაფას წაიკითხავ"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"წყნარი სვლა, როცა იყო ქიში ან აყვანა"
+],
+[
+"stopping your calculation one move too early",
+"ანგარიშს ერთი სვლით ადრე წყვეტ"
+],
+[
+"the clock in the moments that decide",
+"საათი გადამწყვეტ მომენტებში"
+],
+[
+"the same kind of mistake coming back in your games",
+"ერთი და იგივე ტიპის შეცდომა, რომელიც შენს პარტიებში მეორდება"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"ჩემი რჩევაა ერთი თვე Pro. ზუსტად ამას ასწორებ, ყველა კურსი და ყველა დონე ღიაა, და აპი გწვრთნის ყოველ პარტიაში, რომელსაც თამაშობ. თვის ბოლოს საკუთარ ციფრებს ხედავ, მანამდე და შემდეგ."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"შენი პირველი თვე 10 იანვრამდე {a} ღირს, შემდეგ თვეში {b}. გააუქმე ნებისმიერ დროს."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"შენი პირველი თვე {a} ღირს, შემდეგ თვეში {b}. გააუქმე ნებისმიერ დროს."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"შენი პირველი თვე Pro-ში: {a}, შემდეგ თვეში {b}. გააუქმე ნებისმიერ დროს."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- დარჩი უფასო ვერსიაზე: ყველა პარტიის მიმოხილვა და შენი სავარჯიშო გეგმა უფასო რჩება. მერე გადაწყვიტე."
+],
+[
+"Open my training schedule",
+"ჩემი სავარჯიშო გეგმის გახსნა"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"შენი საკუთარი პარტიებიდან შედგენილი. უფრო ზუსტი ხდება, სანამ დანარჩენებს ვკითხულობ."
+],
+[
+"Or first a 2-minute tour of the app",
+"ან ჯერ აპის 2-წუთიანი ტური"
+],
+[
+"Start my first month · {a}",
+"დავიწყო ჩემი პირველი თვე · {a}"
+],
+[
+"Start with {n} free days",
+"დაწყება {n} უფასო დღით"
+],
+[
+"Keep the free version",
+"უფასო ვერსიაზე დარჩენა"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"კეთილი იყოს შენი მობრძანება Pro-ში, {name}! ახლა ყველა კურსი და ყველა დონე ღიაა."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"აირჩიე ერთი მიზანი ამ თვისთვის. მისთვის კვირაში სამ პატარა ნაბიჯს იღებ, ბოლოს კი საკუთარ ციფრებს ხედავ, მანამდე და შემდეგ."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"რამეზე გაიჭედე? აქ მომწერე. ყველა შეტყობინებას თავად ვკითხულობ."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"კეთილი იყოს შენი მობრძანება, {name}! შენი უფასო Pro დღეები დაიწყო: ყველა კურსი და ყველა დონე ღიაა."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"კარგად გამოიყენე. აირჩიე ერთი მიზანი, შეასრულე პირველი კვირის სამი პატარა ნაბიჯი და გეცოდინება, მუშაობს თუ არა ეს შენთვის."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"ჩემი რჩევა შემდეგი ნაბიჯისთვის: ერთი თვე Pro. კურსების ყველა დონე იხსნება, და აპი გწვრთნის ყოველ პარტიაში, რომელსაც თამაშობ. თვის ბოლოს საკუთარ ციფრებს ხედავ, მანამდე და შემდეგ."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"გამარჯობა {name}, როგორ მიდის წიგნი? წაიკითხე, როგორ მუშაობს MSPC და Working Points. Pro-ში აპი ამას შენი საკუთარი პარტიებით აკეთებს: ყველა მიმოხილვა, კურსების ყველა დონე და შენს სუსტ წერტილებზე აგებული გეგმა."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"სცადე ერთი თვე. ერთი შეხებით აუქმებ."
+],
+[
+"Pick my goal",
+"ჩემი მიზნის არჩევა"
+],
+[
+"See my first month",
+"ჩემი პირველი თვის ნახვა"
+],
+[
+"Open",
+"გახსნა"
 ]
 ]
 }

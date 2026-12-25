@@ -85,16 +85,16 @@ with sync_playwright() as p:
     pg.wait_for_function("LC79.exports().length >= 1", timeout=90000)
     out('export ready [in Exports, a take (export), project marked]', pg.evaluate("(() => { const e = LC79.exports()[0]; return [!!e, !!LanckrietStudio.takes.list.find(t => t.id === e.take), LC79.db().list.some(p => p.exportedAt)]; })()"))
     pg.evaluate("document.querySelector('#lc79-ed [data-a=exps]').click()"); pg.wait_for_timeout(800)
-    pg.evaluate("document.querySelector('#lc79-exp details summary').click()"); pg.wait_for_timeout(300); pg.screenshot(path=SHOTS + '/studio104-exports.png')
-    out('Exports page [one ready, download, post form]', pg.evaluate("[document.querySelectorAll('#lc79-exp .lc79-exr').length, !!document.querySelector('#lc79-exp [data-x=dl]'), !!document.querySelector('#lc79-exp form[data-x=post]')]"))
+    pg.screenshot(path=SHOTS + '/studio104-exports.png')
+    out('Exports page [one ready, download, one post button]', pg.evaluate("[document.querySelectorAll('#lc79-exp .lc79-exr').length, !!document.querySelector('#lc79-exp [data-x=dl]'), document.querySelectorAll('#lc79-exp [data-x=post]').length]"))
     with pg.expect_download(timeout=15000) as dl:
         pg.evaluate("document.querySelector('#lc79-exp [data-x=dl]').click()")
     out('download [file name]', dl.value.suggested_filename.endswith('.webm') or dl.value.suggested_filename.endswith('.mp4'))
-    pg.evaluate("""(() => { window.__q = []; LanckrietStudio.lc35.saveToCloud = async (b, o) => ({ok: true, item: {id: 'c1', title: o.title}}); LC26.sync.token = async () => 'x';
-      const h = LC26.sync.http; LC26.sync.http = async (path, o) => { if (/social_queue_add/.test(path)) { window.__q.push(JSON.parse(o.body)); return {status: 200, data: {ok: true, id: 'q' + window.__q.length}}; } return h(path, o); }; })()""")
-    pg.evaluate("document.querySelector('#lc79-exp form[data-x=post] [type=submit]').click()"); pg.wait_for_timeout(1500)
-    out('post / schedule [uploaded once, Instagram + TikTok queued with the hub id, marked on the export]', pg.evaluate("[window.__q.map(x => [x.p_platform, x.p_content, !!x.p_at]), LC79.exports()[0].hub, Object.keys(LC79.exports()[0].posted || {}).sort()]"))
-    pg.evaluate("document.querySelector('#lc79-exp [data-x=close]').click()"); pg.wait_for_timeout(500)
+    # 9.130.0: "Post it" hands the video to the Content tab (LC179: Instagram, YouTube, TikTok); what was posted is marked on the export
+    pg.evaluate("window.__wb = LC179.withBlob; LC179.withBlob = (b, o) => { window.__got = [b.size > 1000, /video/.test(b.type), !!o.title]; o.done(['instagram', 'youtube'], new Date().toISOString()); return true }; 0")
+    pg.evaluate("document.querySelector('#lc79-exp [data-x=post]').click()"); pg.wait_for_timeout(700)
+    out('Post it [the video and its name handed over, the layer closed, marked on the export]', pg.evaluate("[window.__got, !document.querySelector('#lc79-exp'), Object.keys(LC79.exports()[0].posted || {}).sort()]"))
+    pg.evaluate("LC179.withBlob = window.__wb; 0")
     # the queue waits while a take records
     pg.evaluate("document.querySelector('#lc79-ed [data-a=export]').click()"); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('#lc79-ed [data-a=close]').click()"); pg.wait_for_timeout(800)

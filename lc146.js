@@ -44,7 +44,8 @@ const LC146=(()=>{
         const re=new RegExp("^"+reEsc(x[0].trim()).replace(/\\\{(\w+)\\\}/g,(m,k)=>{keys.push(k);return"(.+?)"})+"$");return{re:re,tr:String(x[1]).trim(),keys:keys}})}catch(e){TPL[lang]=[]}
     return TPL[lang];
   }
-  function tplApply(L,text){const t=String(text||"").trim();for(const x of L){const m=x.re.exec(t);if(m){let o=x.tr;x.keys.forEach((k,i)=>{o=o.split("{"+k+"}").join(m[i+1])});return o}}return null}
+  /* a filled-in part that is itself a line of the list ({weak}: "missing what their last move threatens") is translated too (9.130.0) */
+  function tplApply(L,text){const t=String(text||"").trim(),part=v=>{for(const y of L)if(!y.keys.length&&y.re.test(v))return y.tr;return v};for(const x of L){const m=x.re.exec(t);if(m){let o=x.tr;x.keys.forEach((k,i)=>{o=o.split("{"+k+"}").join(part(m[i+1]))});return o}}return null}
   async function mt(lang,texts){
     const out={};if(!lang||lang==="en")return out;
     try{const L=await tplLoad(lang);if(L.length)texts.forEach(t=>{const o=tplApply(L,t);if(o)out[String(t).trim()]=o});texts=texts.filter(t=>!out[String(t).trim()])}catch(e){}
