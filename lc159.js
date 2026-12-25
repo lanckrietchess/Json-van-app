@@ -114,7 +114,10 @@
     if(S.kind==="load"){if(drawn||sheet||age>30000)close();return}
     if(sheet&&!(S.kind==="box"&&!D.querySelector(".lc42-sheet")))return close();   /* 9.132.0: while the name is asked, only the review itself takes this screen away */
     /* the app went another way (a page, a mode, somebody who is known): never in its way. LC140 says whether the name is still the question */
-    if(S.ready&&drawn&&!S.sent&&S.kind==="box"&&Date.now()-S.ready>2500&&!(S.hook&&S.hook.still?S.hook.still():dm))return close();
+    if(S.ready&&drawn&&!S.sent&&S.kind==="box"&&Date.now()-S.ready>2500){
+      if(S.hook&&S.hook.still?S.hook.still():dm)S.away=0;
+      else if(!S.away)S.away=Date.now();                                  /* the start of the app passes over a page or two before the DM is there */
+      else if(Date.now()-S.away>1500)return close()}
     if(S.kind==="box")return;   /* 9.132.0: one question on the first screen, until it is answered. Before, the DM page took over as soon as it was there: a second box for the same name, the menus and three more buttons (44 people saw it, 12 gave their name) */
     if(S.kind==="busy"){
       if(S.ready&&D.querySelector("[data-lc140-claim]")&&Date.now()-Math.max(S.ready,S.t1||0)>1500)return close();   /* the DM asks again (no games, no answer): its own words are on screen */
