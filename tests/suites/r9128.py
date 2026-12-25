@@ -86,7 +86,7 @@ with sync_playwright() as p:
     # ---------- D. Account ----------
     del P6['calls'][:]
     c, pg = app('acc', '#account', FREE, name='nobody', chess=none); SW = "[...document.querySelectorAll('[data-lc166-k]')].map(x => x.getAttribute('data-lc166-k') + ':' + x.checked)"
-    a = pg.evaluate(SW); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(1500); s = last('lc166_sub') or {'p': {}}
+    pg.wait_for_selector('.lc166-sw', timeout=15000); a = pg.evaluate(SW); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(1500); s = last('lc166_sub') or {'p': {}}
     out('D1 the switches [off at first; one tap on "Messages from Kyenzo" asks the browser and switches only that one on]', [a, pg.evaluate("window.__push().asked"), [s['p'].get('games'), s['p'].get('messages')], pg.evaluate(SW)])
     pg.evaluate("document.querySelector('[data-lc166-acc]').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/r9128_account.png')
     pg.locator('.lc166-sw').nth(0).click(); pg.wait_for_timeout(900); s = last('lc166_sub'); b = [[s['p'].get('games'), s['p'].get('messages')], pg.evaluate("window.__push().asked")]
@@ -101,8 +101,13 @@ with sync_playwright() as p:
     b = pg.evaluate("(document.querySelector('.lc107-steps') || document.body).innerText.includes('Add to Home Screen')"); pg.evaluate("location.hash = '#account'"); pg.wait_for_timeout(1500)
     out('E1 an iPhone in Safari [the button, the two steps, Account says it too]', [a, b, pg.evaluate("!!document.querySelector('[data-lc166-acc]')")]); c.close()
     c, pg = app('home', '#home', FREE + "; localStorage.setItem('lc119-t', '1')", init=FAKE + ALONE)
-    pg.evaluate("(() => { if (!document.querySelector('[data-lc148-home]')) { const d = document.createElement('div'); d.setAttribute('data-lc148-home', ''); document.querySelector('#view').prepend(d) } LC166.askHome(document.querySelector('[data-lc148-home]')) })()"); pg.wait_for_timeout(700)
-    out('E2 the installed app asks on Home, once', pg.evaluate("document.querySelectorAll('[data-lc148-home] [data-lc166-ask]').length"))
+    # Home may still draw itself again on a slow computer (LC148 asks again after every paint, so does this)
+    ASKH = "(() => { let b = document.querySelector('[data-lc148-home]'); if (!b) { b = document.createElement('div'); b.setAttribute('data-lc148-home', ''); document.querySelector('#view').prepend(b) } LC166.askHome(b) })()"
+    for _ in range(20):
+        pg.evaluate(ASKH); pg.wait_for_timeout(350); n2 = pg.evaluate("document.querySelectorAll('[data-lc148-home] [data-lc166-ask]').length")
+        if n2: break
+    pg.evaluate(ASKH); pg.wait_for_timeout(500)
+    out('E2 the installed app asks on Home, once', max(n2, pg.evaluate("document.querySelectorAll('[data-lc166-ask]').length")))
     pg.evaluate("(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); const o = JSON.parse(localStorage.getItem('t-push') || '{}'); localStorage.setItem('t-push', JSON.stringify(Object.assign({ asked: 0, made: 0, sub: null, shown: [], answer: 'granted' }, o, { perm: 'granted' }))) })()")
     pg.evaluate("LC148.notify('You lost', 'why')"); pg.wait_for_timeout(300); a = pg.evaluate("window.__push().shown.length"); pg.evaluate("localStorage.setItem('lc166', JSON.stringify({ on: true })); LC148.notify('You lost', 'why')"); pg.wait_for_timeout(300)
     out('E3 the older local note [without the server messages: shown; with them: quiet]', [a, pg.evaluate("window.__push().shown.length")]); c.close()

@@ -89,6 +89,8 @@ with sync_playwright() as p:
     NOSQL['on'] = True
     c = ctx(br); pg = c.new_page(); watch(pg, 'nosql')
     pg.goto('http://127.0.0.1:8765/app.html#kgames'); pg.wait_for_timeout(3000)
+    try: pg.wait_for_function("(() => { const b = document.querySelector('[data-lc95-body]'); return b && b.innerText.trim() && !/^Loading/.test(b.innerText.trim()) })()", timeout=15000)
+    except Exception: pass
     out('no SQL yet [message]', pg.evaluate("(document.querySelector('[data-lc95-body]') || {}).innerText || ''").strip())
     c.close(); NOSQL['on'] = False
     br.close()
