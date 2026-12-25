@@ -81,6 +81,17 @@ with sync_playwright() as p:
     out('C4 stop [asked first, off in the list, can be switched on again]', [pg.evaluate("/Nothing in it is lost/.test(window.__ask)"), last('smm_access_set').get('p_on'), pg.evaluate("[/access is off/.test(document.querySelector('[data-lc122-aclrow=\"bob@club.be\"]').textContent), !!document.querySelector('[data-lc122-aclon=\"bob@club.be\"]')]")])
     out('C5 the owner has no switch for himself', pg.evaluate("document.querySelectorAll('[data-lc122-support]').length"))
     c.close()
+    # ---------- G: back from the login window of Instagram, YouTube or TikTok ----------
+    WHO.update(admin=True, ws=[{'id': WS, 'name': 'Lanckriet Chess', 'kind': 'owner', 'role': 'owner'}])
+    c, pg = fresh(br, 'back', APP + '#smm?connected=instagram', OLD + ';' + AS('lanckrietchess@gmail.com') + "; localStorage.setItem('lc122-tab', 'inbox')", 390, 844, 4500); pg.wait_for_selector('[data-lc122-conn]', timeout=15000)
+    out('G1 connected [the accounts of the manager, not Home; what comes next; a clean address]', pg.evaluate("[!!document.querySelector('.lc122-groups'), document.querySelector('[data-lc122-group=g-set]').getAttribute('aria-selected'), /^Instagram is connected\\. New messages come in/.test(document.querySelector('[data-lc122-conn]').innerText), location.hash]"))
+    pg.click('[data-lc122-connx]'); pg.wait_for_timeout(300); a = pg.evaluate("document.querySelectorAll('[data-lc122-conn]').length"); pg.goto(BASE + '/version.json'); pg.goto(APP + '#smm?error=The%20login%20link%20was%20older%20than%2015%20minutes.&p=youtube'); pg.wait_for_selector('[data-lc122-conn]', timeout=20000); pg.wait_for_timeout(5000)
+    out('G2 read and gone; refused [YouTube, the reason, it stays on the page]', [a, pg.evaluate("document.querySelector('[data-lc122-conn] span').innerText")])
+    c.close()
+    WHO.update(admin=False, ws=[])
+    c, pg = fresh(br, 'chip', APP + '#smm', OLD + "; localStorage.setItem('lc126-inv', JSON.stringify({ t: 'tokGENERAL01', at: Date.now() }))", 390, 844, 4500)
+    a = pg.evaluate("[document.querySelectorAll('#lc129-chip').length, LC88.work('smm'), LC88.work('studio'), LC88.work('trim'), LC88.work('system')]")
+    out('G3 no chat button of Kyenzo on a page where somebody works [smm; studio yes, trim and the schedule no]', a); c.close()
     # ---------- D: a partner lets Lanckriet Chess in ----------
     CALLS.clear(); SET.clear(); WHO.update(admin=False, ws=PARTNER)
     c, pg = fresh(br, 'partner', APP + '#smm', OLD + ';' + AS('anna@club.be') + "; localStorage.setItem('lc122-tab', 'accounts')", 390, 844, 4000); pg.wait_for_selector('[data-lc122-support]', timeout=15000)

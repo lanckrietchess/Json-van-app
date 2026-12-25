@@ -234,5 +234,5 @@ const LC88=(()=>{
       schedule();
     }catch(e){console.error("lc88",e)}
   }
-  return{init:init,afterRender:afterRender,update:update,version:VERSION,current:()=>bar&&!bar.hidden?bar.getAttribute("data-src"):"",_t:{pick:pick,textOf:textOf,actionsOf:actionsOf,SOURCES:SOURCES,ritual:ritual,levelModel:levelModel,celeWait:celeWait}};
+  return{init:init,afterRender:afterRender,update:update,version:VERSION,current:()=>bar&&!bar.hidden?bar.getAttribute("data-src"):"",work:r=>NOBAR.test(String(r||"")),_t:{pick:pick,textOf:textOf,actionsOf:actionsOf,SOURCES:SOURCES,ritual:ritual,levelModel:levelModel,celeWait:celeWait}};
 })(); /*@@end lc88*/
