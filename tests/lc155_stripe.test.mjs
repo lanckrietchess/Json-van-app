@@ -10,6 +10,8 @@ const sql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
     if (/lc_ops_tokens/.test(q)) r = a[0] === 'tok_live_abcdefghijklmnopqrstuvwxyz' ? [{ ok: 1 }] : [];
     else if (/_lc155_offer/.test(q)) { if (S.offer === 'throw') throw new Error('missing'); r = [{ o: S.offer }]; }
     else if (/_lc155_open/.test(q)) r = [{ h: S.hold }];
+    else if (/SELECT session_id FROM public\.lc155_claims/.test(q)) r = S.open ? [{ session_id: 'cs_test_open' + S.open }] : [];
+    else if (/SELECT customer_id FROM public\.lc73_customers/.test(q)) r = S.cus ? [{ customer_id: S.cus }] : [];
     else if (/_lc171_new/.test(q)) r = [{ g: { ok: true, id: 9, key: 'c'.repeat(40) } }];
     else if (/_lc155_year/.test(q)) r = [{ y: S.year }];
     else if (/SELECT subscription_id AS id FROM arena/.test(q)) r = (S.mine || []).map((id) => ({ id }));
@@ -20,6 +22,7 @@ const sql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
 const fetchImpl = async (u, o) => {
   if (/\/auth\/v1\/user$/.test(u)) return new Response(JSON.stringify(/good/.test(o.headers.Authorization) ? { email: 'a@b.co' } : {}), { status: /good/.test(o.headers.Authorization) ? 200 : 401 });
   const p = u.replace(/^.*\/v1\//, '');
+  if (/^checkout\/sessions\/cs_test_open/.test(p)) return new Response(JSON.stringify({ id: p.slice(18), metadata: /guest$/.test(p) ? { guest: '1' } : {} }), { status: 200 });
   if (failOn && p.startsWith(failOn)) return new Response('{"error":{"message":"boom"}}', { status: 500 });
   if (/^subscriptions\//.test(p)) { forms.push([(o.method || 'GET') + ' ' + p, new URLSearchParams(o.body || '')]); const id = p.slice(14), x = (S.subs || {})[id]; if (o.method === 'DELETE' && S.delFail-- > 0) return new Response('{}', { status: 500 }); if (!x) return new Response('{}', { status: 404 }); const f = new URLSearchParams(o.body || ''); if (f.get('cancel_at_period_end')) x.cancel_at_period_end = f.get('cancel_at_period_end') === 'true'; return new Response(JSON.stringify(x), { status: 200 }); }
   if (/^billing_portal/.test(p)) return new Response(JSON.stringify({ url: 'https://billing.stripe.com/p/session/x' }), { status: S.portal ? 200 : 400 });
@@ -52,6 +55,20 @@ c = (forms.find((x) => x[0] === 'coupons') || [0, new Map()])[1];
 t('after 10 January: one month at 19.99, then 39, a coupon with its own name, counted as entry', j.ok && f.get('line_items[0][price_data][unit_amount]') === '3900' && f.get('discounts[0][coupon]') === 'LC-NY1901' && c.get('name') === 'Your first month of Pro' && /Today: EUR 19\.99 for your first month, then EUR 39\.00 a month/.test(f.get('custom_text[submit][message]')) && seen.some(([q, a]) => /_lc155_open/.test(q) && a[1] === 'entry'));
 t('all your money back in the first 14 days, on the Stripe page and the receipt', /Withdraw within 14 days and you get all your money back/.test(f.get('custom_text[submit][message]')) && /you get all your money back/.test(f.get('subscription_data[description]')));
 fresh(); reset(); S.hold = { ok: false, reason: 'in_progress', url: 'https://checkout.stripe.com/c/pay/open' }; j = await call(B()); t('an open checkout is reused', j.ok && j.reused && !co());
+/* 9.132.0: without an account, with only an e-mail address */
+{ const G = (o) => B(Object.assign({ token: '', guest_email: ' New.Player@Example.com ', trial_days: 7 }, o));
+  fresh(); reset(); S.offer.trial_ok = true; S.cus = 'cus_old'; j = await call(G()); f = co();
+  t('a typed address opens the checkout: 7 free days, the address on it, marked as a guest', j.ok && f.get('customer_email') === 'new.player@example.com' && f.get('subscription_data[trial_period_days]') === '7' && f.get('metadata[guest]') === '1' && f.get('metadata[offer]') === 'lc155');
+  t('never the customer (and the saved card) of somebody who has that address', !f.get('customer') && !ran(/SELECT customer_id FROM public\.lc73_customers/));
+  t('the consent is stored with the address', seen.some(([q, a]) => /_lc99_consent/.test(q) && a[0] === 'new.player@example.com'));
+  for (const w of ['used', 'already_member']) { fresh(); reset(); S.offer = { why: w, trial_ok: false }; t('an address that ' + w + ': one answer, sign in first', (await call(G())).reason === 'known' && !co()); }
+  fresh(); reset(); S.offer.trial_ok = false; t('an address that had its free days: the same answer', (await call(G())).reason === 'known' && !co());
+  fresh(); reset(); t('not an address: refused', (await call(G({ guest_email: 'nobody' }))).reason === 'bad_email' && (await call(G({ guest_email: '' }))).reason === 'sign_in' && !co());
+  fresh(); reset(); S.offer.trial_ok = true; t('no ticked box: refused', (await call(G({ consent: false }))).reason === 'consent' && !co());
+  fresh(); reset(); S.offer = { why: 'off' }; t('switched off: off', (await call(G())).reason === 'off' && !co());
+  const open = { ok: false, reason: 'in_progress', url: 'https://checkout.stripe.com/c/pay/open' };
+  fresh(); reset(); S.offer.trial_ok = true; S.hold = open; S.open = 'guest'; j = await call(G()); t('his own open checkout comes back', j.ok && j.reused && !co());
+  fresh(); reset(); S.offer.trial_ok = true; S.hold = open; S.open = 'member'; j = await call(G()); t('a checkout that a signed-in member opened is not handed over', !j.ok && j.reason === 'known' && !j.url && !co()); S.open = ''; S.cus = ''; }
 fresh(); reset(); coupons.clear(); failOn = 'coupons'; j = await call(B()); t('no coupon = no checkout at a higher price, the reservation is released', !j.ok && !co() && ran(/_lc155_release/) && ran(/DELETE FROM arena\.lc34_pro_sales/));
 fresh(); failOn = 'checkout'; j = await call(B()); t('Stripe down: refused and released', !j.ok && ran(/_lc155_release/)); failOn = '';
 { fresh(); reset(); const op = async (token) => (await h(new Request('https://x.supabase.co/functions/v1/stripe/ops', { method: 'POST', body: JSON.stringify({ token, op: 'selftest' }) }))).json();

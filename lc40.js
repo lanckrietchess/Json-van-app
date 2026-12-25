@@ -62,18 +62,20 @@ const LC40=(()=>{
   function authHTML(){
     return'<div class="lc39-gate lc40-gate"><p>Sign in to save your progress, keep your membership on every device and unlock Social. It takes about 20 seconds.</p>'
       +'<button type="button" class="btn btn-primary lc39-google" data-lc39-google>Sign in with Google</button>'
-      +'<p class="small muted lc39-or">or get a sign-in link by email</p>'
-      +'<form data-lc39-mail class="lc39-row"><input class="input" name="email" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address"><button type="submit" class="btn btn-ghost">Email me a sign-in link</button></form>'
+      +'<p class="small muted lc39-or">or with your e-mail address</p>'
+      +'<form data-lc39-mail class="lc39-row"><input class="input" name="email" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address"><button type="submit" class="btn btn-ghost">'+(LC26.sync.wantsCode&&LC26.sync.wantsCode()?"E-mail me a 6-digit code":"Email me a sign-in link")+'</button></form>'
       +LC26.sync.codeForm("lc39")
       +'<p class="form-msg" data-lc39-gmsg aria-live="polite"></p>'
       +'<button type="button" class="btn btn-quiet lc40-guest" data-close data-lc40-guest>Continue as guest</button></div>';
   }
-  function openAuth(){
+  function openAuth(mail){   /* mail: an address that is known already (9.132.0: typed at the payment) */
     if(Q(".lc40-auth")||typeof openSheet!=="function")return;
     authSheet=openSheet({title:"Sign in",cls:"lc40-auth",html:authHTML()});
+    if(typeof mail==="string"&&mail)setTimeout(()=>{const i=Q(".lc40-auth form[data-lc39-mail] input[name=email]");if(i&&!i.value)i.value=mail},60);
   }
   function onClick(e){
     const t=e.target&&e.target.closest?e.target:null;if(!t)return;
+    if(t.closest("[data-lc42-other]")){e.preventDefault();const d=t.closest(".lc42-code"),i=d&&d.querySelector("input[name=email]"),p=d&&d.querySelector("[data-lc42-to]");if(p)p.hidden=true;if(i){i.hidden=false;i.value="";try{i.focus()}catch(x){}}return}
     if(t.closest("[data-lc40-nx]")){e.preventDefault();wr("lc40-nudge",Date.now());const n=Q("#lc40-nudge");if(n)n.remove();return}
     if(t.closest("[data-lc40-guest]")){skip=true;fromChip=false;setTimeout(()=>{const c=Q("#profile-chip");if(c)c.click()},280);return}
     if(t.closest("#profile-chip")){

@@ -115,13 +115,14 @@ const LC129=(()=>{
     try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet(true)}}finally{busy=false}
   }
   const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
+  const mine=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.some(x=>x.owner&&x.kind==="owner"&&x.id>s)};   /* 9.132.0: Kyenzo wrote himself (not an automatic message): that one is shown on every page */
   function chip(){
     const v=inv();let c=Q("#lc129-chip");
     /* 9.130.1: not on the pages where somebody works (the Social Media Manager and its log-in, the Creator Studio ...): a partner or a reviewer sees his tool there */
     if(!v||!fresh(v)||owner()||!TH||route()===DMR||typeof LC88!=="undefined"&&LC88.work&&LC88.work(route())){if(c)c.remove();return}
     if(!c){c=D.createElement("button");c.type="button";c.id="lc129-chip";c.setAttribute("data-lc129-open","1");D.body.appendChild(c)}
     const n=unread();c.innerHTML=(face(30,"lc129-cf"))+" <span>Kyenzo</span>"+(n?'<b class="lc129-n">'+n+"</b>":"");
-    c.setAttribute("aria-label","Messages from Kyenzo"+(n?", "+n+" new":""));
+    c.setAttribute("aria-label","Messages from Kyenzo"+(n?", "+n+" new":""));c.classList.toggle("is-own",mine());
     try{if(typeof LC135!=="undefined")LC135.onUnread(n)}catch(e){}
   }
   function bubble(m){

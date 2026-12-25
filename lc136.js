@@ -121,7 +121,7 @@ const LC136=(()=>{
       try{const v=ls.get(K_INV,null);if(v&&v.t===s.token&&typeof LC129!=="undefined"){if(!v.arrived)await LC129._t.arrive();else await LC129._t.refresh()}}catch(e){}
       /* the review of the last lost game; the Pro tour waits on its card in the DM (LC135) */
       if(!reviewHas()&&!reviewBusy()){if(s.u)startReview(s);else if(why!=="silent")askName()}
-      if(reviewHas()&&!s.noted){s=put({noted:Date.now()});try{if(typeof LC135!=="undefined"&&!Q(".lc129-sheet")&&!ls.get("lc129-revon",0))LC135._t.note("kyenzo","Your review is ready in Kyenzo's DM: tap Open")}catch(e){}}
+      if(reviewHas()&&!s.noted){s=put({noted:Date.now()});try{if(!(typeof LC186!=="undefined"&&LC186.road()&&LC186.reviewed())&&typeof LC135!=="undefined"&&!Q(".lc129-sheet")&&!ls.get("lc129-revon",0))LC135._t.note("kyenzo","Your review is ready in Kyenzo's DM: tap Open")}catch(e){}}
       try{if(typeof LC135!=="undefined"&&LC135.unlocked())put({done:Date.now()})}catch(e){}
       return st();
     }finally{running=false}

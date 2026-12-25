@@ -254,6 +254,11 @@ const LC42=(()=>{
      the board, never a guess). "Yes, I'll apply this" goes to the next one; the rest of the game is scanned in the background meanwhile, so
      there is nothing to wait for. No Level 2, no e-mail ask, no other pop-up until the last mistake is done (LC83 holds other sheets). ---------- */
   const MAXM=8;
+  /* 9.132.0: on the road of a DM link (LC186) at most three mistakes, and the last button opens their training schedule: no waiting for the rest of the scan,
+     no overview, no sign-in in between */
+  const R186=()=>{try{return typeof LC186!=="undefined"&&LC186.road()?LC186:null}catch(e){return null}};
+  const maxM=()=>{const r=R186();return r?r.MAX:MAXM};
+  function goHTML(m){const yes='<button type="button" class="btn btn-primary lc42-yes" data-lc42-next>Yes, I’ll apply this</button>',r=R186();return r?r.stepHTML(m.idx+1<m.list.length):yes}
   let MR=null;   /* {el,g,alive,scanning} for the open marathon sheet */
   function gameOf(g){
     const ch=new Chess();if(!ch.load_pgn(g.pgn))return null;
@@ -311,7 +316,7 @@ const LC42=(()=>{
       scanMore(g,st().m.from,(x,i)=>{
         const s2=st(),m2=Object.assign({},s2.m);if(m2.list.some(y=>y.ply===x.ply))return;
         m2.list=m2.list.concat([x]);m2.from=x.ply+1;m2.leaks=Object.assign({},m2.leaks);m2.leaks[x.k]=(m2.leaks[x.k]||0)+1;
-        if(m2.list.length>=MAXM)m2.fin=true;
+        if(m2.list.length>=maxM())m2.fin=true;
         put({m:m2});
         if(alive()&&MR===myMR&&(myMR.waiting||Q("[data-lc42-mstat]",el)))mPaint(true);
         return m2.fin?"max":"";
@@ -345,7 +350,8 @@ const LC42=(()=>{
         +(signed?"":'<p class="small muted">Saving is optional. It keeps your progress and feedback on every device.</p>')))+'</div>';
       return;
     }
-    if(soft&&!MR.waiting){const st2=Q("[data-lc42-mstat]",el);if(st2)st2.textContent=m.fin?(m.idx+1>=n?"That was the last one in this game.":(n-m.idx-1)+" more after this one."):"Still going through the rest of your game…";const k=Q(".lc52-kick",el);if(k)k.textContent="Mistake "+(m.idx+1)+(m.fin?" of "+n:"")+" · move "+m.list[m.idx].no;return}
+    if(soft&&!MR.waiting){const st2=Q("[data-lc42-mstat]",el);if(st2)st2.textContent=m.fin?(m.idx+1>=n?"That was the last one in this game.":(n-m.idx-1)+" more after this one."):"Still going through the rest of your game…";const k=Q(".lc52-kick",el);if(k)k.textContent="Mistake "+(m.idx+1)+(m.fin?" of "+n:"")+" · move "+m.list[m.idx].no;
+      const g2=Q("[data-lc42-go]",el);if(g2&&R186()){const h=goHTML(m);if(g2.getAttribute("data-lc42-go")!==String(m.idx+1<n)){g2.setAttribute("data-lc42-go",String(m.idx+1<n));g2.innerHTML=h}}return}
     MR.waiting=false;
     const r=m.list[m.idx],w=g.color==="w",d=diagOf(r,g.color);
     /* 9.125.0: the card reads like a coach who checked it: what happened, the better move, the question that finds it. The two lines can
@@ -366,7 +372,7 @@ const LC42=(()=>{
         :sec("Better: "+E(best),"Stockfish plays it here."))
       +(X?'<details class="lc42-four"><summary>The four questions on this position</summary><ol class="lc42-mspc">'+step("M",X.M)+step("S",X.S)+step("P",X.P)+step("C",X.C)+"</ol></details>":"")
       +'<p class="lc52-next"><b>Your rule for the next game:</b> '+E(plain(d?d.wp.text:"Before I let go of the piece, I look at their best reply."))+'</p>'
-      +'<div class="btn-row"><button type="button" class="btn btn-primary lc42-yes" data-lc42-next>Yes, I’ll apply this</button></div>'
+      +'<div class="btn-row" data-lc42-go="'+(m.idx+1<n)+'">'+goHTML(m)+'</div>'
       +'<p class="small muted" data-lc42-mstat>'+(m.fin?(m.idx+1>=n?"That was the last one in this game.":(n-m.idx-1)+" more after this one."):"Still going through the rest of your game…")+'</p></div>';
     try{
       const b=Board(Q("[data-lc42-mb]",el),{fen:r.fen,orientation:w?"white":"black"});

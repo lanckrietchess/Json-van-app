@@ -233,6 +233,7 @@ const LC34=(()=>{
         (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
         (acc&&acc.ok?'<p class="small">Pro is switched on for this device.</p>':'<p class="small muted">Keep this key to switch Pro on on another device.</p>')+
         '<p class="lc34-key"><code>'+E(r.key)+'</code> <button type="button" class="btn btn-quiet btn-sm" data-lc34="copykey" data-key="'+E(r.key)+'">Copy</button></p>'
+        +(()=>{try{return LC155.savedHTML()}catch(e){return""}})()   /* 9.132.0: paid without an account: one sign-in with the same address */
         /* 9.129.0 (LC174): one clear first step after paying: one goal for this month. It takes ten seconds, and at the end of the month they see what it did */
         +'<div class="lc34-first"><p><b>One thing first.</b> Pick what this month should do for you. I give you three small steps a week, and you see your own numbers: before and after.</p><a class="btn btn-primary" href="#my-month" data-lc34-close>Pick my goal</a></div>',"Later");
       try{setTimeout(()=>{if(typeof rerender==="function")rerender()},400)}catch(e){}
@@ -252,7 +253,8 @@ const LC34=(()=>{
       else m=/[#&?]paid=([^&]+)/.exec(location.hash||"");
       if(m){
         const v=decodeURIComponent(m[1]);
-        if(v==="cancel"){history.replaceState(null,"",location.pathname+location.search+"#upgrades");say("Checkout cancelled. Nothing was charged.","",3500);return}
+        if(v==="cancel"){history.replaceState(null,"",location.pathname+location.search+"#upgrades");say("Checkout cancelled. Nothing was charged.","",3500);
+          let to="";try{to=LC155.cancelTo()}catch(e){}if(to)setTimeout(()=>{location.hash="#"+to},60);return}
         if(/^cs_[A-Za-z0-9_]{8,200}$/.test(v)){afterCheckout(v);return}
       }
       /* paid on this device but never claimed (the tab was closed): try once more, quietly */

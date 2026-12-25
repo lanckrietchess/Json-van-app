@@ -17,7 +17,7 @@ const LC155=(()=>{
         yearly launch price (openAfter; the stripe route newyear-year stops the monthly plan and keeps its paid days).
      6. Manage subscription (9.123.0): manage() on Account and Upgrades: what renews and when, Cancel in two taps, undo, card and invoices.
      4. hubHTML(): inside the Social Media Manager's onboarding card (lc122.js, Automations). Compact cards on #upgrades, Home, Community. */
-  const VERSION="9.129.0",W=window,D=document,PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
+  const VERSION="9.132.0",W=window,D=document,PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[...(r||D).querySelectorAll(s)];
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -80,9 +80,20 @@ const LC155=(()=>{
   const fx=c=>{try{return LC173.localHTML(c)}catch(e){return""}},fxNote=()=>{try{const t=LC173.payIn();return t?'<p class="small muted">'+E(t)+"</p>":""}catch(e){return""}};
   const askHTML='<label class="lc99-ok"><input type="checkbox" data-lc155-ok> <span data-lc155-words>',payBtn=p=>'</span></label><button type="button" class="btn btn-primary lc155-go" data-lc155-buy disabled>'+ic("lock")+" "+(p.days?"Start free, then "+E(eur(p.first)):"Get Pro for "+E(eur(p.first)))+'</button><p class="lc155-safe">'+ic("shield-halved")+' <b>14 days to decide.</b> Not happy? You get all your money back.</p><p class="small muted">Stripe handles the payment. I never see your card.</p>'+fxNote()+'<p class="lc155-err" data-lc155-err role="alert"></p>';
   /* 9.129.0: the payment alone, for LC173's sheet: what is paid and when, the unticked box, one button */
+  /* 9.132.0: pay first, account later. Somebody without an account gives one thing, his e-mail address: Stripe's page opens at once, Pro is on this phone right
+     after it (LC34 claims the paid session), and signing in with the same address opens it everywhere. Before, "Sign in and start" sent people inside Instagram
+     to their mail app for a code before they could pay. An address the server knows already (a trial, a first month, Pro) signs in first. */
+  const MAILRE=/^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[A-Za-z]{2,24}$/;
+  const guestPlan=o=>plan(Object.assign({},o,{trial_ok:+o.trial_days>0}),nowMs());
+  /* pure: a slip in a well-known domain, "anna@gmial.com" -> "anna@gmail.com" ("" = nothing to say) */
+  const SLIP={"gmial.com":"gmail.com","gmal.com":"gmail.com","gamil.com":"gmail.com","gmai.com":"gmail.com","gmaill.com":"gmail.com","gmail.con":"gmail.com","gmail.co":"gmail.com","gmail.cm":"gmail.com","gmail.om":"gmail.com","gnail.com":"gmail.com","googlemail.con":"googlemail.com","hotmial.com":"hotmail.com","hotmal.com":"hotmail.com","hotmai.com":"hotmail.com","hotmail.con":"hotmail.com","hotmail.co":"hotmail.com","outlok.com":"outlook.com","outlook.con":"outlook.com","outloo.com":"outlook.com","yaho.com":"yahoo.com","yahoo.con":"yahoo.com","yhoo.com":"yahoo.com","iclod.com":"icloud.com","icloud.con":"icloud.com","icoud.com":"icloud.com"};
+  function slip(v){const m=String(v||"").trim().match(/^([^@\s]+)@([^@\s]+)$/),d=m&&SLIP[m[2].toLowerCase()];return d?m[1]+"@"+d:""}
+  function guestHTML(o){const p=guestPlan(o);
+    return'<label class="lc155-mail"><span>Your e-mail address</span><input type="email" data-lc155-mail autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="130" placeholder="you@example.com" value="'+E(st().mail||"")+'"></label><p class="lc155-typo" data-lc155-typo hidden></p>'
+      +askHTML+E(words(p))+payBtn(p)+'<p class="small muted lc155-have">Been here before? <button type="button" class="lc155-link" data-lc155-signin>Sign in</button></p>'}
   function payHTML(){
     const o=S&&S.offer;if(!o||["ok","sign_in"].indexOf(o.why)<0)return"";
-    if(o.why==="sign_in")return'<div class="lc155-pay" data-lc155-offer><button type="button" class="btn btn-primary lc155-go" data-lc155-signin>'+ic("user")+' Sign in and start</button><p class="lc155-safe">'+ic("shield-halved")+" <b>14 days to decide.</b> Not happy? You get all your money back.</p></div>";
+    if(o.why==="sign_in")return'<div class="lc155-pay lc155-bill" data-lc155-offer data-guest>'+billTable(guestPlan(o))+guestHTML(o)+"</div>";
     const p=plan(o,nowMs());return'<div class="lc155-pay lc155-bill" data-lc155-offer>'+billTable(p)+askHTML+E(words(p))+payBtn(p)+"</div>"}
   function billHTML(p,guest){
     return'<div class="lc155-bill"><h3>'+(guest?"What a new account pays, and when":"What you pay, and when")+"</h3>"+billTable(p)+(guest&&p.days?'<p class="small muted">Free trial used before? Then your first month starts, and is paid, today.</p>':"")
@@ -98,28 +109,33 @@ const LC155=(()=>{
       +'<span class="lc155-now"><b>'+E(eur(p.first))+"</b><small>"+(p.cut?"your first month":"a month, entry price")+fx(p.first)+"</small></span></div>"}
   /* the day after the sale: "11 January" */
   function NYD(){try{return new Date(Date.parse(S.offer.ends_at)+36e5).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"})}catch(e){return"11 January"}}
-  const WHY={used:"You already used this offer on this account. It works once per account.",already_member:"You already have Pro. Nothing to do here: enjoy it.",off:"This offer is not open right now.",not_ready:"This offer is not open right now.",
+  const WHY={known:"I know this address already. Sign in with it once, and you see your own price.",bad_email:"That does not look like an e-mail address.",used:"You already used this offer on this account. It works once per account.",already_member:"You already have Pro. Nothing to do here: enjoy it.",off:"This offer is not open right now.",not_ready:"This offer is not open right now.",
     changed:"The price or your free days just changed. Here is the new overview.",consent:"Tick the box first.",slow_down:"Too many tries. Wait a minute.",in_progress:"A checkout is already open. Wait a minute and try again.",sign_in:"Sign in first.",stripe_error:"The payment page did not open. Nothing was charged. Try again.",network:"No connection. Try again."};
   function statusHTML(o,p){
-    if(o.why==="sign_in")return'<p class="lc155-status">'+ic("user")+" Sign in to see your own status. A new account gets "+(+o.trial_days?o.trial_days+" free days first.":"the entry price once.")+"</p>";
+    if(o.why==="sign_in")return'<p class="lc155-status is-ok">'+ic("circle-check")+" <b>New here?</b> "+(+o.trial_days?"You get "+o.trial_days+" free days first, so you pay €0 today.":"You get this price, once.")+"</p>";
     if(o.why!=="ok")return'<p class="lc155-status'+(o.why==="already_member"?" is-ok":"")+'">'+ic(o.why==="already_member"?"circle-check":"circle-info")+" "+E(WHY[o.why]||WHY.off)+"</p>";
     return'<p class="lc155-status is-ok">'+ic("circle-check")+" "+(p.days?"<b>Your account: free trial not used yet.</b> You get "+p.days+" free days on top, so your first "+p.free+" days cost "+E(eur(p.first))+" in total.":"<b>Your account: free trial already used.</b> You can still claim this price, once.")+"</p>"}
   function offerHTML(s){
     const o=s&&s.offer,ow=owner();if(!o||(o.why==="off"&&!ow))return'<section class="lc155-card"><p class="lc155-status">'+ic("circle-info")+" "+E(WHY.off)+' <a href="#upgrades">See Pro and its prices</a></p></section>';
     const p=plan(o,nowMs()),prev=o.why==="off";
-    let h='<section class="lc155-card lc155-offer" data-lc155-offer>'+(prev?'<p class="lc155-prev">Preview: only you see this. Switch it on in All Links & Checkout Hub.</p>':"")
+    let h='<section class="lc155-card lc155-offer" data-lc155-offer'+(o.why==="sign_in"?" data-guest":"")+'>'+(prev?'<p class="lc155-prev">Preview: only you see this. Switch it on in All Links & Checkout Hub.</p>':"")
       +'<p class="lc155-k">'+ic(p.ny?"champagne-glasses":"bolt")+(p.ny?" New Year offer":" Your first month of Pro")+"</p><h2>"+(p.ny?"Start the year with full Pro for "+E(eur(p.first)):p.cut?"One month of full Pro for "+E(eur(p.first)):"Full Pro for "+E(eur(p.std))+" a month")+"</h2>"
       +priceHTML(o,p)+(p.ny?cdHTML(o.ends_at,"Ends "+lastDay(o.ends_at)+" at midnight:"):"")+statusHTML(o,p)
       +(["ok","sign_in","off"].indexOf(o.why)>=0?(o.why==="sign_in"?billHTML(plan(Object.assign({},o,{trial_ok:true}),nowMs()),true):billHTML(p)):"");
     if(o.why==="ok"||prev)h+=askHTML+E(words(p))+payBtn(p);
-    else if(o.why==="sign_in")h+='<button type="button" class="btn btn-primary lc155-go" data-lc155-signin>'+ic("user")+" Sign in and claim it</button>";
+    else if(o.why==="sign_in")h+=guestHTML(o);
     return h+'<p class="lc155-ask'+(o.why==="sign_in"?"":" is-in")+'"><button type="button" class="btn btn-ghost btn-sm" data-lc155-ask>'+ic("comments")+" A question first? Ask me</button></p></section>"}   /* 9.127.0: the floating Kyenzo button lay over the buy button; here it stands under it */
   async function buy(b){
     const box=b.closest("[data-lc155-offer]"),err=Q("[data-lc155-err]",box);if(S&&S.offer&&S.offer.why==="off"){if(err)err.textContent="Preview only: switch the offer on first.";return}
-    if(!Q("[data-lc155-ok]",box).checked)return;const p=plan(S.offer,nowMs());b.disabled=true;if(err)err.textContent="";
-    const r=await post("newyear",{consent:true,consent_v:(typeof LC99!=="undefined"&&LC99._t&&LC99._t.CONSENT_V)||"w3-2026-12-24",consent_text:Q("[data-lc155-words]",box).textContent,first_cents:p.first,std_cents:p.std,trial_days:p.days});
-    if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){try{LC94.step("checkout_started")}catch(e){}location.href=r.url;return}
+    if(!Q("[data-lc155-ok]",box).checked)return;const g=box.hasAttribute("data-guest"),mi=g&&Q("[data-lc155-mail]",box),mail=mi?mi.value.trim():"",p=g?guestPlan(S.offer):plan(S.offer,nowMs());
+    if(g&&!MAILRE.test(mail)){if(err)err.textContent=mail?"That does not look like an e-mail address.":"Type your e-mail address first: your Pro is linked to it.";try{mi.focus()}catch(e){}return}
+    b.disabled=true;if(err)err.textContent="";put({from:route()});if(g)put({mail:mail});
+    const r=await post("newyear",{guest_email:g?mail:undefined,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99._t&&LC99._t.CONSENT_V)||"w3-2026-12-24",consent_text:Q("[data-lc155-words]",box).textContent,first_cents:p.first,std_cents:p.std,trial_days:p.days});
+    if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){try{LC94.step("checkout_started")}catch(e){}
+      /* LC34 opens Pro on this phone with this session, also when the tab was closed after paying */
+      if(g&&/^cs_/.test(r.session||""))ls.set("lc34-pending",{session:r.session,at:Date.now(),plan:"monthly",guest:1});location.href=r.url;return}
     const why=r&&r.reason||"network",msg=WHY[why]||"That did not work. Nothing was charged. Try again.";
+    if(why==="known"){b.disabled=false;if(err)err.innerHTML=E(WHY.known)+' <button type="button" class="lc155-link" data-lc155-signin>Sign in</button>';return}
     if(["changed","used","already_member","off","sign_in"].indexOf(why)>=0){await load(true);paintAll();const e2=Q("[data-lc155-err]");if(e2)e2.textContent=msg;else say(msg,"bad")}
     else{b.disabled=false;if(err)err.textContent=msg}
   }
@@ -131,7 +147,12 @@ const LC155=(()=>{
   const onCame=()=>{try{const c=LC26.pop.came();return !!c&&c===route()}catch(e){return false}};   /* 9.126.0: a link to a page shows that page, not the DM */
   W.__lcHoldDm=()=>(own()||onCame()||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
   const comeBack=to=>put({back:Date.now(),to:to||"new-year"});   /* after the sign-in: back to the page it started on (9.128.0: also #my-gift) */
-  function signIn(){comeBack();try{LC40._t.openAuth()}catch(e){location.hash="#account"}}
+  const paid=()=>{try{return LC145.paying()}catch(e){return false}};
+  function signIn(){comeBack(paid()?"my-month":["system","my-plan","dm"].indexOf(route())>=0?route():"");try{LC40._t.openAuth(st().mail||"")}catch(e){location.hash="#account"}}
+  /* Stripe's "back": the page the payment started on, not the plans page */
+  const cancelTo=()=>{const f=st().from;return["system","my-plan","new-year","dm","my-month"].indexOf(f)>=0?f:""};
+  /* after a payment without an account: Pro is open on this phone; one sign-in with the same address opens it everywhere (LC34's welcome shows it) */
+  function savedHTML(){const m=st().mail;if(signed()||!m)return"";return'<div class="lc155-save"><p><b>One last thing.</b> Pro is linked to <b>'+E(m)+'</b>. Sign in with that address once, and it opens on all your devices.</p><button type="button" class="btn btn-ghost" data-lc155-signin>'+ic("envelope")+" Send me my sign-in code</button></div>"}
 
   /* what the plan renews into, for LC73's trial reminder */
   function renewText(){const o=S&&S.offer,a=S&&S.after;if(!(a&&o))return"";return"Pro costs "+eur(+o.std_cents)+" a month until you cancel (your first paid month has the price you signed up for)"}
@@ -381,8 +402,10 @@ const LC155=(()=>{
   /* ---------------- events ---------------- */
   function onClick(e){
     const t=e.target;if(!t||!t.closest)return;let b;
+    if(dead(e))return;
     if((b=t.closest("[data-lc155-buy]")))return void buy(b);
-    if(t.closest("[data-lc155-signin]"))return signIn();
+    if(t.closest("[data-lc155-signin]")){const i=Q("[data-lc155-mail]",t.closest("[data-lc155-offer]")||D);if(i&&MAILRE.test(i.value.trim()))put({mail:i.value.trim()});return signIn()}
+    if((b=t.closest("[data-lc155-slip]"))){const i=Q("[data-lc155-mail]",b.closest("[data-lc155-offer]"));if(i){i.value=b.getAttribute("data-lc155-slip");put({mail:i.value})}const x=b.closest("[data-lc155-typo]");if(x)x.hidden=true;return}
     if(t.closest("[data-lc155-ask]")){TAP=Date.now();const c=Q("#lc129-chip");if(c)c.click();else location.hash="#coach-chat";return}
     if(t.closest("[data-lc155-manage]")){e.preventDefault();return void manage()}
     if(t.closest("[data-lc155-toyear]")){e.preventDefault();return void openAfter({step:"year"})}
@@ -393,7 +416,14 @@ const LC155=(()=>{
     if(t.closest("[data-lc155-csv]"))return csv();
     if(t.closest("[data-lc155-racecheck]"))return void raceCheck();
   }
-  function onChange(e){const c=e.target;if(c&&c.matches&&c.matches("[data-lc155-ok]")){const b=Q("[data-lc155-buy]",c.closest("[data-lc155-offer]"));if(b)b.disabled=!c.checked}}
+  function onInput(e){const i=e.target;if(!i||!i.matches||!i.matches("[data-lc155-mail]"))return;const b=Q("[data-lc155-typo]",i.closest("[data-lc155-offer]")),s=slip(i.value);if(b){b.hidden=!s;b.innerHTML=s?'Did you mean <button type="button" class="lc155-link" data-lc155-slip="'+E(s)+'">'+E(s)+"</button>?":""}const er=Q("[data-lc155-err]",i.closest("[data-lc155-offer]"));if(er)er.textContent=""}
+  /* 9.132.0: a tap on the button that is still off says what is missing (a dead button on a phone says nothing). It lets the tap through (CSS), so the place decides */
+  function dead(e){if(!(e.clientX||e.clientY))return false;const b=QA("[data-lc155-buy]:disabled").filter(x=>{const r=x.getBoundingClientRect();return r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom})[0];if(!b)return false;
+    const x=b.closest("[data-lc155-offer]"),c=x&&Q("[data-lc155-ok]",x),er=x&&Q("[data-lc155-err]",x),m=x&&Q("[data-lc155-mail]",x);if(!c||c.checked)return false;
+    const l=c.closest("label");l.classList.remove("is-miss");void l.offsetWidth;l.classList.add("is-miss");if(er)er.textContent=m&&!m.value.trim()?"Type your e-mail address and tick the box first.":"Tick the box first.";
+    const r=l.getBoundingClientRect();if(r.top<100)l.scrollIntoView({block:"center",behavior:"smooth"});return true}
+  function onChange(e){const c=e.target;if(c&&c.matches&&c.matches("[data-lc155-ok]")&&c.checked){const l=c.closest("label");if(l)l.classList.remove("is-miss");const er=Q("[data-lc155-err]",c.closest("[data-lc155-offer]"));if(er&&/tick the box/i.test(er.textContent))er.textContent=""}
+    if(c&&c.matches&&c.matches("[data-lc155-ok]")){const b=Q("[data-lc155-buy]",c.closest("[data-lc155-offer]"));if(b)b.disabled=!c.checked}}
   function onSubmit(e){
     const f=e.target;if(!f||!f.matches)return;const rows=()=>QA(".lc155-f",f).map(r=>{const o={};QA("input,select",r).forEach(i=>o[i.name]=i.value.trim());return o});
     if(f.matches("[data-lc155-raceform]")){e.preventDefault();return void joinRace(f)}
@@ -402,9 +432,10 @@ const LC155=(()=>{
     else if(f.matches("[data-lc155-exform]")){e.preventDefault();save({extra:rows().filter(x=>x.label&&x.value)})}
   }
   function css(){if(Q("#lc155-css"))return;const s=D.createElement("style");s.id="lc155-css";
-    s.textContent="#view:has(.lc155-page)>#lc88,#view:has(.lc155-page)>.lc88,html:has(.lc155-page) #lc129-chip{display:none!important}.lc155-ask{display:none;text-align:center;margin:12px 0 0}.lc155-ask.is-in,html:has(#lc129-chip) .lc155-ask{display:block}.lc155-page{display:grid;gap:16px;max-width:760px;margin:0 auto}.lc155-card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;min-width:0}.lc155-offer{border-color:#38bdf8}.lc155-gw{border-color:#fbbf24}.lc155-card h2{font-size:22px;line-height:1.25;margin:4px 0 10px}.lc155-card h3{font-size:16px;margin:0 0 6px}.lc155-k{color:#38bdf8;font-weight:700;margin:0}.lc155-gw .lc155-k{color:#fbbf24}"
+    s.textContent=".lc155-mail{display:grid;gap:6px;margin:4px 0 10px;font-weight:600;color:#e2e8f0}.lc155-mail input{width:100%;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid #475569;background:#0b1222;color:#fff;font:inherit;font-weight:400;font-size:17px}.lc155-mail input:focus-visible{outline:3px solid #38bdf8;outline-offset:1px}.lc155-typo{margin:-4px 0 10px;color:#fde68a}.lc155-have{text-align:center;margin:12px 0 0}.lc155-save{margin:14px 0;padding:14px;border-radius:14px;background:#0f172a;display:grid;gap:10px;justify-items:start}.lc155-save p{margin:0}"
+      +"#view:has(.lc155-page)>#lc88,#view:has(.lc155-page)>.lc88,html:has(.lc155-page) #lc129-chip{display:none!important}.lc155-ask{display:none;text-align:center;margin:12px 0 0}.lc155-ask.is-in,html:has(#lc129-chip) .lc155-ask{display:block}.lc155-page{display:grid;gap:16px;max-width:760px;margin:0 auto}.lc155-card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;min-width:0}.lc155-offer{border-color:#38bdf8}.lc155-gw{border-color:#fbbf24}.lc155-card h2{font-size:22px;line-height:1.25;margin:4px 0 10px}.lc155-card h3{font-size:16px;margin:0 0 6px}.lc155-k{color:#38bdf8;font-weight:700;margin:0}.lc155-gw .lc155-k{color:#fbbf24}"
       +".lc155-price{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin:0 0 12px}.lc155-price span{display:grid}.lc155-price small{color:#94a3b8;font-size:12px}.lc155-was s{font-size:20px;color:#94a3b8}.lc155-std b{font-size:22px}.lc155-now b{font-size:40px;line-height:1;color:#38bdf8}.lc155-cd{display:inline-block;font-size:14px;color:#cbd5e1}.lc155-cd b{color:#fbbf24;font-variant-numeric:tabular-nums}"
-      +".lc155-status{margin:12px 0;padding:10px 12px;border-radius:10px;background:#0f172a}.lc155-status.is-ok i{color:#4ade80}.lc155-bill table{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:14px}.lc155-bill th{text-align:left;font-weight:500;white-space:nowrap}.lc155-bill th,.lc155-bill td{padding:7px 8px 7px 0;border-bottom:1px solid #334155;vertical-align:top}.lc155-rules{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;font-size:14px;list-style:disc}ol.lc155-rules{list-style:decimal}.lc155-more{margin:0 0 12px}.lc155-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#38bdf8;font-size:14px}.lc155-safe{margin:10px 0 0;color:#bbf7d0}.lc155-go{width:100%;min-height:48px;margin-top:12px}.lc155-err{color:#f87171;margin:8px 0 0}.lc155-err:empty{display:none}.lc155-prev{background:#422006;color:#fbbf24;border-radius:8px;padding:8px 10px;margin:0 0 10px}"
+      +".lc155-status{margin:12px 0;padding:10px 12px;border-radius:10px;background:#0f172a}.lc155-status.is-ok i{color:#4ade80}.lc155-bill table{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:14px}.lc155-bill th{text-align:left;font-weight:500;white-space:nowrap}.lc155-bill th,.lc155-bill td{padding:7px 8px 7px 0;border-bottom:1px solid #334155;vertical-align:top}.lc155-rules{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;font-size:14px;list-style:disc}ol.lc155-rules{list-style:decimal}.lc155-more{margin:0 0 12px}.lc155-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#38bdf8;font-size:14px}.lc155-safe{margin:10px 0 0;color:#bbf7d0}.lc155-go{width:100%;min-height:48px;margin-top:12px}.lc155-go:disabled{pointer-events:none}.lc99-ok.is-miss{animation:lc155miss .9s ease-out}@keyframes lc155miss{0%,60%{box-shadow:0 0 0 3px #fbbf24}100%{box-shadow:0 0 0 3px transparent}}.lc155-err{color:#f87171;margin:8px 0 0}.lc155-err:empty{display:none}.lc155-prev{background:#422006;color:#fbbf24;border-radius:8px;padding:8px 10px;margin:0 0 10px}"
       +".lc155-gw form{display:grid;gap:10px;margin-top:12px}.lc155-gw form label:not(.lc99-ok){display:grid;gap:4px;font-size:14px}.lc155-gw input:not([type=checkbox]),.lc155-gw textarea,.lc155-f input,.lc155-f select,.lc155-l input{width:100%;min-width:0;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:10px;font-size:16px}"
       +".lc155-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.lc155-stats div{background:#0f172a;border-radius:12px;padding:12px}.lc155-stats b{display:block;font-size:26px;line-height:1.1;color:#38bdf8}.lc155-stats small{color:#94a3b8}.lc155-inc{list-style:none;margin:0;padding:0}.lc155-inc a{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #334155;color:inherit;text-decoration:none}.lc155-inc i{color:#38bdf8;margin-top:3px;width:20px;text-align:center}.lc155-inc small{display:block;color:#94a3b8}.lc155-num{font-style:normal;color:#38bdf8;font-weight:700}"
       +".lc155-cards{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 14px}.lc155-mini{display:grid;gap:4px;padding:12px 40px 12px 14px;border-radius:14px;background:#1e293b;border:1px solid #38bdf8;color:inherit;text-decoration:none}.lc155-mini.is-gw{border-color:#fbbf24}.lc155-mini small{color:#94a3b8}.lc155-x{position:absolute;right:0;top:0;width:44px;height:44px;background:none;border:0;color:#94a3b8;font-size:20px}"
@@ -419,7 +450,7 @@ const LC155=(()=>{
       const START=String(location.hash||""),here=()=>own()||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){return here()?v:f.apply(this,arguments)}}catch(e){}};
       if(typeof LC94!=="undefined")skip(LC94,"deepStart",true);skip(W.LC80,"firstRun",true);skip(W,"openOnboarding");if(typeof LC30!=="undefined")skip(LC30.level0,"ask");
       const q=new URLSearchParams(location.search);if(q.get("gw")==="mail"){put({mailLink:true});q.delete("gw");const s=q.toString();history.replaceState(history.state,"",location.pathname+(s?"?"+s:"")+location.hash)}
-      D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("submit",onSubmit);setInterval(tick,1000);
+      D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("input",onInput);D.addEventListener("submit",onSubmit);setInterval(tick,1000);
       W.addEventListener("lc39-signed-in",()=>{const back=Date.now()-(+st().back||0)<18e5?st().to||"new-year":"";if(back){GO=Date.now();put({back:0})}setTimeout(()=>load(true).then(()=>{if(back&&route()!==back)location.hash="#"+back;paintAll()}),900)});
     }catch(e){console.error("lc155",e)}
   }
@@ -428,6 +459,6 @@ const LC155=(()=>{
   function watch(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(MT||["upgrades","home","community","account"].indexOf(route())<0||(Q("[data-lc155-cards]",v)&&Q("[data-lc155-mcard]",v)))return;MT=setTimeout(()=>{MT=0;try{if(S){paintCards();paintManage()}}catch(e){}},250)});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){watch();try{if(["upgrades","home","community","account"].indexOf(route())>=0)setTimeout(()=>load().then(()=>{paintCards();paintManage()}).catch(()=>{}),500);if(CALM.test(route()))setTimeout(checkAfter,6000)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
+  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,savedHTML:savedHTML,cancelTo:cancelTo,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
 })();
 /*@@end lc155*/

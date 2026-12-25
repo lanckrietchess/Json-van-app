@@ -169,6 +169,8 @@ const LC94=(()=>{
     ssSet(K_DEEP,null);
     try{
       if(typeof LC42!=="undefined"&&LC42.owns())return false;   /* already on the road: nothing to restart */
+      /* 9.132.0: the same link a second time, after the review: the app opens on their schedule (LC186), not on the end card of the review again */
+      if(typeof LC186!=="undefined"&&LC186.road()&&LC186.reviewed()&&String(LC42._t.st().user||"").toLowerCase()===d.u.toLowerCase())return true;
       const onb=!!(typeof App!=="undefined"&&App.onboarded);
       if(onb&&trimCount()>0)return false;                          /* a returning player with reviews: the link changes nothing */
       if(typeof App!=="undefined"){

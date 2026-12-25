@@ -173,9 +173,10 @@ const LC140=(()=>{
     const E=W.LC159;if(!E||!E.on||!E.on())return;
     if(/^(box|busy)$/.test(E.state().kind)&&(!on()||owner())){E.close();return}
     const until=(ok,ms)=>new Promise(r=>{const t0=Date.now(),go=()=>{if(ok()||Date.now()-t0>ms)r();else setTimeout(go,100)};go()});
-    E.ready({type:v=>{if(waiting())prefetch(v)},claim:async(u,site)=>{
+    E.ready({still:()=>dmActive()||newPerson(),type:v=>{if(waiting())prefetch(v)},claim:async(u,site)=>{
       await until(()=>!!flowState()&&!!(Q(".lc129-sheet")||inv()),6000);
-      if(!claimWith(site==="lichess"?"":u,site==="lichess"?u:"",null))E.fail("That did not work. Try it once more.")}});
+      if(!claimWith(site==="lichess"?"":u,site==="lichess"?u:"",null))E.fail("That did not work. Try it once more.")},
+      demo:async rate=>{let ok=false;try{ok=await LC148.demoStart(rate)}catch(e){}if(!ok)E.fail("I could not load one of my games right now. Try it with your username.","")}});
   }
   /* the DM flow is on and the name is still missing / the review is not there yet */
   const dmActive=()=>on()&&!!flowState()&&!reviewHas()&&!owner();
@@ -496,6 +497,7 @@ const LC140=(()=>{
      open the messages. */
   function oneStep(){
     if(!on()||owner()||!ls.get(K_INV,null))return"";
+    if(R186())return LC186.endHTML(!sess());   /* 9.132.0: the next step is the training schedule. Of 13 people who finished a review 2 signed in here, and nobody saw the offer behind it */
     if(!mem()&&window.__lcSim)return'<p class="small muted">Simulation: the Google step is skipped here, because Google would sign you in as the owner. Test the real sign-in in a private window with one of your test accounts.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Go to my messages</button></div>';
     if(!sess())return'<p>The app wants to keep this review, so you always know what to improve next.</p><div class="btn-row"><button type="button" class="btn btn-primary lc39-google" data-lc39-google>'+ic("shield-halved")+' Save my review with Google</button></div>'
       +(iab()?'<p class="small muted lc140-gmail">Google does not work inside '+E(appName())+", so this opens your own browser. Your messages come along.</p>"
@@ -504,7 +506,7 @@ const LC140=(()=>{
     return'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Go to my messages</button></div>';
   }
   function googleAsk(){
-    if(!on()||route()!=="system"||owner()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
+    if(!on()||route()!=="system"||owner()||S186()||Q(".sheet-wrap")||typeof openSheet!=="function")return;
     /* 9.109.0: one step at a time on #system: the install wall first (installWall), the Google ask only after it, for a guest */
     if(mem()||window.__lcSim||(!installed()&&inv()))return;
     try{if(typeof LC132!=="undefined"&&LC132.running())return}catch(e){}
@@ -672,13 +674,20 @@ const LC140=(()=>{
   }
   /* 9.110.0: "Continue to my training schedule" (the card after the app tour): the app is installed first, then #system opens.
      iPhone keeps the Home Screen app's storage apart, so a guest there saves the progress with Google first (one step at a time). */
+  /* 9.132.0 (LC186): from the last mistake straight to the training schedule. The other games are read meanwhile, the messages of the DM follow in the thread */
+  const R186=()=>{try{return typeof LC186!=="undefined"&&LC186.road()}catch(e){return false}};
+  function toSchedule(){
+    put({dmBack:Date.now()});let first=null;
+    try{if(typeof LC135!=="undefined"&&inv()&&!LC135._t.reviewed()){LC135._t.put({reviewed:Date.now(),t:inv().t});LC135._t.prefetch();if(typeof LC138!=="undefined")first=LC138.step("review_done").catch(()=>{})}}catch(e){}
+    goSchedule(first);
+  }
   const planWanted=()=>Date.now()-(+st().goPlan||0)<30*60e3;
   const needApp=()=>on()&&!short()&&!owner()&&!installed()&&!!(inv()||flowState()||st().fb)&&cfg().sched_app!==false;
-  function goSchedule(){
-    put({goPlan:0,dmBack:0,planOpen:Date.now(),backAt:0});claimReview();
+  function goSchedule(after){
+    put({goPlan:0,dmBack:after!==undefined?Date.now():0,planOpen:Date.now(),backAt:0});claimReview();
     document.querySelectorAll(".sheet-wrap,.lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
     location.hash="#system";
-    try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(er){}
+    const po=()=>{try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(er){}};if(after&&after.then)after.then(po);else po();
   }
   /* the review that led to this schedule is done (also for somebody whose schedule was open already before 9.130.0) */
   function claimReview(){try{const p=+st().planOpen||0;if(p&&p>=(+LC42._t.st().at||0))LC42.roadClaim()}catch(e){}}
@@ -708,15 +717,16 @@ const LC140=(()=>{
   /* #system on the DM road: install the app to keep the schedule (no close button) */
   function backBar(){   /* one thing at a time: the bar slides up after 15 s, only while no sheet is open */
     const b=Q(".lc140-backfix");if(!b)return;
-    const on2=Date.now()-(+b.getAttribute("data-at")||0)>(short()?45000:15000)*(+W.__lc140Speed||1)&&!Q(".sheet-wrap")&&!Q("#lc140-wall")&&!Q("[data-lc140-keep]");
+    const on2=!S186()&&Date.now()-(+b.getAttribute("data-at")||0)>(short()?45000:15000)*(+W.__lc140Speed||1)&&!Q(".sheet-wrap")&&!Q("#lc140-wall")&&!Q("[data-lc140-keep]");
     b.classList.toggle("is-on",on2);
   }
+  const S186=()=>{try{return typeof LC186!=="undefined"&&LC186.on()}catch(e){return false}};   /* the short schedule is on screen: it has its own next step */
   /* 9.129.0, the short road: they look at their schedule first; then one quiet bar asks to keep it on the phone */
   let SYS_AT=0;
   function keepBar(){
     if(route()!=="system")SYS_AT=0;else if(!SYS_AT)SYS_AT=Date.now();
     const b=Q("[data-lc140-keep]");let tour=false;try{tour=typeof LC132!=="undefined"&&LC132.running()}catch(e){}
-    const want=on()&&!owner()&&route()==="system"&&!installed()&&!!(inv()||flowState()||st().fb)&&Date.now()-(+st().keepX||0)>3*864e5&&!Q(".sheet-wrap")&&!tour&&SYS_AT&&Date.now()-SYS_AT>20000*(+W.__lc140Speed||1);
+    const want=on()&&!owner()&&!S186()&&route()==="system"&&!installed()&&!!(inv()||flowState()||st().fb)&&Date.now()-(+st().keepX||0)>3*864e5&&!Q(".sheet-wrap")&&!tour&&SYS_AT&&Date.now()-SYS_AT>20000*(+W.__lc140Speed||1);
     if(!want){if(b)b.remove();return}
     if(b)return;const d=document.createElement("div");d.className="lc140-back lc140-backfix is-on";d.setAttribute("data-lc140-keep","");
     d.innerHTML='<p><b>Keep this schedule on your phone.</b> It follows every game you play.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc140-keepgo>'+ic("download")+' Add the app</button><button type="button" class="btn btn-quiet" data-lc140-keepx>Later</button></div>';
@@ -873,6 +883,6 @@ const LC140=(()=>{
   return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,source:source,roadDone:roadDone,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
-      afterUnlock:afterUnlock,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester,waiting:waiting,claimFromChat:claimFromChat,waitUi:waitUi,whichSite:whichSite,bothAsk:bothAsk,claimWith:claimWith}};
+      afterUnlock:afterUnlock,toSchedule:toSchedule,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester,waiting:waiting,claimFromChat:claimFromChat,waitUi:waitUi,whichSite:whichSite,bothAsk:bothAsk,claimWith:claimWith}};
 })();
 /*@@end lc140*/

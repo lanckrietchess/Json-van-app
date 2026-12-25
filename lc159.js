@@ -4,10 +4,10 @@
   /* LC159 (9.125.0): the first second. The app is 2.2 MB (compressed): on a slow phone the screen stayed EMPTY for 5 to 13 seconds before
      Kyenzo's welcome and the username box were there, and most visitors from Instagram and TikTok never got that far. This script is the
      first thing in the <body>, so it runs after about half a second:
-       a new person (the DM road, LC140)   Kyenzo's welcome with the username box, usable at once. The name is looked up on Chess.com and
+       a new person (the DM road, LC140)   Kyenzo's welcome with the username box, usable at once, and it stays until they answer (9.132.0). The name is looked up on Chess.com and
                                            Lichess right here (typo = said at once, on both sites = pick one). It goes into the address as
                                            ?u=&site= when the app has not started yet (the same road as a ManyChat link, LC94), or to LC140
-                                           when it has. It closes when the review opens, or as soon as the DM is there and nobody is typing.
+                                           when it has. It closes when the review opens, or with "Write to me first" (the DM page is behind it).
        a link with ?u=<name>               "Reading the games of <name>" from the first second
        everybody else                      a quiet loading screen (only when the start takes longer than 0.7 s)
      No library, no storage of its own, nothing sent anywhere. LC140 calls ready() when the app runs. ?lc159=0 switches it off for one tab.
@@ -50,17 +50,19 @@
     +"#lc159 label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}#lc159 input{width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid #475569;background:#0b1222;color:#fff;font:inherit;font-size:17px}#lc159 input:focus-visible,#lc159 button:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}"
     +"#lc159 .go{width:100%;min-height:52px;margin-top:10px;border:0;border-radius:12px;background:#38bdf8;color:#04121c;font:inherit;font-weight:800;font-size:17px;cursor:pointer}#lc159 .go:disabled{opacity:.6}"
     +"#lc159 .e{color:#fca5a5;margin:8px 0 0;font-size:14px;min-height:0}#lc159 .e:empty{display:none}#lc159 .n{color:#94a3b8;font-size:13px;margin:10px 0 0;text-align:center}#lc159 .l{display:block;margin:8px auto 0;padding:10px;background:none;border:0;color:#7dd3fc;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}"
+    +"#lc159 .ls{display:grid;justify-items:center;margin-top:6px}#lc159 .ls .l{margin:0 auto;min-height:44px}#lc159 .dq{margin:8px 0 6px;font-size:14px;text-align:center}#lc159 .ch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}#lc159 .ch button{min-height:46px;border-radius:12px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font:inherit;font-weight:700;cursor:pointer}"
     +"#lc159 .two{display:flex;gap:8px;margin-top:8px}#lc159 .two button{flex:1;min-height:48px;border-radius:12px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;font:inherit;font-weight:700;cursor:pointer}"
     +"#lc159 .bar{height:6px;border-radius:6px;background:#0f172a;overflow:hidden;margin:12px 0 0}#lc159 .bar i{display:block;height:100%;width:35%;border-radius:6px;background:#38bdf8;animation:lc159 1.3s ease-in-out infinite}@keyframes lc159{0%{margin-left:-35%}100%{margin-left:100%}}@media(prefers-reduced-motion:reduce){#lc159 .bar i{animation:none;width:100%;opacity:.5}}"
     +"#lc159.is-load{align-items:center;background:#0f172a;animation:lc159in 0s .7s both}@keyframes lc159in{from{visibility:hidden}to{visibility:visible}}#lc159.is-load .b{background:none;border:0;max-width:260px;text-align:center}#lc159.is-load img{width:64px;height:64px;border-radius:16px}";
+  /* 9.132.0: two ways out under the box: one of my own games (LC148), or write to me first (the DM page behind this screen) */
+  var MORE='<div class="ls" data-ls><button type="button" class="l" data-demo>No account? Look at one of my games</button><button type="button" class="l" data-more>Write to me first</button></div>';
   var el=null;
   function q1(s){return el&&el.querySelector(s)}
   var FACE='<div class="h"><img src="assets/images/coach/small/happy/10.webp" alt="" width="56" height="56" decoding="async"><div><b>Kyenzo</b><small>Chess coach · from 304 to 2105 Elo</small></div></div>';
   function boxHTML(v,err){
-    return FACE+'<p class="m">So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.</p>'
+    return FACE+'<p class="m">So happy that you made it! I look up your last lost game and show you the move that cost you the game. Then I make your training schedule from it. <b>What’s your username?</b></p>'
       +'<form novalidate><label for="lc159-u">Your Chess.com or Lichess username</label><input id="lc159-u" name="u" value="'+E(v||"")+'" placeholder="Username or profile link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="go">'
-      +'<p class="e" role="alert">'+E(err||"")+'</p><div data-two></div><button class="go" type="submit">Claim my free game review</button></form><p class="n">In a few seconds you see the move that cost you your last lost game. Free, no e-mail, no password.</p>'
-      +(S.ready?'<button type="button" class="l" data-more>More options</button>':"");
+      +'<p class="e" role="alert">'+E(err||"")+'</p><div data-two></div><button class="go" type="submit">Claim my free game review</button></form><p class="n">Free. No e-mail, no password: your games are public.</p>'+(S.ready?MORE:"");
   }
   function busyHTML(t,sub){return FACE+'<p class="m" role="status" aria-live="polite"><b>'+t+"</b>"+(sub?"<br>"+E(sub):"")+'</p><div class="bar" aria-hidden="true"><i></i></div>'}
   var SITE={chesscom:"Chess.com",lichess:"Lichess"};
@@ -104,26 +106,26 @@
     go();
   }
   function close(){if(!el)return;var x=el;el=null;S.kind="";x.className+=" is-out";setTimeout(function(){try{x.remove()}catch(e){}},180);try{clearInterval(S.iv)}catch(e){}}
-  function untouched(){var i=q1("input");return S.kind==="box"&&!S.typed&&i&&!i.value&&D.activeElement!==i}
   /* every 0.15 s: is the real screen there? */
   function tick(){
     if(!el)return;
     var be=D.getElementById("boot-error");if(be&&!be.hidden)return close();
     var sheet=D.querySelector(".lc42-sheet,.sheet-wrap"),dm=D.querySelector(".lc129-sheet"),view=D.getElementById("view"),drawn=!!(view&&view.firstElementChild),age=Date.now()-S.t0;
     if(S.kind==="load"){if(drawn||sheet||age>30000)close();return}
-    if(sheet)return close();
-    if(S.ready&&!dm&&drawn&&!S.sent&&S.kind==="box"&&Date.now()-S.ready>2500)return close();   /* the app went another way (a page, a mode): never in its way */
-    if(S.kind==="box"){if(S.ready&&dm&&untouched())return close();return}
+    if(sheet&&!(S.kind==="box"&&!D.querySelector(".lc42-sheet")))return close();   /* 9.132.0: while the name is asked, only the review itself takes this screen away */
+    /* the app went another way (a page, a mode, somebody who is known): never in its way. LC140 says whether the name is still the question */
+    if(S.ready&&drawn&&!S.sent&&S.kind==="box"&&Date.now()-S.ready>2500&&!(S.hook&&S.hook.still?S.hook.still():dm))return close();
+    if(S.kind==="box")return;   /* 9.132.0: one question on the first screen, until it is answered. Before, the DM page took over as soon as it was there: a second box for the same name, the menus and three more buttons (44 people saw it, 12 gave their name) */
     if(S.kind==="busy"){
       if(S.ready&&D.querySelector("[data-lc140-claim]")&&Date.now()-Math.max(S.ready,S.t1||0)>1500)return close();   /* the DM asks again (no games, no answer): its own words are on screen */
       if(S.ready&&Date.now()-Math.max(S.ready,S.t1||0)>15000)return close();
     }
     if(!S.ready&&age>45000&&!S.slow){S.slow=1;var m=q1(".n")||q1(".m");if(m)m.insertAdjacentHTML("afterend",'<button type="button" class="l" data-reload>This takes longer than it should. Tap to load it again.</button>')}
   }
-  W.LC159={version:"9.125.0",on:function(){return!!el},state:function(){return{kind:S.kind,u:S.u,site:S.site,sent:S.sent,typed:S.typed}},close:close,
+  W.LC159={version:"9.132.0",on:function(){return!!el},state:function(){return{kind:S.kind,u:S.u,site:S.site,sent:S.sent,typed:S.typed}},close:close,
     /* LC140: the app runs. h.claim(u, site) starts the review, h.type(text) looks a name up while it is typed */
-    ready:function(h){S.hook=h||null;S.ready=Date.now();if(S.sent&&!S.fresh&&h&&h.claim){h.claim(S.u,S.site);return}if(el&&S.kind==="box"&&!q1("[data-more]")){var n=q1(".n");if(n)n.insertAdjacentHTML("afterend",'<button type="button" class="l" data-more>More options</button>');var i=q1("input");if(i&&i.value&&h&&h.type)try{h.type(i.value)}catch(e){}}tick()},
-    fail:function(msg){if(el)box(S.u,msg)},_t:{name:name,kind:kind}};
+    ready:function(h){S.hook=h||null;S.ready=Date.now();if(S.sent&&!S.fresh&&h&&h.claim){h.claim(S.u,S.site);return}if(el&&S.kind==="box"&&!q1("[data-more]")){var n=q1(".n");if(n)n.insertAdjacentHTML("afterend",MORE);var i=q1("input");if(i&&i.value&&h&&h.type)try{h.type(i.value)}catch(e){}}tick()},
+    fail:function(msg,v){if(el)box(v==null?S.u:v,msg)},_t:{name:name,kind:kind}};
   S.kind=kind();if(!S.kind)return;
   try{
     var st=D.createElement("style");st.id="lc159-css";st.textContent=CSS;(D.head||D.documentElement).appendChild(st);
@@ -137,6 +139,8 @@
     el.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;
       var s=t.closest("[data-s]");if(s&&S.both){start(S.both,s.getAttribute("data-s"));return}
       if(t.closest("[data-more]")){close();return}
+      if(t.closest("[data-demo]")){var ls=q1("[data-ls]");if(ls)ls.innerHTML='<p class="dq">No problem. About what rating do you play at? A guess is fine.</p><div class="ch">'+[[400,"Under 500"],[700,"700"],[1000,"1000"],[1300,"1300"],[1600,"1600"],[1900,"1800+"]].map(function(r){return'<button type="button" data-rate="'+r[0]+'">'+r[1]+"</button>"}).join("")+"</div>";return}
+      var rt=t.closest("[data-rate]");if(rt&&S.hook&&S.hook.demo){S.u="Kyenzo";S.site="";S.kind="busy";S.sent=true;S.t1=Date.now();paint(busyHTML("Opening one of my own lost games…","From when I played at about your rating."));warmUp();S.hook.demo(+rt.getAttribute("data-rate"));return}
       if(t.closest("[data-reload]"))L.reload()});
     S.iv=setInterval(tick,150);
   }catch(e){try{close()}catch(x){}}
