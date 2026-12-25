@@ -215,7 +215,7 @@ const LC132=(()=>{
       +(i>1?'<button type="button" class="btn btn-quiet btn-sm" data-lc132="back">Back</button>':"")+"</div>";
     else if(st.last)btns='<div class="btn-row">'+(i>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="back">Back</button>':"")
       +(fromDm()||T.from==="dm"?'<button type="button" class="btn btn-primary btn-sm" data-lc132="dm">'+ic("comments")+" Back to my messages</button>"
-        :'<button type="button" class="btn btn-gold btn-sm" data-lc132="trial">'+ic("star")+' Try Pro free</button><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc132="chat">Ask me in the chat</a>')+"</div>";
+        :'<button type="button" class="btn btn-gold btn-sm" data-lc132="trial">'+ic("star")+' '+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc132="chat">Ask me in the chat</a>')+"</div>";
     else btns='<div class="btn-row">'+(i>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="back">Back</button>':"")
       +(autoOn?(T.paused?'<button type="button" class="btn btn-primary btn-sm" data-lc132="resume">'+ic("play")+" Resume</button>":'<button type="button" class="btn btn-ghost btn-sm" data-lc132="pause">'+ic("pause")+" Pause</button>")+'<button type="button" class="btn btn-quiet btn-sm" data-lc132="next">Skip</button>'
         :'<button type="button" class="btn btn-primary btn-sm" data-lc132="next">Next</button>')+"</div>";

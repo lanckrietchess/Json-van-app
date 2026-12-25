@@ -236,7 +236,7 @@ const LC120=(()=>{
   }
   async function begin(view){
     if(!canPlay()){
-      panel('<h2>Your free ranked round for today is done</h2><p>Free players get one Ranked MSPC round a day. Pro and VIP play as many as they like.</p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc120="pro">'+ic("crown")+' Try Pro free</button><a class="btn btn-ghost" href="#think">Train in the MSPC trainer</a></div>');
+      panel('<h2>Your free ranked round for today is done</h2><p>Free players get one Ranked MSPC round a day. Pro and VIP play as many as they like.</p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc120="pro">'+ic("crown")+' '+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button><a class="btn btn-ghost" href="#think">Train in the MSPC trainer</a></div>');
       return;
     }
     panel('<p>'+ic("spinner")+' Loading real positions from Kyenzo’s games around your rating ('+E(bandOf(myRating()))+')…</p>');

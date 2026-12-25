@@ -34,6 +34,7 @@ t("the pages outside the app use the same table and rule (assets/money.js, " + z
 const o = { why: "ok", newyear: true, first_cents: 999, std_cents: 3900, ends_at: "2027-01-11T00:00:00+01:00", trial_ok: true }; OFF = o;
 t("the line for a chat: the month and what comes after it", L.line() === "Your first month of Pro: €9.99, then €39 a month. Cancel any time.", L.line());
 t("the button", L.cta() === "Start with 7 free days"); OFF = Object.assign({}, o, { trial_ok: false }); t("the button without free days", L.cta() === "Start my first month · €9.99", L.cta());
+t("a smaller button says what is true: the price without free days, free only with them", L.small() === "Start for €9.99" && (OFF = o, L.small() === "Try Pro free") && (OFF = { why: "used" }, L.small() === "Start Pro") && (OFF = null, L.small() === "Try Pro free") && /^<span data-lc173-small>Try Pro free<\/span>$/.test(L.smallHTML()), L.small());
 OFF = { why: "used" }; t("had it before: a plain Pro button and price", L.cta() === "Start Pro" && L.line() === "Pro: €39 a month. Cancel any time."); OFF = null; t("no answer from the server: no made-up first price", !/9\.99|19\.99/.test(L.line()));
 const P = ctx.LC155._t.plan(o), cat = { pain: "Good positions slip away in the endgame", promise: "The Endgame Lab", ttt: "theory" };
 const f = T.sheetHTML({ kind: "first", o: o, p: P, cat: cat, elo: 120, pay: ctx.LC155.payHTML(), month: 3900, year: 19950 });

@@ -163,7 +163,7 @@ const LC153=(()=>{
   /* ================= sheets ================= */
   function proBtn(from,label){
     let trial=null;try{trial=typeof LC97!=="undefined"&&LC97.trialEligible?LC97.trialEligible():null}catch(e){}
-    return'<button type="button" class="btn btn-primary" data-lc153-pro="'+E(from||"community")+'">'+(label||(trial===false?"Join with Pro":"Try Pro free"))+"</button>";
+    return'<button type="button" class="btn btn-primary" data-lc153-pro="'+E(from||"community")+'">'+(label||(trial===false?"Join with Pro":typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free"))+"</button>";
   }
   const BOOK="/buy/ebook?src=community";
   function upsell(reason,r){

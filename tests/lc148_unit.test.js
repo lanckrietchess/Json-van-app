@@ -100,6 +100,11 @@ const TPL = nl.map(([en, tr]) => { const keys = []; const re = new RegExp("^" + 
 const ap = ctx.LC146._t.tplApply;
 t("translations: a fixed line", ap(TPL, "Open today's session") === "Open de sessie van vandaag");
 t("translations: a line with placeholders keeps the person's own words", ap(TPL, "Training day. Today: Think on your leak, about 20 minutes.") === "Trainingsdag. Vandaag: Think on your leak, ongeveer 20 minuten.");
+t("translations: the offer, with the weakness inside it in the same language (9.130.0)", ap(TPL, "What costs you the most right now: missing what their last move threatens.") === "Wat je nu het meest kost: niet zien wat hun laatste zet dreigt." && ap(TPL, "Your first month is €9.99 until 10 January, then €39 a month. Cancel any time.") === "Je eerste maand kost €9.99 tot en met 10 januari, daarna €39 per maand. Opzeggen kan altijd." && ap(TPL, "Your first month is €19.99, then €39 a month. Cancel any time.") === "Je eerste maand kost €19.99, daarna €39 per maand. Opzeggen kan altijd.");
+{ /* every line of the road as the server writes it today (sql lc173, lc182) stands in the list, so nobody waits for a machine translation of it */
+  const src = fs.readFileSync(path.join(ROOT, "sql/20261226110000_lc173_month_first.sql"), "utf8") + fs.readFileSync(path.join(ROOT, "sql/20261229130000_lc182_month_messages.sql"), "utf8");
+  const en = new Set(nl.map((x) => x[0])), must = nl.slice(29).map((x) => x[0]).filter((x) => x.length > 60 && !/\{(a|b)\}/.test(x) && !/^Made from/.test(x));
+  t("translations: the long lines of the road are the live texts, word for word", must.length >= 12 && must.every((x) => src.includes(x.replace(/'/g, "''"))) && en.size === nl.length, must.filter((x) => !src.includes(x.replace(/'/g, "''")))); }
 t("translations: Kyenzo's own words are never in the list", ap(TPL, "hey man, how is it going?") === null);
 
 /* LC148: the training days in their own calendar */

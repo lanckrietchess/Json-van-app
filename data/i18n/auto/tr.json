@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Ücretsiz deneme veya ücretsiz sürüm"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Kişisel antrenman programın hazır. Az önce gördüğün hatadan başlıyor ve ben son 100 oyununu inceledikçe daha da netleşiyor."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Bir göz at. Neyi sevdiğini ve neyin daha iyi olması gerektiğini de bana söyle: bu sohbetin üstündeki Feedback düğmesini kullan ya da doğrudan buraya yaz."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Programın açık ve ben diğer oyunlarını okudukça daha da netleşiyor. Aşağıya dokun."
+],
+[
+"What costs you the most right now: {weak}.",
+"Şu anda sana en çok kaybettiren şey: {weak}."
+],
+[
+"missing what their last move threatens",
+"son hamlelerinin neyi tehdit ettiğini görmemek"
+],
+[
+"moving before you have read the whole board",
+"tüm tahtayı okumadan hamle yapmak"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"şah ya da alış varken sakin bir hamle oynamak"
+],
+[
+"stopping your calculation one move too early",
+"hesabı bir hamle erken bırakmak"
+],
+[
+"the clock in the moments that decide",
+"belirleyici anlarda saat"
+],
+[
+"the same kind of mistake coming back in your games",
+"oyunlarında tekrar eden aynı tür hata"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Tavsiyem bir ay Pro. Tam olarak bunu düzeltirsin, her kurs ve her seviye açıktır ve uygulama oynadığın her oyunda sana koçluk yapar. Ayın sonunda kendi rakamlarını görürsün, öncesi ve sonrası."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"İlk ayın 10 Ocak'a kadar {a}, sonra ayda {b}. İstediğin zaman iptal et."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"İlk ayın {a}, sonra ayda {b}. İstediğin zaman iptal et."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Pro'daki ilk ayın: {a}, sonra ayda {b}. İstediğin zaman iptal et."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Ücretsiz sürümde kal: her oyun incelemesi ve antrenman programın ücretsiz kalır. Sonra karar ver."
+],
+[
+"Open my training schedule",
+"Antrenman programımı aç"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"Kendi oyunlarından hazırlandı. Ben diğerlerini okudukça daha da netleşiyor."
+],
+[
+"Or first a 2-minute tour of the app",
+"Ya da önce 2 dakikalık uygulama turu"
+],
+[
+"Start my first month · {a}",
+"İlk ayımı başlat · {a}"
+],
+[
+"Start with {n} free days",
+"{n} ücretsiz günle başla"
+],
+[
+"Keep the free version",
+"Ücretsiz sürümde kal"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Pro'ya hoş geldin, {name}! Artık her kurs ve her seviye açık."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Bu ay için bir hedef seç. Bunun için haftada üç küçük adım alırsın ve sonunda kendi rakamlarını görürsün, öncesi ve sonrası."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"Bir yerde takıldın mı? Bana buradan yaz. Her mesajı kendim okuyorum."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Hoş geldin, {name}! Ücretsiz Pro günlerin başladı: her kurs ve her seviye açık."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"İyi değerlendir. Bir hedef seç, ilk haftanın üç küçük adımını yap; bunun sana uyup uymadığını anlarsın."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Sonraki adım için tavsiyem: bir ay Pro. Her kurs seviyesi açılır ve uygulama oynadığın her oyunda sana koçluk yapar. Ayın sonunda kendi rakamlarını görürsün, öncesi ve sonrası."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Merhaba {name}, kitap nasıl gidiyor? MSPC'nin ve Working Points'in nasıl çalıştığını okudun. Pro'da uygulama bunu kendi oyunlarınla yapar: her inceleme, her kurs seviyesi ve zayıf noktalarına göre kurulmuş bir program."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Bir ay dene. Tek dokunuşla iptal edersin."
+],
+[
+"Pick my goal",
+"Hedefimi seç"
+],
+[
+"See my first month",
+"İlk ayımı gör"
+],
+[
+"Open",
+"Aç"
 ]
 ]
 }

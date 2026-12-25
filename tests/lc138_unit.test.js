@@ -109,7 +109,8 @@ L.setState({ now: new Date().toISOString(), paying: true });
 t("card offer for a paying member: no buttons", !/data-lc138-pro/.test(LC.ctaHTML({ cta: { lc138: "offer" } })));
 L.setState({ now: new Date().toISOString() });
 const chs = LC.ctaHTML({ cta: { lc138: "choice", book_href: "/buy/ebook?src=dm_offer", book_label: "Get the book · EUR 9.99" } });
-t("card choice: the book and the free trial / free version", /data-lc138-choice="book"/.test(chs) && /href="\/buy\/ebook\?src=dm_offer"/.test(chs) && /data-lc138-choice="trial"/.test(chs) && /Free trial or the free version/.test(chs));
+t("the words of the offer: a sentence for every letter, from the games or from the one reviewed game", ["M", "S", "P", "C", "T"].every(k => /^[a-z].{20,}[a-z]$/.test(L.weakLine([{ k }], []))) && L.weakLine([], [{ k: "P" }, { k: "M" }, { k: "P" }]) === "playing a quiet move while a check or a capture was there" && L.weakLine(null, [{}]) === "moving before you have read the whole board" && L.weakLine(null, []) === "" && ["M", "S", "P", "C", "T"].every(k => L.weakLine([{ k }], []).length <= 90));
+t("card choice: the book, or the free version (no second offer)", /data-lc138-choice="book"/.test(chs) && /href="\/buy\/ebook\?src=dm_offer"/.test(chs) && /data-lc138-choice="trial"/.test(chs) && /Keep the free version/.test(chs) && !/rial/.test(chs.replace(/data-lc138-choice="trial"/, "")));
 t("card choice: a bad link falls back to the book page", /href="\/buy\/ebook\?src=dm_offer"/.test(LC.ctaHTML({ cta: { lc138: "choice", book_href: "javascript:alert(1)" } })));
 t("an unknown card kind renders nothing", LC.ctaHTML({ cta: { lc138: "x" } }) === "" && LC.ctaHTML({}) === "");
 

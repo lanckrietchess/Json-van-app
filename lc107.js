@@ -144,7 +144,7 @@ const LC107=(()=>{
   const eur=c=>"€"+(Math.round(+c||0)/100).toFixed(2);
   function cardHTML(kind,n){
     if(kind==="trial")return'<div class="lc107-sale" data-lc107-sale="trial"><p><b>'+(n>=3?"You just found "+n+" mistakes in one game.":"Want every review to go deeper?")+"</b> With Pro you train each one: every course level, the full coach and 10 game reviews a day.</p>"
-      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc107="trial">'+ic("gift")+'Try Pro free</button><button type="button" class="btn btn-quiet btn-sm" data-lc107="later">Later</button></div></div>';
+      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc107="trial">'+ic("gift")+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button><button type="button" class="btn btn-quiet btn-sm" data-lc107="later">Later</button></div></div>';
     const b=BOOK||{};
     return'<div class="lc107-sale" data-lc107-sale="book"><p><b>You clearly love these reviews.</b> Make the feedback land harder: the book <b>'+E(b.title||"The 2000 Elo Roadmap")+"</b> explains every system behind it and where it came from, my road from 304 to 2105.</p>"
       +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc107="book">'+ic("book")+"Get the e-book"+(b.price_cents?" · "+eur(b.price_cents):"")+'</button><button type="button" class="btn btn-quiet btn-sm" data-lc107="later">Later</button></div></div>';

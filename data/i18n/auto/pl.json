@@ -116,6 +116,134 @@
 [
 "Free trial or the free version",
 "Darmowy okres próbny lub darmowa wersja"
+],
+[
+"Your personal training schedule is ready. It starts from the mistake you just saw, and it gets sharper while I go through your last 100 games.",
+"Twój osobisty plan treningowy jest gotowy. Zaczyna się od błędu, który właśnie zobaczyłeś, i staje się dokładniejszy, gdy przeglądam twoje ostatnie 100 partii."
+],
+[
+"Have a look. And tell me what you like and what should be better: use the Feedback button at the top of this chat, or just write it here.",
+"Zajrzyj do niego. I powiedz mi, co ci się podoba, a co powinno być lepsze: użyj przycisku Feedback na górze tego czatu albo po prostu napisz tutaj."
+],
+[
+"Your schedule is open, and it gets sharper while I read your other games. Tap below.",
+"Twój plan jest otwarty i staje się dokładniejszy, gdy czytam twoje pozostałe partie. Dotknij poniżej."
+],
+[
+"What costs you the most right now: {weak}.",
+"Co teraz kosztuje cię najwięcej: {weak}."
+],
+[
+"missing what their last move threatens",
+"nie widzisz, czym grozi ich ostatni ruch"
+],
+[
+"moving before you have read the whole board",
+"wykonujesz ruch, zanim przeczytasz całą szachownicę"
+],
+[
+"playing a quiet move while a check or a capture was there",
+"spokojny ruch, choć był szach albo bicie"
+],
+[
+"stopping your calculation one move too early",
+"przerywasz liczenie o jeden ruch za wcześnie"
+],
+[
+"the clock in the moments that decide",
+"zegar w decydujących momentach"
+],
+[
+"the same kind of mistake coming back in your games",
+"ten sam rodzaj błędu, który wraca w twoich partiach"
+],
+[
+"My advice is one month of Pro. You fix exactly that, every course and level is open, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Moja rada to jeden miesiąc Pro. Naprawiasz dokładnie to, każdy kurs i każdy poziom jest otwarty, a aplikacja trenuje cię w każdej partii, którą zagrasz. Na koniec miesiąca widzisz własne liczby, przed i po."
+],
+[
+"Your first month is {a} until 10 January, then {b} a month. Cancel any time.",
+"Twój pierwszy miesiąc kosztuje {a} do 10 stycznia, potem {b} miesięcznie. Zrezygnuj, kiedy chcesz."
+],
+[
+"Your first month is {a}, then {b} a month. Cancel any time.",
+"Twój pierwszy miesiąc kosztuje {a}, potem {b} miesięcznie. Zrezygnuj, kiedy chcesz."
+],
+[
+"Your first month of Pro: {a}, then {b} a month. Cancel any time.",
+"Twój pierwszy miesiąc Pro: {a}, potem {b} miesięcznie. Zrezygnuj, kiedy chcesz."
+],
+[
+"- Keep the free version: every game review and your training schedule stay free. Decide later.",
+"- Zostań przy darmowej wersji: każda analiza partii i twój plan treningowy pozostają darmowe. Zdecyduj później."
+],
+[
+"Open my training schedule",
+"Otwórz mój plan treningowy"
+],
+[
+"Made from your own games. It gets sharper while I read the other ones.",
+"Zrobiony z twoich własnych partii. Staje się dokładniejszy, gdy czytam pozostałe."
+],
+[
+"Or first a 2-minute tour of the app",
+"Albo najpierw 2-minutowa wycieczka po aplikacji"
+],
+[
+"Start my first month · {a}",
+"Zacznij mój pierwszy miesiąc · {a}"
+],
+[
+"Start with {n} free days",
+"Zacznij od {n} darmowych dni"
+],
+[
+"Keep the free version",
+"Zostań przy darmowej wersji"
+],
+[
+"Welcome to Pro, {name}! Every course and every level is open now.",
+"Witaj w Pro, {name}! Każdy kurs i każdy poziom jest teraz otwarty."
+],
+[
+"Pick one goal for this month. You get three small steps a week for it, and at the end you see your own numbers, before and after.",
+"Wybierz jeden cel na ten miesiąc. Dostajesz do niego trzy małe kroki tygodniowo, a na koniec widzisz własne liczby, przed i po."
+],
+[
+"Stuck on something? Write me here. I read every message myself.",
+"Utknąłeś na czymś? Napisz do mnie tutaj. Każdą wiadomość czytam sam."
+],
+[
+"Welcome, {name}! Your free days of Pro have started: every course and every level is open.",
+"Witaj, {name}! Twoje darmowe dni Pro się zaczęły: każdy kurs i każdy poziom jest otwarty."
+],
+[
+"Use them well. Pick one goal, do the three small steps of week one, and you know if this works for you.",
+"Wykorzystaj je dobrze. Wybierz jeden cel, zrób trzy małe kroki pierwszego tygodnia, a będziesz wiedzieć, czy to dla ciebie działa."
+],
+[
+"My advice for the next step: one month of Pro. Every course level opens, and the app coaches you on every game you play. At the end of the month you see your own numbers, before and after.",
+"Moja rada na następny krok: jeden miesiąc Pro. Otwiera się każdy poziom kursów, a aplikacja trenuje cię w każdej partii, którą zagrasz. Na koniec miesiąca widzisz własne liczby, przed i po."
+],
+[
+"Hi {name}, how is the book going? You have read how MSPC and the Working Points work. Pro lets the app do it with your own games: every review, every course level and a schedule built on your leaks.",
+"Cześć {name}, jak idzie lektura książki? Wiesz już, jak działają MSPC i Working Points. W Pro aplikacja robi to z twoimi partiami: każda analiza, każdy poziom kursów i plan zbudowany na twoich słabościach."
+],
+[
+"Try it for one month. You cancel in one tap.",
+"Spróbuj przez miesiąc. Rezygnujesz jednym dotknięciem."
+],
+[
+"Pick my goal",
+"Wybierz mój cel"
+],
+[
+"See my first month",
+"Zobacz mój pierwszy miesiąc"
+],
+[
+"Open",
+"Otwórz"
 ]
 ]
 }

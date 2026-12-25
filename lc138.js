@@ -167,10 +167,12 @@ const LC138=(()=>{
     }
     return{s:s.slice(0,4),w:w.slice(0,4)};
   }
-  /* the line the plan sends to the server for the offer ({weak}) */
+  /* the words the plan sends to the server for the offer: "What costs you the most right now: {weak}." (9.130.0: a sentence, no longer
+     "Move: seeing what their last move does"; the five lines are translated in data/i18n/auto) */
+  const WEAK={M:"missing what their last move threatens",S:"moving before you have read the whole board",P:"playing a quiet move while a check or a capture was there",C:"stopping your calculation one move too early",T:"the clock in the moments that decide"};
   function weakLine(C,list){
-    if(C&&C[0])return LETTER[C[0].k]+": "+PLAIN[C[0].k].split(":")[0];
-    const s=strengths(null,null,null,list).w[0];return s?s.split(" (")[0]+": "+(PLAIN[(list[0]&&list[0].k)||"S"]||"").split(":")[0]:"";
+    if(C&&C[0]&&WEAK[C[0].k])return WEAK[C[0].k];
+    const n={};(list||[]).forEach(x=>{const k=WEAK[x&&x.k]?x.k:"S";n[k]=(n[k]||0)+1});const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];return k?WEAK[k]:"";
   }
   const norm=s=>String(s||"").replace(/[+#?!]+$/,"");
   /* the mistakes: from the reviewed game (LC42) and the analysed games (LC119), every move checked on its position with chess.js */
@@ -441,7 +443,7 @@ const LC138=(()=>{
     if(k==="choice"){
       const href=/^(\/|https:\/\/|#)/.test(c.book_href||"")?c.book_href:"/buy/ebook?src=dm_offer",ch=STATE&&STATE.choice;
       return'<div class="lc138-choice" data-lc138-choicebox><a class="btn btn-gold btn-sm" href="'+E(href)+'" data-lc138-choice="book">'+ic("book")+" "+E(c.book_label||"Get the book · EUR 9.99")+"</a>"
-        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("gift")+" Free trial or the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+(typeof LC148!=="undefined"?LC148.whyHTML():"")+"</div>";
+        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("check")+" Keep the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+(typeof LC148!=="undefined"?LC148.whyHTML():"")+"</div>";
     }
     return"";
   }
@@ -462,7 +464,6 @@ const LC138=(()=>{
       else p.textContent=""});
   }
   const closeSheet=()=>{const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()};   /* 9.110.0: the #dm page stays */
-  const trialOk=()=>{try{return typeof LC97==="undefined"||!LC97.trialEligible||LC97.trialEligible()!==false}catch(e){return true}};
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
     const tb=t.closest("[data-lc138-tab]");if(tb){e.preventDefault();TAB=tb.getAttribute("data-lc138-tab");const v=Q("#view");if(v&&MODEL&&route()===ROUTE)v.innerHTML=pageHTML(MODEL);const n=Q('[data-lc138-tab="'+TAB+'"]');if(n)n.focus();return}
@@ -483,8 +484,8 @@ const LC138=(()=>{
       const r=await step("other_offer");if(r&&r.ok){ot.textContent="Other options: see the message below";if(r.posted!=="choice"&&!(r.messages||[]).length)say("Your options are in the messages.","")}else{ot.disabled=false;say("Could not send. Try again.","bad")}return}
     const chs=t.closest("[data-lc138-choice]");if(chs){const k=chs.getAttribute("data-lc138-choice");
       if(k==="book"){e.preventDefault();const href=chs.getAttribute("href");await Promise.race([step("choice_book"),new Promise(r=>setTimeout(r,1500))]);location.href=href;return}
+      /* 9.130.0: no is no. The message says "keep the free version", so no offer opens again (the free days are in the first offer already) */
       e.preventDefault();e.stopPropagation();step("choice_trial").catch(()=>{});closeSheet();
-      if(typeof LC90!=="undefined"&&trialOk()){try{LC90.open({from:"dm-choice"});return}catch(x){}}
       say("You keep the free version. Everything free stays open, and Kyenzo is one message away.","good");location.hash="#home";return}
   }
   /* ================= owner: the texts in #dm-funnel ================= */

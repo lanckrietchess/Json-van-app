@@ -24892,7 +24892,7 @@ const LC72=(()=>{
     const r=await rpc("lc72_auto_get",{}),d=r.data||{},m=await me();
     const L={welcome:"Welcome: the first time a member is signed in",trial:"After the 7-day trial starts",pro:"After Pro starts",vip:"After VIP starts",buyer:"After a book or course purchase",
       inv_hello:"Personal link: after sign-in, with the card of their biggest blunder ({move}, {mistake})",inv_fixed:"They found the better move ({tendency})",schedule:"They made their training schedule ({schedule})",
-      day2:"Day 2: a mistake from their latest game ({move}, {mistake}, with its card)",day3:"Day 3: check-in on the schedule ({schedule})",day7:"Day 7: the free trial, with their own progress ({progress}); not for members",
+      day2:"Day 2: a mistake from their latest game ({move}, {mistake}, with its card)",day3:"Day 3: check-in on the schedule ({schedule})",day7:"Day 7: one month of Pro, with their own progress ({progress}); not for members",
       elo50:"+50 Elo ({gain}, {start}, {now}, {upsell})",challenge:"A finished challenge ({challenge}, {upsell})"};
     const ORDER=["welcome","inv_hello","inv_fixed","schedule","day2","day3","day7","elo50","challenge","trial","pro","vip","buyer"];
     host.innerHTML='<div class="lc72-tabs">'+[["inbox","Inbox"],["auto","Automated messages"]].map(x=>'<button type="button" class="lc72-tab'+(chatTab===x[0]?" is-on":"")+'" data-lc72="ctab" data-t="'+x[0]+'">'+x[1]+"</button>").join("")+"</div>"
@@ -31715,7 +31715,7 @@ const LC95=(()=>{
   function tierPicker(){return'<div class="lc95-tp" role="group" aria-label="Level">'+TIERS.map(t=>'<button type="button" class="btn btn-sm '+(S.tier===t?"btn-primary":"btn-quiet")+'" data-lc95-tier="'+t+'">'+t+"</button>").join("")+"</div>"}
   function lockCard(kind){
     const n=kind==="done"?"That was today’s "+FREE_N+".":kind==="mist"?"The mistakes I made at your level":"Every opening I played, with the positions that decided the games";
-    return'<div class="panel pad lc95-lock">'+ic("lock")+'<h2>'+E(n)+'</h2><p>'+(kind==="done"?"New ones tomorrow. Pro trains every position from my games: the brilliant moves, the mistakes per level and every opening.":kind==="mist"?"Pro shows the exact positions where I lost points at your rating, and what I should have played. That is the fastest way past your level.":"Pro opens my openings with my real score and the positions they produced.")+'</p><button type="button" class="btn btn-primary" data-lc95="pro">Try Pro free</button></div>';
+    return'<div class="panel pad lc95-lock">'+ic("lock")+'<h2>'+E(n)+'</h2><p>'+(kind==="done"?"New ones tomorrow. Pro trains every position from my games: the brilliant moves, the mistakes per level and every opening.":kind==="mist"?"Pro shows the exact positions where I lost points at your rating, and what I should have played. That is the fastest way past your level.":"Pro opens my openings with my real score and the positions they produced.")+'</p><button type="button" class="btn btn-primary" data-lc95="pro">'+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button></div>';
   }
   function openingsHTML(o){
     if(!o||!o.length)return'<div class="panel pad"><p>No openings yet.</p></div>';
@@ -34883,7 +34883,7 @@ const LC107=(()=>{
   const eur=c=>"€"+(Math.round(+c||0)/100).toFixed(2);
   function cardHTML(kind,n){
     if(kind==="trial")return'<div class="lc107-sale" data-lc107-sale="trial"><p><b>'+(n>=3?"You just found "+n+" mistakes in one game.":"Want every review to go deeper?")+"</b> With Pro you train each one: every course level, the full coach and 10 game reviews a day.</p>"
-      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc107="trial">'+ic("gift")+'Try Pro free</button><button type="button" class="btn btn-quiet btn-sm" data-lc107="later">Later</button></div></div>';
+      +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc107="trial">'+ic("gift")+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button><button type="button" class="btn btn-quiet btn-sm" data-lc107="later">Later</button></div></div>';
     const b=BOOK||{};
     return'<div class="lc107-sale" data-lc107-sale="book"><p><b>You clearly love these reviews.</b> Make the feedback land harder: the book <b>'+E(b.title||"The 2000 Elo Roadmap")+"</b> explains every system behind it and where it came from, my road from 304 to 2105.</p>"
       +'<div class="btn-row"><button type="button" class="btn btn-primary btn-sm" data-lc107="book">'+ic("book")+"Get the e-book"+(b.price_cents?" · "+eur(b.price_cents):"")+'</button><button type="button" class="btn btn-quiet btn-sm" data-lc107="later">Later</button></div></div>';
@@ -37842,7 +37842,7 @@ const LC120=(()=>{
   }
   async function begin(view){
     if(!canPlay()){
-      panel('<h2>Your free ranked round for today is done</h2><p>Free players get one Ranked MSPC round a day. Pro and VIP play as many as they like.</p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc120="pro">'+ic("crown")+' Try Pro free</button><a class="btn btn-ghost" href="#think">Train in the MSPC trainer</a></div>');
+      panel('<h2>Your free ranked round for today is done</h2><p>Free players get one Ranked MSPC round a day. Pro and VIP play as many as they like.</p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc120="pro">'+ic("crown")+' '+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button><a class="btn btn-ghost" href="#think">Train in the MSPC trainer</a></div>');
       return;
     }
     panel('<p>'+ic("spinner")+' Loading real positions from Kyenzo’s games around your rating ('+E(bandOf(myRating()))+')…</p>');
@@ -41925,7 +41925,7 @@ const LC132=(()=>{
       +(i>1?'<button type="button" class="btn btn-quiet btn-sm" data-lc132="back">Back</button>':"")+"</div>";
     else if(st.last)btns='<div class="btn-row">'+(i>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="back">Back</button>':"")
       +(fromDm()||T.from==="dm"?'<button type="button" class="btn btn-primary btn-sm" data-lc132="dm">'+ic("comments")+" Back to my messages</button>"
-        :'<button type="button" class="btn btn-gold btn-sm" data-lc132="trial">'+ic("star")+' Try Pro free</button><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc132="chat">Ask me in the chat</a>')+"</div>";
+        :'<button type="button" class="btn btn-gold btn-sm" data-lc132="trial">'+ic("star")+' '+(typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free")+'</button><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc132="chat">Ask me in the chat</a>')+"</div>";
     else btns='<div class="btn-row">'+(i>1?'<button type="button" class="btn btn-ghost btn-sm" data-lc132="back">Back</button>':"")
       +(autoOn?(T.paused?'<button type="button" class="btn btn-primary btn-sm" data-lc132="resume">'+ic("play")+" Resume</button>":'<button type="button" class="btn btn-ghost btn-sm" data-lc132="pause">'+ic("pause")+" Pause</button>")+'<button type="button" class="btn btn-quiet btn-sm" data-lc132="next">Skip</button>'
         :'<button type="button" class="btn btn-primary btn-sm" data-lc132="next">Next</button>')+"</div>";
@@ -43024,10 +43024,12 @@ const LC138=(()=>{
     }
     return{s:s.slice(0,4),w:w.slice(0,4)};
   }
-  /* the line the plan sends to the server for the offer ({weak}) */
+  /* the words the plan sends to the server for the offer: "What costs you the most right now: {weak}." (9.130.0: a sentence, no longer
+     "Move: seeing what their last move does"; the five lines are translated in data/i18n/auto) */
+  const WEAK={M:"missing what their last move threatens",S:"moving before you have read the whole board",P:"playing a quiet move while a check or a capture was there",C:"stopping your calculation one move too early",T:"the clock in the moments that decide"};
   function weakLine(C,list){
-    if(C&&C[0])return LETTER[C[0].k]+": "+PLAIN[C[0].k].split(":")[0];
-    const s=strengths(null,null,null,list).w[0];return s?s.split(" (")[0]+": "+(PLAIN[(list[0]&&list[0].k)||"S"]||"").split(":")[0]:"";
+    if(C&&C[0]&&WEAK[C[0].k])return WEAK[C[0].k];
+    const n={};(list||[]).forEach(x=>{const k=WEAK[x&&x.k]?x.k:"S";n[k]=(n[k]||0)+1});const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];return k?WEAK[k]:"";
   }
   const norm=s=>String(s||"").replace(/[+#?!]+$/,"");
   /* the mistakes: from the reviewed game (LC42) and the analysed games (LC119), every move checked on its position with chess.js */
@@ -43298,7 +43300,7 @@ const LC138=(()=>{
     if(k==="choice"){
       const href=/^(\/|https:\/\/|#)/.test(c.book_href||"")?c.book_href:"/buy/ebook?src=dm_offer",ch=STATE&&STATE.choice;
       return'<div class="lc138-choice" data-lc138-choicebox><a class="btn btn-gold btn-sm" href="'+E(href)+'" data-lc138-choice="book">'+ic("book")+" "+E(c.book_label||"Get the book · EUR 9.99")+"</a>"
-        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("gift")+" Free trial or the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+(typeof LC148!=="undefined"?LC148.whyHTML():"")+"</div>";
+        +'<button type="button" class="btn btn-ghost btn-sm" data-lc138-choice="trial">'+ic("check")+" Keep the free version</button>"+(ch?'<p class="small muted">You picked: '+(ch==="book"?"the book":"the free road")+".</p>":"")+(typeof LC148!=="undefined"?LC148.whyHTML():"")+"</div>";
     }
     return"";
   }
@@ -43319,7 +43321,6 @@ const LC138=(()=>{
       else p.textContent=""});
   }
   const closeSheet=()=>{const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()};   /* 9.110.0: the #dm page stays */
-  const trialOk=()=>{try{return typeof LC97==="undefined"||!LC97.trialEligible||LC97.trialEligible()!==false}catch(e){return true}};
   async function onClick(e){
     const t=e.target;if(!t||!t.closest)return;
     const tb=t.closest("[data-lc138-tab]");if(tb){e.preventDefault();TAB=tb.getAttribute("data-lc138-tab");const v=Q("#view");if(v&&MODEL&&route()===ROUTE)v.innerHTML=pageHTML(MODEL);const n=Q('[data-lc138-tab="'+TAB+'"]');if(n)n.focus();return}
@@ -43340,8 +43341,8 @@ const LC138=(()=>{
       const r=await step("other_offer");if(r&&r.ok){ot.textContent="Other options: see the message below";if(r.posted!=="choice"&&!(r.messages||[]).length)say("Your options are in the messages.","")}else{ot.disabled=false;say("Could not send. Try again.","bad")}return}
     const chs=t.closest("[data-lc138-choice]");if(chs){const k=chs.getAttribute("data-lc138-choice");
       if(k==="book"){e.preventDefault();const href=chs.getAttribute("href");await Promise.race([step("choice_book"),new Promise(r=>setTimeout(r,1500))]);location.href=href;return}
+      /* 9.130.0: no is no. The message says "keep the free version", so no offer opens again (the free days are in the first offer already) */
       e.preventDefault();e.stopPropagation();step("choice_trial").catch(()=>{});closeSheet();
-      if(typeof LC90!=="undefined"&&trialOk()){try{LC90.open({from:"dm-choice"});return}catch(x){}}
       say("You keep the free version. Everything free stays open, and Kyenzo is one message away.","good");location.hash="#home";return}
   }
   /* ================= owner: the texts in #dm-funnel ================= */
@@ -45140,7 +45141,8 @@ const LC146=(()=>{
         const re=new RegExp("^"+reEsc(x[0].trim()).replace(/\\\{(\w+)\\\}/g,(m,k)=>{keys.push(k);return"(.+?)"})+"$");return{re:re,tr:String(x[1]).trim(),keys:keys}})}catch(e){TPL[lang]=[]}
     return TPL[lang];
   }
-  function tplApply(L,text){const t=String(text||"").trim();for(const x of L){const m=x.re.exec(t);if(m){let o=x.tr;x.keys.forEach((k,i)=>{o=o.split("{"+k+"}").join(m[i+1])});return o}}return null}
+  /* a filled-in part that is itself a line of the list ({weak}: "missing what their last move threatens") is translated too (9.130.0) */
+  function tplApply(L,text){const t=String(text||"").trim(),part=v=>{for(const y of L)if(!y.keys.length&&y.re.test(v))return y.tr;return v};for(const x of L){const m=x.re.exec(t);if(m){let o=x.tr;x.keys.forEach((k,i)=>{o=o.split("{"+k+"}").join(part(m[i+1]))});return o}}return null}
   async function mt(lang,texts){
     const out={};if(!lang||lang==="en")return out;
     try{const L=await tplLoad(lang);if(L.length)texts.forEach(t=>{const o=tplApply(L,t);if(o)out[String(t).trim()]=o});texts=texts.filter(t=>!out[String(t).trim()])}catch(e){}
@@ -47656,7 +47658,7 @@ const LC153=(()=>{
   /* ================= sheets ================= */
   function proBtn(from,label){
     let trial=null;try{trial=typeof LC97!=="undefined"&&LC97.trialEligible?LC97.trialEligible():null}catch(e){}
-    return'<button type="button" class="btn btn-primary" data-lc153-pro="'+E(from||"community")+'">'+(label||(trial===false?"Join with Pro":"Try Pro free"))+"</button>";
+    return'<button type="button" class="btn btn-primary" data-lc153-pro="'+E(from||"community")+'">'+(label||(trial===false?"Join with Pro":typeof LC173!=="undefined"?LC173.smallHTML():"Try Pro free"))+"</button>";
   }
   const BOOK="/buy/ebook?src=community";
   function upsell(reason,r){
@@ -49927,6 +49929,9 @@ const LC173=(()=>{
   function plan(o){try{return LC155._t.plan(o.why==="sign_in"?Object.assign({},o,{trial_ok:true}):o,Date.now())}catch(e){return null}}
   /* one line for a chat, a card or a tour: always the month, never a number that is not the server's */
   function line(){const o=offer(),k=kindOf(o,false);if(k==="first"){const p=plan(o);if(p)return"Your first month of Pro: "+eur(p.first)+(p.cut?", then "+eur(p.std)+" a month":" a month")+". Cancel any time."}return"Pro: "+eur(normal())+" a month. Cancel any time."}
+  /* 9.130.0: the smaller Pro buttons (a locked position, a round that is over, the community). "Try Pro free" only while this account still has its free days */
+  function small(){const o=offer(),k=kindOf(o,false),p=k==="first"&&plan(o);return p&&!p.days?"Start for "+eur(p.first):k==="back"?"Start Pro":"Try Pro free"}
+  const smallHTML=()=>'<span data-lc173-small>'+E(small())+"</span>";
   function cta(){const o=offer(),k=kindOf(o,false),p=k==="first"&&plan(o);return p?(p.days?"Start with "+p.days+" free days":"Start my first month · "+eur(p.first)):"Start Pro"}
 
   /* true words only. The two TikTok quotes: from DMs to Kyenzo, December 2026, without a name because their yes for a name was not asked */
@@ -49967,7 +49972,7 @@ const LC173=(()=>{
   function repaint(){
     /* cards and buttons that were drawn before the server's answer: the words "Pro, €39 a month" become the first month */
     try{QA("[data-lc173-card]").forEach(c=>{if(c.contains(D.activeElement))return;const h=cardHTML({cat:c.getAttribute("data-c")||"",from:c.getAttribute("data-f")||""});if(h){const x=D.createElement("div");x.innerHTML=h;if(x.firstElementChild&&x.firstElementChild.outerHTML!==c.outerHTML)c.replaceWith(x.firstElementChild)}});
-      QA("[data-lc173-cta]").forEach(x=>{if(x.textContent!==cta())x.textContent=cta()});QA("[data-lc173-line]").forEach(x=>{if(x.textContent!==line())x.textContent=line()})}catch(e){}
+      QA("[data-lc173-cta]").forEach(x=>{if(x.textContent!==cta())x.textContent=cta()});QA("[data-lc173-line]").forEach(x=>{if(x.textContent!==line())x.textContent=line()});QA("[data-lc173-small]").forEach(x=>{if(x.textContent!==small())x.textContent=small()})}catch(e){}
     const b=Q("[data-lc173-box]");if(b&&OPT&&!b.contains(D.activeElement)){b.innerHTML=sheetHTML(modelOf(OPT));stick()}}
   /* the start button stays in reach at the bottom of the sheet and steps aside when the real pay button (or the sign-in button) is on screen */
   let IO=null;
@@ -50012,8 +50017,8 @@ const LC173=(()=>{
     D.head.appendChild(s)}
   function init(){try{css();net();D.addEventListener("click",onClick,true)}catch(e){console.error("lc173",e)}}
   /* the pages with the offer on them ask for the price right away (home, community, upgrades and account do that in LC155) */
-  function afterRender(){const r=String(location.hash||"").replace(/^#/,"").split(/[?&\/]/)[0];if(/^(my-plan|system|schedule|dm|coach-chat|pro-tour|openings|middlegame|endgame|kgames|vip)$/.test(r)&&!offer())setTimeout(()=>{try{LC155.load()}catch(e){}},250)}
-  return{init:init,afterRender:afterRender,version:VERSION,open:open,cardHTML:cardHTML,line:line,cta:cta,local:local,localHTML:localHTML,payIn:payIn,quoteHTML:quoteHTML,proof:proof,repaint:repaint,short:short,kind:()=>kindOf(offer(),member()),
+  function afterRender(){const r=String(location.hash||"").replace(/^#/,"").split(/[?&\/]/)[0];if(/^(my-plan|system|schedule|dm|coach-chat|pro-tour|openings|middlegame|endgame|kgames|ranked-mspc|vip)$/.test(r)&&!offer())setTimeout(()=>{try{LC155.load()}catch(e){}},250)}
+  return{init:init,afterRender:afterRender,version:VERSION,open:open,cardHTML:cardHTML,line:line,cta:cta,small:small,smallHTML:smallHTML,local:local,localHTML:localHTML,payIn:payIn,quoteHTML:quoteHTML,proof:proof,repaint:repaint,short:short,kind:()=>kindOf(offer(),member()),
     _t:{kindOf:kindOf,passes:passes,convert:convert,currencyOf:currencyOf,sheetHTML:sheetHTML,PROOF:PROOF,eur:eur}};
 })();
 /*@@end lc173*/
