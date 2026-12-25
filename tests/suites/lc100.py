@@ -24,6 +24,7 @@ def stub(pg, calls, box):
         n = request.url.split('/rpc/')[1].split('?')[0]; body = _json.loads(request.post_data or '{}'); calls.append([n, body])
         J = lambda o, st=200: route.fulfill(status=st, content_type='application/json', body=_json.dumps(o))
         if n == 'lc100_consent_note': return J({'ok': True})
+        if n == 'lc155_state': return J({'ok': True, 'signed_in': True, 'offer': {'why': 'off'}})   # 9.129.0: with the first-month offer switched off the older sheet of LC90 is the one that shows
         if n == 'lc100_admin_withdrawals': return J({'ok': True, 'rows': WD})
         if n == 'lc100_admin_withdrawal_set': return J({'ok': True})
         if n == 'lc99_admin_consents': return J({'ok': True, 'rows': []})

@@ -87,7 +87,7 @@ with sync_playwright() as p:
     out('upgrades [first button, nav label]', [pg.evaluate("(b => b ? b.textContent.trim() : '')(document.querySelector('[data-up-try]'))"), pg.evaluate("[...document.querySelectorAll('#tabs [data-n5]')].map(a => a.innerText.trim())[0]")])
     del CALLS[:]
     pg.click('[data-lc160="trial"]'); pg.wait_for_timeout(1500)   # 9.125.0: the page starts with one question (LC160); the old row of buttons is hidden
-    out('Try Pro free [offer title, no intro-week line, not counted as the Day-7 pop-up]', [pg.evaluate("(s => s ? s.innerText.split('\\n').filter(Boolean)[0] : '')(document.querySelector('.lc90-sheet'))"), pg.evaluate("!/intro week is over|goes back to 1 token/.test((document.querySelector('.lc90-sheet') || {}).innerText || '')"), [x[1].get('p_kind') for x in CALLS if x[0] == 'pwlog']])
+    out('the first button [the one offer sheet with the first month (9.129.0), no intro-week line, not counted as the Day-7 pop-up]', [pg.evaluate("!!document.querySelector('.lc173-sheet .lc173-now, [data-lc173-box] .lc173-now')"), pg.evaluate("!/intro week is over|goes back to 1 token/.test((document.querySelector('[data-lc173-box]') || {}).innerText || '')"), [x[1].get('p_kind') for x in CALLS if x[0] == 'pwlog']])
     c.close()
     # C. Instagram on Android: nothing blocked, Install opens the screen with "Review my last game here", the app boots
     del CALLS[:]

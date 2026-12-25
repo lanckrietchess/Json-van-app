@@ -99,7 +99,7 @@ with sync_playwright() as p:
     nx()
     out('T4 stop 4 [the schedule on the MSPC System page]', [pg.evaluate("location.hash"), 'schedule' in (pg.evaluate(CARDTXT) or '')])
     nx(); nx(); nx()
-    out('T5 last step [Upgrade right now, Try Pro free, no Next]', [pg.evaluate("!!document.querySelector('[data-lc132=up]')"), pg.evaluate("!!document.querySelector('[data-lc132=trial]')"), pg.evaluate("!document.querySelector('[data-lc132=next]')")])
+    out('T5 last step [one Pro button (9.129.0: the first month), no Next]', [pg.evaluate("document.querySelectorAll('[data-lc132=up]').length"), pg.evaluate("!document.querySelector('[data-lc132=trial]')"), pg.evaluate("!document.querySelector('[data-lc132=next]')")])
     out('T6 phone [overflow-x, the card fits]', [pg.evaluate(OVER), pg.evaluate("document.querySelector('#lc132-card').getBoundingClientRect().width <= innerWidth")])
     pg.evaluate("document.querySelector('[data-lc132=back]').click()"); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelector('[data-lc132=end]').click()"); pg.wait_for_timeout(400)

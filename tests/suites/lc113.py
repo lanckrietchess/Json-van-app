@@ -62,7 +62,7 @@ with sync_playwright() as p:
     c.close()
     c, pg = fresh(br, 'owner', APP + '#dm-sales', OWNER); pg.wait_for_timeout(800)
     out('owner DM page [links, DM link, Stripe address, sales rows, buyers, signed in / not yet, overflow]', pg.evaluate("""[document.querySelectorAll('.lc113-link').length, (document.querySelector('[data-lc113-copy]') || {}).getAttribute && document.querySelector('[data-lc113-copy]').getAttribute('data-lc113-copy'),
-      document.querySelectorAll('[data-lc113-copy]')[1].getAttribute('data-lc113-copy'), document.querySelectorAll('.lc113-card')[1].querySelectorAll('tbody tr').length, document.querySelectorAll('[data-lc113-move]').length,
+      document.querySelectorAll('[data-lc113-copy]')[1].getAttribute('data-lc113-copy'), document.querySelectorAll('.lc113-card')[2].querySelectorAll('tbody tr').length, document.querySelectorAll('[data-lc113-move]').length,
       [...document.querySelectorAll('.lc113-yes, .lc113-no')].map(x => x.textContent.trim()), %s]""" % OVER))
     pg.evaluate("location.hash = '#my-socials'"); pg.wait_for_timeout(1500)
     out('owner socials [accounts, connected, posts, views, queue error, rule waiting, clip picker, overflow]', pg.evaluate("""[document.querySelectorAll('.lc114-acc').length, (document.querySelector('.lc114-ok') || {}).textContent || '', document.querySelectorAll('.lc114-tbl')[0].querySelectorAll('tbody tr').length,
@@ -84,6 +84,9 @@ with sync_playwright() as p:
     pg.route('https://buy.stripe.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<p>stripe</p>'))
     del CALLS[:]
     pg.goto('http://127.0.0.1:8765/buy.html?tier=pro&src=ig&email=Kyenzo@Gmail.com'); pg.wait_for_timeout(1500)
+    out('the Pro link (9.129.0) [logged, the page with the first month, the source kept]', [CALLS[0][0], CALLS[0][1].get('p_tier'), CALLS[0][1].get('p_src'), pg.evaluate("[location.pathname, location.hash]"), pg.evaluate("localStorage.getItem('lc94-src')")])
+    del CALLS[:]
+    pg.goto('http://127.0.0.1:8765/buy.html?tier=pro&plan=year&src=ig&email=Kyenzo@Gmail.com'); pg.wait_for_timeout(1500)
     out('buy page [logged click, tier, src, went to Stripe with the e-mail]', [[x[0] for x in CALLS], [x[1].get('p_tier') for x in CALLS], [x[1].get('p_src') for x in CALLS], pg.url])
     c.close(); br.close()
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))
