@@ -1217,6 +1217,8 @@ const LC122=(()=>{
     V.qimpmsg=nf(nl)+" new leads · "+nf(add)+" rows added, "+nf(dup)+" already known, "+nf(dm)+" already in your DMs (left out), "+nf(un)+" not reachable (taken out"+(pr?", "+nf(pr)+" private":"")+")"+(pv.bad?", "+nf(pv.bad)+" lines skipped":"")+".";
     V.qfiles=[];V.qparsed=null;f.elements.paste.value="";await loadQueue();paint();say("Imported.","good");
   }
+  /* 9.132.2: another page brings a message along (the New Year sale of the link hub, LC155): this tab opens with it filled in. Nothing is made before Preview and Confirm */
+  function bulkWith(f){V.bform=Object.assign({},f);V.bpv=null;V.bjob=null;tab="bulk";lsSet("lc122-tab",tab);if(Q("[data-lc122-page]")){paint();loadTab();try{window.scrollTo(0,0)}catch(e){}}else location.hash="#"+ROUTE}
   function bulkHTML(){
     const f=V.bform||{},pv=V.bpv,jobs=(V.bulk&&V.bulk.jobs)||[],run=V.brun||null;
     let h='<section class="lc122-card"><h2>'+ic("paper-plane")+' Bulk update to your DMs</h2><p class="small muted">One message to every open conversation. Each person gets their own app link ({app_link}: it opens the review of their last game and brings your whole chat into the app). {hey|hi} picks one per person, {first_name} and {handle} are filled in. Instagram only lets the app send to people who wrote you in the last 24 hours: those go by API in small batches with a pause; everyone else gets a Copy & open draft. Nobody gets a bulk message twice within 7 days, and people who asked you to stop are left out.</p>'
@@ -1665,5 +1667,5 @@ const LC122=(()=>{
       let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;if(Q("[data-lc122-kpi]:not([data-done])"))fillKpi()},300)}).observe(D.body,{childList:true,subtree:true});
     }catch(e){console.error("lc122",e)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,_t:{parseQueue:parseQueue,qLink:qLink,levelOfXp:levelOfXp,whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
+  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,bulkWith:bulkWith,_t:{parseQueue:parseQueue,qLink:qLink,levelOfXp:levelOfXp,whoOf:whoOf,windowOf:windowOf,igThread:igThread,ttThreads:ttThreads,csvMsgs:csvMsgs,buildThreads:buildThreads,parseSources:parseSources,chunks:chunks,abJudge:abJudge,fixMoji:fixMoji,tsOf:tsOf,range:range,pct:pct,abVerdict:abVerdict,diagnose:diagnose,parseImport:parseImport,igLink:igLink,pageHTML:pageHTML,setState:(b,s,t)=>{B=b;S=s;WS=(b&&b.workspaces&&b.workspaces[0]||{}).id||"";if(t)tab=t;paint()},setView:x=>{Object.assign(V,x);paint()},V:()=>V}};
 })(); /*@@end lc122*/
