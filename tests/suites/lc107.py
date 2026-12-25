@@ -81,7 +81,7 @@ with sync_playwright() as p:
     pg.evaluate("LC106._t.set({ ok: true, joined: true, started_at: '2026-11-10T10:00:00Z', ends_at: '2026-11-24T10:00:00Z', reward_kind: 'month', reward_active: true, reward_used: false, reward_until: '" + UNTIL + "', pct: 20, start: 1300, now: 1350, gain: 50, target: 75, xp: 1600, xp_goal: 1500 })")
     pg.evaluate("location.hash = '#home'"); pg.wait_for_timeout(1200)
     pg.evaluate("LC97.preview(); 0"); pg.wait_for_timeout(1500)
-    out('post-trial pop-up [the 13th month on the yearly option, live countdown]', pg.evaluate("""(() => { const b = document.querySelector('[data-lc97="yearly"]'); return b ? [/13 months for the price of 12/.test(b.textContent), /\\d+h \\d\\dm/.test(b.textContent)] : 'no pop-up'; })()"""))
+    out('post-trial pop-up [one month on top, no year in it: the 13th month stays on the Sprint card (9.129.0)]', pg.evaluate("[document.querySelectorAll('.lc97-main').length, !document.querySelector('[data-lc97=\"yearly\"]')]"))
     out('LC107 [embedded copy equals lc107.js, init, afterRender, route, LC88 book step, gift in LC42, build]', pg.evaluate("""(async () => {
       const src = await (await fetch('lc107.js')).text(), html = await (await fetch('app.html')).text();
       const a = html.indexOf('/*@@module lc107*/'), b = html.indexOf('/*@@end lc107*/') + 15;

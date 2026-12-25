@@ -27,6 +27,7 @@ def stub(pg, calls, box):
         n = request.url.split('/rpc/')[1].split('?')[0]; body = _json.loads(request.post_data or '{}'); calls.append([n, body])
         J = lambda o, st=200: route.fulfill(status=st, content_type='application/json', body=_json.dumps(o))
         if n == 'lc97_state': return J(box['s'])
+        if n == 'lc155_state': return J({'ok': True, 'signed_in': True, 'offer': {'why': 'off'}})   # 9.129.0: with the first-month offer switched off the older sheet of LC90 is the one that shows
         if n == 'lc97_mark':
             ev = body.get('p_event'); s = box['s']; pt = s['post_trial']
             if not pt.get('offer_open'): return J({'ok': False, 'error': 'not_eligible'})
@@ -84,15 +85,10 @@ with sync_playwright() as p:
         ds = [x[1] for x in calls if x[0] == 'stripe/downsell']
         out(tag + ' paid [choice marked on pay, consent true, version, exact wording, opened Stripe]', [any(x[0] == 'lc97_mark' and x[1].get('p_event') == 'discount' for x in calls), bool(ds) and ds[0].get('consent') is True, ds[0].get('consent_v') if ds else None, bool(ds) and ds[0].get('consent_text') == text, pg.evaluate("location.host")])
         c.close()
-    # yearly from the pop-up: confirm, waiver logged, then its Payment Link
-    c, pg, calls, box = fresh(br, 390, 844, True, 'pop-yearly', ENDED)
+    # 9.129.0: the year is not offered before the first month
+    c, pg, calls, box = fresh(br, 390, 844, True, 'pop-year', ENDED)
     pg.evaluate("LC97._t.reset(); LC97.check('test')"); pg.wait_for_timeout(2200)
-    tap(pg, SH + ".querySelector('[data-lc97=\"yearly\"]').click()")
-    out('yearly confirm [heading, terms, box unchecked, pay label]', pg.evaluate("(() => { const s = " + SH + "; return [s.querySelector('.lc97-cfh').textContent, [...s.querySelectorAll('.lc97-terms li')].map(l => l.textContent), s.querySelector('[data-lc97-ok]').checked, s.querySelector('[data-lc97=\"pay\"]').textContent.trim()]; })()"))
-    tap(pg, SH + ".querySelector('[data-lc97-ok]').click()"); text = pg.evaluate(SH + ".querySelector('.lc97-ok span').textContent")
-    tap(pg, SH + ".querySelector('[data-lc97=\"pay\"]').click()", 2500)
-    nt = [x[1] for x in calls if x[0] == 'lc99_consent_note']
-    out('yearly paid [waiver logged: flow, version, wording; then the Payment Link]', [nt[0].get('p_flow') if nt else None, nt[0].get('p_version') if nt else None, bool(nt) and nt[0].get('p_wording') == text, pg.evaluate("location.host")])
+    out('after the trial [one month on top, no year in it (9.129.0)]', pg.evaluate("[" + SH + ".querySelectorAll('.lc97-main').length, !" + SH + ".querySelector('[data-lc97=\"yearly\"]')]"))
     c.close()
     # Upgrades page: "your €25 counts"
     for w, hh, mob, tag in [(390, 844, True, 'phone'), (1280, 800, False, 'desktop')]:
