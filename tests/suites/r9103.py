@@ -115,7 +115,7 @@ with sync_playwright() as p:
     # ---------- #upgrades: the ladder ----------
     c, pg = fresh(br, 'ladder', APP + '#upgrades', wait=4000)
     pg.evaluate(CLOSE); pg.wait_for_timeout(600)
-    out('U1 the ladder first [first block, steps, next step, buttons]', [pg.evaluate("(document.querySelector('#view').firstElementChild || {}).hasAttribute && document.querySelector('#view').firstElementChild.hasAttribute('data-lc139-ladderbox')"),
+    out('U1 one question on top, the ladder in its fold [nothing visible above it, steps, next step, buttons]', [pg.evaluate("(() => { const b = document.querySelector('[data-lc160-box]'), t = e => e.getBoundingClientRect().top; return !!b && [...document.querySelector('#view').children].filter(e => e.offsetHeight > 0 && !e.contains(b)).every(e => t(e) >= t(b)) })()"),
         pg.evaluate("document.querySelectorAll('[data-lc139-ladderbox] .lc139-steps li').length"), pg.evaluate(TXT('[data-lc139-ladderbox] li.is-next b')),
         pg.evaluate("document.querySelectorAll('[data-lc139-ladderbox] [data-lc139-ladder]').length")])
     out('U2 phone [no overflow]', pg.evaluate(OVER))

@@ -12,7 +12,7 @@ import os, re, sys, subprocess, shutil
 TESTS = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(TESTS)
 EXPECT = {
   'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.1[0-2][0-9]\.[0-9]+', '9\.1[0-2][0-9]\.[0-9]+', 'sw\.js\?v=9\.1[0-2][0-9]\.[0-9]+', '\{\"build\":\"9\.1[0-2][0-9]\.[0-9]+\"\}'\]",
-              r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 9\]",
+              r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 8\]",
               r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: \[True, True, True\]",
               r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 10 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
               r"static \[leak question in the first-run steps, rating box is the fallback\]: \[0, True\]",
@@ -1511,7 +1511,7 @@ EXPECT['r9103'] = [
     re.escape("R nogames [the reason, the message on screen]: ['no_games', 'no_games', True]"),
     re.escape("R down [the reason, the message on screen]: ['site_unreachable', 'site_unreachable', True]"),
     re.escape("R engine [the reason, the message on screen]: ['engine', 'engine', True]"),
-    re.escape("U1 the ladder first [first block, steps, next step, buttons]: [True, 3, 'Your free game review', 2]"),
+    re.escape("U1 one question on top, the ladder in its fold [nothing visible above it, steps, next step, buttons]: [True, 3, 'Your free game review', 2]"),
     re.escape('U2 phone [no overflow]: 0'),
     re.escape("H1 today's session moves to the top [first block after the guide]: [True, 2, 'section']"),
     re.escape('K1 Kids mode counts its start: True'),
@@ -1988,7 +1988,7 @@ EXPECT['r9125'] = [
     'L8\\ link\\ previews\\ \\[landing,\\ app,\\ short\\ link,\\ new\\ year,\\ kids,\\ calm,\\ clubs\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True,\\ True\\]',
     "W1\\ 404\\ \\[text,\\ the\\ way\\ on,\\ overflow\\]:\\ \\['This\\ square\\ is\\ empty\\.',\\ '/app\\.html',\\ 0\\]",
     'W2\\ robots,\\ sitemap,\\ no\\ sources\\ on\\ the\\ site:\\ \\[True,\\ 7,\\ True\\]',
-    "W3\\ privacy\\ says\\ what\\ the\\ app\\ does\\ \\[sections,\\ content\\ switch,\\ kids,\\ giveaways,\\ inbox,\\ dark\\]:\\ \\[19,\\ True,\\ True,\\ True,\\ True,\\ 'rgb\\(15,\\ 23,\\ 42\\)'\\]",
+    re.escape("W3 privacy says what the app does [sections, content switch, kids, giveaways, inbox, dark]: [20, True, True, True, True, 'rgb(15, 23, 42)']"),
     re.escape("U1 one question [heading, cards, the offer price, folds shut]: ['Start with one month', 1, True, True]"),
     'U2\\ a\\ fold\\ opens\\ \\[longer\\ page,\\ overflow\\]:\\ \\[True,\\ 0\\]',
     re.escape("U3 choices [offer open, offer used + trial, nothing left]: ['start', 'month,year', 'month,year']"),
