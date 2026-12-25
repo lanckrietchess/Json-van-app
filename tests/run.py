@@ -1511,7 +1511,7 @@ EXPECT['r9103'] = [
     re.escape("R nogames [the reason, the message on screen]: ['no_games', 'no_games', True]"),
     re.escape("R down [the reason, the message on screen]: ['site_unreachable', 'site_unreachable', True]"),
     re.escape("R engine [the reason, the message on screen]: ['engine', 'engine', True]"),
-    re.escape("U1 one question on top, the ladder in its fold [nothing visible above it, steps, next step, buttons]: [True, 3, 'Your free game review', 2]"),
+    re.escape("U1 one question on top, the ladder in its fold [under the title only your membership, steps, next step, buttons]: [True, 3, 'Your free game review', 2]"),
     re.escape('U2 phone [no overflow]: 0'),
     re.escape("H1 today's session moves to the top [first block after the guide]: [True, 2, 'section']"),
     re.escape('K1 Kids mode counts its start: True'),
