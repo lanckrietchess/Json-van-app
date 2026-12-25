@@ -38797,10 +38797,13 @@ const LC122=(()=>{
   /* 9.97.0: which Page and Instagram account the Meta login linked, Messenger, missing permissions, a refused token */
   function metaInfoHTML(ig){
     const st=(ig&&ig.stats)||{};if(!ig||!(st.page_id||st.page_name))return"";
-    const miss=st.perm_missing||[],chk=V.metaChk;
+    const chk=V.metaChk,own=isOwner(),known=chk&&chk.ok&&chk.missing,miss=known?chk.missing:st.perm_missing||[],nice=(known?chk.nice:st.perm_nice)||[],extra=(known?chk.extra:st.perm_extra)||[],
+      can={instagram_content_publish:"post reels",instagram_manage_comments:"read comments",instagram_manage_insights:"see reel views",pages_read_user_content:"read comments on your Page"},cannot=nice.filter(p=>can[p]);
     let h="<small>Facebook Page: <b>"+E(st.page_name||st.page_id)+"</b> · Instagram: <b>@"+E(ig.username||"")+"</b> · Messenger: "+(st.messenger?'<span class="lc122-ok">on</span>':'<span class="lc122-err">off</span>')+"</small>";
     if(st.needs_reconnect||ig.status==="error")h+='<small class="lc122-err">'+E(ig.last_error||"Meta refused the Page token: press Reconnect and tick your Page and Instagram account.")+"</small>";
-    if(miss.length)h+='<small class="lc122-err">Missing in your Meta login: '+E(miss.join(", "))+". Add them to the Facebook Login for Business configuration in the Meta app, then Reconnect.</small>";
+    if(miss.length)h+='<small class="lc122-err">Missing in your Meta login: '+E(miss.join(", "))+(own?". Add them to the Facebook Login for Business configuration in the Meta app, then Reconnect.":". Press Reconnect and allow every permission.")+"</small>";
+    if(cannot.length)h+='<small class="lc122-err">Not possible yet: '+E(cannot.map(p=>can[p]).join(", "))+(own?". Add "+E(cannot.join(", "))+" to that configuration, then Reconnect.":". Press Reconnect and allow every permission.")+"</small>";
+    if(extra.length&&own)h+='<small class="lc122-err">The configuration also asks for '+E(extra.join(", "))+": this app never uses that. Take it out before Meta checks the app.</small>";
     h+='<small class="muted">New messages come in by themselves, within 15 minutes; comments and numbers every 6 hours. At once, the second somebody writes: when the Meta app is Live, its webhook is set up and Meta approved the app.</small>';
     if(chk)h+=chk.ok===false?'<small class="lc122-err">'+E(why(chk))+"</small>":'<small class="'+(chk.alive?"lc122-ok":"lc122-err")+'">'+(chk.alive?"Checked: the Page token works"+(chk.healed?" (renewed just now)":""):E(chk.error||"Meta refused the token"))+(!chk.alive&&chk.meta_error?" · Meta: "+E(chk.meta_error):"")+"</small>";
     return h;

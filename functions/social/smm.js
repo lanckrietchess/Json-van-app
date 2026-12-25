@@ -41,7 +41,7 @@ import { ytSetup, ytRevoke } from "./youtube.js";
 /* 9.95.0: one key check per 5 minutes is plenty (Connect and the public setup page both ask it) */
 let TT_CHECK = null;
 async function ttChecked(env, F, fresh) { if (!fresh && TT_CHECK && Date.now() - TT_CHECK.at < 300000 && TT_CHECK.key === String(env.TIKTOK_CLIENT_KEY || "")) return TT_CHECK.r; const r = await ttCheck(env, F); TT_CHECK = { at: Date.now(), key: String(env.TIKTOK_CLIENT_KEY || ""), r }; return r; }
-import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo, fbDead, fbProbe, fbPageToken, FB_RECONNECT } from "./fblogin.js";
+import { fbMode, isFb, hostOf, fbDialog, fbExchange, appCheck, setupInfo, fbDead, fbProbe, fbPageToken, FB_RECONNECT, FB_NEED, FB_NICE, fbExtra } from "./fblogin.js";
 const GRAPH = "https://graph.instagram.com/v21.0";
 const FB_HOST = "https://graph.facebook.com/v21.0";
 /* the Instagram id for media / profile calls, "me" (= the Page) for messages and conversations with a Facebook token */
@@ -718,11 +718,11 @@ export async function metaCheck(ctx, ws) {
   let pr = await fbProbe(F, a.access_token, a.page_id), healed = false;
   if (!pr.ok && pr.dead) { const t2 = await fbHeal(ctx, ws, { token: a.access_token, igId: a.external_id, username: a.username, accountId: a.id, pageId: a.page_id }, { data: { error: { code: 190, message: pr.error } } }); if (t2) { pr = await fbProbe(F, t2.token, a.page_id); healed = pr.ok; } }
   const st = a.stats || {}, granted = String(a.scopes || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const need = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_messaging", "instagram_basic", "instagram_manage_messages"];
+  const need = FB_NEED;
   if (pr.ok && a.status !== "connected") await sql`update public.smm_accounts set status = 'connected', last_error = null, stats = stats - 'needs_reconnect', updated_at = now() where id = ${a.id}::uuid`;
   return { ok: true, login: "facebook", alive: pr.ok, healed, error: pr.ok ? null : pr.notPage ? pr.error : FB_RECONNECT, meta_error: pr.ok ? null : pr.error,
     page: { id: a.page_id, name: (pr.ok && pr.name) || st.page_name || "" }, instagram: { id: a.external_id, username: a.username },
-    missing: need.filter((p) => granted.indexOf(p) < 0), messenger: granted.indexOf("pages_messaging") >= 0, can_renew: !!a.has_user };
+    missing: need.filter((p) => granted.indexOf(p) < 0), nice: FB_NICE.filter((p) => granted.indexOf(p) < 0), extra: fbExtra(granted), messenger: granted.indexOf("pages_messaging") >= 0, can_renew: !!a.has_user };
 }
 
 /* ---------------- 9.89.0: Sync All DMs (Instagram conversations API, resumable) ---------------- */

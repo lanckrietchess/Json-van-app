@@ -33,7 +33,10 @@ export function fbDialog(env, redirect, state) {
    reading and answering Instagram DMs needs instagram_basic + instagram_manage_messages + pages_manage_metadata; Messenger needs
    pages_messaging; the Page itself (its token, conversations, insights) needs pages_show_list + pages_read_engagement. */
 export const FB_NEED = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_messaging", "instagram_basic", "instagram_manage_messages"];
-export const FB_NICE = ["instagram_manage_comments", "instagram_manage_insights", "pages_read_user_content", "business_management"];   /* 9.103.0: insights = reel views */
+export const FB_NICE = ["instagram_content_publish", "instagram_manage_comments", "instagram_manage_insights", "pages_read_user_content", "business_management"];   /* 9.103.0: insights = reel views; 9.130.0: posting a reel from the Content tab */
+/* 9.130.0 (LC184): what the login gave and this app never uses (Kyenzo's configuration asked for ads_management and ads_read): Meta's review refuses an app
+   that asks for more than it needs, so the owner sees which ones to take out */
+export const fbExtra = (granted) => (granted || []).map(String).filter((p) => p && FB_NEED.indexOf(p) < 0 && FB_NICE.indexOf(p) < 0 && ["public_profile", "email", "facebook_login_for_business"].indexOf(p) < 0);
 /* granted = the granted permission names; gran = debug_token's granular_scopes [{scope, target_ids}]: a scope with target ids only
    covers those Pages / Instagram accounts, so a Page that was not ticked in the Meta window gets a token that Meta refuses */
 export function fbMissing(granted, gran, pageId, igId) {
@@ -43,7 +46,7 @@ export function fbMissing(granted, gran, pageId, igId) {
     if (/^pages_/.test(x.scope) && pageId && t.map(String).indexOf(String(pageId)) < 0) unticked.push(x.scope);
     if (/^instagram_/.test(x.scope) && igId && t.map(String).indexOf(String(igId)) < 0) unticked.push(x.scope);
   }
-  return { missing, nice, unticked: [...new Set(unticked)], messenger: g.has("pages_messaging"), dms: g.has("instagram_manage_messages") };
+  return { missing, nice, extra: fbExtra(granted), unticked: [...new Set(unticked)], messenger: g.has("pages_messaging"), dms: g.has("instagram_manage_messages") };
 }
 /* Meta's answer for a Page token that no longer works: code 190 (invalid token), or the "impersonating a user's page" refusal
    (the Page was not part of the last login, or the person removed the app / lost the Page role) */
@@ -157,7 +160,7 @@ export async function fbExchange(env, F, code, redirect, want) {
     userToken: long ? user : null, userExpires: long ? new Date(Date.now() + 59 * 864e5).toISOString() : null,
     igId: String(ig.id), username: String(ig.username || ""), pageId: String(pick.id), pageName: String(pick.name || ""), need,
     stats: { id: String(ig.id), username: ig.username || "", followers_count: ig.followers_count, follows_count: ig.follows_count, media_count: ig.media_count, page_id: String(pick.id), page_name: pick.name || "",
-      perm_missing: need.missing, perm_nice: need.nice, messenger: need.messenger, dms: need.dms, checked_at: new Date().toISOString() },
+      perm_missing: need.missing, perm_nice: need.nice, perm_extra: need.extra, messenger: need.messenger, dms: need.dms, checked_at: new Date().toISOString() },
     scopes: scopes || "facebook_login_for_business", subscribed: !!s.ok, subscribeError: s.ok ? null : why(s, "Webhook subscription"), pages: pages.length, trace };
 }
 

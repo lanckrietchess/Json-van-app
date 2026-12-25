@@ -1241,7 +1241,8 @@ EXPECT['r996'] = [
   r'R2 other mistakes from the review list: \["move 1\.\.\.e5","move 2\.\.\.Nc6"\]',
   r"E1 embedded copies: \[True, True, True, True\]"]
 EXPECT['r997'] = [
-  r"A1 accounts \[Page name, Instagram, Messenger row, missing permission, refused token, Advanced Access note\]: \[True, True, True, True, True, True\]",
+  r"A1 accounts \[Page name, Instagram, Messenger row, missing permission, refused token, when messages come in\]: \[True, True, True, True, True, True\]",
+  r"A1b the Meta login \[what is not possible yet, which rights must go before the review\]: \[True, True\]",
   r"A2 no \"manual: no DM API\" for Facebook any more: True",
   r"A3 Check connection \[meta_check called, result shown\]: \[True, True\]",
   r"A4 Sync Messenger \[platform facebook\]: facebook",

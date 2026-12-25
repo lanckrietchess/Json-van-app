@@ -17,7 +17,7 @@ WS = '11111111-1111-1111-1111-111111111111'
 STAGES = [{'n': i, 'name': n, 'timer_minutes': 1440, 'script': 's', 'followup': 'f', 'goal': 'g'} for i, n in enumerate(['Opener sent', 'Elo asked', 'Goal', 'Roadmap', 'Offer', 'Won'], 1)]
 IG = {'id': 'a1', 'platform': 'instagram', 'username': 'lanckrietchess', 'status': 'error', 'last_error': 'Meta no longer accepts the Page token (the Page was not ticked in the last Meta login, or the app was removed from the Page). Press Reconnect, tick your Facebook Page AND your Instagram account.',
       'last_sync_at': '2026-12-09T14:00:00Z', 'scopes': 'pages_show_list,pages_messaging,instagram_basic,instagram_manage_messages,pages_manage_metadata', 'has_token': True,
-      'stats': {'page_id': '1246488718553173', 'page_name': 'Lanckriet Chess', 'messenger': True, 'perm_missing': ['pages_read_engagement'], 'needs_reconnect': True, 'followers_count': 5200, 'media_count': 310}}
+      'stats': {'page_id': '1246488718553173', 'page_name': 'Lanckriet Chess', 'messenger': True, 'perm_missing': ['pages_read_engagement'], 'perm_nice': ['instagram_content_publish', 'instagram_manage_insights', 'business_management'], 'perm_extra': ['ads_management', 'ads_read'], 'needs_reconnect': True, 'followers_count': 5200, 'media_count': 310}}
 NOW = '2026-12-09T15:30:00Z'
 LEADS = [{'id': 'L1', 'handle': '', 'display_name': 'Frank Smith', 'platform': 'facebook', 'stage': 2, 'outcome': None, 'pinned': False, 'tags': ['Fase 2: Vraag/Pijn', 'ELO 800-1200', 'Struggle: Blunders', 'dm_fb'], 'can_api': True,
           'last_in_at': None, 'last_out_at': None, 'last_at': NOW, 'unread': True, 'needs_reply': True, 'last_text': 'I blunder my queen', 'last_dir': 'in', 'drafts': 0},
@@ -72,8 +72,9 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'acc', APP + '#smm', OWNER)
     tab(pg, 'accounts')
     body = pg.evaluate("(document.querySelector('[data-lc122-body]') || document.body).innerText")
-    out('A1 accounts [Page name, Instagram, Messenger row, missing permission, refused token, Advanced Access note]', ['Facebook Page: Lanckriet Chess' in body, '@lanckrietchess' in body, 'Facebook Page · Messenger' in body,
-        'pages_read_engagement' in body, 'tick your Facebook Page AND your Instagram account' in body, 'Advanced Access' in body])
+    out('A1 accounts [Page name, Instagram, Messenger row, missing permission, refused token, when messages come in]', ['Facebook Page: Lanckriet Chess' in body, '@lanckrietchess' in body, 'Facebook Page · Messenger' in body,
+        'pages_read_engagement' in body, 'tick your Facebook Page AND your Instagram account' in body, 'within 15 minutes' in body])
+    out('A1b the Meta login [what is not possible yet, which rights must go before the review]', ['Not possible yet: post reels, see reel views' in body, 'also asks for ads_management, ads_read' in body])
     out('A2 no "manual: no DM API" for Facebook any more', 'Facebook manual' not in body and not pg.evaluate("!!document.querySelector('[data-lc122-manual=facebook]')"))
     pg.evaluate("document.querySelector('[data-lc122-metachk]').click()"); pg.wait_for_timeout(1200)
     out('A3 Check connection [meta_check called, result shown]', [last('/meta_check') == {'ws': WS}, 'the Page token works (renewed just now)' in pg.evaluate("document.querySelector('[data-lc122-body]').innerText")])
