@@ -62,6 +62,7 @@ psql("-d lc122e", readFileSync(ROOT + "sql/20261206100000_lc122c_fb_login.sql", 
 psql("-d lc122e", readFileSync(ROOT + "sql/20261206200000_lc122d_playbook_inbox.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261207200000_lc122e_triggers_crm_content_kpi.sql", "utf8"));
 psql("-d lc122e", readFileSync(ROOT + "sql/20261229100000_lc179_every_channel.sql", "utf8"));   /* 9.130.0: YouTube and own video files on a concept */
+for (let i = 0; i < 2; i++) psql("-d lc122e", readFileSync(ROOT + "sql/20261229110000_lc180_stop_word.sql", "utf8"));   /* 9.130.0: "stop" means stop; may run twice */
 const sql = postgres({ host: "127.0.0.1", database: "lc122e", username: "postgres", password: process.env.LC_PG_PASSWORD || "pg", max: 1, onnotice: () => {} });
 const asUser = async (uid, q) => sql.begin(async (t) => { await t`select set_config('test.uid', ${uid}, true)`; return q(t); });
 const ws = (await asUser(OWN, (t) => t`select public.smm_bootstrap() as b`))[0].b.workspaces[0].id;
@@ -630,6 +631,24 @@ const cp = await import("../functions/social/corpus.js");
   const kms = (await asUser(OWN, (t) => t`select public.smm_kpi_model_save(${ws}::uuid, ${t.json({ target_pro: 20, close_rate: 500, reply_rate: "x" })}) as r`))[0].r;
   ok("9.93.0 KPI model save: clamped, bad values ignored", kms.ok && kms.model.target_pro === 20 && kms.model.close_rate === 100 && kms.model.reply_rate === 35);
   ok("9.93.0 KPI model save: a viewer may not", (await asUser(MEM, (t) => t`select public.smm_kpi_model_save(${ws}::uuid, ${t.json({ target_pro: 1 })}) as r`))[0].r.error === "not_allowed");
+}
+
+/* ---------- 9.130.0 (LC180): "stop" means stop ---------- */
+{
+  const is = async (t) => (await sql`select public._smm_is_stop(${t}) as s`)[0].s, Y = ["stop", "STOP!", "Stop please.", "please stop", "unsubscribe", "Stop messaging me", "don't message me again", "dont dm me", "leave me alone", "No more messages!", "stoppen", "stop met die berichten", "geen berichten meer", "laat me met rust"],
+    N = ["how do I stop blundering?", "I want to stop playing the Sicilian", "stop taking on f7 was a great reel", "I can't stop laughing", "ok", "", "stopping by to say thanks", "when should I stop calculating", "start with e4 or d4?"];
+  const bad = []; for (const t of Y) if (!(await is(t))) bad.push(t); for (const t of N) if (await is(t)) bad.push("NOT: " + t);
+  ok("stop words: the whole message, English and Dutch, never a chess sentence", !bad.length, bad);
+  await smm.ingest(ctx, dm("st1", "u77", "hi, I'm 900")); const L = (await sql`select lead_id from public.smm_messages where ext_id = 'st1'`)[0].lead_id;
+  await sql`select public._smm_draft(${ws}::uuid, ${L}::uuid, 'follow_up', 'Hey, still there?', 'No reply', null, null)`;
+  ok("before: a follow-up waits for them", (await sql`select count(*)::int n from public.smm_drafts where lead_id = ${L}::uuid and status = 'pending'`)[0].n >= 1);
+  await smm.ingest(ctx, dm("st2", "u77", "Stop.")); const st = (await sql`select tags from public.smm_leads where id = ${L}::uuid`)[0];
+  ok("they say stop: tagged, nothing waits for them any more, one line in the log", st.tags.includes("opt_out") && (await sql`select count(*)::int n from public.smm_drafts where lead_id = ${L}::uuid and status = 'pending'`)[0].n === 0 && (await sql`select count(*)::int n from public.smm_log where lead_id = ${L}::uuid and detail like 'Asked us to stop%'`)[0].n === 1, st);
+  const none = (await sql`select public._smm_draft(${ws}::uuid, ${L}::uuid, 'follow_up', 'Hey again', 'No reply', null, null) as d`)[0].d, g = (await sql`select public._smm_guard(${ws}::uuid, 'dm_opener', ${L}::uuid) as g`)[0].g;
+  ok("no automatic draft and no automatic message any more", none === null && (g === "opt_out" || g === "off"), [none, g]);
+  const rd = (await asUser(OWN, (t) => t`select public.smm_reply_draft(${ws}::uuid, ${L}::uuid, 'Sorry, you will not hear from me again.') as r`))[0].r; ok("what Kyenzo types himself still works", rd.ok && !!rd.draft, rd);
+  await smm.ingest(ctx, dm("st3", "u77", "start")); ok("start switches it on again", !(await sql`select tags from public.smm_leads where id = ${L}::uuid`)[0].tags.includes("opt_out") && !!(await sql`select public._smm_draft(${ws}::uuid, ${L}::uuid, 'follow_up', 'Welcome back', 'x', null, null) as d`)[0].d);
+  ok("the functions are not for visitors", (await sql`select bool_or(has_function_privilege('anon', p.oid, 'execute')) as a from pg_proc p where p.proname in ('_smm_is_stop', '_smm_is_start', '_smm_tg_stop', '_smm_draft', '_smm_guard')`)[0].a === false);
 }
 
 await sql.end();

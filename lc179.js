@@ -83,7 +83,7 @@ const LC179=(()=>{
     if(d.res)return resHTML();
     return'<section class="lc122-card lc179-c" data-lc179-c><p class="lc179-k">'+(d.id?"Post it on another channel":"Post a video")+'</p><h2>One video, every channel.</h2>'
       +'<div class="lc179-step"><b>1. The video</b>'+(has?'<div class="lc179-vid">'+(d.url?'<video src="'+E(d.url)+'" controls muted playsinline preload="metadata"></video>':'<span class="lc179-film">'+ic("film")+"</span>")+"<div><b>"+E(d.file?d.file.name||"Your video":"The video of this post")+"</b><small>"+(d.file?(KIND[d.file.type]||"")+" · "+(d.file.size/MB).toFixed(1)+" MB"+(d.secs?" · "+Math.round(d.secs)+" s":"")+(d.w?" · "+d.w+" × "+d.h:""):"")+"</small>"+(d.id?"":'<button type="button" class="btn btn-quiet btn-sm" data-lc179-pick>Choose another one</button>')+"</div></div>"
-          :'<button type="button" class="lc179-drop" data-lc179-pick>'+ic("cloud-arrow-up")+"<b>Choose a video</b><small>MP4 or MOV, up to 50 MB. Standing (9:16) works best.</small></button>")+'<input type="file" accept="video/mp4,video/quicktime,video/webm" data-lc179-file hidden></div>'
+          :'<button type="button" class="lc179-drop" data-lc179-pick>'+ic("cloud-arrow-up")+"<b>Choose a video</b><small>MP4 or MOV, up to 50 MB. Standing (9:16) works best.</small></button>")+"</div>"
       +'<div class="lc179-step"><b>2. The text</b><textarea rows="4" maxlength="2200" data-lc179-in="caption" placeholder="The first line decides if they stop. Then one idea. Then what they can do.">'+E(d.caption)+'</textarea><small class="lc179-cnt" data-lc179-cnt>'+d.caption.length+' / 2,200</small><label class="lc179-f"><span>Title on YouTube</span><input maxlength="100" data-lc179-in="title" value="'+E(d.title)+'" placeholder="Empty: the first line of your text"></label></div>'
       +'<div class="lc179-step"><b>3. Where</b>'+["ig","yt","tt"].map(whereRow).join("")+"</div>"
       +'<div class="lc179-step"><b>4. When</b><div class="lc179-when"><label><input type="radio" name="lc179w" value="now" data-lc179-when'+(d.when==="now"?" checked":"")+'> Now</label><label><input type="radio" name="lc179w" value="at" data-lc179-when'+(d.when==="at"?" checked":"")+"> At a time</label>"+(d.when==="at"?'<input type="datetime-local" data-lc179-at value="'+E(dflt)+'" min="'+local(new Date())+'">':"")+"</div></div>"
@@ -113,7 +113,7 @@ const LC179=(()=>{
       +(A.can?'<div class="btn-row">'+(vid&&open.length?'<button type="button" class="btn btn-ghost btn-sm" data-lc179-again>'+ic("share-nodes")+" Post it on "+(open.length>1?"another channel":NAME[open[0]])+"</button>":"")+(c.video_path&&stateOf(c)!=="coming"?'<button type="button" class="btn btn-quiet btn-sm" data-lc179-drop>Remove the file</button>':"")+'<button type="button" class="btn btn-quiet btn-sm" data-lc179-del>Remove from this list</button></div>':"")+"</article>";
   }
   function html(api){
-    A=api;if(!DR)DR=fresh();if(!DR.touched&&!DR.file&&!DR.id)DR.ch.yt=ytPub();css();if(TIws!==A.ws){TIws=A.ws;TI=null}
+    A=api;if(!DR)DR=fresh();if(!DR.touched&&!DR.file&&!DR.id)DR.ch.yt=ytPub();css();picker();if(TIws!==A.ws){TIws=A.ws;TI=null}
     if(acc("tt")&&!TI&&A.can)setTimeout(askTt,0);
     const L=A.items||[],by=s=>L.filter(c=>stateOf(c)===s),part=(t,l,more)=>l.length?'<h2 class="lc179-h">'+t+" <small>"+l.length+"</small></h2>"+l.slice(0,more||50).map(itemHTML).join(""):"";
     return'<div class="lc179" data-lc179>'+(A.can?composerHTML():"")+(A.error?'<p class="lc122-err">'+E(A.error)+"</p>":A.items?part("Coming up",by("coming"))+part("Not sent yet",by("draft"))+part("Posted",by("posted"),20)+(L.length?"":'<p class="muted">Your posts show here: what is coming, and what is out.</p>'):'<p class="muted">Loading…</p>')+"</div>";
@@ -130,6 +130,8 @@ const LC179=(()=>{
   function light(){const m=missing(DR,{ig:acc("ig"),yt:acc("yt"),tt:acc("tt")},TI),b=Q("[data-lc179-send]"),x=Q("[data-lc179-miss]"),c=Q("[data-lc179-cnt]");if(b)b.disabled=!!m;if(x)x.textContent=m;if(c)c.textContent=DR.caption.length+" / 2,200"}
 
   /* ---------- the video ---------- */
+  /* the file box lives outside the part that is drawn again: with the phone's own picker open, an answer of TikTok redrew the page and the chosen video was lost */
+  function picker(){let i=Q("#lc179-file");if(!i){i=D.createElement("input");i.type="file";i.id="lc179-file";i.accept="video/mp4,video/quicktime,video/webm";i.hidden=true;i.addEventListener("change",()=>{const f=i.files&&i.files[0];take(f);i.value=""});D.body.appendChild(i)}return i}
   function take(file){
     if(!file)return;const type=String(file.type||"").split(";")[0].toLowerCase()||(/\.mov$/i.test(file.name||"")?"video/quicktime":/\.webm$/i.test(file.name||"")?"video/webm":/\.mp4$/i.test(file.name||"")?"video/mp4":"");
     if(!KIND[type]){say("Pick an MP4 or MOV video.","bad");return}
@@ -157,7 +159,7 @@ const LC179=(()=>{
   const find=id=>((A&&A.items)||[]).filter(c=>c.id===id)[0];
   async function onClick(e){
     const t=e.target&&e.target.closest?e.target:null;if(!t||!t.closest("[data-lc179]")||!A)return;const b=t.closest("button");if(!b)return;const it=b.closest("[data-lc179-i]"),c=it&&find(it.getAttribute("data-lc179-i"));
-    if(b.hasAttribute("data-lc179-pick")){Q("[data-lc179-file]").click();return}
+    if(b.hasAttribute("data-lc179-pick")){picker().click();return}
     if(b.hasAttribute("data-lc179-go")){A.go(b.getAttribute("data-lc179-go"));return}
     if(b.hasAttribute("data-lc179-send")){send();return}
     if(b.hasAttribute("data-lc179-new")){if(DR.url)try{URL.revokeObjectURL(DR.url)}catch(x){}DR=fresh();if(TI&&(TI.direct||TI.draft))DR.ch.tt=true;paint();return}
@@ -172,7 +174,6 @@ const LC179=(()=>{
   function onInput(e){
     const t=e.target;if(!t||!t.closest||!t.closest("[data-lc179]")||!DR)return;const g=k=>t.getAttribute(k);
     if(e.type==="input"){if(g("data-lc179-in")){DR[g("data-lc179-in")]=t.value;DR.touched=true;light()}else if(t.hasAttribute("data-lc179-at")){DR.at=t.value;light()}return}
-    if(t.hasAttribute("data-lc179-file")){take(t.files&&t.files[0]);return}
     if(g("data-lc179-ch")){DR.ch[g("data-lc179-ch")]=t.checked;DR.touched=true;paint();return}
     if(t.hasAttribute("data-lc179-ytp")){DR.ytp=t.value;return}
     if(t.hasAttribute("data-lc179-ytk")){DR.ytk=t.checked;return}
@@ -202,6 +203,6 @@ const LC179=(()=>{
     D.addEventListener("dragover",e=>{const b=e.target.closest&&e.target.closest(".lc179-drop");if(b){e.preventDefault();b.classList.add("is-over")}});D.addEventListener("dragleave",e=>{const b=e.target.closest&&e.target.closest(".lc179-drop");if(b)b.classList.remove("is-over")});
     D.addEventListener("drop",e=>{const b=e.target.closest&&e.target.closest(".lc179-drop");if(b){e.preventDefault();b.classList.remove("is-over");take(e.dataTransfer&&e.dataTransfer.files[0])}})}
   function afterRender(){}
-  return{init:init,afterRender:afterRender,version:VERSION,html:html,withBlob:withBlob,_t:{videoNote:videoNote,missing:missing,stateOf:stateOf,fresh:fresh,take:take,set:(d,t)=>{if(d)DR=Object.assign(fresh(),d);if(t!==undefined)TI=t;paint()},draft:()=>DR}};
+  return{init:init,afterRender:afterRender,version:VERSION,html:html,withBlob:withBlob,_t:{videoNote:videoNote,missing:missing,stateOf:stateOf,fresh:fresh,take:take,set:(d,t)=>{if(d)DR=Object.assign(fresh(),d);if(t!==undefined)TI=t;paint()},draft:()=>DR,info:()=>TI}};
 })();
 /*@@end lc179*/

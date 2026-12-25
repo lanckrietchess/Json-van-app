@@ -73,18 +73,21 @@ with sync_playwright() as p:
     # ---------- B: the video ----------
     ACC[:] = [IGA, YTA, TTA]; TT.update(TTDIRECT)
     c, pg = fresh(br, 'video'); pg.wait_for_timeout(600)
-    pg.set_input_files('[data-lc179-file]', files=[{'name': 'a.txt', 'mimeType': 'text/plain', 'buffer': b'x'}]); pg.wait_for_timeout(300)
+    pg.set_input_files('#lc179-file', files=[{'name': 'a.txt', 'mimeType': 'text/plain', 'buffer': b'x'}]); pg.wait_for_timeout(300)
     out('B1 a text file is refused [still nothing chosen]', pg.evaluate("!!document.querySelector('.lc179-drop')"))
     pg.evaluate("LC179._t.take(new File([new ArrayBuffer(51 * 1048576)], 'big.mp4', { type: 'video/mp4' }))"); pg.wait_for_timeout(300)
     out('B2 over 50 MB is refused', pg.evaluate("!!document.querySelector('.lc179-drop')"))
-    pg.set_input_files('[data-lc179-file]', FIX + '/reel.webm'); pg.wait_for_timeout(1200)
+    with pg.expect_file_chooser() as fc: pg.click('.lc179-drop')
+    pg.evaluate("LC179._t.set(null, LC179._t.info())"); pg.wait_for_timeout(200); fc.value.set_files(FIX + '/reel.webm'); pg.wait_for_timeout(900)
+    out('B2b the page is drawn again while the phone shows its own picker: the video still arrives', pg.evaluate("!!document.querySelector('.lc179-vid video')"))
+    pg.set_input_files('#lc179-file', FIX + '/reel.webm'); pg.wait_for_timeout(1200)
     out('B3 a standing WebM [preview, size on screen]', pg.evaluate("[!!document.querySelector('.lc179-vid video[controls]'), /WebM/.test(document.querySelector('.lc179-vid small').textContent), /180 × 320/.test(document.querySelector('.lc179-vid small').textContent)]"))
     pg.fill('[data-lc179-in=caption]', 'Stop taking on f7.\nWhy? Comment SHIELD.'); pg.wait_for_timeout(150)
     out('B4 WebM and Instagram [the note, the button waits for it]', [note(pg, 'ig'), miss(pg)])
-    pg.set_input_files('[data-lc179-file]', FIX + '/wide.webm'); pg.wait_for_timeout(1200)
+    pg.set_input_files('#lc179-file', FIX + '/wide.webm'); pg.wait_for_timeout(1200)
     out('B5 lying down [YouTube says it is no Short]', note(pg, 'yt'))
     # ---------- C: TikTok's rules ----------
-    pg.set_input_files('[data-lc179-file]', FIX + '/reel.mp4'); pg.wait_for_timeout(1200)
+    pg.set_input_files('#lc179-file', FIX + '/reel.mp4'); pg.wait_for_timeout(1200)
     if not pg.evaluate("document.querySelector('[data-lc179-ch=tt]').checked"): pg.click('.lc179-ch[data-c=tt] .lc179-sw'); pg.wait_for_timeout(300)
     out('C1 TikTok [the account name, nobody chosen, comment / duet / stitch off, duet greyed]', pg.evaluate("[/Posting to\\s*Kyenzo/.test(document.querySelector('.lc179-to').textContent), document.querySelector('[data-lc179-ttp]').value, ['comment', 'duet', 'stitch'].map(k => document.querySelector('[data-lc179-tt=' + k + ']').checked), document.querySelector('[data-lc179-tt=duet]').disabled]"))
     out('C2 it waits for who can see it', miss(pg))
@@ -137,7 +140,7 @@ with sync_playwright() as p:
     # ---------- Y: before Google has checked the app, YouTube keeps every video private: said beforehand, off by itself, no planning ----------
     ITEMS[:] = [{'id': 'p1', 'title': 'Up as private', 'caption': 't', 'created_at': '2026-12-20T08:00:00Z', 'ig': {}, 'tt': {}, 'yt': {'status': 'private', 'at': '2026-12-20T10:00:00Z', 'note': 'YouTube keeps it private until Google has checked this app, also afterwards.'}}]
     ACC[:] = [IGA, dict(YTA, stats=dict(YTA['stats'], public=False))]
-    c, pg = fresh(br, 'unaudited'); pg.set_input_files('[data-lc179-file]', FIX + '/reel.mp4'); pg.wait_for_timeout(900); pg.fill('[data-lc179-in=caption]', 'Text'); pg.wait_for_timeout(100)
+    c, pg = fresh(br, 'unaudited'); pg.set_input_files('#lc179-file', FIX + '/reel.mp4'); pg.wait_for_timeout(900); pg.fill('[data-lc179-in=caption]', 'Text'); pg.wait_for_timeout(100)
     a = pg.evaluate("document.querySelector('[data-lc179-ch=yt]').checked"); pg.click('.lc179-ch[data-c=yt] .lc179-sw'); pg.wait_for_timeout(300)
     out('Y1 YouTube before the check [off by itself, the reason when you switch it on, no choice of who]', [a, 'keeps every video from it private' in note(pg, 'yt'), pg.evaluate("!document.querySelector('[data-lc179-ytp]')")])
     pg.click('[data-lc179-when][value=at]'); pg.wait_for_timeout(200)
@@ -154,6 +157,14 @@ with sync_playwright() as p:
     out('G3 the Studio hears it [channels, TikTok as a draft]', [pg.evaluate("window.__done"), (last('fn:/content/tt') or {}).get('mode')])
     pg.evaluate("document.querySelector('[data-lc122-tab=accounts]').click()"); pg.wait_for_timeout(700)
     out('G4 YouTube on the accounts page [name, numbers, Sync, Disconnect, no form by hand]', pg.evaluate("(() => { const b = [...document.querySelectorAll('.lc122-acc')].find(x => /Lanckriet Chess/.test(x.textContent) && /subscribers/.test(x.textContent)); return [!!b, !!b.querySelector('[data-lc122-sync=youtube]'), !!b.querySelector('[data-lc122-disc=youtube]'), !document.querySelector('[data-lc122-manual=youtube]')]; })()"))
+    c.close()
+    # ---------- P: the page for coaches and creators (the reviewers of Meta, TikTok and Google read it too) ----------
+    c = mkctx(br, 390, 844, True); pg = c.new_page(); watch(pg, 'r9132-creators'); pg.route(SB + '/**', lambda r: (CALLS.append([r.request.url.split('/rpc/')[-1], _json.loads(r.request.post_data or '{}')]), J(r, {'ok': True}))[1]); del CALLS[:]
+    pg.goto(BASE + '/creators.html'); pg.wait_for_timeout(700)
+    out('P1 the page [headline, both pictures load, privacy + terms + how to stop, no sideways scroll]', [pg.evaluate("document.querySelector('h1').textContent"), pg.evaluate("[...document.images].map(i => (i.loading = 'eager', i.naturalWidth > 0))"), pg.evaluate("['/privacy.html', '/terms.html', 'https://www.youtube.com/t/terms', 'https://policies.google.com/privacy', 'https://myaccount.google.com/permissions'].every(h => !!document.querySelector('a[href=\"' + h + '\"]'))"), pg.evaluate(OVER)])
+    pg.click('form button'); pg.wait_for_timeout(150); a = pg.evaluate("document.querySelector('[data-msg]').textContent")
+    pg.fill('[name=name]', 'Tom'); pg.fill('[name=email]', 'tom@example.com'); pg.fill('[name=channel]', '@tomchess'); pg.fill('[name=msg]', 'Shorts for my club'); pg.click('form button'); pg.wait_for_timeout(600)
+    out('P2 a request [an empty name is asked for, what is sent, thank you]', [a, (last('lc139_club_request') or {}).get('p_club'), (last('lc139_club_request') or {}).get('p_email'), pg.evaluate("document.querySelector('[data-msg]').textContent")])
     c.close()
     br.close()
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))

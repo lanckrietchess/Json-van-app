@@ -228,7 +228,7 @@ async function autoSend(ctx, ws, kind, a, leadId, recipient, text, extra) {
   const { sql } = ctx, F = ctx.fetch || fetch;
   const g = (await sql`select public._smm_guard(${ws}::uuid, ${kind}, ${leadId}::uuid) as g`)[0].g;
   if (g !== "ok") {
-    await log(sql, ws, g === "cooldown" ? "skipped_dup" : g === "off" ? "skipped_guard" : "skipped_cap", leadId, kind + ": " + g, { auto: kind });
+    await log(sql, ws, g === "cooldown" ? "skipped_dup" : g === "off" || g === "opt_out" ? "skipped_guard" : "skipped_cap", leadId, kind + ": " + g, { auto: kind });
     /* 9.93.0: a cap or a guard never loses the message: it waits as a draft (only the same person's cooldown drafts nothing) */
     if (g !== "cooldown" && text) await sql`select public._smm_draft(${ws}::uuid, ${leadId}::uuid, 'opener', ${text}, ${"Not sent automatically (" + g + "): send it by hand"}, ${(extra && extra.test) || null}::uuid, ${(extra && extra.variant) || null})`;
     return { sent: false, why: g };

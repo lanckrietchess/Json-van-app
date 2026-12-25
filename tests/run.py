@@ -2214,6 +2214,7 @@ EXPECT['r9132'] = [re.escape(x) for x in [
     'A4 not switched on yet: it says why: True',
     'B1 a text file is refused [still nothing chosen]: True',
     'B2 over 50 MB is refused: True',
+    'B2b the page is drawn again while the phone shows its own picker: the video still arrives: True',
     'B3 a standing WebM [preview, size on screen]: [True, True, True]',
     "B4 WebM and Instagram [the note, the button waits for it]: ['Instagram takes MP4 or MOV, this is WebM.', 'Instagram takes MP4 or MOV, this is WebM.']",
     'B5 lying down [YouTube says it is no Short]: This becomes a normal video. A Short stands up and is at most 3 minutes.',
@@ -2245,6 +2246,8 @@ EXPECT['r9132'] = [re.escape(x) for x in [
     'G2 TikTok not approved for posting yet: the inbox [the words, no choices asked]: [True, True]',
     "G3 the Studio hears it [channels, TikTok as a draft]: [['instagram', 'youtube', 'tiktok'], 'draft']",
     'G4 YouTube on the accounts page [name, numbers, Sync, Disconnect, no form by hand]: [True, True, True, True]',
+    "P1 the page [headline, both pictures load, privacy + terms + how to stop, no sideways scroll]: ['Film one chess lesson. Post it everywhere.', [True, True], True, 0]",
+    "P2 a request [an empty name is asked for, what is sent, thank you]: ['Your name, please.', 'Creator: @tomchess', 'tom@example.com', 'Thank you. Kyenzo answers by e-mail.']",
 ]] + ['ERRORS 0']
 EXPECT['r9126'] = [
     re.escape('G1 Instagram, New Year offer, Sign in [the Google button is there, says it opens Safari, fits, no sideways scroll]: [True, \'"(opens Safari)"\', True, True]'),
