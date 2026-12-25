@@ -27,13 +27,16 @@
      /l/<code>/c/<name>   a Chess.com username     /l/<code>/lc/<name>   a Lichess username
      /l/<code>/<name>     the site the link is set to (Either: this page asks Chess.com and Lichess which one has the name)
      ?elo=<rating>        optional; also ?u=<name>&site=chesscom|lichess. A pasted profile address (chess.com/member/x, lichess.org/@/x) works too.
-   When the link is set to fill in a name, the person lands on the review of their last lost game (/app.html?u=&site=&src=), or on the
+     /r/<name>            9.131.0 (LC185): short for /l/dm1/<name>, the link Kyenzo sends in a chat after he asked for the username (/r/lc/<name> = Lichess)
+   9.131.0: every link takes a name (the server answers fill "any"), unless its owner switched filling in off.
+   With a name, the person lands on the review of their last lost game (/app.html?u=&site=&src=), or on the
    landing page with the name filled in. An empty or unfilled field ({{...}}, "USERNAME") is ignored: the link then works as a plain link. */
 (function(){
   function m(n){var e=document.querySelector('meta[name="'+n+'"]');return e?e.getAttribute("content")||"":""}
   var NAME=/^[A-Za-z0-9_-]{2,30}$/;
   function parse(path,search){
     var segs=String(path||"").replace(/^\/+|\/+$/g,"").split("/"),out={code:"",name:"",site:"",elo:null};
+    if(segs[0]==="r")segs=["l","dm1"].concat(segs.slice(1));
     if(segs[0]!=="l")return out;
     out.code=String(segs[1]||"").toLowerCase();if(!/^[a-z0-9-]{2,24}$/.test(out.code)){out.code="";return out}
     var rest=segs.slice(2).map(function(x){try{return decodeURIComponent(x)}catch(e){return x}}),pre=String(rest[0]||"").toLowerCase();

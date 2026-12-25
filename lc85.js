@@ -54,7 +54,7 @@ const LC85=(()=>{
   function graceLeft(){const g=cfg().graceDays;return Math.max(0,Math.ceil(g-days()))}
 
   /* ---------- feature names ---------- */
-  const NOFB=/^(admin|privacy|upgrades|level0|giveaway-admin|social-proof|wall-cms|landing-editor|studio|reset|delete-account|analytics)$/;
+  const NOFB=/^(admin|privacy|upgrades|level0|giveaway-admin|social-proof|wall-cms|landing-editor|studio|reset|delete-account|analytics|review-link)$/;
   function featureName(r){
     r=r||route();let t="";
     try{if(typeof DOC_TITLES!=="undefined"&&DOC_TITLES[r])t=String(DOC_TITLES[r])}catch(e){}
@@ -187,7 +187,7 @@ const LC85=(()=>{
     try{
       const view=Q("#view");if(!view)return;const r=route()||"home";
       const old=QA(".lc85-fb",view);
-      if(!fbOn()||NOFB.test(r)){old.forEach(x=>x.remove());return}
+      if(!fbOn()||NOFB.test(r)||Q("[data-lc122-gate]",view)){old.forEach(x=>x.remove());return}
       if(old.length&&old[0].getAttribute("data-lc85-fb")===r&&old[0].isConnected)return;
       old.forEach(x=>x.remove());
       const q=Q(".lc29-q",view),host=q?q.parentNode:(Q("h1",view)||Q("h2",view));if(!host)return;

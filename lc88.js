@@ -24,7 +24,7 @@ const LC88=(()=>{
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const route=()=>{let h="";try{h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase()}catch(e){h=""}return h.split(/[\/?&]/)[0]};
   /* 9.130.0: the pages where Kyenzo and his partners work are no place for a player's quest */
-  const NOBAR=/^(admin|admin-lc30|analytics|backups|biz-courses|consents|content-studio|contrib|dm-funnel|dm-sales|fw-record|give-access|giveaway-admin|growth|kids-admin|landing-editor|lanes|level0|mod-queue|my-socials|partner-hub|partners-admin|paywall-editor|privacy|proof-inbox|reset|review-queue|seg-videos|smm|social-proof|studio|trial-lab|wall-cms)$/;
+  const NOBAR=/^(admin|admin-lc30|analytics|backups|biz-courses|consents|content-studio|contrib|dm-funnel|dm-sales|fw-record|give-access|giveaway-admin|growth|kids-admin|landing-editor|lanes|level0|mod-queue|my-socials|partner-hub|partners-admin|paywall-editor|privacy|proof-inbox|reset|review-link|review-queue|seg-videos|smm|social-proof|studio|trial-lab|wall-cms)$/;
   /* 9.130.0: the training schedule is the guide on its own three pages: no quest, sprint, save tip, game note or offer above it (keep-your-review and a purchase that waits may) */
   const PLAN=/^(system|my-plan|schedule)$/,NOPLAN=/^(level|quest|done|sprint|core|game|kick|hero|save|book|upgrade|mission)$/;
   /* the guiding blocks, highest priority first. sel: where it lives; kind: shown in the banner's small label */

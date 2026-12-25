@@ -84,6 +84,7 @@ const LC136=(()=>{
   let running=false,asked=false,started=0,ORIG=null;
   async function run(why){
     const s0=st();if(!s0||running)return null;
+    if(s0.wait&&Date.now()-s0.wait<4000)return null;         /* 9.131.0: LC140 is finding out on which site this name is */
     if(owner()){if(!ss.get("lc136-own")){ss.set("lc136-own",1);say("You are signed in as the owner: open the onboarding link in a private window to see what a player sees.","")}return null}
     running=true;
     try{

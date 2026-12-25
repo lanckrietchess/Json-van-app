@@ -69,6 +69,10 @@
       "destination": "/l.html"
     },
     {
+      "source": "/r/:rest*",
+      "destination": "/l.html"
+    },
+    {
       "source": "/buy/:tier",
       "destination": "/buy.html"
     },

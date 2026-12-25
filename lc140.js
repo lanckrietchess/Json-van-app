@@ -136,15 +136,21 @@ const LC140=(()=>{
   function startDm(){
     if(STARTED)return true;STARTED=Date.now();
     let src="";try{src=(typeof LC94!=="undefined"&&LC94.src&&LC94.src())||""}catch(e){}
-    let early=false;try{early=!!(W.LC159&&W.LC159.state&&W.LC159.state().sent)}catch(e){}      /* 9.125.0: the name was typed before the app was there */
-    if(!flowState()){
+    let early=false,gs=null;try{early=!!(W.LC159&&W.LC159.state&&W.LC159.state().sent)}catch(e){}      /* 9.125.0: the name was typed before the app was there */
+    const made=!flowState();
+    if(made){
       const o={v:1,at:Date.now(),lead:"",platform:platformOf(src),source:slug(src)||"direct",bad:"",via:"lc140"};
       const d=ss.get(K_DEEP);if(d&&NAME.test(d.u||"")){o.u=d.u;o.site=d.site==="lichess"?"lichess":"chesscom"}
       /* an invite already on this device (?inv=, a DM continued in Chrome / Safari): the DM goes on in the same thread */
       const v=inv();if(v){o.token=v.t;o.kind="resume";o.ok=true}
       ls.set(K136,o);
-      if(o.u&&!W.__lcSignIn)try{if(typeof LC50!=="undefined")LC50.pre.start(o.site,o.u)}catch(e){}   /* the scan starts now, not after the DM session (with ?signin=1 this page is about to leave for Google) */
     }
+    /* 9.131.0: a link with a name and no site (LC185: somebody gave his name in the chat, and nobody knows of which site): looked up first */
+    const F0=flowState(),D0=ss.get(K_DEEP);
+    if(F0&&F0.u&&D0&&D0.guess&&D0.u===F0.u){F0.wait=Date.now();ls.set(K136,F0);
+      gs=whichSite(F0.u).catch(()=>"").then(w=>{const s=w==="lichess"?"lichess":"chesscom",x=ss.get(K_DEEP),k=ls.get(K136,null);
+        if(x&&x.u===F0.u){x.site=s;delete x.guess;ss.set(K_DEEP,x)}if(k){if(k.u===F0.u)k.site=s;delete k.wait;ls.set(K136,k)}return s})}
+    if(made&&F0&&F0.u&&!W.__lcSignIn){const pre=s=>{try{if(typeof LC50!=="undefined")LC50.pre.start(s,F0.u)}catch(e){}};if(gs)gs.then(pre);else pre(F0.site)}   /* the scan starts now, not after the DM session (with ?signin=1 this page is about to leave for Google) */
     try{App.onboarded=true;App.save()}catch(e){}
     attribution(src);
     funnel("dm_open");if(early)funnel("dm_claim");
@@ -159,7 +165,7 @@ const LC140=(()=>{
       }).catch(()=>{});
     };
     /* 9.126.0: opened from Instagram / TikTok by the Google button (LC39 readSignin): the sign-in comes first, the review right after it */
-    setTimeout(function wait(){if(W.__lcSignIn)setTimeout(wait,400);else go()},0);
+    setTimeout(function wait(){if(W.__lcSignIn)setTimeout(wait,400);else if(gs)gs.then(go);else go()},0);
     return true;
   }
   /* 9.125.0: LC159 shows Kyenzo's welcome and the username box before the app is there; from here on it talks to this module */
@@ -215,7 +221,7 @@ const LC140=(()=>{
       +'<p class="small lc140-err" data-lc140-err role="alert">'+E(err||"")+"</p>"
       +'<div data-lc140-both></div>'
       +'<button class="btn btn-primary" type="submit">'+ic("magnifying-glass-chart")+" Claim my free game review</button>"
-      +'<p class="small muted">A profile link works too. No e-mail and no password needed.</p>'+(typeof LC148!=="undefined"?LC148.demoLink():"")+'</form>';
+      +'<p class="small muted">In a few seconds you see the move that cost you your last lost game. No e-mail, no password. A profile link works too.</p>'+(typeof LC148!=="undefined"?LC148.demoLink():"")+'</form>';
   }
   function dmBottom(){
     try{
