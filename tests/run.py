@@ -13,7 +13,7 @@ TESTS = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(TESTS
 EXPECT = {
   'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.1[0-2][0-9]\.[0-9]+', '9\.1[0-2][0-9]\.[0-9]+', 'sw\.js\?v=9\.1[0-2][0-9]\.[0-9]+', '\{\"build\":\"9\.1[0-2][0-9]\.[0-9]+\"\}'\]",
               r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 9\]",
-              r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: https://lanckrietchesstrainerhub\.vercel\.app/app\.html\?fresh=1793615024470",
+              r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: \[True, True, True\]",
               r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 10 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
               r"static \[leak question in the first-run steps, rating box is the fallback\]: \[0, True\]",
               r"connect \[username, rating fetched, email asked before review, save box on the first card\]: \['kyenzotest', 1234, False, False\]",
