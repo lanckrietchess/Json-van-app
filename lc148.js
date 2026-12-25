@@ -198,10 +198,10 @@
   function askLater(f){const s=st(),fb=s.fb||{};if(fb[f])return;fb[f]="q";put({fb:fb});setTimeout(askNow,1200)}
   function askNow(){
     const s=st(),fb=s.fb||{},f=Object.keys(fb).find(k=>fb[k]==="q");if(!f)return;
-    if(s.fbDay===ymd()||owner()||W.__lcSim||Q(".sheet-wrap")||Q("#lc132-lock")||Q("[data-lc148-fb]"))return;
+    if(s.fbDay===ymd()||owner()||W.__lcSim||Q(".sheet-wrap")||Q("#lc132-lock")||Q("[data-lc148-fb]")||Q(".lc140-backfix"))return;   /* 9.130.0: not over a schedule they just opened */
     put({fbDay:ymd()});
     const b=D.createElement("div");b.className="lc148-fb";b.setAttribute("data-lc148-fb",f);b.setAttribute("role","dialog");b.setAttribute("aria-label","Quick feedback");
-    b.innerHTML='<button type="button" class="lc148-x" data-lc148-fbx aria-label="Close">×</button><p><b>How useful was '+E(FEAT[f]||f)+'?</b></p><div class="lc148-stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-lc148-star="'+i+'" aria-label="'+i+' of 5">★</button>').join("")
+    b.innerHTML='<button type="button" class="lc148-x" data-lc148-fbx aria-label="Close">×</button><p><b>How useful '+(f==="openings"?"were ":"was ")+E(FEAT[f]||f)+'?</b></p><div class="lc148-stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-lc148-star="'+i+'" aria-label="'+i+' of 5">★</button>').join("")
       +'</div><div class="lc148-fbt" hidden><textarea rows="2" maxlength="600" placeholder="What would make it better? (optional)" data-lc148-fbtext></textarea><button type="button" class="btn btn-primary btn-sm" data-lc148-fbsend>Send</button></div>';
     D.body.appendChild(b);
   }

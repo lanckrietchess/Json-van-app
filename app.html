@@ -4323,7 +4323,13 @@ LC19.quest=(()=>{
       const s=st();if(!s||!s.on)return mount(view);
       const p=progress()||{pct:0,have:0,need:0},L=s.level;
       let body;
-      if(L===1){
+      /* 9.130.0: the first review is in and this player is on the DM road: the schedule made from it is the next step, not "Paste a PGN" */
+      const made=L===1&&p.pct&&(()=>{try{return typeof LC138!=="undefined"&&LC140.dmFirst()}catch(e){return false}})();
+      if(made){
+        body='<p class="lc19-q-lead">Your first review is in, and your training schedule is made from it. That is your next step.</p>'+
+          '<div class="btn-row"><a class="btn btn-primary" href="#system" data-lc138-open>'+ic("calendar-check")+" Open my training schedule</a></div>"+
+          '<p class="small muted">It starts from the mistakes you just saw and follows every game you play.</p>';
+      }else if(L===1){
         body='<p class="lc19-q-lead">Start with your own game. Paste a PGN into the game review and find the exact move that cost you the most.</p>'+
           '<div class="btn-row"><a class="btn btn-primary" href="#trim">'+ic("scissors")+" Analyse my first game</a></div>"+
           '<p class="small muted">'+(p.pct?"Done. Your first review is in.":payer()?"Everything in your plan is open. This is the best first step.":"This unlocks the rest of the hub, one level at a time.")+"</p>";
@@ -17828,6 +17834,14 @@ const LC42=(()=>{
     closeSheetOf(t);
     setTimeout(()=>{try{firstDone()}catch(e){console.error("lc42",e)}},450);
   }
+  /* 9.130.0: on the DM road the training schedule is the next step (LC140). Opening it ends the first review by itself: Level 2 and the XP, without a sheet over the
+     schedule. Before, the old step ("You are at mistake 1 of 1 · Continue") stayed on top of every page, and owns() kept updates and the daily work waiting. */
+  function roadClaim(){
+    const s=st();if(s.step!=="tease"||!s.m||!Array.isArray(s.m.list)||!s.m.list.length)return false;
+    put({m:Object.assign({},s.m,{claimed:Date.now()}),step:"done",doneAt:Date.now(),l2:Date.now(),road:1});
+    if(!((+rd("lc37-lv",0)||0)>=2))wr("lc37-lv",2);           /* LC37's "Level 2 unlocked" sheet would stand over the schedule */
+    award();setLevel(2);const x=Q("#lc42-strip");if(x)x.remove();return true;
+  }
   function mSave(t){
     closeSheetOf(t);
     setTimeout(()=>{try{LC53.ask()}catch(e){try{LC40._t.openAuth()}catch(x){}}},450);
@@ -18000,6 +18014,7 @@ const LC42=(()=>{
   function fill(idx){try{Object.keys(HELP).forEach(k=>{if(!idx.has(k))idx.set(k,HELP[k])})}catch(e){}}
 
   /* ---------- 7. the quest strip: always says what the next step is ---------- */
+  const onRoad=()=>{try{return typeof LC138!=="undefined"&&LC140.dmFirst()}catch(e){return false}};
   const ROUTES=new Set(["quests","home","trim","system","games","insights","my-mistakes"]);
   function stripHTML(s,route){
     const go=(to,label)=>route===to?"":'<button type="button" class="btn btn-primary" data-lc42-go="'+to+'">'+label+'</button>';
@@ -18007,6 +18022,8 @@ const LC42=(()=>{
     const skip=id=>skipOn(id)?'<button type="button" class="btn btn-quiet" data-lc42-skiplisten="'+id+'">I could not hear it: continue</button>':"";
     if(s.step==="tease"&&s.m&&s.m.list&&s.m.list.length){
       const m=s.m,n=m.list.length,end=m.fin&&m.idx>=n;
+      /* 9.130.0: on the DM road the next step is the training schedule (LC140 opens it and claims the level) */
+      if(end&&onRoad())return{k:"plan",t:"<b>Your training schedule is ready.</b> It starts from the mistakes you just saw.",b:'<button type="button" class="btn btn-primary" data-lc138-open>Open my schedule</button>'};
       return end?{k:"mend",t:"<b>You went through every mistake of your game.</b> Claim Level 2 when you are ready.",b:'<button type="button" class="btn btn-primary" data-lc42-mclaim>Claim Level 2</button>'}
         :{k:"m"+m.idx+"-"+n,t:"<b>Your game, mistake by mistake.</b> You are at mistake "+Math.min(n,m.idx+1)+(m.fin?" of "+n:"")+". It takes a minute.",b:'<button type="button" class="btn btn-primary" data-lc42-tease>Continue</button>'};
     }
@@ -18096,7 +18113,7 @@ const LC42=(()=>{
   }
   /* 9.129.0: the step the first review is at, for the guide bar on every page (LC88): nobody who just went through his game is asked to analyse a first game */
   function step(route){try{const s=st();return OWN.test(s.step)?stripHTML(s,route||""):null}catch(e){return null}}
-  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,step:step,_t:{facts:facts,plain:plain,gameOrder:gameOrder,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
+  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,step:step,roadClaim:roadClaim,_t:{facts:facts,plain:plain,gameOrder:gameOrder,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
 })();
 /*@@end lc42*/
 /*@@module lc43*/
@@ -42263,10 +42280,13 @@ const LC135=(()=>{
   let KN=-1,FN=-1,QUEUE=[],FPOLL=0;
   function title(){const t=Math.max(0,KN)+Math.max(0,FN);const base=D.title.replace(/^\(\d+\)\s*/,"");D.title=t>0?"("+t+") "+base:base;
     try{if(navigator.setAppBadge){t>0?navigator.setAppBadge(t):navigator.clearAppBadge&&navigator.clearAppBadge()}}catch(e){}}
+  /* pages where a note would be in the way: the offer, a gift and, on the first day, the schedule they just opened (9.130.0; the bar "Kyenzo sent you a message" of LC140
+     comes there by itself after a while, and the chat button has the number) */
+  function calm(){const r=route();if(/^(new-year|my-gift)$/.test(r))return true;if(!/^(system|my-plan|schedule)$/.test(r))return false;
+    const s=ls.get("lc140",null);return Date.now()-(+(s&&s.planOpen)||0)<864e5}
   function note(kind,label){
-    if(tourOn()||/^(new-year|my-gift)$/.test(route())){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
+    if(tourOn()||calm()){/* 9.127.0: nothing slides over the offer page either; it comes on the next page */QUEUE=QUEUE.filter(q=>q.kind!==kind).concat([{kind:kind,label:label}]);return}
     if(kind==="kyenzo"&&Q(".lc129-sheet"))return;          /* the DM is open: the message is on screen already */
-    if(kind==="kyenzo"&&Q(".lc140-backfix"))return;        /* 9.130.0: they are reading their schedule; the bar "Kyenzo sent you a message" comes by itself after a while (LC140) */
     const old=Q("#lc135-note");if(old)old.remove();
     const n=D.createElement("div");n.id="lc135-note";n.className="lc135-note-pop";n.setAttribute("role","status");n.setAttribute("aria-live","polite");
     n.innerHTML='<span class="lc135-dot" aria-hidden="true"></span><p><b>'+E(label)+'</b></p><button type="button" class="btn btn-primary btn-sm" data-lc135-nopen="'+E(kind)+'">Open</button><button type="button" class="lc135-x" data-lc135-nx aria-label="Close">×</button>';
@@ -42357,7 +42377,7 @@ const LC135=(()=>{
   }
   function afterRender(){
     if(/^(dm|coach-chat)$/.test(route())){const n=Q("#lc135-note");if(n)n.remove()}   /* 9.130.0: the chat is open: its "new message" note goes */
-    if(QUEUE.length&&!tourOn()&&!/^(new-year|my-gift)$/.test(route()))setTimeout(flush,900);
+    if(QUEUE.length&&!tourOn()&&!calm())setTimeout(flush,900);
     if(route()==="coach-chat"){/* the coach chat paints itself; its top is built by chatTop() */}
     if(!FPOLL&&sess()){FPOLL=setInterval(pollFriends,60000);setTimeout(pollFriends,4000)}
   }
@@ -44089,6 +44109,14 @@ const LC140=(()=>{
     h+='<div class="btn-row"><a class="btn btn-ghost btn-sm" href="#my-plan">'+ic("table-columns")+" Open it as tabs · download</a></div></div>";
     return h;
   }
+  /* 9.130.0: the panel stands on the page at once (with one line), so nothing jumps down when the schedule comes in */
+  function schedBox(){
+    const v=Q("#view");if(!v)return null;let box=Q("[data-lc140-sched]",v);if(box)return box;
+    box=D.createElement("section");box.className="section";box.setAttribute("data-lc140-sched","");box.style.margin="4px 0 12px";
+    const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild);
+    box.innerHTML='<div class="panel lc140-sch is-wait"><p class="lc140-k">'+ic("calendar-check")+' Your personal training schedule</p><p class="muted">'+ic("spinner")+" Building it from your games…</p></div>";
+    return box;
+  }
   async function paintSystem(){
     if(SYS_BUSY||route()!=="system")return;SYS_BUSY=true;
     try{
@@ -44097,10 +44125,7 @@ const LC140=(()=>{
         const b=document.createElement("div");b.setAttribute("data-lc140-back","");b.className="lc140-back lc140-backfix";
         b.innerHTML='<p><b>Kyenzo sent you a message.</b> Your schedule stays here: the MSPC System page, always up to date.</p><button type="button" class="btn btn-primary" data-lc140-todm>'+ic("comment")+' Back to my messages</button>';
         b.setAttribute("data-at",String(Date.now()));v.appendChild(b)}
-      let box=Q("[data-lc140-sched]",v);
-      if(!box){box=D.createElement("section");box.className="section";box.setAttribute("data-lc140-sched","");box.style.marginBottom="12px";
-        const g=Q("#lc88",v);if(g&&g.parentNode===v)v.insertBefore(box,g.nextSibling);else v.insertBefore(box,v.firstChild);
-        box.innerHTML='<div class="panel lc140-sch"><p class="lc140-k">'+ic("calendar-check")+' Your personal training schedule</p><p class="muted">'+ic("spinner")+" Building it from your games…</p></div>"}
+      const box=schedBox();if(!box)return;
       let M=null;try{if(typeof LC138!=="undefined")M=await Promise.race([LC138._t.build(),new Promise(r=>setTimeout(()=>r(null),8000))])}catch(e){M=null}
       if(route()!=="system"||!box.isConnected)return;
       box.innerHTML=schedHTML(M);
@@ -44245,7 +44270,8 @@ const LC140=(()=>{
   }
   function afterRender(){
     css();
-    if(route()==="system")setTimeout(()=>paintSystem().catch(()=>{}),400);
+    if(route()==="system"){if(typeof LC138!=="undefined")schedBox();setTimeout(()=>paintSystem().catch(()=>{}),400)}
+    if(+st().planOpen&&!owner())claimReview();
     if(route()==="dm-funnel"&&owner()&&!REP)ownerLoad().catch(()=>{});
   }
   function arm(){
@@ -44277,14 +44303,15 @@ const LC140=(()=>{
     LC129.open=function(){if(W.__lcHoldDm&&W.__lcHoldDm())return;if(on()&&mem()&&!owner()){location.hash="#coach-chat";chatBottom();return}return o.apply(this,arguments)};
   }
   /* the schedule card (#my-plan) always opens the MSPC System page; Level 2 is claimed by itself and the Pro offer is asked for */
-  function planRoute(){
+  function planRoute(e){
     if(!on()||owner()||String(location.hash).replace(/^#/,"")!=="my-plan")return;
+    /* 9.130.0: only the first time, from the DM. Whoever has his schedule open asked for this page: "Full plan" and "Open it as tabs · download" always jumped back */
+    if(+st().planOpen||!(inv()||flowState())||/^(system|schedule)\b/.test(String(e&&e.oldURL||"").split("#")[1]||""))return;
     if(planLocked()){   /* still analysing: back where the card was, with the puzzles */
       history.replaceState(null,"",mem()?"#coach-chat":"#dm");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}setTimeout(()=>{if(!Q(".lc140-puzsheet"))puzzleSheet()},700);return}
     if(needApp()){history.replaceState(null,"",mem()?"#coach-chat":"#dm");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}setTimeout(schedGate,500);return}
-    try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(e){}
     document.querySelectorAll(".lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
-    put({planOpen:Date.now()});
+    put({planOpen:Date.now()});claimReview();
     history.replaceState(null,"","#system");try{W.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}
     try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(e){}
   }
@@ -44293,12 +44320,13 @@ const LC140=(()=>{
   const planWanted=()=>Date.now()-(+st().goPlan||0)<30*60e3;
   const needApp=()=>on()&&!short()&&!owner()&&!installed()&&!!(inv()||flowState()||st().fb)&&cfg().sched_app!==false;
   function goSchedule(){
-    put({goPlan:0,dmBack:0,planOpen:Date.now(),backAt:0});
-    try{const c=Q("[data-lc42-mclaim]");if(c)c.click()}catch(er){}
+    put({goPlan:0,dmBack:0,planOpen:Date.now(),backAt:0});claimReview();
     document.querySelectorAll(".sheet-wrap,.lc129-sheet:not(.lc129-page)").forEach(x=>x.remove());
     location.hash="#system";
     try{if(typeof LC138!=="undefined")LC138.step("plan_open",{weak:weakNow()})}catch(er){}
   }
+  /* the review that led to this schedule is done (also for somebody whose schedule was open already before 9.130.0) */
+  function claimReview(){try{const p=+st().planOpen||0;if(p&&p>=(+LC42._t.st().at||0))LC42.roadClaim()}catch(e){}}
   /* what costs them the most, in their own words, for the message that follows (from the review they just saw) */
   function weakNow(){try{const m=(LC135._t.mistakes()||[])[0],p=m&&LC145.solFor({k:m.k}).pain;return p?p.charAt(0).toLowerCase()+p.slice(1):""}catch(e){return""}}
   function schedGate(soft){
@@ -45640,10 +45668,10 @@ const LC147=(()=>{
   function askLater(f){const s=st(),fb=s.fb||{};if(fb[f])return;fb[f]="q";put({fb:fb});setTimeout(askNow,1200)}
   function askNow(){
     const s=st(),fb=s.fb||{},f=Object.keys(fb).find(k=>fb[k]==="q");if(!f)return;
-    if(s.fbDay===ymd()||owner()||W.__lcSim||Q(".sheet-wrap")||Q("#lc132-lock")||Q("[data-lc148-fb]"))return;
+    if(s.fbDay===ymd()||owner()||W.__lcSim||Q(".sheet-wrap")||Q("#lc132-lock")||Q("[data-lc148-fb]")||Q(".lc140-backfix"))return;   /* 9.130.0: not over a schedule they just opened */
     put({fbDay:ymd()});
     const b=D.createElement("div");b.className="lc148-fb";b.setAttribute("data-lc148-fb",f);b.setAttribute("role","dialog");b.setAttribute("aria-label","Quick feedback");
-    b.innerHTML='<button type="button" class="lc148-x" data-lc148-fbx aria-label="Close">×</button><p><b>How useful was '+E(FEAT[f]||f)+'?</b></p><div class="lc148-stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-lc148-star="'+i+'" aria-label="'+i+' of 5">★</button>').join("")
+    b.innerHTML='<button type="button" class="lc148-x" data-lc148-fbx aria-label="Close">×</button><p><b>How useful '+(f==="openings"?"were ":"was ")+E(FEAT[f]||f)+'?</b></p><div class="lc148-stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-lc148-star="'+i+'" aria-label="'+i+' of 5">★</button>').join("")
       +'</div><div class="lc148-fbt" hidden><textarea rows="2" maxlength="600" placeholder="What would make it better? (optional)" data-lc148-fbtext></textarea><button type="button" class="btn btn-primary btn-sm" data-lc148-fbsend>Send</button></div>';
     D.body.appendChild(b);
   }
@@ -51767,6 +51795,8 @@ const LC88=(()=>{
   const route=()=>{let h="";try{h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase()}catch(e){h=""}return h.split(/[\/?&]/)[0]};
   /* 9.130.0: the pages where Kyenzo and his partners work are no place for a player's quest */
   const NOBAR=/^(admin|admin-lc30|analytics|backups|biz-courses|consents|content-studio|contrib|dm-funnel|dm-sales|fw-record|give-access|giveaway-admin|growth|kids-admin|landing-editor|lanes|level0|mod-queue|my-socials|partner-hub|partners-admin|paywall-editor|privacy|proof-inbox|reset|review-queue|seg-videos|smm|social-proof|studio|trial-lab|wall-cms)$/;
+  /* 9.130.0: the training schedule is the guide on its own three pages: no quest, sprint, save tip, game note or offer above it (keep-your-review and a purchase that waits may) */
+  const PLAN=/^(system|my-plan|schedule)$/,NOPLAN=/^(level|quest|done|sprint|core|game|kick|hero|save|book|upgrade|mission)$/;
   /* the guiding blocks, highest priority first. sel: where it lives; kind: shown in the banner's small label */
   const SOURCES=[
     {id:"iab",model:()=>{try{return typeof LC94!=="undefined"?LC94.iabStep():null}catch(e){return null}},kind:"Keep it"},   /* 9.58.0: in an Instagram / TikTok browser, after the first review */
@@ -51895,7 +51925,7 @@ const LC88=(()=>{
       const on=document.documentElement.classList.contains("lc88-on");if(!on){busy=false;return}
       /* 9.85.0: LC113 leaves out sales steps for people who paid (window.__lcSkip) */
       const skip=id=>{try{return typeof window.__lcSkip==="function"&&window.__lcSkip(id)}catch(e){return false}};
-      const r=route(),list=SOURCES.map(s=>{if(skip(s.id))return Object.assign({},s,{present:false});if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
+      const r=route(),list=SOURCES.map(s=>{if(skip(s.id)||(PLAN.test(r)&&NOPLAN.test(s.id)))return Object.assign({},s,{present:false});if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
       const id=NOBAR.test(r)?"":pick(list,graceNow());
       const src=list.filter(s=>s.id===id)[0];
       /* a sheet on screen (a level-up, a guide, anything the player opened) is the one thing to look at: the banner waits behind it */

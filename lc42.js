@@ -394,6 +394,14 @@ const LC42=(()=>{
     closeSheetOf(t);
     setTimeout(()=>{try{firstDone()}catch(e){console.error("lc42",e)}},450);
   }
+  /* 9.130.0: on the DM road the training schedule is the next step (LC140). Opening it ends the first review by itself: Level 2 and the XP, without a sheet over the
+     schedule. Before, the old step ("You are at mistake 1 of 1 · Continue") stayed on top of every page, and owns() kept updates and the daily work waiting. */
+  function roadClaim(){
+    const s=st();if(s.step!=="tease"||!s.m||!Array.isArray(s.m.list)||!s.m.list.length)return false;
+    put({m:Object.assign({},s.m,{claimed:Date.now()}),step:"done",doneAt:Date.now(),l2:Date.now(),road:1});
+    if(!((+rd("lc37-lv",0)||0)>=2))wr("lc37-lv",2);           /* LC37's "Level 2 unlocked" sheet would stand over the schedule */
+    award();setLevel(2);const x=Q("#lc42-strip");if(x)x.remove();return true;
+  }
   function mSave(t){
     closeSheetOf(t);
     setTimeout(()=>{try{LC53.ask()}catch(e){try{LC40._t.openAuth()}catch(x){}}},450);
@@ -566,6 +574,7 @@ const LC42=(()=>{
   function fill(idx){try{Object.keys(HELP).forEach(k=>{if(!idx.has(k))idx.set(k,HELP[k])})}catch(e){}}
 
   /* ---------- 7. the quest strip: always says what the next step is ---------- */
+  const onRoad=()=>{try{return typeof LC138!=="undefined"&&LC140.dmFirst()}catch(e){return false}};
   const ROUTES=new Set(["quests","home","trim","system","games","insights","my-mistakes"]);
   function stripHTML(s,route){
     const go=(to,label)=>route===to?"":'<button type="button" class="btn btn-primary" data-lc42-go="'+to+'">'+label+'</button>';
@@ -573,6 +582,8 @@ const LC42=(()=>{
     const skip=id=>skipOn(id)?'<button type="button" class="btn btn-quiet" data-lc42-skiplisten="'+id+'">I could not hear it: continue</button>':"";
     if(s.step==="tease"&&s.m&&s.m.list&&s.m.list.length){
       const m=s.m,n=m.list.length,end=m.fin&&m.idx>=n;
+      /* 9.130.0: on the DM road the next step is the training schedule (LC140 opens it and claims the level) */
+      if(end&&onRoad())return{k:"plan",t:"<b>Your training schedule is ready.</b> It starts from the mistakes you just saw.",b:'<button type="button" class="btn btn-primary" data-lc138-open>Open my schedule</button>'};
       return end?{k:"mend",t:"<b>You went through every mistake of your game.</b> Claim Level 2 when you are ready.",b:'<button type="button" class="btn btn-primary" data-lc42-mclaim>Claim Level 2</button>'}
         :{k:"m"+m.idx+"-"+n,t:"<b>Your game, mistake by mistake.</b> You are at mistake "+Math.min(n,m.idx+1)+(m.fin?" of "+n:"")+". It takes a minute.",b:'<button type="button" class="btn btn-primary" data-lc42-tease>Continue</button>'};
     }
@@ -662,6 +673,6 @@ const LC42=(()=>{
   }
   /* 9.129.0: the step the first review is at, for the guide bar on every page (LC88): nobody who just went through his game is asked to analyse a first game */
   function step(route){try{const s=st();return OWN.test(s.step)?stripHTML(s,route||""):null}catch(e){return null}}
-  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,step:step,_t:{facts:facts,plain:plain,gameOrder:gameOrder,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
+  return{init:init,afterRender:afterRender,begin:begin,startFirst:startFirst,fill:fill,owns:owns,eligible:eligible,step:step,roadClaim:roadClaim,_t:{facts:facts,plain:plain,gameOrder:gameOrder,st:st,put:put,tick:tick,firstDone:firstDone,secondDone:secondDone,onListened:onListened,scanRest:scanRest,paint:paint,stripHTML:stripHTML,teaser:teaser,importRest:importRest,firstMistake:firstMistake,leaksAll:leaksAll,marathon:marathon,mNext:mNext,scanMore:scanMore,enrich:enrich}};
 })();
 /*@@end lc42*/

@@ -71,3 +71,6 @@ do $$ declare f text; begin
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
   end loop;
 end $$;
+
+-- the last function that runs with the owner's rights and had no fixed search path (found by Supabase's own security check on 25 Dec 2026)
+do $x$ begin alter function public.lc_direct_is_admin() set search_path = public; exception when undefined_function then null; end $x$;

@@ -91,10 +91,10 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('#lc79-exp [data-x=dl]').click()")
     out('download [file name]', dl.value.suggested_filename.endswith('.webm') or dl.value.suggested_filename.endswith('.mp4'))
     # 9.130.0: "Post it" hands the video to the Content tab (LC179: Instagram, YouTube, TikTok); what was posted is marked on the export
-    pg.evaluate("window.__wb = LC179.withBlob; LC179.withBlob = (b, o) => { window.__got = [b.size > 1000, /video/.test(b.type), !!o.title]; o.done(['instagram', 'youtube'], new Date().toISOString()); return true }")
+    pg.evaluate("window.__wb = LC179.withBlob; LC179.withBlob = (b, o) => { window.__got = [b.size > 1000, /video/.test(b.type), !!o.title]; o.done(['instagram', 'youtube'], new Date().toISOString()); return true }; 0")
     pg.evaluate("document.querySelector('#lc79-exp [data-x=post]').click()"); pg.wait_for_timeout(700)
     out('Post it [the video and its name handed over, the layer closed, marked on the export]', pg.evaluate("[window.__got, !document.querySelector('#lc79-exp'), Object.keys(LC79.exports()[0].posted || {}).sort()]"))
-    pg.evaluate("LC179.withBlob = window.__wb")
+    pg.evaluate("LC179.withBlob = window.__wb; 0")
     # the queue waits while a take records
     pg.evaluate("document.querySelector('#lc79-ed [data-a=export]').click()"); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('#lc79-ed [data-a=close]').click()"); pg.wait_for_timeout(800)

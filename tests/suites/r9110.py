@@ -123,6 +123,16 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.sheet-wrap').forEach(x => x.remove())"); pg.wait_for_timeout(300)
     pg.click('.lc140-backfix [data-lc140-todm]'); pg.wait_for_timeout(1500)
     out('P8 back in the DM page', [pg.evaluate("location.hash"), pg.evaluate(HAS('.lc129-page'))])
+    # 9.130.0: the schedule is the next step: opening it ends the first review by itself, and its other two pages open
+    pg.evaluate("""(() => { localStorage.setItem('lc42-onb', JSON.stringify({ v: 1, step: 'tease', at: Date.now() - 5000, since: Date.now() - 5000, m: { list: [{ k: 'M', fen: '4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1', played: { from: 'e2', to: 'e7', san: 'Qe7+' }, bestSan: 'Qe4+', loss: 300 }], idx: 0, fin: true } }));
+        localStorage.setItem('lc19-sw', JSON.stringify({ on: 1, level: 1, base: 0 })); const a = JSON.parse(localStorage.getItem('lc140') || '{}'); a.planOpen = Date.now(); localStorage.setItem('lc140', JSON.stringify(a)); location.hash = '#system' })()"""); pg.wait_for_timeout(2600)
+    out('P9 the schedule is open [the first review counts as done, quest level 2, no old step or quest above it, its panel on the page]', [pg.evaluate("LC42._t.st().step"), pg.evaluate("+LC19.quest.level()"),
+        pg.evaluate("(b => !b || b.hidden || !/mistake by mistake|Quest level|Claim Level/i.test(b.innerText))(document.querySelector('#lc88'))"), pg.evaluate(HAS('#view [data-lc140-sched] .lc140-sch'))])
+    pg.evaluate("document.querySelectorAll('.sheet-wrap').forEach(x => x.remove())")
+    pg.evaluate("document.querySelector('[data-lc145-snav] a[href=\"#my-plan\"]').click()"); pg.wait_for_timeout(2600)
+    out('P10 "Full plan" opens the full plan [address, its page]', [pg.evaluate("location.hash"), pg.evaluate(HAS('[data-lc138-page]'))])
+    pg.evaluate("location.hash = '#schedule'"); pg.wait_for_timeout(1500)
+    out('P11 "This week" too', [pg.evaluate("location.hash"), pg.evaluate("document.querySelector('[data-lc145-snav] a.is-on').textContent")])
     c.close()
 
     # ---------- V: Coach Lanckriet's voice in the tour ----------
