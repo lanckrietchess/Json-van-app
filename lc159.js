@@ -59,7 +59,7 @@
   function boxHTML(v,err){
     return FACE+'<p class="m">So happy that you made it! To claim your free game review, I will need your Chess.com or Lichess account, so I can have a look at your games.</p>'
       +'<form novalidate><label for="lc159-u">Your Chess.com or Lichess username</label><input id="lc159-u" name="u" value="'+E(v||"")+'" placeholder="Username or profile link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="go">'
-      +'<p class="e" role="alert">'+E(err||"")+'</p><div data-two></div><button class="go" type="submit">Claim my free game review</button></form><p class="n">Free. No e-mail and no password needed.</p>'
+      +'<p class="e" role="alert">'+E(err||"")+'</p><div data-two></div><button class="go" type="submit">Claim my free game review</button></form><p class="n">In a few seconds you see the move that cost you your last lost game. Free, no e-mail, no password.</p>'
       +(S.ready?'<button type="button" class="l" data-more>More options</button>':"");
   }
   function busyHTML(t,sub){return FACE+'<p class="m" role="status" aria-live="polite"><b>'+t+"</b>"+(sub?"<br>"+E(sub):"")+'</p><div class="bar" aria-hidden="true"><i></i></div>'}

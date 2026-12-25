@@ -221,7 +221,7 @@ const LC140=(()=>{
       +'<p class="small lc140-err" data-lc140-err role="alert">'+E(err||"")+"</p>"
       +'<div data-lc140-both></div>'
       +'<button class="btn btn-primary" type="submit">'+ic("magnifying-glass-chart")+" Claim my free game review</button>"
-      +'<p class="small muted">A profile link works too. No e-mail and no password needed.</p>'+(typeof LC148!=="undefined"?LC148.demoLink():"")+'</form>';
+      +'<p class="small muted">In a few seconds you see the move that cost you your last lost game. No e-mail, no password. A profile link works too.</p>'+(typeof LC148!=="undefined"?LC148.demoLink():"")+'</form>';
   }
   function dmBottom(){
     try{
