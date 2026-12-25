@@ -227,7 +227,10 @@ const LC138=(()=>{
   /* a small board as SVG, self-contained (for the page and the downloaded file) */
   const GLYPH={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
   function boardSvg(fen,o){
-    o=o||{};const flip=!!o.flip,sz=+o.size||240,sq=sz/8,rows=String(fen||"").split(" ")[0].split("/");if(rows.length!==8)return"";
+    o=o||{};
+    /* 9.132.0: the real pieces with the two arrows (LC126), as on every other board. The letters below looked different on every phone, and are only the fallback */
+    try{if(typeof LC126!=="undefined"){const s=LC126._t.boardSvg({fen:fen,from:o.from,to:o.to,bfrom:o.bfrom,bto:o.bto,flip:o.flip,size:+o.size||240});if(s)return s.replace("<svg ",'<svg role="img" aria-label="Board" ')}}catch(e){}
+    const flip=!!o.flip,sz=+o.size||240,sq=sz/8,rows=String(fen||"").split(" ")[0].split("/");if(rows.length!==8)return"";
     const at=(f,r)=>{const x=flip?7-f:f,y=flip?r:7-r;return[x*sq,y*sq]};
     const name=(f,r)=>"abcdefgh"[f]+(r+1);
     let h='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+sz+" "+sz+'" width="'+sz+'" height="'+sz+'" role="img" aria-label="Board">';

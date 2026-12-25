@@ -246,7 +246,7 @@ const LC119=(()=>{
         if(p&&p.id){if(p.sev!==w.sev||p.freq!==w.freq||p.pers!==w.pers)Framework.update(p.id,{sev:w.sev,freq:w.freq,pers:w.pers});changed.push(w.k)}
       }catch(e){}
     }
-    if(changed.length&&(loud||Date.now()-lastApply>3600e3)){lastApply=Date.now();if(loud||!Q(".sheet-wrap")&&route()!=="dm")say("Your Working Points now follow "+P.games+" analysed games. Biggest leak: "+LETTERS[want[0].k]+" ("+want[0].k+").","good")}
+    if(changed.length&&(loud||Date.now()-lastApply>3600e3)){lastApply=Date.now();if(loud||!Q(".sheet-wrap")&&route()!=="dm"&&!(typeof LC186!=="undefined"&&LC186.quiet()))say("Your Working Points now follow "+P.games+" analysed games. Biggest leak: "+LETTERS[want[0].k]+" ("+want[0].k+").","good")}
     return{changed:changed,P:P};
   }
   /* new games of the linked account, every 6 hours, analysed like the rest */

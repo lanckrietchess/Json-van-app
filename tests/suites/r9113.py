@@ -146,7 +146,7 @@ with sync_playwright() as p:
     out('E1 every leak has a free first sample', [pg.evaluate("document.querySelectorAll('#view .lc145-leak').length") >= 1, pg.evaluate("Array.from(document.querySelectorAll('#view .lc145-leak')).every(l => !!l.querySelector('a[data-lc145-work]'))")])
     click(pg, '#view [data-lc145-support]', 900)
     pg.wait_for_timeout(700); sh = pg.evaluate("(document.querySelector('.lc173-sheet') || {}).textContent || ''")
-    out('E2 the offer sheet [what the leaks cost now, not a promise, what is open, when which amount is paid]', [bool(__import__('re').search(r'cost you about \d+ Elo right now', sh)), 'not a promise' in sh, bool(__import__('re').search(r'Everything open: [\d,]+ opening lines', sh)), pg.evaluate("document.querySelectorAll('.lc173-sheet .lc155-pay tr, .lc173-sheet .lc155-pay li').length") >= 2])
+    out('E2 the offer sheet [what the leaks cost now, not a promise, what is open, when which amount is paid]', [bool(__import__('re').search(r'cost you about \d+ Elo right now', sh)), 'not a promise' in sh, bool(__import__('re').search(r'My full opening repertoire: [\d,]+ openings, [\d,]+ chapters, [\d,]+ lines', sh)), pg.evaluate("document.querySelectorAll('.lc173-sheet .lc155-pay tr, .lc173-sheet .lc155-pay li').length") >= 2])
     out('E3 the box [unticked, the pay button off]', [pg.evaluate("document.querySelector('.lc173-sheet [data-lc155-ok]').checked"), pg.evaluate("document.querySelector('.lc173-sheet [data-lc155-buy]').disabled")])
     click(pg, '.lc173-sheet [data-lc155-ok]', 300)
     out('E4 ticked [the pay button on]', pg.evaluate("!document.querySelector('.lc173-sheet [data-lc155-buy]').disabled"))

@@ -253,10 +253,25 @@ function makeOne(sql, env, fetchImpl) {
   async function newyear(body, ip) {
     if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
     const email = await userEmail(body.token);
-    if (!email) return { status: 401, body: { ok: false, reason: 'sign_in' } };
-    return newyearFor(email, body, ip);
+    if (email) return newyearFor(email, body, ip);
+    /* 9.132.0: without an account, with only an e-mail address. The licence belongs to that address, and nobody opens it without a sign-in on it
+       (or the paid Stripe session on this same phone, route `claim`). An address that is known here (a trial, a first month, Pro) signs in first:
+       one answer for all of them, and never a customer, a card or a checkout of somebody else. */
+    const g = clean(body.guest_email, 130).toLowerCase();
+    if (!g) return { status: 401, body: { ok: false, reason: 'sign_in' } };
+    if (!EMAIL34.test(g)) return { status: 400, body: { ok: false, reason: 'bad_email' } };
+    const days = await trialDays(), row = await q1('SELECT public._lc155_offer(?) AS o', g); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
+    if (!o || o.why === 'off') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
+    if (o.why !== 'ok' || (days > 0 && o.trial_ok !== true)) return { status: 409, body: { ok: false, reason: 'known' } };
+    return newyearFor(g, body, ip, null, true);
   }
-  async function newyearFor(email, body, ip, test) {   /* test: only from ops `selftest` */
+  /* an open checkout is only handed to somebody who typed the address when it was made that way too: one made by a signed-in member can hold his saved card */
+  async function guestOpen(email) {
+    const r = await q1("SELECT session_id FROM public.lc155_claims WHERE email = ? AND status = 'open'", email);
+    if (!r || !/^cs_[A-Za-z0-9_]{8,200}$/.test(r.session_id || '')) return false;
+    try { const s = await stripe('GET', 'checkout/sessions/' + encodeURIComponent(r.session_id)); return !!(s && s.metadata && s.metadata.guest === '1'); } catch (e) { return false; }
+  }
+  async function newyearFor(email, body, ip, test, guest) {   /* test: only from ops `selftest`; guest: the address was typed, not signed in */
     const row = await q1('SELECT public._lc155_offer(?) AS o', email); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
     if (!o || o.why !== 'ok') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
     if (test) o.trial_ok = test.trial;
@@ -267,13 +282,17 @@ function makeOne(sql, env, fetchImpl) {
     /* what the page showed must be what we charge: the price may have changed (10 January passed) while the page was open */
     if (Math.round(+body.first_cents) !== first || Math.round(+body.std_cents) !== std || (Number(body.trial_days) || 0) !== days) return { status: 409, body: { ok: false, reason: 'changed' } };
     const hold = await q1('SELECT public._lc155_open(?, ?, ?, ?) AS h', email, o.newyear === true ? 'newyear' : 'entry', days, P34().holdMs / 1000); let h = hold && hold.h; if (typeof h === 'string') { try { h = JSON.parse(h); } catch (e) { h = null; } }
-    if (!h || h.ok !== true) return h && h.url && /^https:\/\/checkout\.stripe\.com\//.test(h.url) ? { status: 200, body: { ok: true, url: h.url, reused: true } } : { status: 409, body: { ok: false, reason: (h && h.reason) || 'not_ready' } };
+    if (!h || h.ok !== true) {
+      const open = !!(h && h.url && /^https:\/\/checkout\.stripe\.com\//.test(h.url));
+      if (open && (!guest || await guestOpen(email))) return { status: 200, body: { ok: true, url: h.url, reused: true } };
+      return { status: 409, body: { ok: false, reason: open ? 'known' : (h && h.reason) || 'not_ready' } };
+    }
     const eur = (x) => 'EUR ' + (x / 100).toFixed(2), off = std - first;
     let r = null;
     try {
-      r = await subscribe({ plan: 'monthly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, test: !!test, cents: std, trial: days > 0, trialDays: days || undefined,
+      r = await subscribe({ plan: 'monthly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, test: !!test, guest: !!guest, cents: std, trial: days > 0, trialDays: days || undefined,
         minus: off || undefined, coupon: off ? { id: 'LC-NY' + off + (days ? 'T' : ''), name: o.newyear === true ? 'New Year price: your first month' : 'Your first month of Pro', months: days ? 1 : 0 } : undefined,
-        meta: Object.assign({ offer: 'lc155', first_cents: String(first) }, days ? { trial: '1', trial_days: String(days) } : {}),
+        meta: Object.assign({ offer: 'lc155', first_cents: String(first) }, guest ? { guest: '1' } : {}, days ? { trial: '1', trial_days: String(days) } : {}),
         submit: () => (days ? 'EUR 0 today. After ' + days + ' free days you pay ' + eur(first) + (off ? ' for your first month' : '') : 'Today: ' + eur(first) + ' for your first month') + (off || !days ? ', then ' + eur(std) + ' a month' : ' a month')
           + ' until you cancel (Account > Manage subscription). Once per account. ' + (days ? 'Cancel before the free days end and nothing is charged. ' : '') + 'Not happy? Withdraw within 14 days and you get all your money back.' });
     } finally {
@@ -639,7 +658,7 @@ function makeOne(sql, env, fetchImpl) {
       const c = opt.minus ? await fixedCoupon(opt.coupon.id, opt.minus, opt.coupon.name, opt.coupon.months) : '';
       if (opt.minus && !c) { await DB.prepare('DELETE FROM arena.lc34_pro_sales WHERE session_id = ?').bind(tmp).run(); return { status: 502, body: { ok: false, reason: 'stripe_error' } }; }   /* never a checkout at a higher price than the page showed */
       if (c) form.discounts = [{ coupon: c }];
-      const cus = await customerOf(row.email); if (cus) { form.customer = cus; delete form.customer_email; }
+      const cus = opt.guest ? null : await customerOf(row.email); if (cus) { form.customer = cus; delete form.customer_email; }   /* 9.132.0: a typed address never opens an existing customer's saved cards */
     } else if (opt.minus) {   /* LC73 rescue: a one-time EUR 39 off the first year; LC99: the one-time month's credit; renewals are at the normal yearly rate */
       const cp = opt.coupon || { id: 'LC-RESCUE39', name: 'Your first month counts toward the year' };
       const c = await fixedCoupon(cp.id, opt.minus, cp.name);

@@ -14,7 +14,7 @@
    Suites: node tests/lc173_unit.test.js, python tests/run.py r9131. */
 const LC173=(()=>{
   "use strict";
-  const VERSION="9.129.0",W=typeof window!=="undefined"?window:{},D=typeof document!=="undefined"?document:null;
+  const VERSION="9.132.0",W=typeof window!=="undefined"?window:{},D=typeof document!=="undefined"?document:null;
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -62,12 +62,18 @@ const LC173=(()=>{
   const cat=c=>{try{const C=LC145._t.CATS;return C[c]||null}catch(e){return null}};
   const ROUTE_CAT={openings:"opening","opening-path":"opening",middlegame:"middlegame","mg-lab":"middlegame",endgame:"endgame","eg-lab":"endgame",kgames:"tactics",think:"tactics","ranked-mspc":"tactics",themes:"tactics",premove:"clock"};
   const nf=v=>Number(v||0).toLocaleString("en-GB");
-  function getsHTML(c){
-    let x=null;try{x=LC145.inside()}catch(e){}
-    const L=[c?c.promise+".":"","Your training schedule follows every game you play, with 10 deep reviews a day.",x&&x.lines?"Everything open: "+nf(x.lines)+" opening lines, "+nf(x.mg)+" middlegame and "+nf(x.eg)+" endgame positions.":"Every course and every level open.","At the end of the month you see your own numbers: before and after."].filter(Boolean);
-    return'<ul class="lc173-get">'+L.map(t=>"<li>"+ic("check")+" <span>"+E(t)+"</span></li>").join("")+"</ul>"}
+  /* 9.132.0 (asked by Kyenzo on 25 Dec 2026): what is in it, the same list as his New Year message: counted from the app (LC155.counts), never typed in. x = the counts */
+  function getsOf(c,x){
+    const L=[c?c.promise+".":""];
+    if(x&&x.op)L.push("My full opening repertoire: "+nf(x.groups)+" openings, "+nf(x.op)+" chapters, "+nf(x.lines)+" lines",x.mg?nf(x.mg)+" middlegame chapters, so you always have a plan":"",x.eg?nf(x.eg)+" endgame chapters, so you know how to finish a winning game":"",x.games?nf(x.games)+" of my own games as examples, with positions to solve":"");
+    else L.push("Every course and every level open.");
+    L.push("My MSPC thinking system, and a training schedule that follows every game you play, with 10 deep reviews a day","At the end of the month you see your own numbers: before and after");
+    return L.filter(Boolean)}
+  function getsHTML(c){let x=null;try{x=LC155.counts()}catch(e){}
+    return'<ul class="lc173-get">'+getsOf(c&&c.promise?c:c?cat(c):null,x).map(t=>"<li>"+ic("check")+" <span>"+E(t)+"</span></li>").join("")+"</ul>"}
   function priceHTML(o,p){
     return'<div class="lc173-price"><p class="lc173-k">'+(p.ny?"New Year price · until "+E(day(new Date(Date.parse(o.ends_at)-1000))):"Your first month")+'</p><p class="lc173-now"><b>'+E(eur(p.first))+"</b>"+(p.cut?" <s>"+E(eur(p.std))+"</s>":"")+localHTML(p.first)+'</p><p class="lc173-then">'+(p.days?"<b>"+p.days+" free days first.</b> ":"<b>One month of full Pro.</b> ")+(p.cut?"Then "+E(eur(p.std))+" a month, until you cancel.":"A month, until you cancel.")+"</p>"+(p.first<8000?'<p class="lc173-anchor">One hour with a private coach costs about €80. This is a whole month of everything.</p>':"")+"</div>"}
+  const priceNow=()=>{const o=offer(),p=o&&plan(o);return p?priceHTML(o,p):""};   /* the price block for the page of LC186 */
   /* pure on its input (tests): m = {kind, o, p, cat, elo, gain, year, month} */
   function sheetHTML(m){
     const c=m.cat,q=proof(c&&c.ttt),head=m.label?'<p class="lc173-leak is-lock">'+ic("lock")+" <span>"+E(m.label)+" is part of Pro.</span></p>":c?'<p class="lc173-leak">'+ic("triangle-exclamation")+" <span>"+E(c.pain)+(m.elo?" <b>≈ "+E(m.elo)+" Elo</b>":"")+"</span></p>":"";
@@ -93,6 +99,7 @@ const LC173=(()=>{
     /* cards and buttons that were drawn before the server's answer: the words "Pro, €39 a month" become the first month */
     try{QA("[data-lc173-card]").forEach(c=>{if(c.contains(D.activeElement))return;const h=cardHTML({cat:c.getAttribute("data-c")||"",from:c.getAttribute("data-f")||""});if(h){const x=D.createElement("div");x.innerHTML=h;if(x.firstElementChild&&x.firstElementChild.outerHTML!==c.outerHTML)c.replaceWith(x.firstElementChild)}});
       QA("[data-lc173-cta]").forEach(x=>{if(x.textContent!==cta())x.textContent=cta()});QA("[data-lc173-line]").forEach(x=>{if(x.textContent!==line())x.textContent=line()});QA("[data-lc173-small]").forEach(x=>{if(x.textContent!==small())x.textContent=small()})}catch(e){}
+    try{if(typeof LC186!=="undefined")LC186.repaint()}catch(e){}
     const b=Q("[data-lc173-box]");if(b&&OPT&&!b.contains(D.activeElement)){b.innerHTML=sheetHTML(modelOf(OPT));stick()}}
   /* the start button stays in reach at the bottom of the sheet and steps aside when the real pay button (or the sign-in button) is on screen */
   let IO=null;
@@ -138,7 +145,7 @@ const LC173=(()=>{
   function init(){try{css();net();D.addEventListener("click",onClick,true)}catch(e){console.error("lc173",e)}}
   /* the pages with the offer on them ask for the price right away (home, community, upgrades and account do that in LC155) */
   function afterRender(){const r=String(location.hash||"").replace(/^#/,"").split(/[?&\/]/)[0];if(/^(my-plan|system|schedule|dm|coach-chat|pro-tour|openings|middlegame|endgame|kgames|ranked-mspc|vip)$/.test(r)&&!offer())setTimeout(()=>{try{LC155.load()}catch(e){}},250)}
-  return{init:init,afterRender:afterRender,version:VERSION,open:open,cardHTML:cardHTML,line:line,cta:cta,small:small,smallHTML:smallHTML,local:local,localHTML:localHTML,payIn:payIn,quoteHTML:quoteHTML,proof:proof,repaint:repaint,short:short,kind:()=>kindOf(offer(),member()),
-    _t:{kindOf:kindOf,passes:passes,convert:convert,currencyOf:currencyOf,sheetHTML:sheetHTML,PROOF:PROOF,eur:eur}};
+  return{init:init,afterRender:afterRender,version:VERSION,open:open,cardHTML:cardHTML,line:line,cta:cta,small:small,smallHTML:smallHTML,local:local,localHTML:localHTML,payIn:payIn,quoteHTML:quoteHTML,proof:proof,priceHTML:priceNow,getsHTML:getsHTML,repaint:repaint,short:short,kind:()=>kindOf(offer(),member()),
+    _t:{getsOf:getsOf,kindOf:kindOf,passes:passes,convert:convert,currencyOf:currencyOf,sheetHTML:sheetHTML,PROOF:PROOF,eur:eur}};
 })();
 /*@@end lc173*/
