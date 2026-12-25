@@ -133,7 +133,10 @@ const LC122=(()=>{
   const role=()=>(S&&S.role)||"";
   const canEdit=()=>role()==="owner"||role()==="editor";
   const canOwn=()=>role()==="owner";
-  async function boot(){
+  /* one start at a time: the page is drawn twice while the app loads, the second drawing waits for the same answers */
+  let booting=null;
+  function boot(){if(!booting)booting=bootNow().catch(()=>{}).then(()=>{booting=null});return booting}
+  async function bootNow(){
     B=await rpc("smm_bootstrap",{});
     if(!B||B.ok===false){paint();return}
     if((B.workspaces||[]).length&&!B.admin)lsSet("lc122-tool",mail());else if(toolOn())lsSet("lc122-tool","");
