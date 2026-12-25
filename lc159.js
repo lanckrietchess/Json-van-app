@@ -125,7 +125,7 @@
     }
     if(!S.ready&&age>45000&&!S.slow){S.slow=1;var m=q1(".n")||q1(".m");if(m)m.insertAdjacentHTML("afterend",'<button type="button" class="l" data-reload>This takes longer than it should. Tap to load it again.</button>')}
   }
-  W.LC159={version:"9.132.1",on:function(){return!!el},state:function(){return{kind:S.kind,u:S.u,site:S.site,sent:S.sent,typed:S.typed}},close:close,
+  W.LC159={version:"9.132.2",on:function(){return!!el},state:function(){return{kind:S.kind,u:S.u,site:S.site,sent:S.sent,typed:S.typed}},close:close,
     /* LC140: the app runs. h.claim(u, site) starts the review, h.type(text) looks a name up while it is typed */
     ready:function(h){S.hook=h||null;S.ready=Date.now();if(S.sent&&!S.fresh&&h&&h.claim){h.claim(S.u,S.site);return}if(el&&S.kind==="box"&&!q1("[data-more]")){var n=q1(".n");if(n)n.insertAdjacentHTML("afterend",MORE);var i=q1("input");if(i&&i.value&&h&&h.type)try{h.type(i.value)}catch(e){}}tick()},
     fail:function(msg,v){if(el)box(v==null?S.u:v,msg)},_t:{name:name,kind:kind}};
