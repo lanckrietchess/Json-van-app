@@ -44,6 +44,8 @@ export function verifySignature(raw, header, secret, nowMs, tolSec) {
   const want = createHmac('sha256', secret).update(t + '.' + raw).digest();
   return (parts.v1 || []).some((h) => { try { const b = Buffer.from(h, 'hex'); return b.length === want.length && timingSafeEqual(b, want); } catch (e) { return false; } });
 }
+/* LC191: a price for another country, to the nearest .49 or .99 (the same sum as public._lc191_price) */
+export const fairPrice = (cents, f) => { if (!(f > 0 && f < 1) || !(cents > 0)) return cents; const t = cents * f, b = Math.floor(t / 100) * 100; return Math.max(149, [b - 1, b + 49, b + 99].sort((x, y) => Math.abs(x - t) - Math.abs(y - t) || x - y)[0]); };
 export const WEBHOOK_MAX = 524288;   /* 512 KB: the largest body /webhook accepts (9.58.0) */
 /* 9.129.0: people pay in their own money (Stripe's adaptive pricing: pounds, dollars, kroner, rupees and 130 more; the customer pays the exchange, we
    receive euro). Since Stripe's 2025 versions the session keeps its euro amounts and the other money stands in presentment_details; an older version turned
@@ -232,6 +234,23 @@ function makeOne(sql, env, fetchImpl) {
     try { await DB.prepare('SELECT public._lc99_consent(?, ?, ?, ?, ?, ?)').bind(email, c.flow, c.v, c.text, session || '', clean(device, 64)).run(); }
     catch (e) { console.error('LC99: the withdrawal waiver for ' + c.flow + ' was not stored (' + String((e && e.message) || e).slice(0, 120) + '); it is still in the Stripe metadata. Run sql/20261122100000_lc99_withdrawal_consent_annual25.sql.'); }
   }
+  /* ----- LC191 (9.137.0): a fair price per country. The database gives the page the country (from Cloudflare's header on the request) with a signature;
+     the page sends both back, so the checkout uses exactly the price the page showed. Without them, or with a wrong signature: the normal price. ----- */
+  const obj = (v) => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } } return v && typeof v === 'object' ? v : null; };
+  const fairIn = (body) => { const f = (body && body.fair) || {}, c = String(f.c || ''), s = clean(f.sig, 40); return /^[A-Z]{2}$/.test(c) && /^[a-f0-9]{24}$/.test(s) ? [c, s] : null; };
+  async function offerOf(email, body) { const f = fairIn(body), a = f && await q1('SELECT public._lc191_offer(?, ?, ?) AS o', email, f[0], f[1]), b = a || await q1('SELECT public._lc155_offer(?) AS o', email); return obj(b && b.o); }
+  async function fairOf(body) { const f = fairIn(body), r = f && await q1('SELECT public._lc191_check(?, ?) AS f', f[0], f[1]), n = r ? Number(r.f) : 1; return n > 0 && n < 1 ? n : 1; }
+  /* ----- LC191: give a month, get a month. After the first real payment of somebody who came in through a friend: thirty days on top for both (the database
+     says who, once per friend, at most twelve a year). Never breaks the payment itself. ----- */
+  async function giveMonth(email, subId, licKey) {
+    try {
+      const r = await q1('SELECT public._lc191_give(?, ?) AS g', email, subId || ''), g = obj(r && r.g); if (!g || g.ok !== true) return false;
+      const a = await extendMonth(subId, licKey, 30) ? 30 : 0; let b = 0;
+      if (/^sub_[A-Za-z0-9]+$/.test(g.giver_sub || '') && await extendMonth(g.giver_sub, g.giver_license, 30)) b = 30;
+      else { const f = await q1('SELECT public._lc191_free_month(?, 30) AS ok', g.giver); if (f && (f.ok === true || f.ok === 't')) b = 30; }
+      await run1('SELECT public._lc191_gave(?, ?, ?)', email, a, b); return true;
+    } catch (e) { console.error('LC191: the month for a friend was not given: ' + String((e && e.message) || e).slice(0, 120)); return false; }
+  }
   async function trial(body, ip) {
     if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
     const email = await userEmail(body.token);
@@ -260,7 +279,7 @@ function makeOne(sql, env, fetchImpl) {
     const g = clean(body.guest_email, 130).toLowerCase();
     if (!g) return { status: 401, body: { ok: false, reason: 'sign_in' } };
     if (!EMAIL34.test(g)) return { status: 400, body: { ok: false, reason: 'bad_email' } };
-    const days = await trialDays(), row = await q1('SELECT public._lc155_offer(?) AS o', g); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
+    const days = await trialDays(), o = await offerOf(g, body);
     if (!o || o.why === 'off') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
     if (o.why !== 'ok' || (days > 0 && o.trial_ok !== true)) return { status: 409, body: { ok: false, reason: 'known' } };
     return newyearFor(g, body, ip, null, true);
@@ -272,11 +291,11 @@ function makeOne(sql, env, fetchImpl) {
     try { const s = await stripe('GET', 'checkout/sessions/' + encodeURIComponent(r.session_id)); return !!(s && s.metadata && s.metadata.guest === '1'); } catch (e) { return false; }
   }
   async function newyearFor(email, body, ip, test, guest) {   /* test: only from ops `selftest`; guest: the address was typed, not signed in */
-    const row = await q1('SELECT public._lc155_offer(?) AS o', email); let o = row && row.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
+    const o = await offerOf(email, body);
     if (!o || o.why !== 'ok') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
     if (test) o.trial_ok = test.trial;
     const std = Math.round(+o.std_cents), first = Math.round(+o.first_cents), days = Math.min(20, o.trial_ok === true ? await trialDays() : 0);
-    if (!(std >= 500 && std <= 10000 && first >= 100 && first <= std)) return { status: 409, body: { ok: false, reason: 'not_ready' } };
+    if (!(std >= 400 && std <= 10000 && first >= 100 && first <= std)) return { status: 409, body: { ok: false, reason: 'not_ready' } };
     const c = consentOf(body, days ? 'trial' : 'monthly');
     if (!c) return { status: 409, body: { ok: false, reason: 'consent' } };
     /* what the page showed must be what we charge: the price may have changed (10 January passed) while the page was open */
@@ -292,7 +311,7 @@ function makeOne(sql, env, fetchImpl) {
     try {
       r = await subscribe({ plan: 'monthly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, test: !!test, guest: !!guest, cents: std, trial: days > 0, trialDays: days || undefined,
         minus: off || undefined, coupon: off ? { id: 'LC-NY' + off + (days ? 'T' : ''), name: o.newyear === true ? 'New Year price: your first month' : 'Your first month of Pro', months: days ? 1 : 0 } : undefined,
-        meta: Object.assign({ offer: 'lc155', first_cents: String(first) }, guest ? { guest: '1' } : {}, days ? { trial: '1', trial_days: String(days) } : {}),
+        meta: Object.assign({ offer: 'lc155', first_cents: String(first) }, guest ? { guest: '1' } : {}, o.fair && o.fair.c ? { fair: String(o.fair.c) } : {}, days ? { trial: '1', trial_days: String(days) } : {}),
         submit: () => (days ? 'EUR 0 today. After ' + days + ' free days you pay ' + eur(first) + (off ? ' for your first month' : '') : 'Today: ' + eur(first) + ' for your first month') + (off || !days ? ', then ' + eur(std) + ' a month' : ' a month')
           + ' until you cancel (Account > Manage subscription). Once per account. ' + (days ? 'Cancel before the free days end and nothing is charged. ' : '') + 'Not happy? Withdraw within 14 days and you get all your money back.' });
     } finally {
@@ -312,9 +331,9 @@ function makeOne(sql, env, fetchImpl) {
     if (!y || y.ok !== true) return { status: 409, body: { ok: false, reason: (y && y.reason) || 'not_ready' } };
     const c = consentOf(body, 'yearly');
     if (!c) return { status: 409, body: { ok: false, reason: 'consent' } };
-    const st = await pricingState(2), live = st.yearly[(st.tranche || 4) - 1];
+    const st = await pricingState(2), fair = await fairOf(body), live = fairPrice(st.yearly[(st.tranche || 4) - 1], fair);
     if (Math.round(+body.yearly_cents) !== live) return { status: 409, body: { ok: false, reason: 'changed' } };
-    return subscribe({ plan: 'yearly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, meta: Object.assign({ src: 'newyear_year' }, /^sub_[A-Za-z0-9]+$/.test(y.sub || '') ? { swap_sub: y.sub } : {}) });
+    return subscribe({ plan: 'yearly', tier: 2, email, ret: body.ret, device: body.device }, ip, { email, consent: c, fair, meta: Object.assign({ src: 'newyear_year' }, fair < 1 ? { fair: String(body.fair.c) } : {}, /^sub_[A-Za-z0-9]+$/.test(y.sub || '') ? { swap_sub: y.sub } : {}) });
   }
   async function swapSub(oldId, newId, licKey) {
     if (!/^sub_[A-Za-z0-9]+$/.test(String(oldId || '')) || oldId === newId) return false;
@@ -348,17 +367,62 @@ function makeOne(sql, env, fetchImpl) {
     if (!email) return { status: 401, body: { ok: false, reason: 'sign_in' } };
     const { ok: okA, subs, bad } = await subsOf(email);
     if (!okA) return { status: 503, body: { ok: false, reason: 'server' } };
-    const view = (x) => { const it = (x.items && x.items.data && x.items.data[0]) || {}, pr = it.price || {}, m = x.metadata || {}, tr = x.status === 'trialing' && !m.kept_days && !m.sprint_month;
+    const view = (x) => { const it = (x.items && x.items.data && x.items.data[0]) || {}, pr = it.price || {}, m = x.metadata || {}, tr = x.status === 'trialing' && !m.kept_days && !m.sprint_month && !m.paused_until && !m.was_paused;
       const std = +pr.unit_amount || 0, first = m.offer === 'lc155' && tr && +m.first_cents > 0 ? +m.first_cents : std;
-      return { id: x.id, trial: tr, stopping: x.cancel_at_period_end === true || !!x.cancel_at, end: ((x.status === 'trialing' && +x.trial_end) || +x.current_period_end || +it.current_period_end || 0) * 1000, next_cents: first, cents: std, every: (pr.recurring && pr.recurring.interval) || '' }; };
+      return { id: x.id, trial: tr, stopping: x.cancel_at_period_end === true || !!x.cancel_at, end: ((x.status === 'trialing' && +x.trial_end) || +x.current_period_end || +it.current_period_end || 0) * 1000, next_cents: first, cents: std, every: (pr.recurring && pr.recurring.interval) || '', paused: m.paused_until && Date.parse(m.paused_until) > now() ? Date.parse(m.paused_until) : 0 }; };
     if (bad && !subs.length) return { status: 502, body: { ok: false, reason: 'stripe_error' } };   /* one unreadable id never hides the others */
-    if (op === 'get') return { status: 200, body: { ok: true, subs: subs.map(view) } };
+    if (op === 'get') {   /* LC191: may this person pause (days left this year), and until when is all the money back in one tap */
+      const cp = await q1('SELECT public._lc191_can_pause(?) AS d, (SELECT count(*) FROM public.lc191_refunds WHERE email = ?) AS r', email, email), out = [];
+      for (const x of subs) { const v = view(x); if (cp) { v.can_pause = !v.trial && !v.stopping && !v.paused ? Math.max(0, Number(cp.d) || 0) : 0; if (!v.trial && !Number(cp.r)) { const P = await paidOf(x.id); v.refund_until = P.first && now() < P.first + REFUND_MS ? P.first + REFUND_MS : 0; v.refund_cents = v.refund_until ? P.cents : 0; } } out.push(v); }
+      return { status: 200, body: { ok: true, subs: out } };
+    }
     const x = subs.find((k) => k.id === body.id); if (!x) return { status: 404, body: { ok: false, reason: 'no_subscription' } };
     try {
       if (op === 'cancel' || op === 'resume') { const n = await stripe('POST', 'subscriptions/' + x.id, { cancel_at_period_end: op === 'cancel' }); return { status: 200, body: { ok: true, sub: view(Object.assign({}, x, n)) } }; }
+      if (op === 'pause') return await pauseSub(x, email, body, view);
+      if (op === 'unpause') return await unpauseSub(x, email, view);
+      if (op === 'refund') return await refundSub(x, email, body);
       if (op === 'portal') { const cus = typeof x.customer === 'string' ? x.customer : (x.customer || {}).id, u = await stripe('POST', 'billing_portal/sessions', { customer: cus, return_url: String(E.APP_URL) + '#account' }); return { status: 200, body: { ok: true, url: u.url } }; }
     } catch (e) { return { status: 502, body: { ok: false, reason: op === 'portal' ? 'portal_off' : 'stripe_error' } }; }
     return { status: 400, body: { ok: false, reason: 'bad_op' } };
+  }
+  /* ----- LC191: pause. The days that were paid are kept: the next payment moves to the end of the pause plus those days (trial_end, no proration, nothing is
+     charged). The database closes Pro now and opens it again on the day (lc191_tick); going on earlier moves the payment forward again. ----- */
+  const endOf = (x) => { const it = (x.items && x.items.data && x.items.data[0]) || {}; return Math.max(+x.current_period_end || 0, +it.current_period_end || 0, x.status === 'trialing' ? +x.trial_end || 0 : 0); };
+  async function pauseSub(x, email, body, view) {
+    const v = view(x), weeks = Math.floor(+body.weeks) || 0; if (v.trial) return { status: 409, body: { ok: false, reason: 'in_trial' } }; if (v.stopping || v.paused || x.status === 'past_due') return { status: 409, body: { ok: false, reason: 'not_now' } };
+    if (!(weeks >= 1 && weeks <= 13)) return { status: 400, body: { ok: false, reason: 'bad_date' } };
+    const until = now() + weeks * 6048e5, left = Math.max(0, Math.floor(endOf(x) - now() / 1000)), p = obj((await q1('SELECT public._lc191_pause(?, ?, ?::timestamptz, ?::bigint) AS p', email, x.id, new Date(until).toISOString(), left) || {}).p);
+    if (!p || p.ok !== true) return { status: 409, body: { ok: false, reason: (p && p.reason) || 'server' } };
+    try { const n = await stripe('POST', 'subscriptions/' + x.id, { trial_end: Math.floor(until / 1000) + left, proration_behavior: 'none', metadata: { paused_until: new Date(until).toISOString(), was_paused: '1' } }); return { status: 200, body: { ok: true, sub: view(Object.assign({}, x, n)), until, left_days: Math.ceil(left / 86400) } }; }
+    catch (e) { await run1("SELECT public._lc191_go_on(?::bigint, 'undo')", p.id); throw e; }
+  }
+  async function unpauseSub(x, email, view) {
+    const p = obj((await q1('SELECT public._lc191_resume(?, ?) AS p', email, x.id) || {}).p); if (!p || p.ok !== true) return { status: 409, body: { ok: false, reason: 'not_paused' } };
+    const left = Math.max(0, Math.floor(+p.left)), n = await stripe('POST', 'subscriptions/' + x.id, { trial_end: left > 3600 ? Math.floor(now() / 1000) + left : 'now', proration_behavior: 'none', metadata: { paused_until: '', was_paused: '1' } });
+    await run1("SELECT public._lc191_go_on(?::bigint, 'self')", p.id); return { status: 200, body: { ok: true, sub: view(Object.assign({}, x, n)) } };
+  }
+  /* ----- LC191: all the money back, by the member himself, in the first 14 days after the first payment; once per person. Every payment of this subscription
+     goes back in full, the subscription stops now, and Kyenzo reads why in the chat. ----- */
+  const REFUND_MS = 14.5 * 864e5;
+  async function paidOf(subId) {
+    try { const l = await stripe('GET', 'invoices?subscription=' + encodeURIComponent(subId) + '&status=paid&limit=12'), L = ((l && l.data) || []).filter((i) => +i.amount_paid > 0), at = (i) => 1000 * (+(i.status_transitions && i.status_transitions.paid_at) || +i.created || 0);
+      return { list: L, cents: L.reduce((a, i) => a + +i.amount_paid, 0), first: L.length ? Math.min(...L.map(at)) : 0 }; } catch (e) { return { list: [], cents: 0, first: 0 }; }
+  }
+  async function refundSub(x, email, body) {
+    if (body.confirm !== true) return { status: 400, body: { ok: false, reason: 'confirm' } };
+    const r = await q1('SELECT count(*) AS n FROM public.lc191_refunds WHERE email = ?', email); if (!r) return { status: 503, body: { ok: false, reason: 'server' } }; if (Number(r.n)) return { status: 409, body: { ok: false, reason: 'once' } };
+    const P = await paidOf(x.id); if (!P.list.length) return { status: 409, body: { ok: false, reason: 'nothing_paid' } }; if (now() > P.first + REFUND_MS) return { status: 409, body: { ok: false, reason: 'too_late' } };
+    for (const i of P.list) {
+      let pi = typeof i.payment_intent === 'string' ? i.payment_intent : (i.payment_intent || {}).id, ch = typeof i.charge === 'string' ? i.charge : (i.charge || {}).id;
+      if (!pi && !ch) { const q = await stripe('GET', 'invoice_payments?invoice=' + encodeURIComponent(i.id) + '&limit=5'), y = ((q && q.data) || []).map((z) => z.payment || {}); pi = (y.find((z) => z.payment_intent) || {}).payment_intent; ch = (y.find((z) => z.charge) || {}).charge; }
+      if (!pi && !ch) return { status: 502, body: { ok: false, reason: 'stripe_error' } };
+      try { await stripe('POST', 'refunds', Object.assign(pi ? { payment_intent: pi } : { charge: ch }, { reason: 'requested_by_customer', metadata: { from: 'app', invoice: i.id } })); }
+      catch (e) { if (!/already been refunded/i.test(String(e.detail || ''))) throw e; }   /* a second try after half of it went well */
+    }
+    try { await stripe('DELETE', 'subscriptions/' + x.id); } catch (e) { console.error('LC191: CANCEL BY HAND, the money went back: ' + x.id); }
+    await run1('SELECT public._lc191_refunded(?, ?, ?, ?)', email, x.id, P.cents, clean(body.reason, 300));
+    return { status: 200, body: { ok: true, refunded_cents: P.cents } };
   }
   /* LC172 (9.129.0): the owner gives free time to somebody who pays by card: the next payment moves back (no proration, nothing is charged) and the
      licence runs as long. Only the owner's own sign-in opens this (public.admin_users). */
@@ -628,10 +692,11 @@ function makeOne(sql, env, fetchImpl) {
     if (plan === 'yearly') {
       for (const t of [1, 2, 3]) { const s = await takeSlot(t, p.caps[t - 1], Object.assign({ amount: p.prices[t - 1] }, row)); if (s) { tranche = t; slot = s; amount = p.prices[t - 1]; break; } }
       if (!tranche) { tranche = 4; amount = p.base; await insertSale(Object.assign({ tranche: 4, amount }, row)); }
+      if (opt.fair > 0 && opt.fair < 1) { amount = fairPrice(amount, opt.fair); await DB.prepare('UPDATE arena.lc34_pro_sales SET amount_cents = ? WHERE session_id = ?').bind(amount, tmp).run(); }   /* LC191 */
     } else await insertSale(Object.assign({ amount }, row));
     /* LC90: the owner's Stripe Price ID (Pro only: the yearly one for the Founding rate, the monthly one for every monthly Pro checkout) */
     let priceId = '';
-    if (tier === 2 && !opt.cents && (plan === 'monthly' || tranche === 1)) {
+    if (tier === 2 && !opt.cents && !(opt.fair < 1) && (plan === 'monthly' || tranche === 1)) {
       const v = await paywallCfg(), pr = await checkedPrice(plan === 'yearly' ? v.stripe_price_yearly : v.stripe_price_monthly, plan === 'yearly' ? 'year' : 'month');
       if (pr) { priceId = pr.id; if (+pr.unit_amount !== amount) { amount = +pr.unit_amount; await DB.prepare('UPDATE arena.lc34_pro_sales SET amount_cents = ? WHERE session_id = ?').bind(amount, tmp).run(); } }
     }
@@ -966,6 +1031,7 @@ function makeOne(sql, env, fetchImpl) {
     await DB.prepare('UPDATE arena.lc34_pro_sales SET license_key = ?, license_expires = ? WHERE session_id = ?').bind(lic.license_key, until, o.id).run();
     if (m.swap_sub && sale.plan === 'yearly') await swapSub(m.swap_sub, o.subscription, lic.license_key);   /* LC156: the monthly plan stops, its paid days move to the year */
     if (m.sprint_month === '1' && sale.plan === 'yearly' && o.subscription) await extendMonth(o.subscription, lic.license_key);   /* 9.75.0: the 13th month */
+    if (m.trial !== '1' && +o.amount_total > 0 && o.subscription) await giveMonth(email, o.subscription, lic.license_key);   /* LC191 */
   }
   async function proEvent(ev, o) {
     const m = o.metadata || {};
@@ -993,21 +1059,23 @@ function makeOne(sql, env, fetchImpl) {
       const subId = o.subscription || (o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription) || '';
       const sale = subId && await DB.prepare("SELECT * FROM arena.lc34_pro_sales WHERE subscription_id = ? AND status = 'paid'").bind(subId).first();
       if (!sale) return false;
-      let sprint13 = false;
+      let sprint13 = false, give = false;
       if (o.billing_reason === 'subscription_cycle') await vipCredit(sale, sale.email, o.id);   /* the first invoice is credited by the checkout event */
       if (+o.amount_paid > 0) {   /* LC73: the first paid invoice after a trial converts it and opens the rescue offer for 14 days; later ones are renewals */
         const tr = await q1('SELECT session_id FROM public.lc73_trials WHERE subscription_id = ? AND converted_at IS NULL', subId);
         if (tr && sale.plan === 'yearly') { const rw = await sprintReward(sale.email); if (rw && rw.kind === 'month') sprint13 = true; }   /* 9.75.0: a yearly trial that converts inside the Sprint reward window */
-        if (tr) { await run1("UPDATE public.lc73_trials SET converted_at = now(), rescue_until = now() + interval '14 days' WHERE session_id = ?", tr.session_id); await run1("INSERT INTO public.lc73_sub_events (kind, email, amount_cents, ref) VALUES ('trial_convert', ?, ?, ?) ON CONFLICT DO NOTHING", sale.email || '', +o.amount_paid, o.id); await note97(String(sale.email || '').toLowerCase(), 'trial_convert', o.id); }
+        if (tr) { await run1("UPDATE public.lc73_trials SET converted_at = now(), rescue_until = now() + interval '14 days' WHERE session_id = ?", tr.session_id); await run1("INSERT INTO public.lc73_sub_events (kind, email, amount_cents, ref) VALUES ('trial_convert', ?, ?, ?) ON CONFLICT DO NOTHING", sale.email || '', +o.amount_paid, o.id); await note97(String(sale.email || '').toLowerCase(), 'trial_convert', o.id); give = true; }
         else if (o.billing_reason === 'subscription_cycle') await run1("INSERT INTO public.lc73_sub_events (kind, email, amount_cents, ref) VALUES ('renewal', ?, ?, ?) ON CONFLICT DO NOTHING", sale.email || '', +o.amount_paid, o.id);
       }
       const end = o.lines && o.lines.data && o.lines.data[0] && o.lines.data[0].period && o.lines.data[0].period.end;
-      if (sale.license_key && end) {
+      const held = !(+o.amount_paid > 0) && await q1('SELECT 1 AS ok FROM public.lc191_pauses WHERE sub_id = ? AND ended_at IS NULL', subId);   /* LC191: the EUR 0 invoice that Stripe makes when a pause starts never opens Pro */
+      if (sale.license_key && end && !held) {
         const until = licenseUntil(sale, end * 1000);
         await DB.prepare('UPDATE public.licenses SET expires_at = GREATEST(coalesce(expires_at, to_timestamp(0)), ?::timestamptz) WHERE upper(license_key) = upper(?) AND coalesce(revoked, false) = false').bind(new Date(until).toISOString(), sale.license_key).run();
         await DB.prepare('UPDATE arena.lc34_pro_sales SET license_expires = GREATEST(coalesce(license_expires, 0), ?) WHERE session_id = ?').bind(until, sale.session_id).run();
       }
       if (sprint13 && await extendMonth(subId, sale.license_key)) await run1('SELECT public._lc106_used(?, ?)', sale.email, o.id);
+      if (give) await giveMonth(String(sale.email || '').toLowerCase(), subId, sale.license_key);
       return true;
     }
     if (ev.type === 'charge.refunded' && o.refunded === true && o.customer) {

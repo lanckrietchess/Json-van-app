@@ -19,8 +19,8 @@
 <body>
 <p>Opening Pro…<br><a href="/app.html?src=pro#new-year">Tap here if nothing happens</a></p>
 <script>
-/* /pro (9.129.0, LC173): the short address for a bio, a DM or a video, also after the New Year sale: the page always shows the price of today. A ?src= in the link is kept, so every channel can have its own. */
-(function(){var s=(new URLSearchParams(location.search).get("src")||"pro").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"pro";location.replace("/app.html?src="+s+"#new-year")})();
+/* /pro (9.129.0, LC173): the short address for a bio, a DM or a video, also after the New Year sale: the page always shows the price of today. A ?src= in the link is kept, so every channel can have its own; a friend's ?ref= too (LC191). */
+(function(){var s=(new URLSearchParams(location.search).get("src")||"pro").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"pro",r=(new URLSearchParams(location.search).get("ref")||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,24);location.replace("/app.html?src="+s+(r?"&ref="+r:"")+"#new-year")})();
 </script>
 </body>
 </html>

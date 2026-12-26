@@ -236,7 +236,7 @@ export function pickTarget(m, stages, busy) {
 }
 
 const ASK = { 1: "What is your rating right now, and on which site?", 2: "Where do you want to be in 3 months, and what holds you back most?", 3: "Want the roadmap I use for players at your rating?", 4: "Which step of the roadmap hit home for you?", 5: "Want me to help you pick the right plan?" };
-const PRE = { price: "No pitch: the roadmap is free.", time: "It takes about 10 minutes a day.", doubt: "It is the same plan I used to climb to 2105.", coach: "It works next to any coach you have.", level: "It starts at your level." };
+const PRE = { price: "No pitch: the roadmap is free.", time: "Three times twenty minutes a week is enough.", doubt: "It is the same plan I used to climb to 2105.", coach: "It works next to any coach you have.", level: "It starts at your level." };
 const sentences = (t) => String(t || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
 const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
 /* a challenger without AI, always different from the champion, keeps the placeholders */

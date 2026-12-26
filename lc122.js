@@ -817,8 +817,8 @@ const LC122=(()=>{
   const wsSet=()=>((S&&S.workspace)||{}).settings||{};
   /* 9.94.0: the quick-reply library of the composer (workspace settings.quick_replies; these until the owner saves his own) */
   const QR_DEF=[
-    {title:"Price: the first month",text:"Fair question! You start with one month, and you see the exact price before you pay: {app_link}. One hour with a private coach costs about €80. Chess.com gives you raw engine data; the app is a GPS: it finds YOUR leaks in your own games and gives you the exact training to fix them. At the end of the month you see your own numbers, before and after."},
-    {title:"Chess.com already reviews my games",text:"Chess.com tells you WHAT went wrong: the engine's move. The app tells you WHY you keep doing it and what to train: your Working Points, the one lesson for your biggest leak and a weekly schedule. Try it on your last game, free: {app_link}"},
+    {title:"Price: the first month",text:"Fair question! You start with one month, and you see the exact price before you pay: {app_link}. One hour with a private coach costs about €80. At the end of the month you see your own numbers, before and after. Not happy in the first 14 days? One button in the app and you get all your money back."},
+    {title:"Chess.com already reviews my games",text:"Keep using it, I play there too! Their review shows you what went wrong in that game. Mine looks for what goes wrong in all your games, and gives you the one thing to train first. Try it on your last game, free: {app_link}. I also put both next to each other, honestly: https://lanckrietchess.com/compare"},
     {title:"Send the app link",text:"Here is your personal link: it opens the review of your last game right away, and our chat comes along. {app_link}"},
     {title:"Not now / no time",text:"No stress. Three sessions of 20 minutes a week is enough: the app builds the schedule for you around your biggest leak. Your review stays waiting here: {app_link}"}];
   const qrList=()=>{const l=wsSet().quick_replies;return Array.isArray(l)&&l.length?l:QR_DEF};

@@ -98,8 +98,9 @@ const LC186=(()=>{
   function example(M,leak){const l=(M&&M.mistakes||[]).filter(m=>m.fen&&m.from&&m.to);return l.filter(m=>leak&&m.k===leak.k)[0]||l[0]||null}
   const FAQ=[["What do I pay today?",p=>p.days?"Nothing. You get "+p.days+" free days first. After that your first month costs "+p.first+", then "+p.std+" a month until you cancel.":p.first+" for your first month. After that "+p.std+" a month until you cancel."],
     ["What if it is not for me?",p=>(p.days?"Cancel in the app before the free days end and you pay nothing. ":"Cancel in the app any time. ")+"And in the first 14 days after you start you get all your money back."],
-    ["How much time does it take?",()=>"About ten minutes a day. Rather three longer sessions a week? That works too, you pick your days in the app."],
-    ["And without Pro?",()=>"Your game reviews and this schedule stay free. You train on the free part of every course and three positions from my games a day."]];
+    ["How much time does it take?",()=>"Three times a week, about twenty minutes. The app says what to do each time. A little every day works too."],
+    ["And without Pro?",()=>"Your game reviews and this schedule stay free. You train on the free part of every course and three positions from my games a day."],
+    ["I already use Chess.com. Do I need this too?",()=>"Keep playing there, I do too. This app is for finding out why you lose, and what to train first. I put both next to each other, also when you should not pay me.",["/compare","See the list"]]];
 
   /* ================= drawing ================= */
   let M=null,DRAWN={},SEEN=false,GO=0,TOPAY=0,RT=0;
@@ -145,7 +146,7 @@ const LC186=(()=>{
     const p=price();if(!p)return'<div class="lc173"><h2>Do these four weeks with everything open</h2><p class="muted">'+ic("spinner fa-spin")+" Loading the price…</p></div>";
     let pr="",ge="",pay="",q="";try{pr=LC173.priceHTML();ge=LC173.getsHTML("");pay=LC155.payHTML();q=LC173.quoteHTML(LC173.proof("trim"))}catch(e){}
     return'<div class="lc173"><h2>Do these four weeks with everything open</h2>'+pr+ge+'<div class="lc186-pay" data-lc186-pay>'+pay+"</div>"+q+"</div>"}
-  function faqHTML(){const p=price();if(!p)return"";return'<h2>Good to know</h2>'+FAQ.map(x=>"<details><summary>"+E(x[0])+"</summary><p>"+E(x[1](p))+"</p></details>").join("")}
+  function faqHTML(){const p=price();if(!p)return"";return'<h2>Good to know</h2>'+FAQ.map(x=>"<details><summary>"+E(x[0])+"</summary><p>"+E(x[1](p))+(x[2]?' <a href="'+x[2][0]+'" target="_blank" rel="noopener">'+E(x[2][1])+"</a>":"")+"</p></details>").join("")}
   function footHTML(){return'<div class="lc186-foot"><button type="button" class="btn btn-ghost" data-lc186-full>'+ic("table-columns")+' See my full schedule</button><button type="button" class="lc173-lnk" data-lc173-tour>2-minute tour of the app</button><button type="button" class="lc173-lnk" data-lc173-ask>Ask me a question</button></div>'}
   function stickHTML(){const p=price();if(!p)return"";let k="";try{k=LC173.kind()}catch(e){}if(k!=="first")return"";
     return"<div><b>"+E(p.first)+"</b> "+(p.cut?"<s>"+E(p.std)+"</s> ":"")+"<small>your first month"+(p.days?" · "+p.days+" free days first":"")+'</small></div><button type="button" class="btn btn-primary" data-lc186-jump>'+(p.days?"Start free":"Start")+"</button>"}

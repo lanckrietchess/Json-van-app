@@ -72,6 +72,7 @@ CARDS = {
     "kids": dict(k="Lanckriet Chess Kids", t="Screen time that teaches them to think.", s="The rules, the basics, puzzles and a friendly bot. You see how it goes.", b=from_fen("8/8/2k5/8/3Q4/8/4K3/8")),
     "seniors": dict(k="Calm mode", t="Chess for later life.", s="Big pieces, slow steps, and a movement break between games.", b=from_fen(START)),
     "clubs": dict(k="For clubs and coaches", t="Every student trains on their own mistakes.", s="The thinking system, the courses and a review of every game. One link per club.", b=both),
+    "compare": dict(k="Next to Chess.com", t="Which one do you need?", s="Play there. Find out here why you lose. Also: when you should not pay me.", b=both),
     "creators": dict(k="For coaches and creators", t="Film one chess lesson. Post it everywhere.", s="Instagram, YouTube and TikTok, now or at the time you choose. Your players wait in one inbox.", b=both),
 }
 

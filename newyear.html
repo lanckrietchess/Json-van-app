@@ -19,8 +19,8 @@
 <body>
 <p>Opening the New Year sale…<br><a href="/app.html?src=newyear#new-year">Tap here if nothing happens</a></p>
 <script>
-/* /newyear (9.123.0, LC155): the short address for DMs. A ?src= in the link is kept, so every channel can have its own. */
-(function(){var s=(new URLSearchParams(location.search).get("src")||"newyear").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"newyear";location.replace("/app.html?src="+s+"#new-year")})();
+/* /newyear (9.123.0, LC155): the short address for DMs. A ?src= in the link is kept, so every channel can have its own; a friend's ?ref= too (LC191). */
+(function(){var s=(new URLSearchParams(location.search).get("src")||"newyear").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"newyear",r=(new URLSearchParams(location.search).get("ref")||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,24);location.replace("/app.html?src="+s+(r?"&ref="+r:"")+"#new-year")})();
 </script>
 </body>
 </html>

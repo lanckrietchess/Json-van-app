@@ -11,7 +11,7 @@ const LC75=(()=>{
      3. Library: the left side opens a full e-book reader (PDF pages through PDF.js, or the text of the item), with pages, swipe, zoom and
         download; the right side is a school-style course: modules, video, text and PGN lessons, progress, Continue. Locked lessons open the
         token price list (LC72.unlock).
-     4. Refer a Friend: the member's own 10% link (friend 10% off the first purchase, the member 10% off the next one when the friend buys).
+     4. Refer a Friend: the member's own link. 9.137.0 (LC191): give a month, get a month (before: 10% off, never used).
      SQL: sql/20261113120000_lc75_command_center.sql. */
   const Q=(s,r)=>(r||document).querySelector(s),QA=(s,r)=>[].slice.call((r||document).querySelectorAll(s));
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -48,13 +48,13 @@ const LC75=(()=>{
       {n:6,t:"Paying customers",s:"Card holders who pay, and the whole app",v:r=>r.paying,c:r=>[["card to paid",pct(r.card_paid,r.cards),K.l6_card_paid,"%"],["app conversion",pct(r.paying,r.signups),K.l6_app_conv,"%"],["sales / 30 days",Math.round(r.sales/days*30),K.l6_sales_month,""]]},
       {n:7,t:"Churn and repeat purchases",s:"Pro / VIP that lapsed, buyers who bought again",v:r=>r.renewals,vl:"renewals",c:r=>[["churn",pct(r.lapsed,(+r.active||0)+(+r.lapsed||0)),K.l7_churn,"%"],["repeat buyers",pct(r.repeat,r.buyers_all),K.l7_repeat,"%"]]},
       {n:8,t:"Upsells",s:"Tokens to a course, Pro to VIP, the Oops yearly switch",v:r=>r.upsell,c:r=>[["of buyers",pct(r.upsell,r.buyers_all),K.l8_upsell,"%"],["tokens→course",r.up_tok_course,null,""],["Pro→VIP",r.up_pro_vip,null,""],["Oops yearly",r.up_rescue,null,""]]},
-      {n:9,t:"Referrals and advocacy",s:"Members who refer, buyers who bring buyers, 10% discounts used",v:r=>r.referred,vl:"referred",c:r=>[["members who referred",pct(r.referrers,r.members_all),K.l9_referrers,"%"],["buyer → buyer",pct(r.buyer_buyer,r.buyers_all),K.l9_buyer_buyer,"%"],["10% used",(+r.disc_invitee||0)+(+r.disc_referrer||0),null,""]]}];
+      {n:9,t:"Referrals and advocacy",s:"Members who refer, buyers who bring buyers, months given",v:r=>r.referred,vl:"referred",c:r=>[["members who referred",pct(r.referrers,r.members_all),K.l9_referrers,"%"],["buyer → buyer",pct(r.buyer_buyer,r.buyers_all),K.l9_buyer_buyer,"%"],["10% used",(+r.disc_invitee||0)+(+r.disc_referrer||0),null,""]]}];
   }
   const HINT={1:"Post more: one short every day per channel, same hook style as your best video.",2:"Put the /l/ link in the bio, the pinned comment and the first line of every description, with ONE clear reason to click.",
     3:"Clicks that never reach the page: check that every short link still works and opens fast on a phone.",4:"Visitors who leave: make the first screen promise one result and show the Proof Queue sooner.",
     5:"Few cards / lead magnets: put one strong lead magnet (Woodpecker summary) right under the hero and in the welcome flow.",6:"Card holders who do not pay: use the coach chat in the trial week and the reminder; show one clear Pro benefit per day.",
     7:"Churn: send a coach message in week 3 and push the yearly plan; give buyers a reason to come back (next course).",8:"Upsells: offer the next course right after a lesson is finished and VIP to active Pro members.",
-    9:"Referrals: show the 10% link after every milestone pop-up and in the coach chat."};
+    9:"Referrals: show the link (a month for both) after every milestone pop-up and in the coach chat."};
   /* ---------- the Master Funnel Table: Step | TOTAL (live) | GOAL (editable) | Status; a channel filter on top ---------- */
   const PCT=(a,b)=>pct(a,b);
   function metricRows(R,days,ltv){
@@ -81,9 +81,9 @@ const LC75=(()=>{
       {lv:8,t:"Upsells",s:"To a bigger plan, a course, or the Oops yearly switch",m:[
         {id:"8.1",l:"Customers with an upsell",v:+R.upsell||0},{id:"8.2",l:"Upsell rate",v:PCT(R.upsell,R.buyers_all),g:"l8_upsell",unit:"%"},
         {id:"8.3",l:"Tokens → course",v:+R.up_tok_course||0},{id:"8.4",l:"Pro → VIP",v:+R.up_pro_vip||0},{id:"8.5",l:"Oops yearly switch",v:+R.up_rescue||0}]},
-      {lv:9,t:"Referrals and advocacy",s:"Through the 10% link",m:[
+      {lv:9,t:"Referrals and advocacy",s:"Give a month, get a month",m:[
         {id:"9.1",l:"Registrations through a friend",v:+R.referred||0},{id:"9.2",l:"Members who referred someone",v:PCT(R.referrers,R.members_all),g:"l9_referrers",unit:"%"},
-        {id:"9.3",l:"Buyers who brought a buyer",v:PCT(R.buyer_buyer,R.buyers_all),g:"l9_buyer_buyer",unit:"%"},{id:"9.4",l:"10% discounts used",v:(+R.disc_invitee||0)+(+R.disc_referrer||0)}]}];
+        {id:"9.3",l:"Buyers who brought a buyer",v:PCT(R.buyer_buyer,R.buyers_all),g:"l9_buyer_buyer",unit:"%"},{id:"9.4",l:"Months given to friends",v:(+R.disc_invitee||0)+(+R.disc_referrer||0)}]}];
   }
   let CC={d:null,chan:rd("lc75-chan","all")};
   function mountCC(view){view.innerHTML='<section class="lc75-cc" data-lc75-cc><p class="muted">Loading…</p></section>';paintCC();return null}
@@ -265,13 +265,13 @@ const LC75=(()=>{
     if(url&&!isPdf){main.innerHTML='<div class="lc75-load"><p>This e-book is not a PDF.</p><a class="btn btn-primary" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open the e-book</a></div>';lab.textContent=""}
   }
 
-  /* ============ 4. Refer a Friend: the 10% link ============ */
+  /* ============ 4. Refer a Friend: give a month, get a month ============ */
   async function referCard(){
     if(route()!=="refer"||!sess())return;const v=Q("#view");if(!v||Q("#lc75-ref",v))return;
     const box=document.createElement("section");box.id="lc75-ref";box.className="panel pad lc75-ref";v.insertAdjacentElement("afterbegin",box);
     const r=await rpc("lc75_my_refcode",{});const d=r.data||{};if(!d.ok){box.remove();return}
-    const link=location.origin+"/?ref="+d.code;
-    box.innerHTML='<p class="lc75-tag">Your 10% link</p><h2>Your friend gets 10% off. You get 10% off.</h2><p class="small">Your friend gets 10% off their first purchase. When they buy, you get 10% off your next purchase.</p><div class="lc75-link"><code>'+esc(link)+'</code><button type="button" class="btn btn-primary btn-sm" data-lc75="copy" data-u="'+esc(link)+'">Copy</button>'+(navigator.share?'<button type="button" class="btn btn-ghost btn-sm" data-lc75="share" data-u="'+esc(link)+'">Share</button>':"")+'</div><p class="small muted">'+(+d.invited||0)+" joined through your link"+(+d.rewards>0?" · "+d.rewards+" × 10% waiting for your next purchase":"")+". The discount works in the app’s own checkout.</p>";
+    const link=(window.__lcSite||location.origin)+"/?ref="+d.code;
+    box.innerHTML='<p class="lc75-tag">Give a month, get a month</p><h2>You both get a month of Pro on top.</h2><p class="small">Send your link to a chess friend. Every game review is free for them. When they pay their first month of Pro, they get the second one as a present, and you get a month too.</p><div class="lc75-link"><code>'+esc(link)+'</code><button type="button" class="btn btn-primary btn-sm" data-lc75="copy" data-u="'+esc(link)+'">Copy</button>'+(navigator.share?'<button type="button" class="btn btn-ghost btn-sm" data-lc75="share" data-u="'+esc(link)+'">Share</button>':"")+'</div><p class="small muted">'+(+d.invited||0)+" joined through your link"+(+d.months>0?" · "+d.months+(+d.months===1?" month":" months")+" of Pro earned":"")+". Up to twelve months a year.</p>";
   }
 
   /* ============ events and wiring ============ */
@@ -284,7 +284,7 @@ const LC75=(()=>{
     if(a==="rg"){rg=b.getAttribute("data-r");wr("lc75-range",rg);paintCC();return}
     if(a==="ch"){CC.chan=b.getAttribute("data-c");wr("lc75-chan",CC.chan);renderCC();return}
     if(a==="copy"){const u=b.getAttribute("data-u");try{await navigator.clipboard.writeText(u);say("Copied.","good")}catch(x){window.prompt("Copy the link:",u)}return}
-    if(a==="share"){try{await navigator.share({title:"Lanckriet Chess",text:"Train with the MSPC system: 10% off your first purchase with my link.",url:b.getAttribute("data-u")})}catch(x){}return}
+    if(a==="share"){try{await navigator.share({title:"Lanckriet Chess",text:"This app shows you the move that lost your last game. The review is free, and with my link your second month of Pro is a present.",url:b.getAttribute("data-u")})}catch(x){}return}
     if(a==="csv"){const ta=Q("[data-lc75-csv]");const by={};String(ta&&ta.value||"").split("\n").forEach(l=>{const p=l.split(/[,;\t]/).map(x=>x.trim());if(p.length>=3&&/^\d{4}-\d{2}-\d{2}$/.test(p[0])&&/^\d+$/.test(p[2])){(by[p[0]]=by[p[0]]||{})[p[1].toLowerCase()]=+p[2]}});
       let n=0;for(const day of Object.keys(by)){const r=await rpc("lc75_views_day",{p_day:day,p:by[day]});if(r.data&&r.data.ok)n+=+r.data.saved||0}say(n+" rows imported.",n?"good":"bad");paintCC();return}
   }
