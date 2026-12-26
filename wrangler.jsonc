@@ -3,5 +3,7 @@
   // html_handling "none": /app.html stays /app.html (installed apps, the service worker and every old link use that address).
   "name": "lanckrietchess",
   "compatibility_date": "2026-12-01",
+  // the build runs from here too: an empty "Build command" in the dashboard made the first deploy fail (26 Dec 2026, no dist/)
+  "build": { "command": "node tools/build-site.mjs" },
   "assets": { "directory": "./dist", "html_handling": "none", "not_found_handling": "404-page" }
 }
