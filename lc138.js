@@ -289,6 +289,7 @@ const LC138=(()=>{
   const TABS=[["asis","As-Is situation"],["mist","Mistakes & Working Points"],["next","What to do next"]];
   function progressHTML(M){
     if(M.analysed>=M.target&&M.analysed>0)return'<p class="small muted" data-lc138-prog>Built from '+M.analysed+" analysed games"+(M.mistakes.some(x=>x.src==="review")?" and your reviewed game":"")+".</p>";
+    try{const w=L145().waitHTML(M);if(w)return'<div data-lc138-prog>'+w+"</div>"}catch(e){}   /* 9.133.0 */
     return'<p class="lc138-prog" data-lc138-prog>'+ic("spinner")+" "+M.analysed+" of "+M.target+" games analysed on this device. The plan gets sharper as they come in: keep the app open."+(M.analysed?' <button type="button" class="btn btn-quiet btn-sm" data-lc138-refresh>Refresh</button>':"")+"</p>";
   }
   function asisHTML(M,forDoc){

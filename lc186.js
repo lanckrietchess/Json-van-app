@@ -108,7 +108,9 @@ const LC186=(()=>{
   /* the first moment: the review that was just closed is enough for a first version (LC138's full model follows within seconds) */
   function quick(){try{const s=LC42._t.st(),T=LC138._t,l=T.mistakesFrom((s.m&&s.m.list||[]).filter(x=>x&&x.fen),[]);if(!l.length)return null;const x=ls.get("lc136-start",{})||{},r=s.g1&&s.g1.pgn?T.ratingsFrom([s.g1])[0]:null;return{mistakes:l,wps:T.workingPoints(null,[],l),phases:[],analysed:0,target:0,est:r?{est:r.me}:null,user:s.user||x.u||"",site:s.site||x.site||""}}catch(e){return null}}
   function headHTML(){const n=M&&(M.user||M.name)||"",m=madeFrom(M);
-    return'<p class="lc186-k">'+ic("calendar-check")+" Your training schedule</p><h1>"+(demo(M)?"This is how your schedule works.":(n?E(n)+", this":"This")+" is what holds you back.")+"</h1><p class=\"lc186-from\">"+(m.busy?ic("rotate")+" ":"")+E(m.t)+"</p>"}
+    return'<p class="lc186-k">'+ic("calendar-check")+" Your training schedule</p><h1>"+(demo(M)?"This is how your schedule works.":(n?E(n)+", this":"This")+" is what holds you back.")+"</h1>"+(m.busy?waitBox():"")+(m.busy&&waitBox()?"":"<p class=\"lc186-from\">"+(m.busy?ic("rotate")+" ":"")+E(m.t)+"</p>")}
+  /* 9.133.0: the analysis takes a while on a phone: say that the schedule is ready and give them something to do (the way back stays on top) */
+  function waitBox(){try{return LC145.waitHTML(M,{attr:r=>' data-lc186-try="'+r+'"'})}catch(e){return""}}
   function leaksHTML(){
     const L=leaksOf(M);if(!L.length)return'<p class="muted">Your biggest leak shows up here as soon as your first game is read.</p>';
     const x=example(M,L[0]);let b="";

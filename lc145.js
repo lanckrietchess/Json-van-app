@@ -52,6 +52,14 @@ const LC145=(()=>{
     if(o.rec&&(k==="M"||k==="P"))return"review";
     return"tactics";
   }
+  /* 9.133.0: the schedule is there after the first review; the other games come in the background. Say so, and give them something to do now.
+     M = LC138's model, o.attr(route) = extra attributes for a link (LC186's way back) */
+  function waitHTML(M,o){
+    const n=+(M&&M.analysed)||0,t=+(M&&M.target)||0;if(!M||t&&n>=t||!t&&n)return"";
+    const a=(o&&o.attr)||(()=>""),own=!!(M.mistakes&&M.mistakes.length);
+    return'<div class="lc145-wait" data-lc145-wait><p><b>'+(own||n?"Your schedule is ready. You don’t have to wait.":"You don’t have to wait.")+"</b> "+(t?"I am reading your games in the background: "+n+" of "+t+".":"I am reading your other games in the background.")+" This page gets sharper by itself while the app is open.</p>"
+      +(t?'<div class="lc145-bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+t+'" aria-valuenow="'+n+'"><i style="width:'+Math.max(2,Math.round(n/t*100))+'%"></i></div>':"")
+      +'<p class="small muted">Start with one of these now:</p><div class="btn-row"><a class="btn btn-ghost btn-sm" href="#openings"'+a("openings")+'>Learn an opening line</a><a class="btn btn-ghost btn-sm" href="#themes"'+a("themes")+">Solve puzzles</a></div></div>"}
   function solFor(o){const cat=leakOf(o),c=CATS[cat],s=SOL[c.sol];return{cat:cat,sol:c.sol,tag:s.tag,cls:s.cls,href:c.href,name:c.name,what:c.what,pain:c.pain,promise:c.promise,ttt:c.ttt,sample:c.sample}}
   function paying(){
     try{if(typeof Admin!=="undefined"&&Admin.active&&Admin.preview&&Admin.preview())return Admin.preview()!=="free"}catch(e){}
@@ -303,7 +311,7 @@ const LC145=(()=>{
   }
   function css(){
     if(!D||Q("#lc145-css"))return;const s=D.createElement("style");s.id="lc145-css";
-    s.textContent=".lc145-k{margin:0 0 4px;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}"
+    s.textContent=".lc145-wait{border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.07);border-radius:12px;padding:12px 14px;margin:10px 0 14px}.lc145-wait p{margin:0 0 8px}.lc145-wait .btn{min-height:44px}.lc145-bar{height:6px;border-radius:6px;background:rgba(148,163,184,.25);overflow:hidden;margin:0 0 10px}.lc145-bar i{display:block;height:100%;background:#38bdf8}.lc145-k{margin:0 0 4px;color:#38bdf8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}"
       +".lc145-tag{display:inline-flex;align-items:center;gap:4px;margin:2px 0 2px 6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;text-decoration:none;white-space:nowrap;vertical-align:middle;border:1px solid}"
       +".lc145-tag.is-pro{color:#7dd3fc;border-color:#38bdf8;background:rgba(56,189,248,.1)}.lc145-tag.is-book{color:#fde68a;border-color:#fbbf24;background:rgba(251,191,36,.1)}.lc145-tag.is-both{color:#c4b5fd;border-color:#a78bfa;background:rgba(167,139,250,.1)}.lc145-tag.is-mine{color:#86efac;border-color:#4ade80;background:rgba(74,222,128,.1)}"
       +".lc145-pro{background:#0f172a;border:1px solid #38bdf8;border-radius:12px;padding:12px;margin:0 0 10px}.lc145-pro p{margin:0 0 6px}.lc145-vip{margin-top:6px!important}"
@@ -342,7 +350,7 @@ const LC145=(()=>{
   function watchView(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined")return;if(MO&&MO.__v===v)return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(SNAV.some(x=>x[0]===route())&&!Q("[data-lc145-snav]",v))snav()});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){try{snav();watchView();setTimeout(snav,600);setTimeout(paintResults,700)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,mineLine:mineLine,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,solFor:solFor,tagHTML:tagHTML,leakHTML:leakHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
+  return{init:init,afterRender:afterRender,version:VERSION,workResult:workResult,mineLine:mineLine,resText:resText,paintResults:paintResults,workGet:workGet,gainLine:gainLine,gainHTML:gainHTML,refreshGain:refreshGain,insideHTML:insideHTML,inside:inside,solFor:solFor,waitHTML:waitHTML,tagHTML:tagHTML,leakHTML:leakHTML,openSupport:openSupport,ensureWP:ensureWP,snavHTML:snavHTML,proCardHTML:proCardHTML,mspcHTML:mspcHTML,emptyHTML:emptyHTML,concrete:concrete,concreteHTML:concreteHTML,openingLine:openingLine,paying:paying,vipFits:vipFits,
     _t:{leakOf:leakOf,SOL:SOL,CATS:CATS,parseName:parseName,pawnsOf:pawnsOf,exampleModel:exampleModel,EX_FEN:EX_FEN}};
 })();
 /*@@end lc145*/

@@ -1022,7 +1022,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-9][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132', 'r9133', 'r9134', 'r9135']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132', 'r9133', 'r9134', 'r9135', 'r9136']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1935,7 +1935,7 @@ EXPECT['r9122'] = [
     re.escape("A3 the status of this account [trial not used, the dates: 0 today, 9.99, 39]: [True, ['€0', '€9.99', '€39']]"),
     re.escape('A4 the box is not ticked, the button is off: [False, True]'),
     re.escape('A5 the counts come from the app [opening, middlegame, endgame chapters, games; extra card]: [True, True, True, 6208, True]'),
-    re.escape("A0 build [inline equal, wired, version]: [True, True, '9.132.2']"),
+    re.escape("A0 build [inline equal, wired, version]: [True, True, '9.133.0']"),
     re.escape('A6 every system is named: True'),
     re.escape('A7 a changed price is said, no checkout: [True, True]'),
     re.escape('A8 the checkout [consent, prices shown, free days, Stripe]: [True, 999, 3900, 7, True, True]'),
@@ -2075,7 +2075,7 @@ EXPECT['r9118'] = [
     re.escape('F5 the admin menu has the Mod Queue: True'),
     re.escape('G1 signed out [the four channels explained, the numbers, the sign-in]: [True, True, True]'),
     re.escape("I1 phone 390 [no sideways scroll, the channel row scrolls on its own, Social first in the top bar, buttons 44 px]: [0, True, 'social', True]"),
-    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.132.2']"),
+    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.133.0']"),
     re.escape("J2 rights [post reply like poll: free / free+switch / free+switch elsewhere / book / book in a closed channel / pro / vip]: ['0000', '0100', '0000', '1110', '0010', '1111', '1110']"),
     re.escape('J3 startOk [bare open, #home given, ?u=, the DM road, start = home, pwa source]: [True, False, False, False, False, True]'),
     re.escape("J4 the numbers worth showing [small numbers stay hidden]: [0, ['7 questions answered by Kyenzo this week', 'Answered in about under an hour (median)', '30 Pro and VIP members']]"),
@@ -2291,6 +2291,18 @@ EXPECT['r9134'] = [re.escape(x) for x in [
   'ERRORS 0',
 ]]
 # r9135 (9.132.0, LC186): one link, the app does the rest, the first month at the end of it; paying without an account; the Review link page with both ways
+EXPECT['r9136'] = [re.escape(x) for x in [
+  "S1 a finger scrolls the page: True",
+  "S2 under two sheets the page stands still: True",
+  "S3 the first sheet closed before the second [still locked under B, the page scrolls after both]: [True, True]",
+  "S4 a sheet that another part of the app took away: True",
+  "S5 a piece that stayed in the air after its board was drawn again [the page scrolls, the piece is gone]: [True, True]",
+  "W1 the schedule is there at once [within 8 s, says there is no need to wait, two things to do, no lock]: [True, True, ['#openings', '#themes', '#openings', '#themes'], 0]",
+  "W2 a finger scrolls the schedule while the games are read: True",
+  "W5 the analysis rests while a finger moves, and goes on after it [before, during, after]: [True, True, True]",
+  "W3 the opening course [opens, a finger scrolls it, the way back to the schedule on top]: [True, True, True]",
+  "W4 the puzzles [opens, a finger scrolls it, the way back to the schedule on top]: [True, True, True]",
+]]
 EXPECT['r9135'] = [re.escape(x) for x in [
   "A1 one question, and it stays [on screen, one field, says free and no e-mail, two quiet links]: [True, 1, True, ['No account? Look at one of my games', 'Write to me first']]",
   'A2 no account: about how strong are you: Under 500,700,1000,1300,1600,1800+',
