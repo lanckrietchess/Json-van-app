@@ -13306,7 +13306,9 @@ const LC29=(()=>{
       const b=document.createElement("button");
       b.type="button";b.className="lc29-q"+(seen(curRoute)?"":" is-new");b.setAttribute("data-lc29-open",curRoute);
       b.setAttribute("aria-label","Help for this screen");b.title="Help";b.textContent="?";
-      const host=Q("h1",view)||Q("h2",view);
+      /* 9.138.0: not beside "Good morning, Anna" (LC188): it belongs to the title of the page, which can come a moment later */
+      const card=Q("[data-lc188-card]",view),host=[...view.querySelectorAll("h1")].filter(x=>!x.closest("[data-lc188-card]"))[0]||(card?null:Q("h2",view));
+      if(!host&&card)return;
       if(host)host.appendChild(b);
       else{const row=document.createElement("div");row.className="lc29-row";row.appendChild(b);view.insertBefore(row,view.firstChild)}
     }catch(e){}
