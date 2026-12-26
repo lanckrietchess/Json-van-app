@@ -6,7 +6,7 @@ const LC120=(()=>{
      (public.master_puzzles through mg_puzzles, the same rows as the MSPC trainer LC95), each one played through the whole system:
        M  Their last move is shown. "Does it create a threat you must answer?" The truth is read off the board (LC83.threatOf:
           a mate or a capture that wins material). 1 point.
-       S  "Count the material" (ahead / level / behind) and "Is one of your pieces loose?" (LC83.cca). 1 point.
+       S  "Count the material" (ahead / level / behind) and "could they win one of your pieces?" (LC83.cca). 1 point.
        P  The CCA scan: tap every piece that can give a check or make a capture, then Done. Scored on what you found and what you
           tapped wrongly against the legal moves. 2 points.
        C  Play your move. Kyenzo's move (the stored Stockfish line) = 3 points; another move that keeps the result (LC25.alt.check)
@@ -16,7 +16,7 @@ const LC120=(()=>{
      XP, and an MSPC rating of its own (Elo-style: each position has the rating of the band it comes from, K 32), so the next round
      comes from the band around your rating. The summary shows the accuracy per MSPC step and where to train the weakest one.
      Free: one ranked round a day; Pro / VIP: unlimited (LC90.open({from:"ranked-mspc"})). No AI, no server engine. */
-  const VERSION="9.87.0",ROUTE="ranked-mspc",N=8,KEY="lc120";
+  const VERSION="9.138.0",ROUTE="ranked-mspc",N=8,KEY="lc120";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[].slice.call((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -123,25 +123,25 @@ const LC120=(()=>{
       +'<div class="lc120-opts"><button type="button" class="btn btn-ghost" data-lc120-m="1">Yes, a real threat</button><button type="button" class="btn btn-ghost" data-lc120-m="0">No concrete threat</button></div>');
   }
   function answerM(yes){
-    const p=cur();let th=null;try{th=LC83.threatOf(p.fen,other(p.side))}catch(e){th=null}
-    const ok=!!th===yes;S.r.M=ok?1:0;add(S.r.M,1);
-    panel(head("M","Move")+verdict(ok,th?"Their threat: "+th.text+".":"There is no mate and no capture that wins material for them right now.")+facts("M")+nextBtn("Specifics","toS"));
+    const p=cur();let th=null,ck=false;try{ck=new Chess(p.fen).in_check()}catch(e){}try{th=ck?null:LC83.threatOf(p.fen,other(p.side))}catch(e){th=null}
+    const ok=(ck||!!th)===yes;S.r.M=ok?1:0;add(S.r.M,1);   /* 9.138.0: a check is something you must answer too */
+    panel(head("M","Move")+verdict(ok,ck?"You are in check: that always comes first.":th?"Their threat: "+th.text+".":"There is no mate and no capture that wins material for them right now.")+facts("M")+nextBtn("Specifics","toS"));
   }
-  /* S: material and loose pieces */
+  /* S: material, and what they could win */
   function stepS(){
     S.step="S";S.sAns={};
     panel(head("S","Specifics: what does the board show?")
       +'<p><b>1.</b> Count the material.</p><div class="lc120-opts" data-lc120-g="mat"><button type="button" class="btn btn-ghost" data-lc120-s="mat:up">I am ahead</button><button type="button" class="btn btn-ghost" data-lc120-s="mat:eq">Material is level</button><button type="button" class="btn btn-ghost" data-lc120-s="mat:down">I am behind</button></div>'
-      +'<p><b>2.</b> Is one of your pieces loose (attacked and not defended enough)?</p><div class="lc120-opts" data-lc120-g="loose"><button type="button" class="btn btn-ghost" data-lc120-s="loose:1">Yes</button><button type="button" class="btn btn-ghost" data-lc120-s="loose:0">No</button></div>');
+      +'<p><b>2.</b> If it were their move, could they win one of your pieces?</p><div class="lc120-opts" data-lc120-g="loose"><button type="button" class="btn btn-ghost" data-lc120-s="loose:1">Yes</button><button type="button" class="btn btn-ghost" data-lc120-s="loose:0">No</button></div>');
   }
   function answerS(k,v){
     const g=Q('[data-lc120-g="'+k+'"]');if(!g||S.sAns[k]!=null)return;S.sAns[k]=v;
     QA("button",g).forEach(b=>{b.disabled=true;if(b.getAttribute("data-lc120-s")===k+":"+v)b.classList.add("is-picked")});
     if(S.sAns.mat==null||S.sAns.loose==null)return;
     const p=cur(),d=materialDiff(p.fen,p.side),truthMat=d>0?"up":d<0?"down":"eq";
-    let loose=false;try{loose=LC83.cca(p.fen).myLoose.length>0}catch(e){}
+    let loose=false,lw="";try{const L=LC83.cca(p.fen).myLoose;loose=L.length>0;if(loose)lw="your "+LC83.NAME[L[0].t]+" on "+L[0].sq}catch(e){}
     const a=S.sAns.mat===truthMat,b=(S.sAns.loose==="1")===loose,pts=(a?.5:0)+(b?.5:0);S.r.S=pts;add(pts,1);
-    panel(head("S","Specifics")+verdict(pts===1?true:pts===0?false:null,(a?"Material: right. ":"Material: "+(truthMat==="up"?"you are ahead":truthMat==="down"?"you are behind":"level")+". ")+(b?"Loose pieces: right.":"Loose pieces: "+(loose?"yes, one of yours is loose":"none of yours is loose")+"."))+facts("S")+nextBtn("Priorities","toP"));
+    panel(head("S","Specifics")+verdict(pts===1?true:pts===0?false:null,(a?"Material: right. ":"Material: "+(truthMat==="up"?"you are ahead":truthMat==="down"?"you are behind":"level")+". ")+(b?"Your pieces: right.":loose?"They could win "+(lw||"one of your pieces")+".":"No capture of theirs wins something."))+facts("S")+nextBtn("Priorities","toP"));
   }
   /* P: the CCA scan by tapping */
   function stepP(){

@@ -15,6 +15,8 @@ const LC194=(()=>{
   const other=c=>c==="w"?"b":"w",turned=(fen,c)=>{const p=String(fen).split(" ");p[1]=c;p[3]="-";return p.join(" ")};
   /* pieces of side c that the other side can take right now without paying for it (cheapest attacker against an unguarded or dearer piece) */
   function loose(Ch,fen,c){
+    /* the coach's own count when it is there: the whole exchange on the square is played out */
+    try{if(typeof LC83!=="undefined"&&LC83.winnable)return LC83.winnable(LC83.parse(fen),c).filter(x=>x.t!=="p")}catch(e){}
     let g;try{g=new Ch(turned(fen,other(c)));if(!g.fen)return[]}catch(e){return[]}const seen={},out=[];
     g.moves({verbose:true}).filter(m=>m.captured&&m.captured!=="p"&&m.captured!=="k").forEach(m=>{
       const h=new Ch(g.fen());if(!h.move(m))return;const back=h.moves({verbose:true}).some(x=>x.to===m.to&&x.captured);

@@ -42,7 +42,7 @@ t("exitLine: the lowest level line through the course's move", line && line.id =
 const pl = A.planFor({ k: "P", text: "Missing tactics" }, { title: "Core Tactical Patterns", href: "#middlegame" }, [6, 1, 3]);
 t("planFor: three sessions on the picked days, sorted", pl.days.join() === "1,3,6" && pl.s.length === 3 && /Priorities/.test(pl.s[0].title) && /Core Tactical/.test(pl.s[1].title));
 t("sessionOn: Monday = A, Tuesday = none", A.sessionOn(pl, "2026-12-07T10:00:00").id === "A" && A.sessionOn(pl, "2026-12-08T10:00:00") === null);
-t("planLine", A.planLine(pl) === "Mon Think, Wed Theory, Sat Play and Trim", A.planLine(pl));
+t("planLine", A.planLine(pl) === "Mon Think, Wed Theory, Sat Play and review", A.planLine(pl));
 /* cards */
 const fen = "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4";
 const card = A.cardOf({ fen, no: 4, played: { san: "Qxf7+", from: "h5", to: "f7" }, bestUci: "d2d3", bestSan: "d3", text: "x" }, "w");

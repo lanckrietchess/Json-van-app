@@ -61,6 +61,7 @@ node tests/lc195_unit.test.js
 node tests/lc197_unit.test.js
 node tests/lc198_unit.test.js
 node tests/lc199_unit.test.js
+node tests/lc201_unit.test.js
 node tests/lc186_unit.test.js
 node tests/lc167_unit.test.js
 node tests/lc173_unit.test.js
@@ -112,6 +113,7 @@ node tests/arena_lc35.test.mjs
 python3 tests/notes.test.py
 python3 tests/course_moves.test.py
 python3 tests/coach_truth.test.py
+python3 tests/coach_board.test.py
 python3 tests/course_text.test.py
 python3 tests/lc190_truth.test.py
 python3 tests/audio_script.test.py
@@ -176,3 +178,4 @@ python3 tests/lc188_sql.test.py
 python3 tests/lc191_sql.test.py
 python3 tests/lc197_sql.test.py
 python3 tests/lc200_sql.test.py
+python3 tests/lc202_sql.test.py

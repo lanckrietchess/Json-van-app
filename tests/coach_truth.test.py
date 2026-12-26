@@ -49,7 +49,19 @@ class Rec:
                 bp=chess.Board(p['prev_fen']); m=chess.Move.from_uci(p['prev'])
                 if m in bp.legal_moves: a=bp.copy(stack=False); s=bp.san(m); a.push(m); R.prev=(bp,m,a,s)
             except Exception: pass
+        # older rows hold one move of a line; the coach then plays two moves further, only when EVERY answer still loses something ("For example"). Proven here again, by other code
+        R.ex=[]
+        for nm,b in (('ref',R.b1),('best',R.b0)):
+            L=getattr(R,nm); u=(x['d'] or {}).get(nm+'U') or []
+            if len(L)==1 and len(u)==3 and u[0]==L[0][1].uci() and R.sure(L[0][2]): L=R.play(b,u,3); setattr(R,nm,L); R.ex.append(L)
         R.nul=None if R.b0.is_check() else flip(R.b0); R.ev=(p['eval_before'],p['eval_after']); R.mate=p.get('mate_after')
+    @staticmethod
+    def sure(a):
+        o=a.turn; n=0
+        for k in list(a.legal_moves):
+            t=a.piece_type_at(k.to_square) or (1 if a.is_en_passant(k) else 0); z=a.copy(stack=False); z.push(k); n+=1
+            if z.is_game_over() or max(list(winnable(z,o).values())+[0])-(V[t] if t else 0)<1: return False
+        return n>0
     @staticmethod
     def play(b,pv,n):
         out=[]; b=b.copy(stack=False)
@@ -224,7 +236,7 @@ def f(R,m,ctx): return m[1]==R.ps and R.ref[0][3]==m[2]
 @rule("Stockfish's line: "+LINE)
 def f(R,m,ctx): return on_line(R,m[1],R.ref) or on_line(R,m[1],R.best)
 @rule('('+S+') allows a forced mate(?: in (\\d+))?')
-def f(R,m,ctx): return m[1]==R.ps and R.ev[1]<=-9000 and (not m[2] or abs(R.mate)==int(m[2]))
+def f(R,m,ctx): return m[1]==R.ps and R.ev[1]<=-9000 and (not m[2] or (abs(R.mate)==int(m[2]) if R.mate is not None else R.ref[-1][2].is_checkmate() and (len(R.ref)+1)//2==int(m[2])))
 @rule('It starts with ('+S+')(?:: '+LINE+')?')
 def f(R,m,ctx): return R.ref[0][3]==m[1] and (not m[2] or (on_line(R,m[2],R.ref) and R.ref[-1][2].is_checkmate()))
 @rule('('+S+') allows ('+S+'): checkmate')
@@ -232,7 +244,7 @@ def f(R,m,ctx): return m[1]==R.ps and R.ref[0][3]==m[2] and R.ref[0][2].is_check
 @rule('Your '+P+' on '+Q+' blocked the line of their '+P+' on '+Q)
 def f(R,m,ctx): k=R.ref[0][1]; return R.mv.from_square==sq(m[2]) and at(R.b0,R.me,m[1],m[2]) and at(R.b0,not R.me,m[3],m[4]) and k.from_square==sq(m[4]) and bool(chess.between(k.from_square,k.to_square)&chess.BB_SQUARES[sq(m[2])])
 @rule('('+S+') (?:opens it|takes that guard away) and allows a forced mate(?: in (\\d+))?(?:: '+LINE+'|, starting with ('+S+'))')
-def f(R,m,ctx): return m[1]==R.ps and R.ev[1]<=-9000 and (not m[2] or abs(R.mate)==int(m[2])) and (R.ref[0][3]==m[4] if m[4] else on_line(R,m[3],R.ref) and R.ref[-1][2].is_checkmate())
+def f(R,m,ctx): return m[1]==R.ps and R.ev[1]<=-9000 and (not m[2] or (abs(R.mate)==int(m[2]) if R.mate is not None else R.ref[-1][2].is_checkmate() and (len(R.ref)+1)//2==int(m[2]))) and (R.ref[0][3]==m[4] if m[4] else on_line(R,m[3],R.ref) and R.ref[-1][2].is_checkmate())
 @rule('(?:('+S+') threatened mate, and |The mate was already threatened\\. )?('+S+') does not stop it: ('+S+')')
 def f(R,m,ctx):
     if m[2]!=R.ps or R.ref[0][3]!=m[3] or not R.ref[0][2].is_checkmate() or R.nul is None: return False
@@ -511,8 +523,8 @@ def f(R,m,ctx): return at(R.b0,not R.me,m[1],m[2]) and at(R.b0,R.me,m[3],m[4]) a
 def f(R,m,ctx): return at(R.b0,R.me,m[1],m[2]) and at(R.b0,R.me,m[3],m[4]) and sq(m[4]) in R.b0.attacks(sq(m[2]))
 @rule('Your '+P+' on '+Q+' blocks (?:the line of their '+P+' on '+Q+'|.*? for their '+P+' on '+Q+')')
 def f(R,m,ctx): k=R.ref[0][1]; return R.mv.from_square==sq(m[2]) and bool(chess.between(k.from_square,k.to_square)&chess.BB_SQUARES[sq(m[2])])
-@rule('Their '+P+' on '+Q+' (has no guard|can be won): ('+S+')')
-def f(R,m,ctx): b,k,a,s=R.best[0]; return s==m[4] and at(b,not R.me,m[1],m[2]) and k.to_square==sq(m[2]) and (m[3]!='has no guard' or not caps(a,k.to_square))
+@rule('Their '+P+' on '+Q+' (can be taken for free|can be won): ('+S+')')
+def f(R,m,ctx): b,k,a,s=R.best[0]; return s==m[4] and at(b,not R.me,m[1],m[2]) and k.to_square==sq(m[2]) and (m[3]!='can be taken for free' or not caps(a,k.to_square))
 @rule('No capture or check decides this position: compare moves')
 def f(R,m,ctx): return True
 @rule('On '+Q+' you give (.*?)(?: and get (.*))?')
@@ -589,71 +601,135 @@ def diff(R): return bal(R.b0,R.me)
 def f(R,m,ctx): return diff(R)==0
 @rule("You are (a pawn|(\\d+) pawns' worth) (up|down)")
 def f(R,m,ctx): n=1 if m[1]=='a pawn' else int(m[2]); return diff(R)==(n if m[3]=='up' else -n)
-@rule('Nothing of theirs is loose')
-def f(R,m,ctx): return not winnable(R.b0,not R.me)
-@rule('Loose on (their|your) side: (.*)')
-def f(R,m,ctx):
-    c=own(R,m[1]); L=re.findall(P+' on '+Q,m[2]); return bool(L) and all(at(R.b0,c,t,s) and is_winnable(R.b0,c,s) for t,s in L)
-@rule('Free squares for their king: (\\d+); for yours: (\\d+)')
-def f(R,m,ctx):
-    def room(c): b=R.b0 if R.b0.turn==c else flip(R.b0); return sum(1 for k in b.legal_moves if b.piece_type_at(k.from_square)==6)
-    return room(not R.me)==int(m[1]) and room(R.me)==int(m[2])
 @rule('Passed pawns: (yours on (.*?)|none for you)(?:, theirs on (.*))?')
 def f(R,m,ctx):
     get=lambda t:set(re.findall('[a-h][1-8]',t or '')); P0={chess.square_name(s) for s in R.b0.pieces(1,R.me) if passed(R.b0,s)}; P1={chess.square_name(s) for s in R.b0.pieces(1,not R.me) if passed(R.b0,s)}
     return get(m[2])==P0 and get(m[3])==P1
-@rule('Their threat now: ('+S+') would (be checkmate|win the '+P+' on '+Q+'(?:, which has no guard|: it is attacked more often than it is guarded| for an? '+P+')?)')
+@rule('Their threat now: ('+S+') would (be checkmate|win the '+P+' on '+Q+'(?:, and nothing can take back|: the exchange there wins material| for an? '+P+')?)')
 def f(R,m,ctx):
     if R.nul is None: return False
     k=R.nul.parse_san(m[1]); a=R.nul.copy(stack=False); a.push(k)
     if m[2]=='be checkmate': return a.is_checkmate()
     if not at(R.b0,R.me,m[3],m[4]) or k.to_square!=sq(m[4]) or gain(R.nul,k)<1: return False
-    if 'no guard' in m[2]: return not caps(a,k.to_square)
+    if 'take back' in m[2]: return not caps(a,k.to_square)
     return not m[5] or R.nul.piece_type_at(k.from_square)==TYPE[m[5]]
 @rule('They threaten nothing concrete right now: no mate and no capture that wins material')
 def f(R,m,ctx):
     if R.nul is None: return True
     return not winnable(R.nul,R.me) and not any((lambda n:(n.push(k),n.is_checkmate())[1])(R.nul.copy(stack=False)) for k in list(R.nul.legal_moves))
-PR='(?:, which has no guard|, with a piece worth less|, which is attacked more often than it is guarded)?'
-@rule('Their '+P+' went from '+Q+' to '+Q+'(?:: (.*))?')
-def f(R,m,ctx):
-    if not R.prev: return False
-    b,k,a,s=R.prev
-    if k.from_square!=sq(m[2]) or k.to_square!=sq(m[3]) or not at(a,not R.me,m[1],m[3]): return False
-    return all(fact(R,x,a,b,k) for x in re.split(r'; (?:it (?=\w)|(?=the ))',(m[4] or '').strip()) if x)
-def new(b,a,c,s): return is_winnable(a,c,s)
-def fact(R,t,a,b,k):
-    t=re.sub(r'^it ','',t.strip().rstrip('.')); me,them=R.me,not R.me
-    m=re.fullmatch('took your '+P+' on '+Q,t)
-    if m: return b.piece_type_at(k.to_square)==TYPE[m[1]] and k.to_square==sq(m[2]) or b.is_en_passant(k)
-    if t.startswith('gives check'): return a.is_check()
-    m=re.fullmatch('attacks your '+P+' on '+Q+'(.*)',t)
-    if m: return at(a,me,m[1],m[2]) and sq(m[2]) in a.attacks(k.to_square) and is_winnable(a,me,m[2]) and why(a,k.to_square,m)
-    m=re.fullmatch('opened a line: their '+P+' on '+Q+' now attacks your '+P+' on '+Q+'(.*)',t)
-    if m: return at(a,them,m[1],m[2]) and at(a,me,m[3],m[4]) and sq(m[4]) in a.attacks(sq(m[2])) and is_winnable(a,me,m[4])
-    m=re.fullmatch('(?:The|the) '+P+' on '+Q+' now stands where your '+P+' on '+Q+' can win it',t)
-    if m: return at(a,them,m[1],m[2]) and at(a,me,m[3],m[4]) and sq(m[2]) in a.attacks(sq(m[4])) and is_winnable(a,them,m[2])
-    m=re.fullmatch('(?:stopped defending|left) their '+P+' on '+Q+'(?:: that piece is now loose| loose)',t)
-    if m: return at(a,them,m[1],m[2]) and is_winnable(a,them,m[2])
-    if t.startswith('pushed a pawn in front of their own king'): return b.piece_type_at(k.from_square)==1 and abs(chess.square_file(a.king(them))-chess.square_file(k.to_square))<=1
-    if t.startswith('is now a passed pawn'): return passed(a,k.to_square)
-    m=re.fullmatch('opened the ([a-h])-file',t)
-    if m: return not any(chess.square_file(s)=='abcdefgh'.index(m[1]) for s in a.pieces(1,them))
-    m=re.fullmatch('opened (?:the ([a-h])-file|rank (\\d)|the diagonal|the line) for their '+P+' on '+Q,t)
-    if m:
-        s=sq(m[4]); ok=at(a,them,m[3],m[4]) and len(a.attacks(s))>len(b.attacks(s)) and k.from_square in a.attacks(s)
-        return ok and (not m[1] or 'abcdefgh'[chess.square_file(s)]==m[1]==chess.square_name(k.from_square)[0]) and (not m[2] or str(chess.square_rank(s)+1)==m[2]==chess.square_name(k.from_square)[1])
-    if t.startswith('aims at the king: they now hit '):
-        n=int(re.findall('\\d+',t)[0]); z=[q for q in list(chess.SquareSet(chess.BB_KING_ATTACKS[a.king(me)]))+[a.king(me)]]; return n>=2 and sum(1 for q in z if a.is_attacked_by(them,q))>=1
-    m=re.fullmatch('develops the '+P,t)
-    if m: return b.piece_type_at(k.from_square)==TYPE[m[1]] and chess.square_rank(k.from_square)==(0 if them else 7)
-    return t.startswith('is checkmate') and a.is_checkmate()
-def why(a,fr,m):
-    w=m[3]
-    n=a if a.turn!=(a.color_at(sq(m[2]))) else flip(a); cs=caps(n,sq(m[2]))
-    if 'no guard' in w: z=n.copy(stack=False); z.push([c for c in cs if gain(n,c)>=1][0]); return not caps(z,sq(m[2]))
-    if 'worth less' in w: return any(V[n.piece_type_at(c.from_square)]<V[TYPE[m[1]]] for c in cs)
+TAIL='(, and nothing can take back| with a piece worth less|, and the exchange there wins material)'
+def turned(b,c): return b if b.turn==c else flip(b)
+def taker(a,c,t):
+    """the capture on t that wins most for side c, cheapest piece first: (move, board after it) or None"""
+    n=turned(a,c); L=[(gain(n,k),-V[n.piece_type_at(k.from_square)],k) for k in caps(n,t)]; L=[x for x in L if x[0]>=1]
+    if not L: return None
+    k=max(L,key=lambda x:x[:2])[2]; z=n.copy(stack=False); z.push(k); return k,z
+def tail(a,c,t,w):
+    if not w: return True
+    r=taker(a,c,t)
+    if not r: return False
+    if 'take back' in w: return any(not caps(z,t) for k,z in alltakers(a,c,t))
+    if 'worth less' in w: return any(V[a.piece_type_at(k.from_square)]<V[a.piece_type_at(t)] for k,z in alltakers(a,c,t))
     return True
+def alltakers(a,c,t):
+    n=turned(a,c); o=[]
+    for k in caps(n,t):
+        if gain(n,k)>=1: z=n.copy(stack=False); z.push(k); o.append((k,z))
+    return o
+def sees(b,x,t): return bool(b.attacks(sq(x))&chess.BB_SQUARES[sq(t)])
+def fact(R,t,z,c):
+    """one sentence about the move z = (before, move, after, san), played by side c; "your" is always the reader (R.me)"""
+    b,k,a,_=z; o=not c; mine=R.me==c; own='your' if mine else 'their'; opp='their' if mine else 'your'; Pn=lambda w:w+' '+P+' on '+Q; T=chess.square_name(k.to_square); m=None
+    def M(rx):
+        nonlocal m; m=re.fullmatch(rx,t); return m
+    fresh=lambda s_:not is_winnable(b,o,s_); lost=lambda s_:not is_winnable(b,c,s_)
+    if M('It took '+Pn(opp)+'( in passing)?'): return (b.is_en_passant(k) and m[1]=='pawn' and at(b,o,'pawn',m[2])) if m[3] else not b.is_en_passant(k) and m[2]==T and at(b,o,m[1],m[2])
+    if t=='It gives check: the king has to be dealt with first': return a.is_check() and not a.is_checkmate()
+    if t=='It is checkmate': return a.is_checkmate()
+    if M('It attacks '+Pn(opp)+TAIL): return at(a,o,m[1],m[2]) and fresh(m[2]) and any(x.from_square==k.to_square for x,_ in alltakers(a,c,sq(m[2]))) and tail(a,c,sq(m[2]),m[3])
+    if M('It joins the attack on '+Pn(opp)+': '+Pn(own)+' can take it now(, and nothing can take back)?'):
+        return at(a,o,m[1],m[2]) and at(a,c,m[3],m[4]) and m[4]!=T and sees(a,T,m[2]) and fresh(m[2]) and any(x.from_square==sq(m[4]) for x,_ in alltakers(a,c,sq(m[2]))) and tail(a,c,sq(m[2]),m[5])
+    if M('It opened a line: '+Pn(own)+' now attacks '+Pn(opp)+TAIL):
+        return at(a,c,m[1],m[2]) and at(a,o,m[3],m[4]) and at(b,c,m[1],m[2]) and sees(a,m[2],m[4]) and not sees(b,m[2],m[4]) and k.from_square in chess.SquareSet(chess.between(sq(m[2]),sq(m[4]))) and fresh(m[4]) and any(x.from_square==sq(m[2]) for x,_ in alltakers(a,c,sq(m[4]))) and tail(a,c,sq(m[4]),m[5])
+    if M('It took a guard away: '+Pn(own)+' can take '+Pn(opp)+' now(, and nothing can take back)?'):
+        return b.is_capture(k) and at(a,c,m[1],m[2]) and at(a,o,m[3],m[4]) and sees(b,T,m[4]) and fresh(m[4]) and any(x.from_square==sq(m[2]) for x,_ in alltakers(a,c,sq(m[4]))) and tail(a,c,sq(m[4]),m[5])
+    if M('After it, '+Pn(own)+' can take '+Pn(opp)+'(, and nothing can take back)?'): return at(a,c,m[1],m[2]) and at(a,o,m[3],m[4]) and fresh(m[4]) and any(x.from_square==sq(m[2]) for x,_ in alltakers(a,c,sq(m[4]))) and tail(a,c,sq(m[4]),m[5])
+    if M('The '+P+' on '+Q+' now stands where '+Pn(opp)+' can win it'): return m[2]==T and at(a,c,m[1],m[2]) and at(a,o,m[3],m[4]) and any(x.from_square==sq(m[4]) for x,_ in alltakers(a,o,sq(m[2])))
+    if M('It stopped guarding '+Pn(own)+', which can be taken now'): return at(a,c,m[1],m[2]) and lost(m[2]) and is_winnable(a,c,m[2]) and bool(b.attacks(k.from_square)&chess.BB_SQUARES[sq(m[2])]) and not sees(a,T,m[2])
+    if M('After it, '+Pn(own)+' can be taken'): return at(a,c,m[1],m[2]) and lost(m[2]) and is_winnable(a,c,m[2])
+    if M('It pushed a pawn in front of '+own+' own king: the squares around that king are weaker now'):
+        K=a.king(c); return b.piece_type_at(k.from_square)==1 and chess.square_file(k.from_square)==chess.square_file(k.to_square) and chess.square_file(K) in (0,1,2,6,7) and chess.square_rank(K)==(0 if c else 7) and abs(chess.square_file(K)-chess.square_file(k.to_square))<=1
+    if t=='It is now a passed pawn: no enemy pawn can stop it': return passed(a,k.to_square) and not passed(b,k.from_square)
+    fl=lambda x,cs:[q for cc in cs for q in a.pieces(1,cc) if chess.square_file(q)=='abcdefgh'.index(x)]
+    if M('There is no pawn of '+own+'s on the ([a-h])-file any more'): return not fl(m[1],[c]) and any(chess.square_file(q)=='abcdefgh'.index(m[1]) for q in b.pieces(1,c))
+    if M('It opened the ([a-h])-file: no pawn stands on it any more'): return not fl(m[1],[c,o]) and any(chess.square_file(q)=='abcdefgh'.index(m[1]) for q in b.pieces(1,c))
+    if M('It opened a line for '+Pn(own)): return at(a,c,m[1],m[2]) and m[2]!=T and len(a.attacks(sq(m[2])))-len(b.attacks(sq(m[2])))>=3 and k.from_square in a.attacks(sq(m[2]))
+    if M(('You' if mine else 'They')+' cover (\\d+) of the squares around '+opp+' king now'):
+        n=lambda x:sum(1 for q in chess.SquareSet(chess.BB_KING_ATTACKS[x.king(o)]) if x.is_attacked_by(c,q)); return n(a)==int(m[1]) and n(a)-n(b)>=2
+    if M('It develops the '+P): return m[1] in ('knight','bishop') and b.piece_type_at(k.from_square)==TYPE[m[1]] and chess.square_rank(k.from_square)==(0 if c else 7)
+    if t=='A quiet move that prepares the blow' or t=='A quiet move': return not a.is_check() and not b.is_capture(k)
+    if M('One move, two targets: it hits (.+) at the same time'):
+        L=re.findall('the '+P+' on '+Q,m[1]); return len(L)>=2 and all(at(a,o,x,y) and sees(a,T,y) and (x=='king' or is_winnable(a,o,y)) for x,y in L)
+    return None
+@rule('Their '+P+' went from '+Q+' to '+Q)
+def f(R,m,ctx): return bool(R.prev) and R.prev[1].from_square==sq(m[2]) and R.prev[1].to_square==sq(m[3]) and at(R.prev[2],not R.me,m[1],m[3])
+@rule('You are in check, so that comes first: every move has to answer it')
+def f(R,m,ctx): return R.b0.is_check()
+@rule('You can win something right now: their (.*)')
+def f(R,m,ctx): L=re.findall(P+' on '+Q,m[1]); W=winnable(R.b0,not R.me); return 1<=len(L)<=4 and all(at(R.b0,not R.me,t,s) and sq(s) in W for t,s in L) and (len(L)==4 or len(W)==len(L))
+@rule('No capture of yours wins something right now')
+def f(R,m,ctx): return not winnable(R.b0,not R.me)
+@rule('They attack something of yours that they can win: your (.*)')
+def f(R,m,ctx): L=re.findall(P+' on '+Q,m[1]); W=winnable(R.b0,R.me); return 1<=len(L)<=4 and all(at(R.b0,R.me,t,s) and sq(s) in W for t,s in L)
+@rule('Pieces without a guard: (?:theirs (.*?)|none of theirs), (?:yours (.*)|none of yours)')
+def f(R,m,ctx):
+    for c,x in ((not R.me,m[1]),(R.me,m[2])):
+        L=re.findall(P+' on '+Q,x or ''); W=[s for s,q in R.b0.piece_map().items() if q.color==c and q.piece_type not in (1,6) and not R.b0.attackers(c,s)]
+        if not all(at(R.b0,c,t,s) and sq(s) in W for t,s in L) or (len(L)<4 and len(L)!=len(W)): return False
+    return True
+@rule('Squares their king can go to: (\\d+); yours: (\\d+)')
+def f(R,m,ctx):
+    def room(c): b=turned(R.b0,c); return sum(1 for k in b.legal_moves if b.piece_type_at(k.from_square)==6 and not b.is_castling(k))
+    return room(not R.me)==int(m[1]) and room(R.me)==int(m[2])
+@rule('The pawn promotes with ('+S+')')
+def f(R,m,ctx): return any(z[3]==m[1] and z[1].promotion and z[0].turn==R.me for z in R.best)
+@rule('The line ends in mate|The line ends in checkmate')
+def f(R,m,ctx): return bool(R.best) and R.best[-1][2].is_checkmate()
+@rule('The line (wins|gives) (.*?)(?: for (.*?))?(: the point is the position, not the count)?')
+def f(R,m,ctx):
+    L,W=deal(R.best,R.me,None); w,l=(m[2],m[3]) if m[1]=='wins' else (m[3],m[2]); v=lambda x:sum(V[q] for q in x)
+    return lst(w or '')==W and lst(l or '')==L and ((v(W)>v(L)) if m[1]=='wins' else v(L)>v(W))
+@rule('The whole line wins (\\d+) points of material')
+def f(R,m,ctx): L,W=deal(R.best,R.me,None); return sum(V[q] for q in W)-sum(V[q] for q in L)==int(m[1])
+@rule('For example: '+LINE)
+def f(R,m,ctx):
+    g=[q for q in re.findall(S,re.sub(r'\\d+\\.(?:\\.\\.)?','',m[1]))]; return any([z[3] for z in L][:len(g)]==g for L in R.ex+[R.ref,R.best])
+# --- the hint in three steps (LC194): the question that finds the move, the piece, the square
+BZ=lambda R:R.best[0]
+@rule('You are in check|Take that piece, put something in between, or move your king: which one is best\\?')
+def f(R,m,ctx): return R.b0.is_check()
+@rule('Their king has almost no squares left|Which check takes the last one\\?')
+def f(R,m,ctx): return BZ(R)[2].is_checkmate()
+@rule('Start with the checks|Which ones do you have, and where does their king go\\?')
+def f(R,m,ctx): return BZ(R)[2].is_check()
+@rule('Look at what you can take|After each one: what do they take back\\?')
+def f(R,m,ctx): return R.b0.is_capture(BZ(R)[1])
+@rule('A pawn that arrives is a new queen|Can one of yours arrive\\?')
+def f(R,m,ctx): return bool(BZ(R)[1].promotion)
+@rule('What did their last move attack\\?')
+def f(R,m,ctx): return bool(winnable(R.b0,R.me))
+@rule('One of your pieces is in danger')
+def f(R,m,ctx): z=BZ(R); W=winnable(R.b0,R.me); X=winnable(z[2],R.me); return bool(W) and any((z[1].to_square if q==z[1].from_square else q) not in X for q in W)
+@rule('No check and no capture|The answer is a quiet move|Which of your pieces can do more than it does now\\?')
+def f(R,m,ctx): z=BZ(R); return not z[2].is_check() and not R.b0.is_capture(z[1])
+@rule('Which move attacks something they cannot guard well\\?')
+def f(R,m,ctx): z=BZ(R); return bool(winnable(z[2],not R.me)) or flip(z[2]).is_valid() and any((lambda n:(n.push(k),n.is_checkmate())[1])(flip(z[2]).copy(stack=False)) for k in list(flip(z[2]).legal_moves))
+@rule('Look at your own king first|Is it safe where it stands\\?|It is a move with your king|Castle')
+def f(R,m,ctx): return R.b0.is_castling(BZ(R)[1])
+@rule('It is a move with your '+P+' on '+Q)
+def f(R,m,ctx): return at(R.b0,R.me,m[1],m[2]) and BZ(R)[1].from_square==sq(m[2])
+@rule('It goes to '+Q+'(, and it is mate|, with check)?')
+def f(R,m,ctx): z=BZ(R); return z[1].to_square==sq(m[1]) and (z[2].is_checkmate() if m[2]==', and it is mate' else z[2].is_check() and not z[2].is_checkmate() if m[2] else not z[2].is_check())
 def split(t): return [q.strip() for q in re.split(r'\.\s+|\.$',t) if q.strip()]
 def check(R,q,ctx):
     q=re.sub(r'\b\d+\.(?:\.\.)?(?=[KQRBN][a-h1-8x]|O-O|[a-h][x1-8])','',q.rstrip('.')); hit=False
@@ -670,11 +746,16 @@ def run(path,verbose=12):
     recs_bad=set()
     for i,x in enumerate(data):
         R=Rec(x)
-        for fld in ('error','better','why','say','blind','state','S','P','bM','bS','bP'):
+        for fld in ('error','better','why','say','blind','state','S','P','bM','bS','bP','bC','sol','hint'):
             t=x['d'].get(fld)
             if not t: continue
-            for q in split(t):
-                n+=1; R.err=''; v=check(R,q,t)
+            for q in ([y.rstrip('.') for y in re.split(r'(?<=[.?]) +',t) if y] if fld=='hint' else split(t)):
+                n+=1; R.err=''; z,c=(R.prev,not R.me) if fld=='bM' else (R.best[0] if R.best else None,R.me); v=None
+                if fld in('bM','sol') and z:
+                    try: v=fact(R,q.rstrip('.'),z,c)
+                    except Exception as e: R.err=repr(e); v=False
+                    if v is not None: v=bool(v)
+                if v is None: v=check(R,q,t)
                 if v is True: continue
                 recs_bad.add(i)
                 if v is None: unk+=1; U[re.sub(S,'S',q)]+=1; ex.setdefault(re.sub(S,'S',q),(fld,q,x['p']['fen']))
@@ -699,12 +780,19 @@ def planted(data,n=160):
             w=t.replace(m[1],{'queen':'rook','rook':'queen','bishop':'knight','knight':'bishop'}[m[1]],1)
         tried+=1; R.err=''; caught+=check(R,w,x['d']['what']) is not True
     return caught,tried
+def planted_facts():
+    """the sentence that was wrong until 27 Dec 2026, and others like it: after 1.e4 e5 2.Bc4 Nc6 3.Qh5 the bishop looked at f7 all along"""
+    x={'p':{'fen':'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3','side':'b','played':'a7a6','best':'g7g6','line':['g7g6'],'reply':['h5f7'],'prev_fen':'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3','prev':'d1h5','eval_before':20,'eval_after':9000},'d':{}}
+    R=Rec(x); f=lambda t:fact(R,t,R.prev,not R.me)
+    good=['It joins the attack on your pawn on f7: their bishop on c4 can take it now, and nothing can take back']
+    bad=['It opened a line: their bishop on c4 now attacks your pawn on f7, and nothing can take back','It attacks your pawn on f7 with a piece worth less','It attacks your pawn on e5 with a piece worth less','It opened a line for their bishop on f1','They cover 7 of the squares around your king now','It took a guard away: their bishop on c4 can take your pawn on f7 now','It gives check: the king has to be dealt with first','It develops the queen','It joins the attack on your pawn on d7: their bishop on c4 can take it now']
+    return sum(f(t) is True for t in good)+sum(f(t) is not True for t in bad),len(good)+len(bad)
 if __name__=='__main__':
     src=sys.argv[2] if len(sys.argv)>2 and sys.argv[1]=='--all' else os.path.join(HERE,'fixtures/coach/mistakes.json')
     out=tempfile.mktemp(suffix='.json'); subprocess.run(['node',os.path.join(HERE,'coach_truth_run.js'),src,out],check=True)
     data=json.load(open(out)); os.unlink(out); none=[x['i'] for x in data if not x['d']]; data=[x for x in data if x['d']]
     json.dump(data,open(out,'w')); n,bad,unk=run(out); os.unlink(out)
-    causes=sorted({x['d']['id'] for x in data}); c,t=planted(data)
+    causes=sorted({x['d']['id'] for x in data}); c,t=planted(data); c2,t2=planted_facts(); c+=c2; t+=t2
     print('causes',len(causes),', '.join(causes)); print('no explanation for',len(none),'of',len(data)+len(none)); print('planted mistakes caught',c,'of',t)
     ok=not bad and not unk and not none and len(causes)>=20 and c==t
     print('RESULT','ok' if ok else 'FAILED'); sys.exit(0 if ok else 1)
