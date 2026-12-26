@@ -9,11 +9,12 @@ A reply that players really play but that is a mistake gets a short line that pu
 import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, chess, chess.engine
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'tools', 'small_courses.json'); GAMES = os.path.join(ROOT, 'tools', 'small_course_games.json'); CACHE = os.path.join(ROOT, 'tools', 'small_courses_cache.json')
 COURSES = {
- 'london': dict(group='London System', side='w', start=['d4'], first=.022, setup='Bf4 e3 Nf3 c3 Nbd2 Bd3 Bg3 O-O h3 Ne5 Qe2 Rfe1 f4 e4 Qb3 dxc5 Bxd6'.split(), force={'d4 e5': 'dxe5'}),
- 'bird': dict(group="Bird's Opening", side='w', start=['f4'], first=.03, setup='Nf3 e3 Bb5 b3 Bb2 O-O Bxc6 Ne5 d3 Nbd2 Qe1 Be2 a4'.split(), force={'f4 e5': 'fxe5'}),
- 'dutch': dict(group='Dutch Defence', side='b', start=['d4', 'f5'], first=.03, setup='Nf6 g6 Bg7 O-O d6 Qe8 e5 Nc6 c6 Na6 a5 Ne4'.split(), force={}),
+ 'london': dict(group='London System', side='w', start=['d4'], first=.022, setup='Bf4 e3 Nf3 c3 Nbd2 Bd3 Bg3 O-O h3 Ne5 Qe2 Rfe1 f4 e4 Qb3 dxc5 Bxd6'.split(), force={'d4 e5': 'dxe5', 'd4 g6': 'Bf4', 'd4 b6': 'Bf4', 'd4 f5': 'Bf4'}, like=30, small=1),
+ 'bird': dict(group="Bird's Opening", side='w', start=['f4'], first=.03, setup='Nf3 e3 Bb5 b3 Bb2 O-O Bxc6 Ne5 d3 Nbd2 Qe1 Be2 a4'.split(), force={'f4 e5': 'fxe5'}, small=1),
+ 'dutch': dict(group='Dutch Defence', side='b', start=['d4', 'f5'], first=.03, setup='Nf6 g6 Bg7 O-O d6 Qe8 e5 Nc6 c6 Na6 a5 Ne4'.split(), force={}, like=45, small=1),
 }
 SHARE = {0: .03, 1: .075, 2: .12, 3: .18, 4: .22, 5: .28}; CAP = {0: 9, 1: 4, 2: 3, 3: 2, 4: 2, 5: 2}      # per reply number of the opponent: least share, most replies
+SMALL = {1: .11, 2: .17, 3: .25, 4: .32, 5: .36}; SCAP = {0: 7, 1: 3, 2: 2, 3: 2, 4: 1, 5: 1}      # a small course: only what really comes on the board
 def key(b): return ' '.join(b.fen().split(' ')[:4])
 class Explorer:
     def __init__(s, token): s.t = token; s.c = json.load(open(CACHE)) if os.path.exists(CACHE) else {}; s.n = 0
@@ -53,6 +54,10 @@ def own(b, path, C, co, H, spent=0):
     f = C['force'].get(' '.join(path))
     if f in legal: v = L.get(f, None); v = co.cp(b, f) if v is None else v; return f, v, 'set', best - v
     if best > 9000: s = max(L, key=L.get); return s, L[s], 'best', 0
+    for s in C['setup'][:6] if C.get('like') else ():      # one plan above everything: the first moves of the set-up come before his own habits when they cost little
+        if s in legal and s not in path_own(path, C) and fits(b, s, C['id']):
+            v = L[s] if s in L else co.cp(b, s)
+            if best - v <= min(C['like'], 110 - spent): return s, v, 'set-up', best - v
     h = H.get(key(b)) or {}; n = sum(h.values())
     if h:
         s = max(h, key=h.get)
@@ -70,7 +75,7 @@ def grow(b, path, no, reach, C, co, ex, H, st, spent=0):
     M = ex.ask(b); tot = sum(n for _, n in M); out = []; me = not b.turn
     if tot < 150: R = [(co.look(b, 1)[0][0], None, False)]
     else:
-        lim = C['first'] if no == 0 else SHARE.get(no, .34); cap = CAP.get(no, 1); R = [(s, n / tot, False) for s, n in M if n / tot >= lim][:cap] or [(M[0][0], M[0][1] / tot, False)]
+        sm = C.get('small'); lim = (max(C['first'], .04) if sm else C['first']) if no == 0 else (SMALL if sm else SHARE).get(no, .34); cap = (SCAP if sm else CAP).get(no, 1); R = [(s, n / tot, False) for s, n in M if n / tot >= lim][:cap] or [(M[0][0], M[0][1] / tot, False)]
         base = -co.look(b, 1)[0][1]
         for s, n in M[:9]:
             if any(s == r[0] for r in R) or n / tot < .055 or len(R) >= cap + 1: continue
