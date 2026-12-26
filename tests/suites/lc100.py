@@ -187,6 +187,7 @@ with sync_playwright() as p:
     c, pg, calls, box = fresh(br, 390, 844, True, 'acc-pay', hash='#account', contrib={'ok': True, 'paying': True, 'enabled': False, 'chesscom': '', 'lichess': ''})
     pg.wait_for_timeout(1800)
     out('opt-in, paying [box unchecked, button off]', pg.evaluate("(() => { const b = document.querySelector('[data-lc100-contrib]'); return [b.querySelector('[data-lc100-cok]').checked, b.querySelector('[data-lc100-c=\"on\"]').disabled, b.querySelector('.lc100-ok span').textContent]; })()"))
+    unfold(pg)
     pg.fill('[data-lc100-contrib] [name=cc]', 'Anna_Chess')
     tap(pg, "document.querySelector('[data-lc100-cok]').click()"); tap(pg, "document.querySelector('[data-lc100-c=\"on\"]').click()", 1200)
     cs = [x[1] for x in calls if x[0] == 'lc100_contrib_set']

@@ -14,7 +14,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/home.mp3",
-      "text_hash": "e7252a9da4bcad40"
+      "text_hash": "8c54b9197fbd577e"
     },
     {
       "feature_id": "learn-mspc",
@@ -126,7 +126,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/learn.mp3",
-      "text_hash": "85717948b15f7438"
+      "text_hash": "fd458144300aca9b"
     },
     {
       "feature_id": "openings",
@@ -294,7 +294,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/peer.mp3",
-      "text_hash": "bd09ee083955a8c7"
+      "text_hash": "9564e5148f3623b7"
     },
     {
       "feature_id": "srs",
@@ -364,7 +364,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/quests.mp3",
-      "text_hash": "c032de9df9bc3366"
+      "text_hash": "1a1e30a34d3370c0"
     },
     {
       "feature_id": "rivals",
@@ -392,7 +392,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/leaderboard.mp3",
-      "text_hash": "5c4dc4e7faef8106"
+      "text_hash": "51f34d3d378d671f"
     },
     {
       "feature_id": "ranked",
@@ -476,7 +476,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/about.mp3",
-      "text_hash": "4d76e388b77cf069"
+      "text_hash": "9fded8cfde199f66"
     },
     {
       "feature_id": "live",
@@ -490,7 +490,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/live.mp3",
-      "text_hash": "9b3da10848bfbe4e"
+      "text_hash": "ad5b396a098b1613"
     },
     {
       "feature_id": "creators",
@@ -504,7 +504,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/creators.mp3",
-      "text_hash": "a8d8599ad2473eb9"
+      "text_hash": "fe192e88906a2025"
     },
     {
       "feature_id": "privacy",
@@ -518,7 +518,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/privacy.mp3",
-      "text_hash": "193a57157ab920e8"
+      "text_hash": "4f10f29c029c3422"
     },
     {
       "feature_id": "system",
