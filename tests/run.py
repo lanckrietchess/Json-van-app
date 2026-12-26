@@ -2296,7 +2296,7 @@ EXPECT['r9134'] = [re.escape(x) for x in [
 ]]
 # r9135 (9.132.0, LC186): one link, the app does the rest, the first month at the end of it; paying without an account; the Review link page with both ways
 EXPECT['r9138'] = [   # 9.135.0: today's session, the calm pages, one step at a time
-  "S1\\ the\\ start\\ page\\ \\[hello,\\ this\\ week,\\ the\\ three\\ parts,\\ one\\ button,\\ no\\ banner\\ above\\ it\\]:\\ \\['Good\\ (morning|afternoon|evening),\\ Anna\\?',\\ '0\\ of\\ 3\\ this\\ week',\\ 'Think,Theory,Trim',\\ 'Start\\ today’s\\ session',\\ True\\]",
+  "S1\\ the\\ start\\ page\\ \\[hello,\\ this\\ week,\\ the\\ three\\ parts,\\ one\\ button,\\ no\\ banner\\ above\\ it\\]:\\ \\['Good\\ morning,\\ Anna',\\ '0\\ of\\ 3\\ this\\ week',\\ 'Think,Theory,Trim',\\ 'Start\\ today’s\\ session',\\ True\\]",
   'S1b\\ one\\ thing\\ to\\ do\\ on\\ the\\ first\\ screen\\ \\[filled\\ buttons,\\ sideways\\]:\\ \\[1,\\ 0\\]',
   "S2\\ it\\ opens\\ the\\ first\\ part,\\ with\\ one\\ quiet\\ row\\ at\\ the\\ bottom\\ \\[where,\\ the\\ row,\\ on\\ the\\ screen\\]:\\ \\['\\#steps',\\ '1\\ of\\ 3\\ ·\\ Think\\ M:\\ see\\ what\\ they\\ threaten',\\ True\\]",
   'S3\\ the\\ round\\ is\\ over\\ and\\ the\\ part\\ is\\ done\\ by\\ itself\\ \\[before,\\ after\\]:\\ \\[False,\\ True\\]',
