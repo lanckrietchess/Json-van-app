@@ -92,6 +92,18 @@ def f(x, m): return (x.b.king(True), x.b.king(False)) == (sq(m[1]), sq(m[2])) an
 def f(x, m): a, b = list(x.b.pieces(3, True)), list(x.b.pieces(3, False)); return len(a) == 1 == len(b) and (F(a[0]) + K(a[0])) % 2 != (F(b[0]) + K(b[0])) % 2
 @rule(r'This is a Carlsbad structure: ' + C + r' has two pawns against three on the queenside and plays the minority attack \(b[1-8]-b[1-8]\) to create a weakness\.')
 def f(x, m): c = col(m[1]); n = lambda c: sum(len(x.on(c, i)) for i in (0, 1, 2)); return n(c) == 2 and n(not c) == 3
+# the alarm signals of the coach card (LC61.ALARM): what each of them says, on the board
+def alarm(x, i, L):
+    me, op = x.me, not x.me; at = [sq(s) for s in L]; val = lambda s: V[x.b.piece_type_at(s)] or 99; w, b = x.b.king(True), x.b.king(False)
+    if i == 'loose': return bool(at) and all(x.b.attackers(not x.b.color_at(s), s) and (not x.b.attackers(x.b.color_at(s), s) or min(val(a) for a in x.b.attackers(not x.b.color_at(s), s)) < val(s)) for s in at)
+    if i == 'tension': return sum(len([t for t in x.b.attacks(s) if x.b.color_at(t) is (not x.b.color_at(s))]) for s in x.b.piece_map()) >= 2
+    if i == 'closed': return sum(x.b.piece_at(s + 8) == chess.Piece(1, False) for s in x.pawns(True) if 2 <= F(s) <= 5) >= 2
+    if i == 'outpost': return all(x.b.color_at(s) == op and x.b.piece_type_at(s) in (2, 3) and x.held(op, s) and not x.chase(me, s) for s in at) and bool(at)
+    if i == 'king':
+        k = x.b.king(me); fs = [f for f in (F(k) - 1, F(k), F(k) + 1) if 0 <= f <= 7]; return at == [k] and bool(x.b.pieces(5, op)) and sum(any(rel(me, q) > rel(me, k) for q in x.on(me, f)) for f in fs) <= len(fs) - 2
+    if i == 'passed': return all(x.b.piece_at(s) == chess.Piece(1, op) and rel(op, s) >= 5 and not any(abs(F(q) - F(s)) <= 1 and rel(op, q) > rel(op, s) for q in x.pawns(me)) for s in at) and bool(at)
+    if i == 'opposite': return (F(w) <= 2 and F(b) >= 5 or F(b) <= 2 and F(w) >= 5) and bool(x.b.pieces(5, True)) and bool(x.b.pieces(5, False)) and rel(True, w) <= 2 and rel(False, b) <= 2
+    return False
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, 'tests', 'fixtures', 'coach', 'mistakes.json'); out = tempfile.mktemp('.json')
     subprocess.run(['node', os.path.join(R, 'tests', 'coach_board_run.js'), src, out], check=True); D = json.load(open(out, encoding='utf-8')); n = bad = 0; miss = collections.Counter(); wrong = collections.defaultdict(list)
@@ -102,6 +114,12 @@ def main():
             n += 1; hit = [(m, f) for rx, f in RULES for m in [rx.match(t)] if m]
             if not hit: miss[re.sub(r'[a-h][1-8]', 'sq', t)] += 1; bad += 1; continue
             if not any(f(x, m) for m, f in hit): bad += 1; wrong[i].append((d['fen'], d['side'], t))
+    na = 0
+    for d in D:
+        for i, L in d.get('al') or []:
+            na += 1
+            if not alarm(B(d['fen'], d['side']), i, L or []): bad += 1; wrong['alarm ' + i].append((d['fen'], d['side'], str(L)))
+    print('%d alarm signals' % na)
     print('%d positions, %d sentences, %d not true or unknown' % (len(D), n, bad))
     for t, k in miss.most_common(8): print('  no rule (%d): %s' % (k, t[:200]))
     for i, L in wrong.items(): print('  %s: %d' % (i, len(L))); [print('     ', *z) for z in L[:3]]

@@ -152,10 +152,10 @@
   const ALARM={
     tension:{label:"High tension",say:"Many pieces and pawns attack each other. One capture, pin or fork can change everything.",ask:"Which capture or pawn break is available to both sides right now?",letter:"M"},
     closed:{label:"Closed centre",say:"The centre pawns are locked, so the game is decided on the wings by manoeuvres and pawn breaks.",ask:"Which pawn break opens the position for me, and which for them?",letter:"S"},
-    outpost:{label:"Enemy outpost",say:"An enemy knight or bishop sits on a square that none of your pawns can ever attack.",ask:"How can I trade it or take away its support?",letter:"S"},
-    loose:{label:"Loose piece",say:"A piece has no defender or can be won by a smaller piece.",ask:"Which of my pieces is undefended, and which of theirs?",letter:"S"},
-    king:{label:"Exposed king",say:"There is no pawn cover in front of a king while heavy pieces are still on the board.",ask:"What check or open line can they use against my king?",letter:"P"},
-    passed:{label:"Advanced passed pawn",say:"A pawn with no opposing pawn in front or beside it is close to promotion.",ask:"Can I stop it with a piece in front of it, or is it faster to attack?",letter:"P"},
+    outpost:{label:"Enemy outpost",say:"An enemy knight or bishop sits on a square that none of your pawns can attack as they stand now.",ask:"How can I trade it or take away its support?",letter:"S"},
+    loose:{label:"Loose piece",say:"A piece is attacked and has no defender, or a smaller piece attacks it.",ask:"Which of my pieces is undefended, and which of theirs?",letter:"S"},
+    king:{label:"Exposed king",say:"There is hardly any pawn cover in front of your king, and their queen is still on the board.",ask:"What check or open line can they use against my king?",letter:"P"},
+    passed:{label:"Advanced passed pawn",say:"They have a pawn far up the board, and no pawn of yours stands in its way.",ask:"Can I stop it with a piece in front of it, or is it faster to attack?",letter:"P"},
     opposite:{label:"Opposite-side castling",say:"The kings sit on opposite wings: both sides attack, and every tempo counts.",ask:"Who is faster: my pawn storm or theirs?",letter:"C"}
   };
   const FILES="abcdefgh";
@@ -172,7 +172,9 @@
     const step=(dr,df,slide)=>{let rr=r+dr,ff=f+df;while(on(rr,ff)){out.push([rr,ff]);if(b[rr][ff]||!slide)break;rr+=dr;ff+=df}};
     if(p.t==="p"){const d=p.c==="w"?-1:1;[-1,1].forEach(df=>{if(on(r+d,f+df))out.push([r+d,f+df])})}
     else if(p.t==="n")[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(m=>{if(on(r+m[0],f+m[1]))out.push([r+m[0],f+m[1]])});
-    else if(p.t==="k")for(let dr=-1;dr<=1;dr++)for(let df=-1;df<=1;df++)if(dr||df)step(dr,df,false);
+    /* 9.138.0: the braces matter. Without them the "else" below belonged to if(dr||df), so queens, rooks and bishops attacked nothing here: a piece that a rook
+       defends was called loose, and the alarms on the coach card were often wrong. tests/coach_board.test.py checks every alarm on the board now */
+    else if(p.t==="k"){for(let dr=-1;dr<=1;dr++)for(let df=-1;df<=1;df++)if(dr||df)step(dr,df,false)}
     else{
       if(p.t!=="b")[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>step(d[0],d[1],true));
       if(p.t!=="r")[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(d=>step(d[0],d[1],true));
@@ -240,7 +242,8 @@
     }
     /* opposite-side castling */
     const kw=findKing(b,"w"),kb=findKing(b,"b");
-    if(kw&&kb&&((kw.f<=2&&kb.f>=5)||(kw.f>=5&&kb.f<=2)))add("opposite",[]);
+    /* 9.138.0: only with the queens on and both kings still at home: two kings far apart in a rook ending are no race */
+    const qs=c=>b.some(row=>row.some(p=>p&&p.t==="q"&&p.c===c));if(kw&&kb&&((kw.f<=2&&kb.f>=5)||(kw.f>=5&&kb.f<=2))&&kw.r>=6&&kb.r<=1&&qs("w")&&qs("b"))add("opposite",[]);
     return out;
   }
   function findKing(b,c){for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];if(p&&p.t==="k"&&p.c===c)return{r:r,f:f}}return null}
