@@ -39,7 +39,8 @@ const LC119=(()=>{
     });
     return dbp;
   }
-  async function tx(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction("games",mode),s=t.objectStore("games");let out;try{out=fn(s)}catch(e){rej(e);return}t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)})}
+  let REV=0;   /* goes up with every write: LC126 reads the games again as soon as something changed */
+  async function tx(mode,fn){if(mode==="readwrite")REV++;const d=await db();return new Promise((res,rej)=>{const t=d.transaction("games",mode),s=t.objectStore("games");let out;try{out=fn(s)}catch(e){rej(e);return}t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)})}
   const all=()=>tx("readonly",s=>s.getAll()).then(r=>Array.isArray(r)?r:[]).catch(()=>[]);
   const getOne=id=>tx("readonly",s=>s.get(id)).catch(()=>null);
   const putMany=list=>tx("readwrite",s=>{list.forEach(x=>s.put(x));return{result:list.length}}).catch(e=>{console.error("lc119 store",e);return 0});
@@ -409,6 +410,6 @@ const LC119=(()=>{
   }
   function afterRender(r){try{addButtons(r);paintPill();[400,1500,3500].forEach(ms=>setTimeout(()=>{try{if(route()===r)addButtons(r)}catch(e){}},ms))}catch(e){}}
   return{init:init,afterRender:afterRender,mount:mount,run:run,autoSync:autoSync,apply:apply,version:VERSION,
-    _t:{splitPgn:splitPgn,sideOf:sideOf,fromPgn:fromPgn,summarise:summarise,profile:profile,points:points,hash:hash,all:all,addGames:addGames,clearAll:clearAll,st:st,put:put,chesscom:chesscom,lichess:lichess,stop:()=>{stopNow=true}}};
+    _t:{rev:()=>REV,splitPgn:splitPgn,sideOf:sideOf,fromPgn:fromPgn,summarise:summarise,profile:profile,points:points,hash:hash,all:all,addGames:addGames,clearAll:clearAll,st:st,put:put,chesscom:chesscom,lichess:lichess,stop:()=>{stopNow=true}}};
 })();
 /*@@end lc119*/

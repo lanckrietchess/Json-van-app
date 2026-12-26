@@ -294,8 +294,8 @@ const LC126=(()=>{
   }
   let profC={at:0,P:null};
   async function profile(){
-    if(profC.P&&Date.now()-profC.at<60e3)return profC.P;
-    try{if(typeof LC119==="undefined")return null;const g=await LC119._t.all();const P=LC119._t.profile(g);profC={at:Date.now(),P:P};return P}catch(e){return null}
+    const r=typeof LC119!=="undefined"&&LC119._t.rev?LC119._t.rev():0;if(profC.P&&profC.r===r&&Date.now()-profC.at<60e3)return profC.P;
+    try{if(typeof LC119==="undefined")return null;const g=await LC119._t.all();const P=LC119._t.profile(g);profC={at:Date.now(),P:P,r:r};return P}catch(e){return null}
   }
   function phaseOf(P){if(!P||!P.ph)return"";const ph=P.ph,k=Object.keys(ph).sort((a,b)=>ph[b]-ph[a])[0];return ph[k]>0?k:""}
   async function recommendation(){

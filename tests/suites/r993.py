@@ -110,7 +110,7 @@ with sync_playwright() as p:
       const s = new Set(); let bad = 0; for (let d = 0; d < 20; d++) { const x = LC124._t.dailyPick(L, { free: 1 }, 4, d); s.add(x.id); if (x.tree === 'free' || +x.lvl > 4) bad++; } return [s.size > 3, bad]; })()"""))
     out('F5 card on Theory > Openings [card, line button, chapter links]', pg.evaluate("[!!document.querySelector('[data-lc124-card]'), !!document.querySelector('[data-lc124-line]'), document.querySelectorAll('[data-lc124-ch]').length >= 3]"))
     tid = pg.evaluate("LC124.today().id")
-    pg.click('[data-lc124-line]'); pg.wait_for_timeout(1800)
+    unfold(pg); pg.click('[data-lc124-line]'); pg.wait_for_timeout(1800)
     out('F6 the line opens [trainer line, mode]', pg.evaluate("[App.ui.op.lineId === %s, App.ui.op.screen, App.ui.op.mode]" % _json.dumps(tid)))
     out('F7 phone [overflow-x]', pg.evaluate(OVER))
     c.close()

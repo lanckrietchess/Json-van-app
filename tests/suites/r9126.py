@@ -191,7 +191,7 @@ with sync_playwright() as p:
     c, pg = ctx(br, 'del')
     start(pg, [OLD, CFG140(False), SESS('newtok', 'player@example.com'), SEED], APP + '#account', 4000)
     pg.evaluate("LC36.account.reload = () => { window.__reloaded = 1 }; undefined")
-    out('D1 the panel on #account', 'Removes you from our servers and from this device' in pg.evaluate(TXT('[data-lc36-acct]')))
+    unfold(pg); out('D1 the panel on #account', 'Removes you from our servers and from this device' in pg.evaluate(TXT('[data-lc36-acct]')))
     openDel(pg); t = pg.evaluate(TXT('.sheet-wrap'))
     out('D2 the window [messages and Kids named, payment records kept, a subscription goes on, the way to stop it, the button is off]', ['your messages with Kyenzo in the app' in t, 'your child’s progress' in t, 'records of payments, licences and withdrawals' in t, 'Deleting your account does not stop it' in t, pg.evaluate(HAS('[data-lc36-sub]')), pg.evaluate("document.querySelector('[data-lc36-delgo]').disabled")])
     S['del'] = {'ok': False, 'error': 'server'}; goDel(pg)
