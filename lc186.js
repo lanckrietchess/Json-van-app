@@ -98,7 +98,7 @@ const LC186=(()=>{
   function example(M,leak){const l=(M&&M.mistakes||[]).filter(m=>m.fen&&m.from&&m.to);return l.filter(m=>leak&&m.k===leak.k)[0]||l[0]||null}
   const FAQ=[["What do I pay today?",p=>p.days?"Nothing. You get "+p.days+" free days first. After that your first month costs "+p.first+", then "+p.std+" a month until you cancel.":p.first+" for your first month. After that "+p.std+" a month until you cancel."],
     ["What if it is not for me?",p=>(p.days?"Cancel in the app before the free days end and you pay nothing. ":"Cancel in the app any time. ")+"And in the first 14 days after you start you get all your money back."],
-    ["How much time does it take?",()=>"About ten minutes a day. Rather three longer sessions a week? That works too, you pick your days in the app."],
+    ["How much time does it take?",()=>"Three times a week, about twenty minutes. The app says what to do each time. A little every day works too."],
     ["And without Pro?",()=>"Your game reviews and this schedule stay free. You train on the free part of every course and three positions from my games a day."]];
 
   /* ================= drawing ================= */

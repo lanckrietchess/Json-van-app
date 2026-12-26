@@ -38,6 +38,10 @@ try { if (!localStorage.getItem('lc-hub-v2')) localStorage.setItem('lc-hub-v2', 
 window.__cls = 0; window.__shifts = [];
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (!e.hadRecentInput) { window.__cls += e.value; window.__shifts.push([Math.round(performance.now()), +e.value.toFixed(4)]); } } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
 """
+# 9.135.0 (LC188, LC189): the suites see the calm pages, as a player does. A row that a test needs open: unfold(pg). A suite about the older arrangement itself
+# (the banner of LC88 on every page) starts with INIT += INIT_OLD.
+INIT_OLD="try { localStorage.setItem('lc189-off', '1'); localStorage.setItem('lc188-off', '1'); } catch (e) {}\n"
+def unfold(pg, sel='#view'): pg.evaluate("s => { document.querySelectorAll(s + ' details.lc189-f').forEach((d) => { d.open = true; }); }", sel); pg.wait_for_timeout(120)
 errs=[]
 def mkctx(browser, w, h, mobile=False):
     c=browser.new_context(viewport={'width':w,'height':h}, is_mobile=mobile, has_touch=mobile, device_scale_factor=1)

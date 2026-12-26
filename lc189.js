@@ -78,14 +78,16 @@ const LC189=(()=>{
     if(!Q("[data-lc189-steps]",g)){const a=D.createElement("a");a.className="lc189-row";a.href="#steps";a.setAttribute("data-lc189-steps","");a.innerHTML="<span><b>One step at a time</b><small>Train only M, S, P or C, five positions a round</small></span>"+ic("chevron-right");g.appendChild(a)}
   }
   /* Account: the plan and the name stay open, everything else is a row with its own title */
+  const signIn=x=>{const y=!!Q("[data-lc39-google]",x)&&!!Q(".lc39-gate",x);if(y)x.classList.add("lc189-in1");return y};   /* somebody who is not signed in: that card stays open, on top */
   const KEEP=/lc72-perks|lc45-plan|lc79-plan|lc160|lc182|lc173|lc155|lc113|lc99/;
   function account(v){
     const pg=Q("#v6-page",v),hero=pg&&Q(".v6-hero3",pg),bd=pg&&Q("#v6-body",pg);
     if(bd&&!bd.closest("details.lc189-f")){const w=D.createElement("div");bd.parentNode.insertBefore(w,hero||bd);if(hero)w.appendChild(hero);w.appendChild(bd);let lv="";try{lv=LC61.getUserLevel().long}catch(e){}fold(w,"My level and ranks",lv,"ranks")}
-    const L=QA(":scope>section,:scope>.panel,:scope>details",v).filter(x=>!x.closest(".lc189-f")&&!x.classList.contains("lc189-g")&&!KEEP.test(x.className));if(!L.length)return;
+    const L=QA(":scope>section,:scope>.panel,:scope>details",v).filter(x=>!x.closest(".lc189-f")&&!x.classList.contains("lc189-g")&&!KEEP.test(x.className)&&!signIn(x));if(!L.length)return;
     const g=group(v,"acc","",null);
     L.forEach((x,i)=>{const h=Q("h2,h3",x);if(!h||h.closest("details"))return;const t=h.cloneNode(true);QA("button,.lc29-q,.lc85-fb,small,i",t).forEach(y=>y.remove());const n=String(t.textContent||"").replace(/\s+/g," ").trim();if(!n||n.length>44)return;
       const d=fold(x,n,"","acc:"+n);if(d){h.classList.add("lc189-hid");g.appendChild(d)}});
+    const del=Q('[data-lc189-f="acc:Delete my account"]',g);if(del&&g.lastElementChild!==del)g.appendChild(del);
   }
 
   /* ================= letters and boards ================= */
@@ -126,9 +128,11 @@ const LC189=(()=>{
     const c=t.closest("[data-lc189-ch]");if(c&&t.closest('[aria-expanded]')===Q("[aria-expanded]",c)&&!t.closest("button,a"))toggle(c);
   }
   function key(e){if(e.key!=="Enter"&&e.key!==" ")return;const h=e.target&&e.target.matches&&e.target.matches("[data-lc189-ch] [aria-expanded][role=button]")?e.target:null;if(h){e.preventDefault();toggle(h.closest("[data-lc189-ch]"))}}
+  /* a badge for having an account ("Status unlocked: OG") is no reason for confetti over the page: it goes to the bell, the badge is theirs either way */
+  function quietBadges(){try{if(typeof Celebrate==="undefined"||Celebrate.__lc189||typeof Celebrate.badge!=="function")return;const f=Celebrate.badge;Celebrate.__lc189=1;Celebrate.badge=function(t,x){if(/^Status unlocked/.test(String(t||""))&&typeof Quiet!=="undefined"){try{Quiet.push("badge",String(t),String(x||""))}catch(e){}return}return f.apply(this,arguments)}}catch(e){}}
   let wired=false;
   function init(){
-    if(wired||!D)return;wired=true;if(off())return;D.documentElement.classList.add("lc189");wear();
+    if(wired||!D)return;wired=true;if(off())return;D.documentElement.classList.add("lc189");wear();quietBadges();
     const s=D.createElement("style");s.id="lc189-css";s.textContent=CSS;D.head.appendChild(s);D.addEventListener("click",click);D.addEventListener("keydown",key);
     const v=Q("#view");if(v&&W.MutationObserver){mo=new MutationObserver(soon);mo.observe(v,{childList:true,subtree:true})}
   }
@@ -149,7 +153,7 @@ html.lc189 .lc85-fb{display:none}
 html.lc189 #lc30-xp{display:none}html.lc189{--head:118px}@media(max-width:640px){html.lc189{--head:66px}}
 html.lc189 .n5-tab,html.lc189 #tabs *{animation:none!important}html.lc189[data-lc39-grp] .n5-tab[data-n5]{box-shadow:none!important}
 html.lc189 #tabs .lc84-pulse,html.lc189 .lc84-pulse,html.lc189 .is-pulse{box-shadow:none!important;animation:none!important}
-html.lc189 #v6-page.v6-page{padding-bottom:0;margin-bottom:0}html.lc189 #v6-page+.lc189-g{margin-top:0}html.lc189 .lc95-tag,html.lc189 .lc145-snav>.lc145-k{display:none}html.lc189 .lc145-snav{padding:0;margin:0 0 18px;border:0;background:none}html.lc189 .lc145-snav a{color:var(--fog)}html.lc189 .lc145-snav a.is-on{background:var(--raised);color:var(--chalk)}.lc189-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:10px 6px 10px 2px;border-top:1px solid var(--hair);color:var(--chalk);text-decoration:none}.lc189-row b{display:block;font-weight:600}.lc189-row small{color:var(--fog);font-size:13.5px}.lc189-row i{color:var(--fog);font-size:13px}.lc189-g{display:grid;margin:26px 0 0;min-width:0}.lc189-g:empty{display:none}.lc189-gt{margin:0 0 4px;font-size:15px!important;font-weight:600!important;color:var(--fog);letter-spacing:0}
+html.lc189 #v6-page.v6-page{padding-bottom:0;margin-bottom:0}html.lc189 #view.lc160-account>.lc189-in1{order:-1;margin:0 0 20px}html.lc189 #v6-page+.lc189-g{margin-top:0}html.lc189 .lc95-tag,html.lc189 .lc145-snav>.lc145-k{display:none}html.lc189 .lc145-snav{padding:0;margin:0 0 18px;border:0;background:none}html.lc189 .lc145-snav a{color:var(--fog)}html.lc189 .lc145-snav a.is-on{background:var(--raised);color:var(--chalk)}.lc189-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:10px 6px 10px 2px;border-top:1px solid var(--hair);color:var(--chalk);text-decoration:none}.lc189-row b{display:block;font-weight:600}.lc189-row small{color:var(--fog);font-size:13.5px}.lc189-row i{color:var(--fog);font-size:13px}.lc189-g{display:grid;margin:26px 0 0;min-width:0}.lc189-g:empty{display:none}.lc189-gt{margin:0 0 4px;font-size:15px!important;font-weight:600!important;color:var(--fog);letter-spacing:0}
 .lc189-f{border-top:1px solid var(--hair);min-width:0}.lc189-g>.lc189-f:last-child{border-bottom:1px solid var(--hair)}
 .lc189-f>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:10px 2px;cursor:pointer;list-style:none}.lc189-f>summary::-webkit-details-marker{display:none}
 .lc189-f>summary span{min-width:0}.lc189-f>summary b{display:block;font-weight:600;line-height:1.35}.lc189-f>summary small{display:block;color:var(--fog);font-size:14px;line-height:1.4}

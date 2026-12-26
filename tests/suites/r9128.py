@@ -86,7 +86,7 @@ with sync_playwright() as p:
     # ---------- D. Account ----------
     del P6['calls'][:]
     c, pg = app('acc', '#account', FREE, name='nobody', chess=none); SW = "[...document.querySelectorAll('[data-lc166-k]')].map(x => x.getAttribute('data-lc166-k') + ':' + x.checked)"
-    pg.wait_for_selector('.lc166-sw', timeout=15000); a = pg.evaluate(SW); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(1500); s = last('lc166_sub') or {'p': {}}
+    pg.wait_for_selector('.lc166-sw', timeout=15000, state='attached'); unfold(pg); a = pg.evaluate(SW); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(1500); s = last('lc166_sub') or {'p': {}}
     out('D1 the switches [off at first; one tap on "Messages from Kyenzo" asks the browser and switches only that one on]', [a, pg.evaluate("window.__push().asked"), [s['p'].get('games'), s['p'].get('messages')], pg.evaluate(SW)])
     pg.evaluate("document.querySelector('[data-lc166-acc]').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/r9128_account.png')
     pg.locator('.lc166-sw').nth(0).click(); pg.wait_for_timeout(900); s = last('lc166_sub'); b = [[s['p'].get('games'), s['p'].get('messages')], pg.evaluate("window.__push().asked")]
