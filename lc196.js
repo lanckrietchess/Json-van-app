@@ -1,7 +1,7 @@
 /*@@module lc196*/
 /* LC196 (9.137.0, asked by Kyenzo on 26 Dec 2026): two small things around the opening courses.
    1. One card per opening: the idea, where every piece goes, the middlegame it leads to and the one question to ask, with the position it is about (data/opening-cards.json; the
-      positions are positions of the course, checked by tests/lc196_unit.test.js). It is the first row above the chapters.
+      positions are positions of the course, checked by tests/course_moves.test.py). It is the first row above the chapters.
    2. After a level is learned: five positions from my own games in that opening (LC105's list), so the opening ends in real chess (LC67 shows the button). */
 const LC196=(()=>{
   "use strict";
