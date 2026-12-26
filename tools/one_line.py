@@ -9,8 +9,16 @@ The other moves leave, with what came after them; a chapter that loses its last 
 Run: python3 tools/one_line.py --games <folder with games-*.json> [--write]   Report: tools/one_line_report.md. Needs python-chess and Stockfish."""
 import argparse, collections, glob, json, os, re, chess, chess.engine
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ap = argparse.ArgumentParser(); ap.add_argument('--games', required=True); ap.add_argument('--write', action='store_true'); ap.add_argument('--depth', type=int, default=20); ap.add_argument('--sf', default='/usr/games/stockfish'); ap.add_argument('--content', default=os.path.join(ROOT, 'content.json'))
-KEEP = {   # decided by hand, with the reason
+BY_HAND = {   # decided by hand, from Kyenzo's own notes in the course: position after these moves -> (move, why)
+ 'e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3': ('e6', 'his note: our choice, the same structure as the Semi-Slav'),
+ 'd4 c6 c4 d5 Nc3 Nf6 Nf3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 Bb7 a3': ('Bd6', 'his note: now standard, better than the older 9...b4'),
+ 'd4 d6 Nf3 Nf6 e3 g6': ('Nbd2', 'the same plan as against every other ...g6: Nbd2 and then e4'),
+ 'd4 d5 Nf3 e6 e3 Nf6 Bd3 Be7': ('O-O', 'Stockfish likes it better and there is more study behind it; c3 follows right after'),
+ 'd4 c6 c4 d5 Nc3 Nf6 Nf3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bb3': ('Bb7', 'the same move as against 8.Bd3 and 8.Be2'),
 }
+def after(line):
+    b = chess.Board(); [b.push_san(x) for x in line.split()]; return ' '.join(b.fen().split(' ')[:4])
+KEEP = {after(k): v for k, v in BY_HAND.items()}
 def kids(n): return n.get('c') or []
 def key(b): return ' '.join(b.fen().split(' ')[:4])
 def num(p): return ' '.join((str(i // 2 + 1) + '.' if i % 2 == 0 else '') + m for i, m in enumerate(p))
@@ -51,6 +59,8 @@ def main():
         if not pick: pick = max(good, key=lambda s: multi[k][s][0]); why = 'the longest study' if len(good) > 1 else 'the others are weaker'
         out[k] = pick; rep.append((k[0], num(at[k][0]), pick, why, {s: (ev[s], h[s], multi[k][s][0]) for s in ev}))
     E.quit(); gone = collections.Counter(); left = []
+    # a kept move with (almost) nothing behind it, while the move that leaves had more: tools/stronger.py plays those a few moves further
+    json.dump([{'tree': multi[k][out[k]][1][0][0], 'path': multi[k][out[k]][1][0][1]} for k in multi if multi[k][out[k]][0] <= 3 and max(v[0] for v in multi[k].values()) >= multi[k][out[k]][0] + 3 and len(at[k][0]) <= 24], open(os.path.join(ROOT, 'tools', 'one_line_stubs.json'), 'w'), indent=0)
     def prune(L, b, t, me):
         r = []
         for n in L:
