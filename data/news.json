@@ -1,10 +1,14 @@
 {
  "about": "What's new for players (LC199), newest first: one plain sentence per update. The first one of the newest version is shown on the start page.",
  "items": [
+  {"v": "9.138.0", "d": "2026-12-27", "t": "The bot plays like a person of the rating you pick now, mistakes included.", "href": "#bot"},
   {"v": "9.138.0", "d": "2026-12-27", "t": "Guess my move: sit in my chair, in a game I won.", "href": "#guess"},
-  {"v": "9.138.0", "d": "2026-12-27", "t": "Every middlegame and endgame lesson has one goal now, and its last position is the test.", "href": "#middlegame"},
+  {"v": "9.138.0", "d": "2026-12-27", "t": "Three small new courses: the London, the Bird and the Dutch.", "href": "#openings"},
   {"v": "9.138.0", "d": "2026-12-27", "t": "See which opening costs you points, and where your clock goes.", "href": "#system"},
-  {"v": "9.137.0", "d": "2026-12-27", "t": "Give a friend a month of Pro, and you get a month too.", "href": "#refer"},
+  {"v": "9.138.0", "d": "2026-12-27", "t": "Every middlegame and endgame lesson has one goal now, and its last position is the test.", "href": "#middlegame"},
+  {"v": "9.138.0", "d": "2026-12-27", "t": "The Elo race goes on: every season somebody wins free Pro.", "href": "#race"},
+  {"v": "9.138.0", "d": "2026-12-27", "t": "Give a friend a month of Pro, and you get a month too.", "href": "#refer"},
+  {"v": "9.138.0", "d": "2026-12-27", "t": "Without a connection your courses, your mistakes and the bot keep working.", "href": "#community"},
   {"v": "9.135.0", "d": "2026-12-26", "t": "One button for today: Start today’s session, about 15 minutes.", "href": "#community"},
   {"v": "9.135.0", "d": "2026-12-26", "t": "Train one step of MSPC at a time.", "href": "#steps"},
   {"v": "9.134.0", "d": "2026-12-26", "t": "A free lesson for the problem you have, each with a quick win.", "href": "/learn"}
