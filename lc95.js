@@ -270,7 +270,13 @@ const LC95=(()=>{
   function cardHTML(title,text,href,btn,intent){return'<a class="lc95-card" data-lc95-card href="'+href+'"'+(intent?" data-lc95-intent='"+E(JSON.stringify(intent))+"'":"")+'><span class="lc95-card-ic">'+ic("chess-king")+'</span><span><b>'+E(title)+"</b><small>"+E(text)+"</small></span><span class=\"lc95-card-go\">"+E(btn)+" "+ic("arrow-right")+"</span></a>"}
   async function entry(r){
     const v=Q("#view");if(!v||Q("[data-lc95-card]",v))return;
-    if(r==="openings"){const o=await loadOpenings();if(!o||!o.length||Q("[data-lc95-card]",v))return;const h=Q("h1",v);if(!h)return;const top=o.slice(0,3).map(x=>x.opening||x.eco).join(", ");
+    if(r==="openings"){const o=await loadOpenings();if(!o||!o.length)return;const top=o.map(x=>x.opening||x.eco).filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3).join(", ");
+      /* 9.135.1: a quiet row under More (LC189 makes that list a moment later). It stood as a loose line of links above the start button */
+      for(let i=0;i<14&&document.documentElement.classList.contains("lc189");i++){
+        if(routeName()!=="openings"||Q("[data-lc95-card]",v))return;const g=Q('[data-lc189-g="more"]',v);
+        if(g){g.insertAdjacentHTML("beforeend",'<a class="lc189-row" data-lc95-card href="#think" data-lc95-intent=\''+E(JSON.stringify({tab:"open",eco:String(o[0].eco).slice(0,2)}))+"'><span><b>My own games in these openings</b><small>"+E(top)+"</small></span>"+ic("chevron-right")+"</a>");return}
+        await new Promise(ok=>setTimeout(ok,300))}
+      const h=Q("h1",v);if(!h||Q("[data-lc95-card]",v))return;css();
       (h.closest("header")||h).insertAdjacentHTML("afterend",cardHTML("My own games in these openings",top+": the positions that decided my games.","#think","Open",{tab:"open",eco:String(o[0].eco).slice(0,2)}))}
   }
   let deb=0;

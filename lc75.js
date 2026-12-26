@@ -266,10 +266,11 @@ const LC75=(()=>{
   }
 
   /* ============ 4. Refer a Friend: give a month, get a month ============ */
+  let refNo=0;   /* 9.135.1: an answer that did not come is not asked again for five minutes (it was, seven times a second) */
   async function referCard(){
-    if(route()!=="refer"||!sess())return;const v=Q("#view");if(!v||Q("#lc75-ref",v))return;
+    if(route()!=="refer"||!sess()||Date.now()-refNo<3e5)return;const v=Q("#view");if(!v||Q("#lc75-ref",v))return;
     const box=document.createElement("section");box.id="lc75-ref";box.className="panel pad lc75-ref";v.insertAdjacentElement("afterbegin",box);
-    const r=await rpc("lc75_my_refcode",{});const d=r.data||{};if(!d.ok){box.remove();return}
+    const r=await rpc("lc75_my_refcode",{});const d=r.data||{};if(!d.ok){refNo=Date.now();box.remove();return}
     const link=(window.__lcSite||location.origin)+"/?ref="+d.code;
     box.innerHTML='<p class="lc75-tag">Give a month, get a month</p><h2>You both get a month of Pro on top.</h2><p class="small">Send your link to a chess friend. Every game review is free for them. When they pay their first month of Pro, they get the second one as a present, and you get a month too.</p><div class="lc75-link"><code>'+esc(link)+'</code><button type="button" class="btn btn-primary btn-sm" data-lc75="copy" data-u="'+esc(link)+'">Copy</button>'+(navigator.share?'<button type="button" class="btn btn-ghost btn-sm" data-lc75="share" data-u="'+esc(link)+'">Share</button>':"")+'</div><p class="small muted">'+(+d.invited||0)+" joined through your link"+(+d.months>0?" · "+d.months+(+d.months===1?" month":" months")+" of Pro earned":"")+". Up to twelve months a year.</p>";
   }
