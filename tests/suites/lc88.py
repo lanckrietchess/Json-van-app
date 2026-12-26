@@ -3,6 +3,7 @@
 # banner right under the navigation, showing exactly one step with at most two buttons. When that step is done the banner moves on to the
 # next one. On the quest board itself (#quests) the board is the step, so the banner steps aside; the ritual road waits until the quest
 # levels are done and then shows one step at a time. Two automatic sheets with the same title never stack.
+INIT += INIT_OLD   # the one banner on every page: since 9.135.0 it only shows on the start page
 GUIDES = "['#lc42-claim','#lc42-strip','#lc84-strip','#lc39-q','#lc71-road-done','[data-lc62-card]','#lc40-nudge','#lc45-banner','.lc71-mission','#lc19-banners','#lc69-road']"
 STATE = """(() => { const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; };
   const b = document.getElementById('lc88'), on = !!b && !b.hidden && vis(b);

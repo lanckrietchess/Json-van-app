@@ -101,6 +101,7 @@ with sync_playwright() as p:
         pg.evaluate("(() => { const t = document.querySelector('[data-lc153-today]'), c = document.querySelector('.lc153-tabs'); return !!(t && c && (t.compareDocumentPosition(c) & 4)); })()"),
         pg.evaluate("!!document.querySelector('[data-lc153-today] [data-lc126-homecard]')"),
         pg.evaluate("[...document.querySelectorAll('[data-lc153-todayb] > *')].filter(x => !x.children.length).every(x => getComputedStyle(x).display === 'none')")])
+    pg.evaluate("(() => { if (document.querySelector('[data-lc153-today]').classList.contains('is-min')) document.querySelector('[data-lc153-todaymin]').click(); })()"); pg.wait_for_timeout(200)   # 9.135.0: it starts folded under today's session
     pg.evaluate("document.querySelector('[data-lc153-todaymin]').click()"); pg.wait_for_timeout(300)
     k3a = pg.evaluate("getComputedStyle(document.querySelector('[data-lc153-todayb]')).display")
     pg.evaluate("location.hash = '#openings'"); pg.wait_for_timeout(800); pg.evaluate("location.hash = '#community'"); pg.wait_for_timeout(1500)

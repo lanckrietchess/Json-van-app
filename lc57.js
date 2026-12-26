@@ -141,7 +141,7 @@ const LC57=(()=>{
       else{const c=Q(".lc39-mailcard");if(c){c.removeAttribute("data-lc57h");paintCard()}}
       return;
     }
-    if(a==="gokey"){try{sheet&&sheet.close&&sheet.close()}catch(x){}try{location.hash="#account"}catch(x){}return}
+    if(a==="gokey"){try{sheet&&sheet.close&&sheet.close()}catch(x){}try{location.hash="#account";LC189.openRow("acc:Email updates")}catch(x){}return}
     if(a==="unsub"){if(await unsubscribe()){const c=Q(".lc39-mailcard");if(c){c.removeAttribute("data-lc57h");paintCard()}}return}
     if(a==="resend"){
       if(busy)return;busy=true;el.disabled=true;
