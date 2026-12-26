@@ -161,6 +161,7 @@ const LC161=(()=>{
     S.box.innerHTML='<p class="lc161-k">Done</p><h2>'+s.right+" of "+s.n+" right at the first try</h2><p>"+(s.fixed?plural(s.fixed,"mistake")+" fixed for good. ":"")+(s.right<s.n?"The ones you missed come back tomorrow, the others in 3 days.":"They come back in 3 days, to see if it sticks.")+" The real test is your next game.</p>"
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc161="play">'+ic("chess-knight")+" I’m going to play a game</button>"+(left.due?'<button type="button" class="btn btn-ghost" data-lc161="more">Fix '+Math.min(SET,left.due)+" more</button>":"")+'<a class="btn btn-ghost" href="#system">My training schedule</a></div>';
     const v=Q("#view");if(v)v.classList.remove("lc161-on");S=null;try{s.box.scrollIntoView({block:"start"})}catch(e){}
+    try{D.dispatchEvent(new CustomEvent("lc-part"))}catch(e){}   /* today's session (LC188): this part is done */
   }
 
   /* ================= under every Trim report ================= */

@@ -50,6 +50,9 @@ const LC88=(()=>{
     {id:"mission",sel:".lc71-mission",kind:"Mission",late:true}
   ];
   /* the floating LC19 stack goes too: its notes come through the banner, its "Quest level N unlocked" note is the banner's next step */
+  /* 9.135.0 (LC189): one guide, on the start page only. A purchase that waits, "keep this review", a level to claim and a note from the coach still show on every page;
+     the daily tour, the tips and the sales banners made way for today's session (LC188) */
+  const ALWAYS=/^(iab|paid|claim|note)$/,NEVER=/^(road2|quest|done|kick|hero|upgrade|mission)$/;
   const HIDE=SOURCES.filter(s=>s.sel).map(s=>"html.lc88-on "+s.sel).concat(["html.lc88-on #lc19-banners"]).join(",");
   const GUIDE_SHEET=".lc42-sheet,.lc84-sheet,.lc25-level";
   const graceNow=()=>{try{return typeof LC85!=="undefined"&&LC85.grace()}catch(e){return false}};
@@ -155,7 +158,7 @@ const LC88=(()=>{
       const on=document.documentElement.classList.contains("lc88-on");if(!on){busy=false;return}
       /* 9.85.0: LC113 leaves out sales steps for people who paid (window.__lcSkip) */
       const skip=id=>{try{return typeof window.__lcSkip==="function"&&window.__lcSkip(id)}catch(e){return false}};
-      const r=route(),list=SOURCES.map(s=>{if(skip(s.id)||(PLAN.test(r)&&NOPLAN.test(s.id)))return Object.assign({},s,{present:false});if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
+      const r=route(),calm=document.documentElement.classList.contains("lc189"),start=r==="home"||r==="community",list=SOURCES.map(s=>{if(skip(s.id)||(PLAN.test(r)&&NOPLAN.test(s.id))||(calm&&(NEVER.test(s.id)||(!start&&!ALWAYS.test(s.id)))))return Object.assign({},s,{present:false});if(s.model){const m=s.model();return Object.assign({},s,{m:m,present:!!m})}const el=Q(s.sel);return Object.assign({},s,{el:el,present:vis(el)&&!!(el.textContent||"").trim()})});
       const id=NOBAR.test(r)?"":pick(list,graceNow());
       const src=list.filter(s=>s.id===id)[0];
       /* a sheet on screen (a level-up, a guide, anything the player opened) is the one thing to look at: the banner waits behind it */

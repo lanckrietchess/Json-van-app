@@ -81,7 +81,8 @@ const LC162=(()=>{
     const fresh=mode==="run";rev=A.review;who=A.user;const b=box(true);if(!b)return;const V=verdict(A.review.items,A.user,(A.headers||{}).Result);mode="done";cur=-1;
     b.innerHTML='<p class="lc162-k">Your review is ready</p><h2>'+E(V.h)+'</h2><p class="lc162-sub">'+E(V.sub)+"</p>"
       +'<div class="btn-row">'+(V.n?'<button type="button" class="btn btn-primary" data-lc162="'+(V.n>1?"first":"open")+'" data-n="'+V.first+'">'+(V.n>1?"Walk through my "+V.n+" mistakes":"Show me what happened")+"</button>":'<button type="button" class="btn btn-primary" data-lc162="lib">Review another game</button>')
-      +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>';
+      +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>'+(V.n?"":nowHTML(null));
+    if(!V.n)try{D.dispatchEvent(new CustomEvent("lc-part"))}catch(e){}
     if(fresh)setTimeout(()=>{try{   /* a review that just finished: the result has to be on the screen, the board above it as far as it fits */
       const r=b.getBoundingClientRect(),h=window.innerHeight;if(!b.isConnected||mode!=="done"||r.top>=100&&r.bottom<=h-12)return;
       window.scrollBy({top:r.bottom-(h-16)>0&&r.height<h-140?r.bottom-(h-16):r.top-130,behavior:"smooth"})}catch(e){}},700);
@@ -102,8 +103,16 @@ const LC162=(()=>{
       +(c?LC145.concreteHTML(c,{}):"<p>"+E(it.text||"")+"</p>")
       +(c&&c.rule?'<p class="lc162-rule"><b>For your next game:</b> '+E(c.rule)+"</p>":"")
       +'<div class="btn-row">'+(k>=0&&!last?'<button type="button" class="btn btn-primary" data-lc162="go" data-n="'+L[k+1].i+'">Next mistake</button>':k>=0?'<button type="button" class="btn btn-primary" data-lc162="fix" data-ids="'+ids+'">'+(n>1?"Now fix them on the board":"Now fix it on the board")+"</button>":"")
-      +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>';
+      +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>'+(last?nowHTML(it):"");
+    if(last)try{D.dispatchEvent(new CustomEvent("lc-part"))}catch(e){}   /* today's session (LC188): the review is read */
     try{if(typeof LC158!=="undefined"){const me=i;LC158.attach(b,{set:(f,m)=>{if(cur!==me||!T)return;if(!m&&f===T.A.fens[me]){T.board.setPosition(f,{});arrows(it);return}T.board.setArrows([]);T.board.setPosition(f,{lastMove:m?{from:m.from,to:m.to}:null})}})}}catch(e){}
+  }
+  /* 9.135.0: a review never ends without the next step: the free lesson for this kind of mistake, or the next game with one question in mind */
+  const NOW={opening:"Learn the line you left","middlegame":"Find the plan in three positions like this",endgame:"Learn the rule behind it",tactics:"Three positions where you look at every check and capture",clock:"Win a won endgame with seconds left",review:"Read in five minutes how I look at every move"};
+  function nowHTML(it){
+    if(!it)return'<p class="lc162-now"><b>What now?</b> Play the next one the same way: before every move, one look at what their last move attacks.</p>';
+    let s=null;try{s=LC145.solFor({k:it.k||it.letter||"",ph:it.phase||""})}catch(e){}if(!s||!NOW[s.cat])return"";
+    return'<p class="lc162-now"><b>What now?</b> <a href="'+E((s.sample||[s.href])[0])+'">'+E(NOW[s.cat])+"</a>, then play your next game with that one thing in mind.</p>";
   }
   /* stepping through the game: the move just played (or about to be played) was one of your mistakes */
   function onStep(t,idx){
@@ -141,7 +150,7 @@ const LC162=(()=>{
     if(!D||Q("#lc162-css"))return;const s=D.createElement("style");s.id="lc162-css";
     s.textContent=".lc162{display:grid;gap:10px;border:1px solid rgba(56,189,248,.5);min-width:0;scroll-margin-top:120px}.lc162 p,.lc162 h2{margin:0}.lc162 h2{font-size:1.25rem;line-height:1.25}.lc162-k{color:#38bdf8;font-weight:700;font-size:.86rem}.lc162-sub{color:#cbd5e1}.lc162 .btn-row{margin-top:2px}.lc162 .btn-row .btn{min-height:46px}"
       +".lc162-bar{height:6px;border-radius:99px;background:#334155;overflow:hidden}.lc162-bar span{display:block;height:100%;width:0;border-radius:99px;background:#38bdf8;transition:width .3s}"
-      +".lc162-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.lc162-nav{display:flex;gap:6px}.lc162-nav button{width:44px;height:44px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:1.3rem;line-height:1;cursor:pointer}.lc162-nav button:disabled{opacity:.35;cursor:default}.lc162-rule{padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.1);line-height:1.5}.lc162 .lc145-row:first-child{margin-top:0}"
+      +".lc162-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.lc162-nav{display:flex;gap:6px}.lc162-nav button{width:44px;height:44px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:1.3rem;line-height:1;cursor:pointer}.lc162-nav button:disabled{opacity:.35;cursor:default}.lc162-now{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--hair);line-height:1.55}.lc162-rule{padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.1);line-height:1.5}.lc162 .lc145-row:first-child{margin-top:0}"
       +"@media(max-width:959px){.an-main>.lc162{order:-1}}@media(prefers-reduced-motion:reduce){.lc162-bar span{transition:none}}";
     D.head.appendChild(s);
   }
