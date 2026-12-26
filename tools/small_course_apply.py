@@ -148,3 +148,21 @@ def stronger(a):
         if x is None: continue
         b = chess.Board(); [b.push_san(s) for s in r['path']]; have = {y['m'].rstrip('+#') for y in kids(x)}; x['c'] = kids(x) + clean([y for y in grown(r['c'], b, t['side'], '', 0) if y['m'].rstrip('+#') not in have])
     rep.insert(3, '%d moves replaced, %d stay (fine at a deeper look, or still winning).' % (n, kept)); open(CONTENT, 'w', encoding='utf-8').write(json.dumps(C, ensure_ascii=False, indent=1) + '\n'); open(os.path.join(ROOT, 'tools', 'stronger.md'), 'w', encoding='utf-8').write('\n'.join(rep) + '\n'); print(rep[3])
+# ---------------------------------------------------------------- replies he really met -> the chapter they belong to
+def gaps(a):
+    R = json.load(open(os.path.join(ROOT, 'tools', 'gaps.json'), encoding='utf-8')); C = json.load(open(CONTENT, encoding='utf-8')); T = {t['id']: t for t in C['trees']}; n = k = 0; rep = ['# Replies he really met, now with an answer', '', '| Games | Chapter | Reply | Answer |', '|---|---|---|---|']
+    for r in R:
+        t = T.get(r['tree']); L = t['tree'] if t else None; b = chess.Board(); ok = bool(t); low = 2
+        for s in r['path'][:-1]:
+            x = next((y for y in L if y['m'].rstrip('+#') == s.rstrip('+#')), None) if ok else None
+            if x is None: ok = False; break
+            low = max(low, x.get('l', 2)); b.push_san(s); L = x.setdefault('c', [])
+        if not ok or any(y['m'].rstrip('+#') == r['path'][-1].rstrip('+#') for y in L): continue
+        m = b.parse_san(r['path'][-1]); took = m.to_square if b.is_capture(m) else None; q = {'m': b.san(m)}; ply = b.ply(); b.push(m); v = b.parse_san(r['a']); F = N.facts(b, v, took == v.to_square); x = {'m': b.san(v)}; b.push(v); txt = F[:]
+        if r.get('to'): txt.append('Now you are in a position you already know, by another move order.'); k += 1
+        elif not r.get('c'): txt.append(says(r.get('e'), t['side']))
+        txt = [z for z in txt if z]
+        if txt: x['n'] = [' '.join(txt)]
+        if r.get('c'): x['c'] = grown(r['c'], b, t['side'], '', 0)
+        q['l'] = min(5, max(low, 2 if r['n'] >= 25 else 3 if r['n'] >= 10 else 4)); q['c'] = [x]; raise_levels([q]); L.append(q); n += 1; rep.append('| %d | %s | %s | %s |' % (r['n'], t['title'], num(r['path']), lab(ply + 1, x['m'])))
+    rep.insert(2, '%d replies, %d of them by another move order.' % (n, k)); rep.insert(3, ''); open(CONTENT, 'w', encoding='utf-8').write(json.dumps(C, ensure_ascii=False, indent=1) + '\n'); open(os.path.join(ROOT, 'tools', 'gaps.md'), 'w', encoding='utf-8').write('\n'.join(rep) + '\n'); print(rep[2])
