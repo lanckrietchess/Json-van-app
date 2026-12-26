@@ -18,6 +18,7 @@ node tests/captions_you.test.js
 node tests/captions_timing.test.js
 node tests/lc85_unit.test.js
 node tests/lc79_unit.test.js
+node tests/lc87_paid.test.js
 node tests/lc90_stripe.test.mjs
 node tests/stripe958.test.mjs
 node tests/lc97_stripe.test.mjs
