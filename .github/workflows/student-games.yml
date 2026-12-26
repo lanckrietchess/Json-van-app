@@ -9,7 +9,7 @@ on:
     - cron: '47 3 * * 1'
   push:
     branches-ignore: [main, master-data, student-data]
-    paths: [.github/workflows/student-games.yml]
+    paths: [.github/workflows/student-games.yml, tools/student_games.py]
 
 permissions:
   contents: write
@@ -61,13 +61,7 @@ jobs:
       - name: Analyse ${{ matrix.year }} half ${{ matrix.half }}
         env:
           STOCKFISH: /usr/games/stockfish
-        run: |
-          python3 - <<'EOF'
-          import sys; sys.path.insert(0, 'tools')
-          import master_games as m
-          m.OUT = 'student/data'
-          m.run_year('botjemathijs', ${{ matrix.year }}, 4, 60000, half=${{ matrix.half }})
-          EOF
+        run: python3 tools/student_games.py ${{ matrix.year }} ${{ matrix.half }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
