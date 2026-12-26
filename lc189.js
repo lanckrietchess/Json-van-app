@@ -86,7 +86,7 @@ const LC189=(()=>{
     const L=QA(":scope>section,:scope>.panel,:scope>details",v).filter(x=>!x.closest(".lc189-f")&&!x.classList.contains("lc189-g")&&!KEEP.test(x.className)&&!signIn(x));if(!L.length)return;
     const g=group(v,"acc","",null);
     L.forEach((x,i)=>{const h=Q("h2,h3",x);if(!h||h.closest("details"))return;const t=h.cloneNode(true);QA("button,.lc29-q,.lc85-fb,small,i",t).forEach(y=>y.remove());const n=String(t.textContent||"").replace(/\s+/g," ").trim();if(!n||n.length>44)return;
-      const d=fold(x,n,"","acc:"+n);if(d){h.classList.add("lc189-hid");g.appendChild(d)}});
+      const w=Q("[data-lc59=open]",x),d=fold(x,n,w?String(w.textContent||"").replace(/\s+/g," ").trim()+", it is waiting for you":"","acc:"+n);if(d){h.classList.add("lc189-hid");g.appendChild(d)}});
     const del=Q('[data-lc189-f="acc:Delete my account"]',g);if(del&&g.lastElementChild!==del)g.appendChild(del);
   }
 
