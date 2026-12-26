@@ -65,7 +65,7 @@ const LC187=(()=>{
       +KINDS.map(card).join("")
       +(nl?'<section class="panel pad lc185-s" data-lc187-c="none"><h2>They don’t know what goes wrong</h2><p class="small muted">'+ic("quote-left")+' No idea · I just lose</p><textarea class="input" rows="4" data-lc187-m="none" aria-label="Message for the free review">'+E(nl)+'</textarea><div class="btn-row"><button type="button" class="btn btn-primary" data-lc187-copy="none">'+ic("copy")+' Copy the message</button><a class="btn btn-quiet" href="#review-link">More about this link</a></div></section>':"")
       +'<section class="panel pad lc185-s"><h2>'+ic("route")+' What happens after a lesson</h2><ol class="lc185-see"><li>They see what they could do before and what they can do now.</li><li>They type their username, and the app shows the move that lost their last game.</li><li>Their training schedule, and their first month of Pro.</li></ol><p class="small muted">In a chat of the Social Media Manager, “Free lesson” makes the link with their own name in it. Then you also see how far they came, and your next message is written when they finish.</p></section>'
-      +(owner()?phoneHTML():"")+followHTML()+lastHTML()+"</div>";
+      +(owner()?phoneHTML():"")+followHTML()+(typeof LC188!=="undefined"?LC188.textsHTML():"")+lastHTML()+"</div>";
   }
   function fit(){QA("[data-lc187-m]").forEach(t=>{t.style.height="auto";t.style.height=Math.min(420,t.scrollHeight+4)+"px"})}
   function mount(v){v.innerHTML=html();fit();load().catch(()=>{})}

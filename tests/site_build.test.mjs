@@ -10,11 +10,16 @@ const has = f => fs.existsSync(path.join(OUT, f)), read = f => fs.readFileSync(p
 for (const f of ['index.html', 'app.html', 'sw.js', 'manifest.webmanifest', 'version.json', 'content.json', 'reset.html', '404.html', 'robots.txt', 'sitemap.xml', 'l.html', 'buy.html', 'gift.html', 'pro.html', 'newyear.html', 'kids.html', 'seniors.html', 'clubs.html', 'stage.html', 'privacy.html', 'terms.html', '.well-known/assetlinks.json', 'engine', 'data', 'assets', '_headers', '_redirects']) t('in the site: ' + f, has(f));
 for (const f of ['sources', 'docs', 'sql', 'functions', 'arena', 'tests', 'tools', 'server', 'CLAUDE.md', 'HANDOFF.md', 'links.js', '.github', '.git', 'wrangler.jsonc', 'package.json', 'node_modules']) t('never in the site: ' + f, !has(f));
 const V = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')), R = read('_redirects').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.trim().split(/\s+/)), H = read('_headers');
-/* the first rule of _redirects that takes an address, like Cloudflare reads the file */
-const rule = a => R.find(x => new RegExp('^' + x[0].replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/:\w+/g, '[^/]+') + '$').test(a));
+/* the rule that takes an address, as Cloudflare does it (its own code, and seen live on 26 Dec 2026): the rules without a star up to the first star are looked up by
+   name; everything after that is a rule with a pattern, and those are kept sorted by name, not in the order of the file */
+const stars = R.findIndex(x => /[*]|:\w/.test(x[0])), fixed = stars < 0 ? R : R.slice(0, stars), pattern = stars < 0 ? [] : R.slice(stars).sort((a, b) => a[0] < b[0] ? -1 : 1);
+const rule = a => fixed.find(x => x[0] === a) || pattern.find(x => new RegExp('^' + x[0].replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/:\w+/g, '[^/]+') + '$').test(a));
 const sample = src => src.replace(/:\w+\*/g, 'c/tom').replace(/:\w+/g, 'abc').replace(/\(\.\*\)/g, 'x');
-for (const r of V.rewrites || []) { const x = rule(sample(r.source)); t('short address ' + sample(r.source) + ' -> ' + r.destination + ' (got ' + (x ? x.join(' ') : 'nothing') + ')', x && x[1].split('?')[0] === r.destination.split('?')[0] && x[2] === '200'); }
+for (const r of (V.rewrites || []).filter(r => r.source !== '/learn/:rest*')) { const x = rule(sample(r.source)); t('short address ' + sample(r.source) + ' -> ' + r.destination + ' (got ' + (x ? x.join(' ') : 'nothing') + ')', x && x[1].split('?')[0] === r.destination.split('?')[0] && x[2] === '200'); }
 for (const r of V.redirects || []) { const x = rule(sample(r.source)); t('forward ' + sample(r.source) + ' (got ' + (x ? x.join(' ') : 'nothing') + ')', x && x[1] === r.destination && /^30[1278]$/.test(x[2])); }
+for (const k of ['think', 'openings', 'plans', 'endgames', 'review', 'time']) for (const a of ['/learn/' + k, '/learn/' + k + '/tokEN-12']) t(a + ' opens the page with its own title and picture (got ' + ((rule(a) || [])[1]) + ')', (rule(a) || [])[1] === '/learn-' + k + '.html');
+t('no address fits two rules with a star', pattern.every(x => pattern.filter(y => x[0].replace('*', 'a/b').startsWith(y[0].replace(/\*$/, ''))).length === 1));
+t('every rule without a star stands before the first star', !pattern.some(x => !/[*]|:\w/.test(x[0])));
 t('the front page', rule('/') && rule('/')[1] === '/index.html');
 const values = new Set((V.headers || []).flatMap(h => h.headers.map(x => x.key.toLowerCase() + ': ' + x.value)));
 const lower = H.split('\n').map(l => { const m = /^\s+([^:]+):\s*(.*)$/.exec(l); return m ? m[1].toLowerCase() + ': ' + m[2] : ''; });

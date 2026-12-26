@@ -161,8 +161,9 @@ with sync_playwright() as p:
 
     # ---------- R: the tour ring ----------
     c, pg = fresh(br, 'ring', APP + '#home', '', 1280, 900, 3500)
-    pg.evaluate("(() => { const d = document.createElement('div'); d.id = 't-target'; d.style.cssText = 'height:200px;margin:900px 0;background:#334'; document.querySelector('#view').appendChild(d); })()")
     pg.evaluate("(() => { try { LC132.start('dm', 'manual', 'app') } catch (e) {} })()"); pg.wait_for_timeout(1200)
+    # the first stop can be shorter than the window: something under it, so that the page can scroll
+    pg.evaluate("(() => { const d = document.createElement('div'); d.id = 't-target'; d.style.cssText = 'height:200px;margin:900px 0;background:#334'; document.querySelector('#view').appendChild(d); })()")
     r1 = pg.evaluate("(() => { const r = document.querySelector('.lc132-ring'); return r ? r.style.cssText : '' })()")
     pg.evaluate("scrollBy(0, 120)"); pg.wait_for_timeout(250)
     r2 = pg.evaluate("(() => { const r = document.querySelector('.lc132-ring'); return r ? r.style.cssText : '' })()")

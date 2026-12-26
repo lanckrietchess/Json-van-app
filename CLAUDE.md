@@ -30,7 +30,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 7. Never add a gate, sheet or question that ignores `LC26.pop.came()` (somebody came for one page), `App.isPro()` (somebody paid), `window.__lcOwnPage` or `LC186.road()`.
 8. No AI answer on the owner's bill: AI runs on the player's own key (`LC92`) or Chrome's own AI. Server AI only for the community moderation cap and, in the Social Media Manager, on the workspace's own key (Vault).
 9. "Stop" in a DM is stop (`opt_out`). Nothing goes to a lead by itself unless Kyenzo switched that automation on; drafts wait for a tap.
-10. Phone first: 390 px wide, tap targets of 44 px, no sideways scroll. Dark slate `#0f172a`, cards `#1e293b`, accent `#38bdf8`, gold `#fbbf24`.
+10. Phone first: 390 px wide, tap targets of 44 px, no sideways scroll. Dark slate `#0f172a`, cards `#1e293b`, accent `#38bdf8`, gold `#fbbf24`. Calm (LC189): one filled button on a screen, no banner except on the start page, everything that is not the task of the page is a row that opens (`fold` / `rows` in `lc189.js`).
 11. Errors show the real reason, never a general "no connection".
 12. The landing page informs and installs. Money lives in the app and on `/newyear`, `/pro` and `/gift`.
 
@@ -57,7 +57,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 - `tools/`: scripts (below). `tests/`: suites. `sources/`: his raw exports and the book, never public (`.vercelignore`, `build-site.mjs`).
 
 ### Modules
-Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC188**.
+Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC198** (191 to 197 wait in open branches).
 
 *Older layers without markers (inline in `app.html`):* LC19 quests, local game log, Wrapped · LC25 auto-advance, `alt.check` (Stockfish judges another move) · LC26 levels and locks, sign-in (`sync`), `pop.came()` · LC27, LC28 live and creator pages (old) · LC29 the `?` help · LC31, LC32, LC33, LC33S captions, LC35S cloud library, LC54S scenes: the Creator Studio closure · LC79T coach tone and Sparring (`const LC79` is the Creator Studio: always write `LC79T.x` for the other) · LC80 first run, `scan.analyseGame` · LC81 "Train now", progress backup.
 
@@ -72,6 +72,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 - LC173 one offer everywhere, own currency (`/pro`) · LC155 the first month, `#new-year`, giveaway, manage and cancel, All Links & Checkout Hub · LC174 `#my-month`, then the year · LC171 gifts · LC172 `#give-access` · LC113 `#dm-sales`, "Did they pay?" · LC34 launch prices, licence · LC44 Payment Links · LC73 trial, referrals, short links · LC76 older gifts · LC85 upgrade sheet · LC90 Day-7 pop-up, layered access · LC97 after the trial · LC99 consent, `#withdraw` · LC106 2-week Sprint · LC124 free openings · LC111 model games, trial hold · LC128 price per week, Review Vault · LC151 business partners, split and ledger
 
 *Training*
+- **LC188 today’s session on the start page: Think, Theory, Trim in 15 minutes, three times a week, the three questions on Sunday, what holds a person back, the messages for members** · **LC190 `#steps`: only M, S, P or C, five positions a round (`data/steps/`)** · **LC189 the calm layer over every page, letter size, boards to earn (`?lc189=0` = off)**
 - LC83 the honest coach (`diagnose`) · LC92 AI on the player's own key, `#ai-keys` · LC146 free AI in two taps, translations · LC93 "from the board" · LC95 `#think` MSPC trainer on his games · LC96 `#learn-mspc` · LC120 Ranked MSPC · LC104 White repertoire · LC105 `#opening-path` · LC108 the Labs · LC109 `#blueprint30` · LC100 his games everywhere · LC103 Moment Finder · LC127 `#premove` · LC61, LC62, LC63 bots, LC64 puzzles · LC55, LC56 board on a phone, photo scan · LC60, LC74 the coach's voice
 - LC148 daily puzzle, streak, proof · LC149 Move of the day, friends · LC166 web push · LC167 the chess week · LC117 19 languages · LC125 Kids · LC131 Calm mode
 

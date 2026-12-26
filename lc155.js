@@ -252,7 +252,7 @@ const LC155=(()=>{
   function paintManage(){const v=Q("#view"),r=route();if(!v)return;const old=Q("[data-lc155-mcard]",v),want=(r==="account"||r==="upgrades")&&signed()&&!owner()&&payer();if(!want){if(old)old.remove();return}if(old)return;
     const a=S&&S.after,d=D.createElement("section");d.className="panel pad lc155-mcard";d.setAttribute("data-lc155-mcard","");
     d.innerHTML="<b>Your subscription</b><span class=\"small muted\">See your next payment, cancel, or change your card.</span><div class=\"btn-row\"><button type=\"button\" class=\"btn btn-ghost\" data-lc155-manage>Manage subscription</button>"+(a&&a.can_year?'<button type="button" class="btn btn-primary" data-lc155-toyear>Switch to the yearly price</button>':"")+"</div>";
-    const g=Q("[data-lc88]",v)||Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}
+    const g=Q(":scope>[data-lc188-card]",v)||Q("[data-lc88]",v)||Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}
 
   /* ---------------- 2. the giveaway ---------------- */
   const GE={closed:"The giveaway is closed.",bad_email:"That e-mail does not look right.",bad_url:"Use a link that starts with https://",empty:"Tick the box or add your promo first.",slow_down:"That is enough for today. Try again tomorrow.",taken:"This chess account is already in the giveaway. Not you? Message me.",bad_name:"That username does not look right.",sign_in:"This e-mail is already in. Sign in with it to change your entry."};
@@ -359,6 +359,9 @@ const LC155=(()=>{
     try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmFirst())return true}catch(e){}return false}
   function cardHTML(){
     const o=S&&S.offer,g=S&&S.gw,off=o&&(o.why==="ok"||o.why==="sign_in"),gw=g&&g.on;if(!off&&!gw)return"";const p=off?plan(o,nowMs()):null;
+    /* 9.135.0 (LC189): on the start page two short lines with the last day, no clock that ticks */
+    if(route()!=="upgrades"&&D.documentElement.classList.contains("lc189"))return(off&&(p.ny||p.cut)?'<a class="lc155-mini" href="#new-year"><b>'+(p.ny?"New Year: your":"Your")+" first month of Pro for "+E(eur(p.first))+"</b><small>"+(p.ny&&o.ends_at?"Until "+E(lastDay(o.ends_at))+", then "+E(eur(p.std))+" a month until you cancel":"Then "+E(eur(p.std))+" a month until you cancel")+"</small></a>":"")
+      +(gw?'<a class="lc155-mini is-gw" href="#new-year"><b>Giveaway: the most Elo gained wins 3 months of Pro</b><small>'+(racer(S)?"You are in. See your gain so far":"Free to join")+(g.ends_at?", until "+E(lastDay(g.ends_at)):"")+"</small></a>":"");
     return(off?'<a class="lc155-mini" href="#new-year"><b>'+ic(p.ny?"champagne-glasses":"bolt")+(p.ny?" New Year: Pro for "+E(eur(p.first))+" your first month":p.cut?" One month of full Pro for "+E(eur(p.first)):" Pro from "+E(eur(p.std))+" a month")+"</b><small>"+(p.cut?"Then "+E(eur(p.std))+" a month until you cancel. Once per account. ":"Entry price, once per account. ")+(p.days?p.days+" free days first. ":"")+"</small>"+(p.ny?cdHTML(o.ends_at,"Ends in"):"")+"</a>":"")
       +(gw?'<a class="lc155-mini is-gw" href="#new-year"><b>'+ic("gift")+" Giveaway: most Elo gained wins 3 extra months of Pro</b><small>"+(racer(S)?"You are in. See your gain so far. ":"Free to join with your Chess.com or Lichess name. ")+"</small>"+cdHTML(g.ends_at,"Closes in")+"</a>":"")}
   function paintCards(){
@@ -367,7 +370,7 @@ const LC155=(()=>{
     if(r!=="upgrades"&&Date.now()-(+st().hide||0)<3*864e5){if(old)old.remove();return}
     const h=cardHTML();if(!h){if(old)old.remove();return}
     const d=old||D.createElement("div");d.setAttribute("data-lc155-cards","");d.className="lc155-cards";d.innerHTML=h+(r!=="upgrades"?'<button type="button" class="lc155-x" data-lc155-hide aria-label="Hide for 3 days">×</button>':"");
-    if(!old){const g=Q("[data-lc88]",v)||Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}
+    if(!old){const g=Q(":scope>[data-lc188-card]",v)||Q("[data-lc88]",v)||Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}
   }
   function paintAll(){try{paintPage();paintCards();paintManage();if(typeof LC173!=="undefined")LC173.repaint()}catch(e){console.error("lc155",e)}}
 

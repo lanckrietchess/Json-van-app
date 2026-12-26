@@ -80,6 +80,8 @@ for t, cols in LIVE.items(): ddl += 'create table public.%s (%s);\n' % (t, ', '.
 PG(ddl)
 PG(SRC); PG(SRC); ok(True, 'the file runs, and runs a second time')
 if NEWF != SQLF: PG(NEW); PG(NEW); ok(True, 'the newest version of the function runs too, twice: ' + os.path.basename(NEWF))
+for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))):   # the rows that later versions add
+    for x in re.findall(r"insert into public\.lc164_list[^;]*;", open(f, encoding='utf8').read()): PG(x)
 A, B, C = '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c'
 P = {'A': dict(u=A, e='anna@x.be', d='d-anna0000001', t='tokAAAAAAAA1'), 'B': dict(u=B, e='bob@x.be', d='d-bob00000001', t='tokBBBBBBBB1')}
 q = lambda v: "'%s'" % v

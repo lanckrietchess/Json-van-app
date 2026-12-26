@@ -18,9 +18,9 @@ def eq(name, a, b):
 
 def bones(c):
     def w(n): return {k: ([w(y) for y in v] if k == 'c' else v) for k, v in n.items() if k != 'n'}
-    return {'trees': [{k: ([w(y) for y in v] if k == 'tree' else v) for k, v in t.items()} for t in c['trees']], **{k: v for k, v in c.items() if k != 'trees'}}
+    return [{k: ([w(y) for y in v] if k == 'tree' else v) for k, v in t.items()} for t in c['trees']]   # the other lists may change (9.134.0: the name of the app)
 old = subprocess.run(['git', 'show', BEFORE + ':content.json'], cwd=ROOT, capture_output=True, text=True)
-if old.returncode == 0 and '--no-base' not in sys.argv: eq('only texts changed: every move, line, level, chapter, arrow and every other list is the same', bones(json.loads(old.stdout)) == bones(C), True)
+if old.returncode == 0 and '--no-base' not in sys.argv: eq('only texts changed: every move, line, level, chapter and arrow is the same', bones(json.loads(old.stdout)) == bones(C), True)
 else: print('skip the version before the clean-up is not in this clone')
 
 log, miss, nofull = K.clean(json.loads(json.dumps(C)))

@@ -29,13 +29,16 @@ export function headersFile(v) {
   for (const h of v.headers || []) for (const p of paths(h.source)) { out.push(p); for (const x of h.headers) out.push('  ' + x.key + ': ' + x.value); }
   return out.join('\n') + '\n';
 }
+/* 9.135.0: the rules without a star first, and never two rules with a star that fit the same address. Seen live on 26 Dec 2026: Cloudflare keeps the rules with a star
+   sorted by name, not in the order of this file, so "/learn/*" won from "/learn/openings/*" and every lesson showed the general title and picture in a chat */
 export function redirectsFile(v, lessons = []) {
-  const out = ['/ /index.html 200'];
-  for (const k of lessons) out.push(`/learn/${k} /learn-${k}.html 200`, `/learn/${k}/* /learn-${k}.html 200`);
-  for (const r of v.redirects || []) out.push(r.source + ' ' + r.destination + ' ' + (r.permanent ? 308 : 307));
+  const plain = ['/ /index.html 200'], star = [];
+  const add = (from, rest) => { const line = from + ' ' + rest, L = from.includes('*') ? star : plain; if (!L.includes(line)) L.push(line); };
+  for (const k of lessons) { add(`/learn/${k}`, `/learn-${k}.html 200`); add(`/learn/${k}/*`, `/learn-${k}.html 200`); }
+  for (const r of v.redirects || []) add(r.source, r.destination + ' ' + (r.permanent ? 308 : 307));
   /* "/l/:code" and "/l/:code/:rest*" are one rule here (/l/*); "/r/:rest*" has only the second form: until 25 Dec 2026 it was left out, a 404 on Cloudflare */
-  for (const r of v.rewrites || []) { const line = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*') + ' ' + r.destination + ' 200'; if (!out.includes(line)) out.push(line); }
-  return out.join('\n') + '\n';
+  for (const r of v.rewrites || []) { const from = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*'); if (from === '/learn/*' && lessons.length) add('/learn/', r.destination + ' 200'); else add(from, r.destination + ' 200'); }
+  return plain.concat(star).join('\n') + '\n';
 }
 /* 9.134.0 (LC187): a link to a free lesson shows that lesson's own question and position in Instagram, WhatsApp and Messenger. Those apps read only the head of
    the page, so every lesson gets a copy of learn.html with its own title, text and picture (from data/learn/<kind>.json) */
