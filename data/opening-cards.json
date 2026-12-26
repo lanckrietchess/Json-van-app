@@ -1,0 +1,215 @@
+{
+ "cards": [
+  {
+   "group": "Colle-Koltanowski",
+   "side": "w",
+   "fen": "r1bq1rk1/pp3ppp/2n1pn2/2bp4/8/2PBPN2/PP1N1PPP/R1BQ1RK1 w - - 0 9",
+   "ann": [
+    {
+     "f": "e3",
+     "t": "e4",
+     "c": "#22c55e"
+    },
+    {
+     "f": "d3",
+     "t": "h7",
+     "c": "#38bdf8"
+    },
+    {
+     "s": "d2",
+     "c": "#eab308"
+    }
+   ],
+   "idea": "You build the same house every game, and then you open the centre with e4.",
+   "pieces": [
+    "Pawns on d4, e3 and c3: the wall",
+    "Bishop on d3: it looks at h7",
+    "Knights on f3 and d2: they help the push to e4",
+    "Castle short, then the queen to c2 or e2 and a rook to e1"
+   ],
+   "mid": "After e4 the centre opens while your bishop and your queen already look at his king. You attack on the king side.",
+   "ask": "Is my king castled, and is his pawn gone from c5? Then I play e4."
+  },
+  {
+   "group": "Vienna & 1.e4",
+   "side": "w",
+   "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/4PP2/2N5/PPPP2PP/R1BQKBNR b KQkq - 0 3",
+   "ann": [
+    {
+     "f": "f4",
+     "t": "e5",
+     "c": "#22c55e"
+    },
+    {
+     "f": "h1",
+     "t": "f1",
+     "c": "#38bdf8"
+    },
+    {
+     "f": "f1",
+     "t": "c4",
+     "c": "#38bdf8"
+    }
+   ],
+   "idea": "Your pawn on f4 opens the road to his king.",
+   "pieces": [
+    "Knight on c3 first: it holds e4",
+    "Pawn to f4, before your knight goes to f3",
+    "Knight on f3, bishop on c4 or d3",
+    "Castle short: your rook then stands on the open f-line"
+   ],
+   "mid": "You get the f-line and more space in the centre. You play for his king before he is ready.",
+   "ask": "Can I play f4 now, and what does he take?"
+  },
+  {
+   "group": "Caro-Kann",
+   "side": "b",
+   "fen": "r2qkb1r/pp2pppp/2n2n2/3p4/3P1Bb1/2PB4/PP3PPP/RN1QK1NR w KQkq - 3 7",
+   "ann": [
+    {
+     "s": "g4",
+     "c": "#22c55e"
+    },
+    {
+     "f": "e7",
+     "t": "e6",
+     "c": "#38bdf8"
+    },
+    {
+     "s": "d5",
+     "c": "#eab308"
+    }
+   ],
+   "idea": "Your light bishop comes out first, and only then your pawn goes to e6.",
+   "pieces": [
+    "Pawns on c6 and d5: a solid centre",
+    "Light bishop to f5 or g4, before the pawn goes to e6",
+    "Knights on f6 and d7 or c6",
+    "Castle, and put a rook on the open c-line"
+   ],
+   "mid": "You have no weak pawns and no bad bishop. You trade a few pieces and play against his pawn on d4.",
+   "ask": "Is my light bishop out? If his pawn stands on e5: can I hit d4 with my pawn to c5?"
+  },
+  {
+   "group": "Semi-Slav",
+   "side": "b",
+   "fen": "r2qkb1r/pb1n1ppp/2p1pn2/1p6/3P4/2NBPN2/PP3PPP/R1BQK2R w KQkq - 2 9",
+   "ann": [
+    {
+     "f": "c6",
+     "t": "c5",
+     "c": "#22c55e"
+    },
+    {
+     "f": "b7",
+     "t": "f3",
+     "c": "#38bdf8"
+    },
+    {
+     "s": "b5",
+     "c": "#eab308"
+    }
+   ],
+   "idea": "You take on c4 at the right moment, chase his bishop with b5, and then break with c5.",
+   "pieces": [
+    "Pawns on c6, d5 and e6: the wall",
+    "Knights on f6 and d7",
+    "Take on c4 when his bishop on f1 has already moved",
+    "Pawn to b5, bishop to b7, then the push to c5"
+   ],
+   "mid": "Your bishop on b7 wakes up when the c-pawn moves. You play on the queen side and in the centre.",
+   "ask": "Has his bishop on f1 moved already? Then I take on c4."
+  },
+  {
+   "group": "London System",
+   "side": "w",
+   "fen": "r1bqk2r/pp3ppp/2nbpn2/2pp4/3P1B2/2P1PN2/PP1N1PPP/R2QKB1R w KQkq - 3 7",
+   "ann": [
+    {
+     "f": "f3",
+     "t": "e5",
+     "c": "#22c55e"
+    },
+    {
+     "f": "f4",
+     "t": "g3",
+     "c": "#38bdf8"
+    },
+    {
+     "s": "d4",
+     "c": "#eab308"
+    }
+   ],
+   "idea": "You build the same house as in the Colle, but your dark bishop comes out first.",
+   "pieces": [
+    "Bishop to f4, and only then the pawn to e3",
+    "Pawns on d4, e3 and c3: the wall",
+    "Knights on f3 and d2",
+    "Bishop to d3, then castle short"
+   ],
+   "mid": "Your knight goes to e5, the pawn on d4 supports it. With the bishop on d3 you look at his king.",
+   "ask": "What if he takes on f4? My e-pawn takes back, and I hold e5."
+  },
+  {
+   "group": "Bird's Opening",
+   "side": "w",
+   "fen": "r2qkb1r/pp1bpp1p/2np1np1/1Bp5/5P2/1P2PN2/P1PP2PP/RNBQ1RK1 w kq - 0 7",
+   "ann": [
+    {
+     "f": "b5",
+     "t": "c6",
+     "c": "#22c55e"
+    },
+    {
+     "f": "c1",
+     "t": "b2",
+     "c": "#38bdf8"
+    },
+    {
+     "f": "f3",
+     "t": "e5",
+     "c": "#38bdf8"
+    }
+   ],
+   "idea": "Your pawn on f4 and your bishop on b2 look at the same square: e5.",
+   "pieces": [
+    "Pawn to f4, knight to f3, pawn to e3",
+    "Bishop to b5: trade it for his knight on c6",
+    "Pawn to b3 and bishop to b2",
+    "Castle short: your rook stands behind the f-pawn"
+   ],
+   "mid": "Your knight goes to e5 and he has no knight on c6 to trade it. Then your rook comes to the king side.",
+   "ask": "Is there a knight on c6? Then my bishop goes to b5."
+  },
+  {
+   "group": "Dutch Defence",
+   "side": "b",
+   "fen": "r1bq1rk1/ppp1p1bp/2np1np1/5pB1/2PP4/2NBPN2/PP3PPP/R2Q1RK1 b - - 3 8",
+   "ann": [
+    {
+     "f": "e7",
+     "t": "e5",
+     "c": "#22c55e"
+    },
+    {
+     "s": "f5",
+     "c": "#eab308"
+    },
+    {
+     "f": "g7",
+     "t": "d4",
+     "c": "#38bdf8"
+    }
+   ],
+   "idea": "With your first move you say it: I play on the king side.",
+   "pieces": [
+    "Pawn to f5, knight to f6",
+    "Pawn to g6, bishop to g7",
+    "Castle short, then the pawn to d6",
+    "Knight to c6, and then the push to e5"
+   ],
+   "mid": "After e5 you have your share of the centre. You push the f-pawn when your pieces stand ready.",
+   "ask": "Can I play e5 now, and does it hold?"
+  }
+ ]
+}

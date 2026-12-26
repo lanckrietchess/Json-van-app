@@ -1,27 +1,19 @@
 #!/usr/bin/env python3
 """The notes of the opening courses (tools/notes_clean.py, 9.129.0). Run: python3 tests/notes.test.py   (needs: pip install chess)
- 1. Only texts changed: moves, lines, levels, chapters and arrows are the same as in the version before the clean-up (when that commit is in this clone).
+ 1. (Until 9.135 it also compared the moves with the version before the clean-up. Since 9.137.0 the courses themselves changed: tests/course_moves.test.py checks them.)
  2. The tool has nothing left to do on content.json (running it twice changes nothing).
  3. No text for the maker, no lesson numbers, no notes of the other colour, at most three notes on a move, no empty note, no doubled word.
  4. Every sentence about what a move does ("It pins the knight on f3 to the queen") is still what the board says.
  5. Every numbered variation written in a note can be played."""
-import json, os, re, subprocess, sys
+import json, os, re, sys
 import chess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import notes_clean as K
-BEFORE = '5b47af8'          # main before 9.129.0
 C = json.load(open(os.path.join(ROOT, 'content.json'), encoding='utf-8')); ok = bad = 0
 def eq(name, a, b):
     global ok, bad
     if a == b: ok += 1; print('ok  ', name)
     else: bad += 1; print('FAIL', name, '\n     got ', str(a)[:900], '\n     want', str(b)[:300])
-
-def bones(c):
-    def w(n): return {k: ([w(y) for y in v] if k == 'c' else v) for k, v in n.items() if k != 'n'}
-    return {'trees': [{k: ([w(y) for y in v] if k == 'tree' else v) for k, v in t.items()} for t in c['trees']], **{k: v for k, v in c.items() if k != 'trees'}}
-old = subprocess.run(['git', 'show', BEFORE + ':content.json'], cwd=ROOT, capture_output=True, text=True)
-if old.returncode == 0 and '--no-base' not in sys.argv: eq('only texts changed: every move, line, level, chapter, arrow and every other list is the same', bones(json.loads(old.stdout)) == bones(C), True)
-else: print('skip the version before the clean-up is not in this clone')
 
 log, miss, nofull = K.clean(json.loads(json.dumps(C)))
 eq('the tool has nothing left to do', [l[1] for l in log], [])

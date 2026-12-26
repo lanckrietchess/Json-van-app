@@ -69,7 +69,7 @@ const LC188=(()=>{
   const calm=()=>{try{return !!(W.__lcSim||(typeof LC132!=="undefined"&&LC132.running&&LC132.running())||(typeof LC140!=="undefined"&&LC140.dmFirst&&LC140.dmFirst()))}catch(e){return false}};
   const off=()=>{try{return /[?&]lc188=0/.test(location.search)||ls.get("lc188-off",0)===1}catch(e){return false}};
   const within=(p,ms,d)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(d),ms))]);
-  const OPEN=()=>{let w="Colle-Koltanowski";try{if(typeof LC104!=="undefined"&&LC104.choice()==="e4")w="Vienna & 1.e4"}catch(e){}return[w,"Caro-Kann","Semi-Slav"]};
+  const OPEN=()=>{try{return[LC104.groups()[0]].concat(LC104.blackGroups())}catch(e){return["Colle-Koltanowski","Caro-Kann","Semi-Slav"]}};
   async function context(){
     const s=st(),x=week(s,now()),c={n:x.n,due:0,opening:OPEN()[Object.keys(s.w||{}).reduce((a,k)=>a+(s.w[k]||[]).length,0)%3],lesson:null,game:null,games:linked()};
     try{c.due=typeof LC161!=="undefined"?LC161.count().due:0}catch(e){}

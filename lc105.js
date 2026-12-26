@@ -25,10 +25,11 @@ const LC105=(()=>{
   const course=name=>(DATA&&DATA.courses||[]).find(c=>c.group===name)||null;
   const title=id=>{const t=DATA&&DATA.titles&&DATA.titles[id];if(t)return t;try{const all=(CONTENT.courses.middlegame||[]).concat(CONTENT.courses.endgame||[]);const x=all.find(l=>l.id===id);return x?x.title:id}catch(e){return id}};
   const lvlOf=id=>{try{const all=(CONTENT.courses.middlegame||[]).concat(CONTENT.courses.endgame||[]);const x=all.find(l=>l.id===id);return x?Levels.of(x):0}catch(e){return 0}};
-  /* the player's openings: their White choice (LC104) and both Black courses */
+  /* the player's openings: what LC104 says they play */
   function mine(){
     let w=["Colle-Koltanowski"];try{if(typeof LC104!=="undefined")w=LC104.groups().filter(g=>COURSES.indexOf(g)>=0)}catch(e){}
-    return w.concat(["Caro-Kann","Semi-Slav"]);
+    let b=["Caro-Kann","Semi-Slav"];try{if(typeof LC104!=="undefined")b=LC104.blackGroups().filter(g=>COURSES.indexOf(g)>=0)}catch(e){}   /* the small courses have no plan of their own yet */
+    return w.concat(b);
   }
   function rowHTML(x,kind){
     const lv=lvlOf(x.id);

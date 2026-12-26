@@ -4,6 +4,16 @@
  "max_level": 4,
  "top": 3,
  "groups": {
+  "Colle-Koltanowski": [
+   "colle-second-move-alternatives-2-bf5-2-nc6-2",
+   "colle-other",
+   "colle-1-nf6",
+   "colle-e6",
+   "colle-d5-nf3",
+   "colle-e5",
+   "colle-early-bishop-3-bg4-and-3-bf5",
+   "colle-d5-nf3-nf6-e3-nc6"
+  ],
   "Caro-Kann": [
    "caro-",
    "caro-advance-3-c5-4-c3",
@@ -12,40 +22,60 @@
    "caro-d4-d5-exd5-cxd5",
    "caro-two-knights-2-nc3",
    "caro-advance-4-dxc5",
-   "caro-exchange-4-bd3"
+   "caro-panov-4-c4"
   ],
-  "Colle-Koltanowski": [
-   "colle-second-move-alternatives-2-bf5-2-nc6-2",
-   "colle-other",
-   "colle-1-nf6",
-   "colle-d5-nf3",
-   "colle-e6",
-   "colle-early-bishop-3-bg4-and-3-bf5",
-   "colle-e5",
-   "colle-other-third-moves-3-c5-3-g6-3-c6"
+  "Semi-Slav": [
+   "semislav-",
+   "semislav-first-moves",
+   "semislav-london-2-bf4-qb6",
+   "semislav-english-1-c4",
+   "semislav-reti-1-nf3",
+   "semislav-c4-d5-nc3-nf6",
+   "semislav-exchange-slav-3-cxd5",
+   "semislav-c4-d5-e3"
   ],
   "Vienna & 1.e4": [
    "e4-scandinavian-e4-d5",
-   "e4-french-papa-ticulat-gambit-b3-d5",
    "e4-vienna-nc3-nf6-f4-exf4",
+   "e4-french-papa-ticulat-gambit-b3-d5",
    "e4-sicilian-2-a3-e4-c5-a3-other",
    "e4-vienna-nc3-nc6-bc4-other",
-   "e4-other-defences-e4",
+   "e4-nc3",
    "e4-vienna-nc3-d6",
-   "e4-nc3"
+   "e4-other-defences-e4"
   ],
-  "Semi-Slav": [
-   "semislav-london-2-bf4-qb6",
-   "semislav-",
-   "semislav-english-1-c4",
-   "semislav-c4-d5-nc3-nf6",
-   "semislav-reti-1-nf3",
-   "semislav-c4-d5-e3",
-   "semislav-nf3",
-   "semislav-exchange-slav-3-cxd5"
+  "London System": [
+   "london-d5-bf4",
+   "london-nf6-bf4",
+   "london-other",
+   "london-e5-dxe5"
+  ],
+  "Bird's Opening": [
+   "bird-d5-nf3",
+   "bird-other",
+   "bird-nc6-nf3",
+   "bird-nf6-nf3",
+   "bird-e5-fxe5"
+  ],
+  "Dutch Defence": [
+   "dutch"
   ]
  },
  "reach": {
+  "Colle-Koltanowski": [
+   {
+    "id": "colle-second-move-alternatives-2-bf5-2-nc6-2",
+    "reach": 0.277592
+   },
+   {
+    "id": "colle-other",
+    "reach": 0.183855
+   },
+   {
+    "id": "colle-1-nf6",
+    "reach": 0.150663
+   }
+  ],
   "Caro-Kann": [
    {
     "id": "caro-",
@@ -53,25 +83,25 @@
    },
    {
     "id": "caro-advance-3-c5-4-c3",
-    "reach": 0.060063
+    "reach": 0.060595
    },
    {
     "id": "caro-tartakower-3-nc3-dxe4-and-3-nd2",
     "reach": 0.056411
    }
   ],
-  "Colle-Koltanowski": [
+  "Semi-Slav": [
    {
-    "id": "colle-second-move-alternatives-2-bf5-2-nc6-2",
-    "reach": 0.271143
+    "id": "semislav-",
+    "reach": 0.110351
    },
    {
-    "id": "colle-other",
-    "reach": 0.174505
+    "id": "semislav-first-moves",
+    "reach": 0.067379
    },
    {
-    "id": "colle-1-nf6",
-    "reach": 0.150663
+    "id": "semislav-london-2-bf4-qb6",
+    "reach": 0.036534
    }
   ],
   "Vienna & 1.e4": [
@@ -80,26 +110,46 @@
     "reach": 0.092045
    },
    {
+    "id": "e4-vienna-nc3-nf6-f4-exf4",
+    "reach": 0.055235
+   },
+   {
     "id": "e4-french-papa-ticulat-gambit-b3-d5",
     "reach": 0.05229
-   },
-   {
-    "id": "e4-vienna-nc3-nf6-f4-exf4",
-    "reach": 0.051343
    }
   ],
-  "Semi-Slav": [
+  "London System": [
    {
-    "id": "semislav-london-2-bf4-qb6",
-    "reach": 0.036534
+    "id": "london-d5-bf4",
+    "reach": 0.479454
    },
    {
-    "id": "semislav-",
-    "reach": 0.034415
+    "id": "london-nf6-bf4",
+    "reach": 0.169981
    },
    {
-    "id": "semislav-english-1-c4",
-    "reach": 0.023694
+    "id": "london-other",
+    "reach": 0.139298
+   }
+  ],
+  "Bird's Opening": [
+   {
+    "id": "bird-d5-nf3",
+    "reach": 0.404
+   },
+   {
+    "id": "bird-other",
+    "reach": 0.24
+   },
+   {
+    "id": "bird-nc6-nf3",
+    "reach": 0.082
+   }
+  ],
+  "Dutch Defence": [
+   {
+    "id": "dutch",
+    "reach": 0.202941
    }
   ]
  }
