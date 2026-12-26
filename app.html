@@ -20664,7 +20664,7 @@ const LC57=(()=>{
       else{const c=Q(".lc39-mailcard");if(c){c.removeAttribute("data-lc57h");paintCard()}}
       return;
     }
-    if(a==="gokey"){try{sheet&&sheet.close&&sheet.close()}catch(x){}try{location.hash="#account"}catch(x){}return}
+    if(a==="gokey"){try{sheet&&sheet.close&&sheet.close()}catch(x){}try{location.hash="#account";LC189.openRow("acc:Email updates")}catch(x){}return}
     if(a==="unsub"){if(await unsubscribe()){const c=Q(".lc39-mailcard");if(c){c.removeAttribute("data-lc57h");paintCard()}}return}
     if(a==="resend"){
       if(busy)return;busy=true;el.disabled=true;
@@ -51815,9 +51815,16 @@ const LC189=(()=>{
   function key(e){if(e.key!=="Enter"&&e.key!==" ")return;const h=e.target&&e.target.matches&&e.target.matches("[data-lc189-ch] [aria-expanded][role=button]")?e.target:null;if(h){e.preventDefault();toggle(h.closest("[data-lc189-ch]"))}}
   /* a badge for having an account ("Status unlocked: OG") is no reason for confetti over the page: it goes to the bell, the badge is theirs either way */
   function quietBadges(){try{if(typeof Celebrate==="undefined"||Celebrate.__lc189||typeof Celebrate.badge!=="function")return;const f=Celebrate.badge;Celebrate.__lc189=1;Celebrate.badge=function(t,x){if(/^Status unlocked/.test(String(t||""))&&typeof Quiet!=="undefined"){try{Quiet.push("badge",String(t),String(x||""))}catch(e){}return}return f.apply(this,arguments)}}catch(e){}}
+  /* whoever leads somebody to something inside a closed row, opens the row: a button "Enter the key now" may not end on a closed line */
+  function unfold(el){try{let d=el&&el.parentElement&&el.parentElement.closest("details.lc189-f:not([open])"),k=0;while(d&&k++<4){d.open=true;d=d.parentElement&&d.parentElement.closest("details.lc189-f:not([open])")}}catch(e){}}
+  function openRow(key){OPEN.add(key);let n=0;const go=()=>{const d=Q('[data-lc189-f="'+key+'"]');if(d){d.open=true;try{d.scrollIntoView({block:"start"});W.scrollBy(0,-90)}catch(e){}}else if(n++<12)setTimeout(go,250)};setTimeout(go,300)}
+  function lead(){
+    try{const P=W.Element&&W.Element.prototype,o=P&&P.scrollIntoView;if(o&&!o.__lc189){P.scrollIntoView=function(){unfold(this);return o.apply(this,arguments)};P.scrollIntoView.__lc189=1}}catch(e){}
+    try{if(typeof scrollToEl==="function"&&!scrollToEl.__lc189){const f=scrollToEl;scrollToEl=function(el){unfold(el);return f.apply(this,arguments)};scrollToEl.__lc189=1}}catch(e){}
+  }
   let wired=false;
   function init(){
-    if(wired||!D)return;wired=true;if(off())return;D.documentElement.classList.add("lc189");wear();quietBadges();
+    if(wired||!D)return;wired=true;if(off())return;D.documentElement.classList.add("lc189");wear();quietBadges();lead();
     const s=D.createElement("style");s.id="lc189-css";s.textContent=CSS;D.head.appendChild(s);D.addEventListener("click",click);D.addEventListener("keydown",key);
     const v=Q("#view");if(v&&W.MutationObserver){mo=new MutationObserver(soon);mo.observe(v,{childList:true,subtree:true})}
   }
@@ -51869,7 +51876,7 @@ html.lc188-home .lc153 .lc153-hd h1{font-size:22px}html.lc188-home .lc153-today{
 html[data-lc189-size=l]{-webkit-text-size-adjust:112%;text-size-adjust:112%}html[data-lc189-size=xl]{-webkit-text-size-adjust:125%;text-size-adjust:125%}
 @media(prefers-reduced-motion:reduce){.lc189-f>summary::after{transition:none}}
 `;
-  return{init:init,afterRender:afterRender,version:VERSION,apply:apply,_t:{fold:fold,LOOKS:LOOKS,sessions:sessions,weeks:weeks,has:has,wear:wear,off:off}};
+  return{init:init,openRow:openRow,afterRender:afterRender,version:VERSION,apply:apply,_t:{fold:fold,LOOKS:LOOKS,sessions:sessions,weeks:weeks,has:has,wear:wear,off:off}};
 })();
 /*@@end lc189*/
 /*@@module lc190*/
