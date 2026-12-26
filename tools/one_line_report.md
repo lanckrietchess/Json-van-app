@@ -71,3 +71,27 @@
 | Vienna & 1.e4 | 1.e4 e5 2.Nc3 Nf6 3.f4 d5 4.fxe5 Nxe4 5.Qf3 Nc6 6.Bb5 Nxc3 7.dxc3 Qh4+ 8.g3 Qe4+ 9.Be3 Qxe5 10.O-O-O Be6 11.Ne2 O-O-O 12.Bxc6 bxc6 13.Nd4 Bc5 14.Rhe1 Qd6 15.Nb3 Bb6 16.a4 a5 17.Qf2 Kb7 18.Bc5 Bxc5 19.Nxc5+ Ka8 | **b4** | the longest study | Ne4 +97/0/4, b4 +84/0/65 |
 
 Moves that left: 1082, in 39 chapters. Chapters whose own path left: caro-advance-4-nf3, colle-the-phoenix-9-b4, semislav-nf3
+
+# After the stronger moves, the missing answers and the small courses came in
+
+15 positions had more than one. Per move: evaluation in centipawns for the player, times played by Kyenzo, moves of study behind it.
+
+| Course | After | Kept | Why | All |
+|---|---|---|---|---|
+| Bird's Opening | 1.f4 e6 2.Nf3 d5 3.e3 c5 4.Bb5+ Nc6 5.Bxc6+ bxc6 | **b3** | the longest study | b3 -1/0/3, d3 +5/0/3 |
+| Bird's Opening | 1.f4 Nf6 2.Nf3 g6 3.e3 Bg7 4.b3 O-O 5.Bb2 d6 6.Be2 Nc6 | **O-O** | the bishop has its square already: castle | Bb5 -38/0/1, O-O -21/0/1 |
+| Bird's Opening | 1.f4 Nf6 2.Nf3 e6 3.e3 d5 4.b3 c5 5.Bb5+ Bd7 6.a4 a6 | **Bxd7** | the same trade as on c6 in every other line | Be2 -50/0/1, Bxd7 -34/0/1 |
+| Caro-Kann | 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Nf3 Nf6 5.Bf4 | **Bg4** | the longest study | Bg4 -33/3/3, Nc6 -19/3/1 |
+| Caro-Kann | 1.e4 c6 2.f4 d5 3.exd5 cxd5 4.Nf3 Nf6 5.d4 | **Nc6** | the others are weaker | Bg4 +8/3/1, Nc6 +42/1/3 |
+| Caro-Kann | 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.c4 Nf6 5.cxd5 Nxd5 6.Nc3 | **Nc6** | the longest study | Nc6 -26/2/1, g6 -24/0/1 |
+| Caro-Kann | 1.e4 c6 2.Nf3 d5 3.e5 Bg4 4.d4 e6 5.Be2 c5 6.c3 | **Nc6** | he plays it 20 of 20 times | Nc6 +0/20/24, cxd4 +0/0/1 |
+| Caro-Kann | 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Nf3 Nf6 5.Bd3 Bg4 6.O-O Nc6 7.c3 | **e6** | he plays it 12 of 12 times | e6 -25/12/44, Qc7 -23/0/1 |
+| Colle-Koltanowski | 1.d4 d5 2.Nf3 Nc6 | **e3** | he plays it 32 of 41 times | e3 +47/32/43, c4 +57/0/1 |
+| Colle-Koltanowski | 1.d4 g6 2.e4 Bg7 3.Nf3 d6 | **Bd3** | the longest study | Bd3 +56/5/3, Nc3 +63/0/3 |
+| London System | 1.d4 Nf6 2.Bf4 g6 3.e3 Bg7 4.Nf3 O-O 5.c3 d6 6.Nbd2 Nbd7 | **h3** | the longest study | Bg3 +1/0/2, h3 +2/0/3 |
+| Semi-Slav | 1.d4 c6 2.c4 d5 3.cxd5 cxd5 4.Nc3 Nf6 5.Nf3 | **Nc6** | the longest study | Nc6 -28/9/16, e6 -42/2/1 |
+| Semi-Slav | 1.d4 c6 2.Bf4 Qb6 3.b3 d5 4.e3 Nf6 5.Nf3 | **Bf5** | the longest study | Bf5 -36/3/30, Nh5 -19/3/1 |
+| Vienna & 1.e4 | 1.e4 d6 2.d4 g6 3.Nf3 Bg7 | **Bc4** | the longest study | Nc3 +52/0/3, Bc4 +53/5/38 |
+| Vienna & 1.e4 | 1.e4 e5 2.Nc3 d6 3.Bc4 Nf6 4.d3 Be7 5.f4 exf4 | **Bxf4** | the longest study | Bxf4 +38/2/104, Nf3 +26/0/1 |
+
+Moves that left: 38, in 12 chapters. Chapters whose own path left: none

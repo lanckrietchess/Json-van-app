@@ -15,6 +15,8 @@ BY_HAND = {   # decided by hand, from Kyenzo's own notes in the course: position
  'd4 d6 Nf3 Nf6 e3 g6': ('Nbd2', 'the same plan as against every other ...g6: Nbd2 and then e4'),
  'd4 d5 Nf3 e6 e3 Nf6 Bd3 Be7': ('O-O', 'Stockfish likes it better and there is more study behind it; c3 follows right after'),
  'd4 c6 c4 d5 Nc3 Nf6 Nf3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bb3': ('Bb7', 'the same move as against 8.Bd3 and 8.Be2'),
+ 'f4 Nf6 Nf3 g6 e3 Bg7 b3 O-O Bb2 d6 Be2 Nc6': ('O-O', 'the bishop has its square already: castle'),
+ 'f4 Nf6 Nf3 e6 e3 d5 b3 c5 Bb5+ Bd7 a4 a6': ('Bxd7', 'the same trade as on c6 in every other line'),
 }
 def after(line):
     b = chess.Board(); [b.push_san(x) for x in line.split()]; return ' '.join(b.fen().split(' ')[:4])
