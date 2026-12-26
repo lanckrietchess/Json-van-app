@@ -301,7 +301,37 @@ REVIEW = dict(kind="review", og=['I was winning. One move later it was over.', '
          back=["You know the app already. Trim does this with every game you play, and your training schedule shows what repeats."]),
 ])
 
-LESSONS = [THINK, OPENINGS, PLANS, ENDGAMES, REVIEW]
+# In his DMs "no time" is the answer he hears most (26 December 2026: 6 of 19 people). The win here is the clock itself: a whole training fits in five minutes
+VIENNA = "rnbqkbnr/ppp2ppp/3p4/4P3/5p2/2N2N2/PPPP2PP/R1BQKB1R w KQkq - 0 6"
+TIME = dict(kind="time", og=['No time to train? Start here.', 'One mistake, one opening, one endgame: a whole training in 5 minutes. Free lesson by chess coach Kyenzo.'], title="A whole training in 5 minutes", min=5, steps=[
+    say("Hey{name}, Kyenzo here.",
+        "When I ask people what holds them back, I hear one answer more than any other: time. Work, school, a busy head.",
+        "You don't need hours. You need three short things: **one mistake, one opening, one endgame.** Let me show you how long that takes.", b="Start the clock"),
+    dict(k="play", key="m", f="r6k/3BrQpp/p2p4/1pp3q1/3bP3/7P/PP4P1/R4R1K w - - 2 27", o="w", last=["e8", "e7"], line=["f7f8", "a8f8", "f1f8"], only=1,
+         x=["**1 of 3: the mistake.** You're White. Black just put his rook on e7 and attacks your queen. That was his mistake. **Why?**"],
+         h=[hint("Don't look at your queen first. Look at his king: he has no square to go to.", "h8"), hint("His rook left the back rank. Which check hits him there?", "f8"), hint("Queen to f8. She's gone, and he's mated.", None, "f7f8")],
+         re={"f7e7": "His queen on g5 takes her there. Look at his king instead.", "f7f3": "You save your queen, and he saves his game. Look at his king first."},
+         mid={"2": "He has to take. Now look at the back rank again."},
+         yes="His rook was guarding the back rank, and it left to attack your queen. One position like this a day, and you start to see it in your own games.", t="Checkmate.", no="Look at his king first. Which check does he have to answer?",
+         claims=[("only_reply", 1)]),
+    dict(k="show", f=VIENNA, o="w", m=[["c3", "zone"], ["f3", "zone"], ["e5", "zone"]],
+         x=["**2 of 3: the opening.** My Vienna Gambit after five moves. White has two knights out. Black moved a knight too, and it had to go back home.", "**Take a good look.** You play it yourself in a moment."], b="I've got it"),
+    dict(k="build", key="o", strict=1, f=START, o="w", pic=VIENNA, mine="e2e4 b1c3 f2f4 e4e5 g1f3".split(), his="e7e5 g8f6 e5f4 f6g8 d7d6".split(),
+         x=["You're White. **Play the five moves.** He answers by himself."],
+         yes="That's it. I won 229 of my 380 games with this opening.", no="Pawn, knight, pawn. Then push past him, and the second knight comes out."),
+    dict(k="play", key="e", f="8/8/6k1/1R6/R7/8/8/6K1 w - - 0 1", o="w", line=["a4a6", "g6g7", "b5b7", "g7f8", "a6a8"],
+         x=["**3 of 3: the endgame.** Two rooks against a king. One rook holds a line, the other one gives check. Then they swap. **Give mate.**"],
+         h=[hint("The rook on b5 holds his king back. Leave it there.", "b5"), hint("The rook on a4 gives the check, one line past the other one.", None, "a4a6"), hint("Every time the same: the rook in the back jumps over the one in front.")],
+         re={"b5b6": "Check, but now nobody guards the line you left. His king walks out."},
+         mid={"2": "One line back. Now the other rook.", "4": "And once more."},
+         yes="That's called the ladder. No counting, just swapping.", t="Checkmate.", no="Which rook can give check without letting his king out?"),
+    dict(k="result", t="That was a whole training.", be="You need", af="It took", line="A little, but the right things. Three times a week.", b="And with my own games?"),
+    dict(k="bridge", x=["Now imagine the mistake isn't mine, but **yours**. And the opening and the endgame are the ones that cost you points.",
+                        "Give me your username. I show you the move that lost your last game, and from your games I make three short sessions a week. Free."],
+         back=["You know the app already. Your session of today waits in your training schedule."]),
+])
+
+LESSONS = [THINK, OPENINGS, PLANS, ENDGAMES, REVIEW, TIME]
 
 
 # ---------------------------------------------------------------- checks

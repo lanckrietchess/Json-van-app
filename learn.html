@@ -96,7 +96,7 @@ h1{font:400 30px/1.18 Newsreader,Georgia,serif;color:#fff;margin:8px 0 6px;text-
 <script>
 /* LC187 (9.134.0): the free lessons Kyenzo sends in a chat, one per struggle.
      /learn                    the choice: what holds you back?
-     /learn/<kind>             think | openings | plans | endgames | review
+     /learn/<kind>             think | openings | plans | endgames | review | time
      /learn/<kind>/<code>      the same with somebody's personal code (the code of his app link, LC126): his name in it, his result in his chat
    One light page (about 60 KB) next to the app of 2.5 MB: it opens in a second inside Instagram and TikTok, looks like Kyenzo's DM in the app and ends there.
    The script of a lesson is data/learn/<kind>.json, made and checked by tools/learn_build.py (every position by Stockfish, every sentence about a square by python-chess).
@@ -111,8 +111,9 @@ var KINDS={
   openings:["One picture, three openings","For openings you forget after move five"],
   plans:["What to do when nothing happens","For quiet positions without a plan"],
   endgames:["Endgames without counting","For winning positions that slip away"],
-  review:["Review a lost game in 3 questions","For not knowing why you lose"]};
-var ORDER=["think","openings","plans","endgames","review"];
+  review:["Review a lost game in 3 questions","For not knowing why you lose"],
+  time:["A whole training in 5 minutes","For when you have no time to train"]};
+var ORDER=["think","openings","plans","endgames","review","time"];
 function $(s,r){return(r||D).querySelector(s)}
 function E(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function rd(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
@@ -322,6 +323,7 @@ T.result=function(s,ok){
   else if(kind==="openings"){be=r.know||"";af=(r.mem||0)+" moves from memory";li=[["Your set-up as White: the Colle"],["The same picture as Black: the Semi-Slav"],["The first moves against 1.e4: the Caro-Kann"]]}
   else if(kind==="endgames"){be=r.f1?r.f1.r+" of "+r.f1.n+" in "+r.f1.s+" s":"";af=r.f2?r.f2.r+" of "+r.f2.n+" in "+r.f2.s+" s":"";li=[["The square: no more counting"],["King first, pawn second"],["The breakthrough: three pawns against three"]]}
   else if(kind==="plans"){be=r.before||"";var p=["p1","p2","p3"].map(function(k){return r[k]||{}});af=p.filter(function(x){return x.h===0&&!x.b}).length+" of 3, first try";li=[["Which piece does nothing?"],["Which pawn move wakes it up?"],["Is there something to win with it?"]]}
+  else if(kind==="time"){var al2=Math.round((Date.now()-(R.t0||Date.now()))/1000);be="No hours";af=sec2(al2>0&&al2<1200?al2:["m","o","e"].reduce(function(z,k){return z+((r[k]||{}).s||0)},0)||1);li=[["One mistake: his rook left the back rank"],["One opening: my Vienna Gambit"],["One endgame: the ladder"]]}
   else{var q=(r.g1||0)+(r.g2||0)+(r.g3||0);be="3 lost games";af="1 cause";li=[["The moment"+(q?" · "+q+" of 3 found at once":"")],["The step that was skipped"],["The rule for the next game"]]}
   var d=D.createElement("div");d.className="res";d.innerHTML="<h2>"+md(s.t)+'</h2><div class="ba">'+(be?"<div><small>"+E(s.be||"Before")+"</small><b>"+E(be)+"</b></div>":"")+'<div class="af"><small>'+E(s.af||"Now")+"</small><b>"+E(af)+"</b></div></div><ul>"+li.map(function(x){return'<li class="'+(x[1]?"h":"")+'">'+E(x[0])+"</li>"}).join("")+"</ul><q>"+md(s.line)+"</q>";
   sec.appendChild(d);B=null;letters();
@@ -375,7 +377,7 @@ function again(){sec=D.createElement("section");sec.className="st";th.appendChil
   var b=btn(known()?"Open my training schedule":"Look at my own game",function(){if(known())L.href="/app.html#system";else step(X.steps.length-1)},true)();b.style.marginTop="8px";$(".in",act).appendChild(b);more()})}
 function choose(){
   $("#sub").textContent="Free lessons, about 5 minutes each";$("#pg").style.visibility="hidden";
-  var ic={think:"M",openings:"1",plans:"?",endgames:"♔",review:"3"};
+  var ic={think:"M",openings:"1",plans:"?",endgames:"♔",review:"3",time:"5"};
   sec=D.createElement("section");sec.className="st";sec.innerHTML="<h1>What holds you back the most?</h1><p class=\"lead\">Pick one. Five minutes, and you can do something you could not do before.</p><ul class=\"ls\">"
     +ORDER.map(function(k){var r=S.r[k]||{};return'<li><a href="/learn/'+k+(S.tok?"/"+S.tok:"")+'"><span style="flex:1"><b>'+E(KINDS[k][0])+"</b><small>"+E(KINDS[k][1])+"</small></span>"+(r.done?'<span class="ok">Done</span>':r.i?'<span class="ok">Go on</span>':"")+"</a></li>"}).join("")
     +'<li><a href="'+(known()?"/app.html#system":"/app.html?start=dm-onboarding&source=learn")+'"><span style="flex:1"><b>I don\u2019t know</b><small>I look at your last lost game and tell you. Free.</small></span></a></li></ul>';th.appendChild(sec);act.hidden=true;fit()}

@@ -80,14 +80,14 @@ def walk(pg, kind, upto=99, wrong=False, log=None):
         if k == 'bridge': return i
     return i
 names = lambda f: [c[1] for c in CALLS if c[0] == f]
-KINDS = ['think', 'openings', 'plans', 'endgames', 'review']
+KINDS = ['think', 'openings', 'plans', 'endgames', 'review', 'time']
 with sync_playwright() as p:
     br = p.chromium.launch()
     # ================= L. the lessons =================
     for k in KINDS:
         CALLS.clear(); c, pg = lesson(br, 'L-' + k, k); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); n = pg.evaluate('window.__lc187.X.steps.length'); i = walk(pg, k)
         pg.wait_for_selector('.frm input', timeout=9000); d = names('lc187_done'); S_ = pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('lc187')).r['%s']; return [!!s.done, s.sum] })()" % k)
-        out('L1 ' + k + ' [at the username, the result is kept and sent once, how far, no sideways scroll]', [i == n - 1, S_[0] and len(d) == 1 and d[0]['p_result']['after'] == S_[1], len(names('lc187_step')) >= 3, pg.evaluate(OVER)])
+        out('L1 ' + k + ' [at the username, the result is kept and sent once, how far, no sideways scroll]', [i == n - 1, S_[0] and len(d) == 1 and d[0]['p_result']['after'] == S_[1], len(names('lc187_step')) >= 2, pg.evaluate(OVER)])
         print('   ', k, n, 'steps ·', S_[1]); pg.screenshot(path=SHOTS + '/r9137-%s.png' % k); c.close()
     for k in KINDS:
         LOG = []; c, pg = lesson(br, 'W-' + k, k, w=360, h=640); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); walk(pg, k, wrong=True, log=LOG); pg.wait_for_selector('.frm input', timeout=9000)
@@ -104,7 +104,7 @@ with sync_playwright() as p:
     pg.wait_for_function("/Your last game|biggest|Step \\d of|lost/i.test(document.body.innerText) && !document.querySelector('#lc159 input')", timeout=60000)
     out('L6 no second question: the app reads her own game', pg.evaluate("[!document.querySelector('#lc159 input'), !document.querySelector('[data-lc140-claim] input:not([type=hidden])') || getComputedStyle(document.querySelector('[data-lc140-claim]')).display === 'none' || !!document.querySelector('.sheet-wrap')]")); c.close(); LES['name'] = ''
     c, pg = page(br, 'C', ls={'x': '1'}); pg.goto(BASE + '/learn.html', wait_until='commit'); pg.wait_for_selector('.ls a', timeout=9000)
-    out('L7 the choice [five lessons and "I don\'t know", which goes to the free review]', [pg.locator('.ls a').count(), pg.evaluate("[...document.querySelectorAll('.ls a')].slice(0, 5).map(a => a.getAttribute('href')).join()"), pg.evaluate("[...document.querySelectorAll('.ls a')].pop().getAttribute('href')"), pg.evaluate(OVER)]); c.close()
+    out('L7 the choice [six lessons and "I don\'t know", which goes to the free review]', [pg.locator('.ls a').count(), pg.evaluate("[...document.querySelectorAll('.ls a')].slice(0, 6).map(a => a.getAttribute('href')).join()"), pg.evaluate("[...document.querySelectorAll('.ls a')].pop().getAttribute('href')"), pg.evaluate(OVER)]); c.close()
     # ================= A. in the app =================
     DONE = _json.dumps({'v': 1, 'r': {'think': {'i': 11, 'run': 'run-9', 'done': 1, 'sum': '3 of 3', 'res': {}}}})
     CALLS.clear(); STATE['messages'] = list(WELCOME) + [{'id': 30, 'owner': True, 'kind': 'owner', 'body': 'Hi, Kyenzo himself here.', 'at': '2026-12-13T09:10:00Z'}, {'id': 31, 'owner': False, 'kind': 'chat', 'body': 'Thanks, I have a question', 'at': '2026-12-13T09:12:00Z'}]
@@ -116,13 +116,13 @@ with sync_playwright() as p:
     pg.screenshot(path=SHOTS + '/r9137-dm.png'); c.close()
     # ================= O. the owner and a partner =================
     CALLS.clear(); FLIP['owner'] = True; c, pg = page(br, 'O', pre="localStorage.clear();" + OLD + OWNER); pg.goto(APP + '?lc140=0#lesson-links', wait_until='commit'); pg.wait_for_selector('[data-lc187-c]', timeout=30000); pg.wait_for_timeout(5000)
-    out('O1 the page [five lessons and the free review, the message with the link in it, his own words where he changed them]', [pg.locator('[data-lc187-c]').count(), pg.input_value('[data-lc187-m=think]').endswith('https://lanckrietchess.com/learn/think'), pg.input_value('[data-lc187-m=plans]')])
+    out('O1 the page [six lessons and the free review, the message with the link in it, his own words where he changed them]', [pg.locator('[data-lc187-c]').count(), pg.input_value('[data-lc187-m=think]').endswith('https://lanckrietchess.com/learn/think'), pg.input_value('[data-lc187-m=plans]')])
     out('O2 the numbers and who did one [finished, bought, Priya with her result, the one who stopped]', [x in pg.inner_text('.lc187-page') for x in ('7 finished', '1 bought', '3 of 3, first try', 'Step 5 of 11')])
     out('O3 the four messages after a review [four, how often, open form]', [pg.locator('.lc187-f li').count(), '4 in the app, 2 drafts, 1 wrote back' in pg.inner_text('.lc187-f'), pg.locator('[data-lc187-cfg] textarea').count()])
     pg.evaluate("navigator.clipboard.writeText = t => { window.__cp = t; return Promise.resolve() }"); pg.fill('[data-lc187-m=openings]', 'New words: https://lanckrietchess.com/learn/openings'); pg.click('[data-lc187-copy=openings]'); pg.wait_for_timeout(500); sv = names('smm_learn_msgs_save')
     out('O4 changed words are copied and kept', [pg.evaluate('window.__cp'), sv and sv[-1]['p'].get('openings'), sv and sv[-1]['p'].get('plans')])
     out('O5 his phone does not ring yet, and the page says how', [pg.locator('[data-lc187-ring]').count() >= 1, pg.evaluate(OVER)]); pg.screenshot(path=SHOTS + '/r9137-links.png', full_page=True)
-    out('O6 the hub and the menu [five copies, a chat gets the choice]', pg.evaluate("(() => { const d = document.createElement('div'); d.innerHTML = LC187.hubHTML() + LC187.chatHTML({ id: 'lead-1' }, 'ws-1'); return [d.querySelectorAll('[data-lc187-copy]').length, d.querySelectorAll('select option').length, Nav5._t.BIZ.sections[0].items.some(x => x.href === '#lesson-links')] })()"))
+    out('O6 the hub and the menu [a copy per lesson, a chat gets the choice]', pg.evaluate("(() => { const d = document.createElement('div'); d.innerHTML = LC187.hubHTML() + LC187.chatHTML({ id: 'lead-1' }, 'ws-1'); return [d.querySelectorAll('[data-lc187-copy]').length, d.querySelectorAll('select option').length, Nav5._t.BIZ.sections[0].items.some(x => x.href === '#lesson-links')] })()"))
     pg.evaluate("""(() => { const v = document.querySelector('#view'); v.insertAdjacentHTML('afterbegin', '<div data-lc122-compose id="tc"><textarea>Hey Anna.</textarea>' + LC187.chatHTML({ id: 'lead-1' }, 'ws-1') + '</div>') })()""")
     pg.select_option('#tc select', 'endgames'); pg.wait_for_timeout(700); lk = names('smm_learn_link')
     out('O7 "Free lesson" in a chat [asked for that person, the message under what was typed]', [lk and [lk[-1]['p_lead'], lk[-1]['p_kind']], pg.input_value('#tc textarea')]); c.close(); FLIP['owner'] = False

@@ -13,10 +13,12 @@
 --   6. His own mistakes     from the day he passed 2100 they stay hidden; the ones on the road to 2100 stay.
 --   7. Private messages     only between friends; Kyenzo and a partner can always be answered.
 --   8. One number           the result of his best friend in the texts: 630 Elo in 2 months.
+--   9. The first message    asks for their Elo (70 % answered) instead of "How is your chess going?" (11 %), with a second one next to it as a test.
+--  10. Sent is sent         a message he sent in Instagram himself closes its draft at the next sync.
 
 create table if not exists public.lc187_runs (
   id uuid primary key default gen_random_uuid(),
-  kind text not null check (kind in ('think', 'openings', 'plans', 'endgames', 'review')),
+  kind text not null check (kind in ('think', 'openings', 'plans', 'endgames', 'review', 'time')),
   device text not null,
   token text not null default '',
   lead_id uuid,
@@ -50,7 +52,8 @@ create or replace function public._lc187_dev(p_device text) returns text languag
   select left(regexp_replace(coalesce(p_device, ''), '[^A-Za-z0-9_-]', '', 'g'), 64) $$;
 create or replace function public._lc187_title(p_kind text) returns text language sql immutable set search_path = public as $$
   select case p_kind when 'think' then 'Think before you move' when 'openings' then 'One picture, three openings' when 'plans' then 'What to do when nothing happens'
-    when 'endgames' then 'Endgames without counting' when 'review' then 'Review a lost game in 3 questions' else '' end $$;
+    when 'endgames' then 'Endgames without counting' when 'review' then 'Review a lost game in 3 questions'
+    when 'time' then 'A whole training in 5 minutes' else '' end $$;
 
 create or replace function public.lc187_open(p_kind text, p_token text, p_device text, p_src text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare dv text := public._lc187_dev(p_device); i public.lc126_invites; r public.lc187_runs; n int; src text := left(regexp_replace(lower(coalesce(p_src, '')), '[^a-z0-9_-]', '', 'g'), 24);
@@ -140,14 +143,15 @@ create or replace function public._lc187_msgs_cfg(p_ws uuid) returns jsonb langu
     'openings', 'I never learned openings by heart. I learned one picture, and I use it with both colours. Here I show it to you and you build it yourself. 5 minutes, free: {link}',
     'plans', 'When nothing happens on the board I ask myself two questions. Here I show you which ones, and then you find three plans yourself. 5 minutes, free: {link}',
     'endgames', 'I don''t count in endgames, I use three pictures. Here you learn them, and then you win three endgames from my own games. 6 minutes, free: {link}',
-    'review', 'Here I show you how I review a lost game with three questions, on games I lost myself. After that you can do it with your own. 5 minutes, free: {link}')
+    'review', 'Here I show you how I review a lost game with three questions, on games I lost myself. After that you can do it with your own. 5 minutes, free: {link}',
+    'time', 'Then you need short sessions that hit the right thing. I made one for you: one mistake, one opening and one endgame. It takes 5 minutes, free: {link}')
   || coalesce((select jsonb_object_agg(key, value) from public.smm_workspaces w, jsonb_each_text(coalesce(w.settings -> 'learn_msgs', '{}'::jsonb))
-      where w.id = p_ws and btrim(value) <> '' and key in ('think', 'openings', 'plans', 'endgames', 'review')), '{}'::jsonb) $$;
+      where w.id = p_ws and btrim(value) <> '' and key in ('think', 'openings', 'plans', 'endgames', 'review', 'time')), '{}'::jsonb) $$;
 create or replace function public.smm_learn_msgs_save(p_ws uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare k text; o jsonb := '{}'::jsonb; v text;
 begin
   if not public._smm_can(p_ws, 'editor') then return jsonb_build_object('ok', false, 'error', 'not_allowed'); end if;
-  foreach k in array array['think', 'openings', 'plans', 'endgames', 'review'] loop
+  foreach k in array array['think', 'openings', 'plans', 'endgames', 'review', 'time'] loop
     v := btrim(coalesce(p ->> k, ''));
     if v <> '' and position('{link}' in v) = 0 then return jsonb_build_object('ok', false, 'error', 'no_link', 'kind', k); end if;
     if char_length(v) > 600 then return jsonb_build_object('ok', false, 'error', 'too_long', 'kind', k); end if;
@@ -185,7 +189,8 @@ begin
       ('endgames', '(\mend ?games?\M|eindspel|\mendings?\M|convert(ing)?\M|winning positions?|gewonnen stelling|finish(ing)? (the |my )?games?)'),
       ('plans', '(no plan|without a plan|geen plan|\mplans?\M|\mplanning\M|strateg|middle ?game|middenspel|positional|what to do|weet niet wat (ik )?(moet|te))'),
       ('think', '(blunder|\mhang(ing|s)?\M|losing (my )?pieces|lose (my )?(pieces|queen)|give away|giving away|stukken? weg|careless|(stupid|silly|dumb|dumme) mistakes?|domme fout|tactic|tactiek|calculat|rekenen|\mthink(ing)?\M|denken|focus|concentrat|time trouble|time pressure|out of time|\mflag|low on time|tijdnood|too (fast|quick)|te snel|rush|impuls|visuali|\mvision\M|miss(ing|ed)? (threats|moves|stuff|things))'),
-      ('review', '(why (do )?i (keep )?los|why i.?m losing|keep losing|(same|repeat).{0,12}mistakes?|dezelfde fout|waarom ik verlies|analy[sz]|review)')) v(kind, rx) loop
+      ('review', '(why (do )?i (keep )?los|why i.?m losing|keep losing|(same|repeat).{0,12}mistakes?|dezelfde fout|waarom ik verlies|analy[sz]|review)'),
+      ('time', '((no|not (much|enough|a lot of)|limited|little|lack of|less|more) (free )?time\M(?! (trouble|pressure))|^\W*time\M(?! (trouble|pressure|control))|\mtime and\M|\mbusy\M|\mwork(ing)?\M|\mjob\M|universit|\mschool\M|\mexams?\M|\mstud(y|ies|ying)\M|\mlazy\M|motivat|disciplin|inconsisten|consisten|don.?t play (that |so |very )?(much|often)|geen tijd|weinig tijd|te druk|\mwerk\M|\mlui\M)')) v(kind, rx) loop
     p := coalesce(length(substring(t from '^(.*?)' || r.rx)), -1);
     p := case when t ~ r.rx then position(substring(t from r.rx) in t) else 0 end;
     if p > 0 and (best = 0 or p < best) then best := p; k := r.kind; end if;
@@ -531,7 +536,78 @@ do $$ begin
   update public.lc129_cfg set settings = replace(settings::text, '630 Elo in 6 weeks', '630 Elo in 2 months')::jsonb where settings::text like '%630 Elo in 6 weeks%';
 end $$;
 
+-- ================= 9. the first message =================
+-- Counted on 26 December 2026 in his own Instagram chats: "How is your chess (improvement) going?" 36 times sent, 4 answers. "What ELO are you currently sitting at?" 20 sent,
+-- 14 answers. "Just enjoying the content or looking to improve?" 10 sent, 6 answers. So the openers ask the easy question, and the second one runs next to it as the test.
+create or replace function public._smm_seed_openers(p_ws uuid) returns int language plpgsql security definer set search_path = public as $$
+declare st jsonb := public._smm_style(p_ws); n int := 0; r record; fu jsonb := public._lc138_fu();
+begin
+  if (select kind from public.smm_workspaces where id = p_ws) is distinct from 'owner' then return 0; end if;
+  for r in select * from (values ('follow', 'New follower', 'hey, thanks for the follow.', 10), ('like', 'Post like', 'hey, thanks for the like.', 20), ('comment', 'Any comment', 'hey, thanks for the comment.', 30),
+      ('story', 'Story reply', 'hey, thanks for the reply.', 40), ('dm', 'First DM', 'hey, thanks for the message.', 50)) v(tr, nm, tx, so) loop
+    if not exists (select 1 from public.smm_openers where workspace_id = p_ws and trigger = r.tr) then
+      insert into public.smm_openers(workspace_id, trigger, name, keywords, a_text, b_text, b_on, followups, enabled, sort)
+        values (p_ws, r.tr, r.nm, '{}', public._smm_styled(st, r.tx || ' What Elo are you right now?'), public._smm_styled(st, r.tx || ' Just enjoying the content, or do you want to get better?'), true,
+          (select jsonb_agg(jsonb_build_object('when', x ->> 'when', 'text', public._smm_styled(st, x ->> 'text'))) from jsonb_array_elements(fu) x), true, r.so);
+      n := n + 1;
+    end if;
+  end loop;
+  if n > 0 then perform public._smm_log(p_ws, 'setting', null, n || ' default opener' || case when n = 1 then '' else 's' end || ' added (your own writing style)', jsonb_build_object('style', st)); end if;
+  return n;
+end $$;
+create or replace function public._smm_queue_opener(p_ws uuid, p_lead uuid, p_kind text, p_text text) returns text language plpgsql security definer set search_path = public as $$
+declare o record; t text; c text := btrim(regexp_replace(coalesce(p_text, ''), '\s+', ' ', 'g')); q text; st jsonb;
+begin
+  -- the workspace's own trigger opener (Playbook > step 1) wins, with {comment} filled in
+  select * into o from public.smm_openers where workspace_id = p_ws and trigger = p_kind and coalesce(enabled, true) order by updated_at desc limit 1;
+  if found and length(btrim(coalesce(o.a_text, ''))) > 0 and (p_kind <> 'comment' or position('{comment}' in o.a_text) > 0) then t := o.a_text;
+  elsif p_kind = 'follow' then t := 'hey, thanks for the follow. What Elo are you right now?';
+  elsif p_kind = 'like' then t := 'hey, thanks for the like on my video. What Elo are you right now?';
+  else
+    q := case when char_length(c) > 90 then left(c, 87) || '…' else c end;
+    t := case
+      when c = '' then 'hey, thanks for your comment on my video. What Elo are you right now?'
+      when c ~ '\?' then 'hey, saw your comment “{comment}”. Good question, let me help you with that. What is your rating right now?'
+      when c ~* '\m(\d{3,4})\M' and c ~* '(elo|rating|rated|chess\.com|lichess|\m\d{3,4}\M)' then 'hey, saw your comment “{comment}”. Nice, what is holding you back from the next step?'
+      when c ~* '(thank|thanks|great|love|amazing|helpful|nice|good|awesome|best|fire|goat|top|super|wow|merci|bedankt|geweldig)' then 'hey, thanks for your comment “{comment}”. Glad it helped! What Elo are you right now?'
+      else 'hey, saw your comment “{comment}” on my video. What Elo are you right now?' end;
+    t := replace(t, '{comment}', q);
+  end if;
+  t := replace(t, '{comment}', case when char_length(c) > 90 then left(c, 87) || '…' else c end);
+  begin st := public._smm_style(p_ws); t := public._smm_styled(st, t); exception when others then null; end;
+  return left(public._smm_fill(p_ws, p_lead, t), 1000);
+end $$;
+do $$ begin
+  update public.smm_openers set b_text = case when btrim(coalesce(b_text, '')) = '' then replace(a_text, 'How is your chess going?', 'Just enjoying the content, or do you want to get better?') else b_text end,
+      b_on = case when btrim(coalesce(b_text, '')) = '' then true else b_on end, a_text = replace(a_text, 'How is your chess going?', 'What Elo are you right now?')
+    where a_text like '%How is your chess going?%';
+  update public.smm_leads set queue_opener = replace(queue_opener, 'How is your chess going?', 'What Elo are you right now?') where queue_state = 'open' and queue_opener like '%How is your chess going?%';
+  update public.smm_drafts set body = replace(body, 'How is your chess going?', 'What Elo are you right now?') where status = 'pending' and kind = 'opener' and body like '%How is your chess going?%';
+end $$;
+
+-- ================= 10. a message he sent in Instagram himself closes its draft =================
+-- Copy & open, paste, send, back to the app, "I sent it": the last step is not needed any more. The next sync sees the message in the chat and ticks the draft off
+create or replace function public._lc187_same(p_draft text, p_msg text) returns boolean language sql immutable set search_path = public as $$
+  with k as (select regexp_replace(lower(regexp_replace(coalesce(p_draft, ''), 'https?://\S+', ' ', 'g')), '[^[:alnum:]]+', '', 'g') as d, regexp_replace(lower(regexp_replace(coalesce(p_msg, ''), 'https?://\S+', ' ', 'g')), '[^[:alnum:]]+', '', 'g') as m)
+  select case when length(d) < 14 then d <> '' and d = m when length(d) < 50 then position(right(d, 18) in m) > 0 else position(substr(d, 16, 40) in m) > 0 or position(right(d, 40) in m) > 0 end from k $$;
+create or replace function public._lc187_sent() returns trigger language plpgsql security definer set search_path = public as $$
+declare d record;
+begin
+  if new.dir <> 'out' or new.lead_id is null then return null; end if;
+  for d in select id, kind from public.smm_drafts where lead_id = new.lead_id and status = 'pending' and created_at <= new.at + interval '10 minutes' and public._lc187_same(body, new.body) loop
+    update public.smm_drafts set status = 'sent', done_at = new.at where id = d.id and status = 'pending';
+    if d.kind = 'follow_up' then update public.smm_leads set pinned = false, pinned_reason = '' where id = new.lead_id and pinned; end if;
+  end loop;
+  return null;
+exception when others then return null;
+end $$;
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'smm_msg_zz_sent') then create trigger smm_msg_zz_sent after insert on public.smm_messages for each row execute function public._lc187_sent(); end if;
+  update public.smm_drafts d set status = 'sent', done_at = m.at from public.smm_messages m where d.status = 'pending' and m.lead_id = d.lead_id and m.dir = 'out' and d.created_at <= m.at + interval '10 minutes' and public._lc187_same(d.body, m.body);
+end $$;
+
 -- ================= who may call what =================
+revoke all on function public._lc187_same(text, text), public._lc187_sent(), public._smm_seed_openers(uuid), public._smm_queue_opener(uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function public._lc187_dev(text), public._lc187_title(text), public._lc187_url(text, text), public._lc187_msgs_cfg(uuid), public._lc187_token(uuid, uuid), public._lc187_kind(text), public._lc187_struggle(uuid),
   public._lc187_note(text, text, text, uuid, int, text), public._lc187_who(text, uuid), public._lc187_awake(), public._lc187_msgs(int), public.lc187_tick(), public._lc187_bought(public.lc126_invites), public._lc187_follow_cfg(),
   public._lc187_next_lesson(public.lc126_invites), public.lc187_follow_tick(), public._lc187_hide_recent(), public._lc138_script(uuid), public._lc185_draft(uuid, uuid, text) from public, anon, authenticated;

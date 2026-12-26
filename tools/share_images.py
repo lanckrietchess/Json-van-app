@@ -78,12 +78,13 @@ CARDS = {
 # LC187: the free lessons Kyenzo sends in a chat. The picture is the first position, the title is its question
 _l = dict(k="Free lesson · 5 minutes")
 CARDS.update({
-    "learn": dict(k="Free lessons", t="What holds you back the most?", s="Five short lessons. Pick one, and solve something you could not solve five minutes ago.", b=from_fen("3r1r2/2q2n1k/p2Np1pp/1p1b4/6Q1/P1P3RP/1P3PPB/6K1")),
+    "learn": dict(k="Free lessons", t="What holds you back the most?", s="Six short lessons. Pick one, and solve something you could not solve five minutes ago.", b=from_fen("3r1r2/2q2n1k/p2Np1pp/1p1b4/6Q1/P1P3RP/1P3PPB/6K1")),
     "learn-think": dict(_l, t="Black just took your rook. What do you play?", s="Learn the four questions I ask on every move, then solve three positions alone.", b=from_fen("3r1r2/2q2n1k/p2Np1pp/1p1b4/6Q1/P1P3RP/1P3PPB/6K1")),
     "learn-openings": dict(_l, t="One picture, three openings.", s="Build my opening from memory: once with White, once with Black.", b=from_fen("r1bq1rk1/pp3ppp/2nbpn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQ1RK1")),
     "learn-plans": dict(_l, t="No checks, no captures. What now?", s="Two questions that give you a plan in every quiet position.", b=from_fen("r1bq1rk1/pp3ppp/2n1pn2/2bp4/8/2PBPN2/PP1N1PPP/R1BQ1RK1")),
     "learn-endgames": dict(k="Free lesson · 6 minutes", t="You’re Black. Do you take the pawn?", s="Three pictures that win endgames without counting.", b=from_fen("8/8/k3p3/8/1K3p2/4P3/8/8", True)),
     "learn-review": dict(_l, t="I was winning. One move later it was over.", s="Review a lost game with three questions, then do it with your own.", b=from_fen("r2q1rk1/pp1nbppp/5n2/3pp1N1/7Q/8/PPPP1PPP/RNB1K2R", True)),
+    "learn-time": dict(_l, t="No time to train? Start here.", s="One mistake, one opening, one endgame. That is a whole training.", b=from_fen("r6k/3BrQpp/p2p4/1pp3q1/3bP3/7P/PP4P1/R4R1K")),
 })
 
 CSS = """*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:radial-gradient(900px 600px at 78% 0,rgba(56,189,248,.28),transparent 62%),radial-gradient(700px 500px at 0 100%,rgba(251,191,36,.16),transparent 60%),#0f172a;color:#f8fafc;font-family:Inter,system-ui,sans-serif;display:grid;grid-template-columns:1fr 500px;gap:44px;padding:56px 60px;align-items:center;overflow:hidden}
