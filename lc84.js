@@ -198,7 +198,8 @@ const LC84=(()=>{
   }
   /* blue pulse: only on the one thing to tap next */
   let want=[];
-  function pulse(sel){want=sel.slice();QA(".lc84-pulse").forEach(el=>{if(!sel.some(s=>{try{return el.matches(s)}catch(e){return false}}))el.classList.remove("lc84-pulse")});sel.forEach(s=>{try{QA(s).forEach(el=>el.classList.add("lc84-pulse"))}catch(e){}})}
+  function pulse(sel){if(document.documentElement.classList.contains("lc189"))sel=[];   /* 9.135.0: the calm layer has no pulsing rings */
+    want=sel.slice();QA(".lc84-pulse").forEach(el=>{if(!sel.some(s=>{try{return el.matches(s)}catch(e){return false}}))el.classList.remove("lc84-pulse")});sel.forEach(s=>{try{QA(s).forEach(el=>el.classList.add("lc84-pulse"))}catch(e){}})}
   function clearPulse(){want=[];QA(".lc84-pulse").forEach(el=>el.classList.remove("lc84-pulse"))}
 
   /* ---------- sheets ---------- */

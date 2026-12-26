@@ -73,7 +73,7 @@ with sync_playwright() as p:
     pg.evaluate("LC36.licence.askConsent()"); pg.wait_for_selector('.lc57-sheet'); pg.click('.lc57-sheet [data-lc57=no]'); pg.wait_for_timeout(900)
     out('No thanks [no consent, nothing queued, no mail, sheet closed, not asked again]', [S['consent'], S['queued'], S['mail_calls'], pg.evaluate("!document.querySelector('.lc57-sheet')"), pg.evaluate("(Store.get('lc39-mail', {}) || {}).v")]); c.close()
     # ---- E. Account card before any answer: unticked box, button off, ticking works
-    c, pg, S = _open(br, 'account'); pg.wait_for_selector('.lc39-mailcard [data-lc57=tick]', timeout=8000)
+    c, pg, S = _open(br, 'account'); pg.wait_for_selector('.lc39-mailcard [data-lc57=tick]', timeout=8000, state='attached'); unfold(pg)
     off = pg.evaluate("[document.querySelector('.lc39-mailcard [data-lc57=tick]').checked, document.querySelector('.lc39-mailcard [data-lc57=accept]').disabled]")
     pg.check('.lc39-mailcard [data-lc57=tick]'); pg.click('.lc39-mailcard [data-lc57=accept]'); pg.wait_for_function("document.querySelector('.lc39-mailcard').innerText.includes('Redeem')", timeout=6000)
     out('account card, first time [unticked + button off; ticking and accepting shows the key field]', [off, S['consent'], S['sent']]); c.close()

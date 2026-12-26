@@ -1053,6 +1053,7 @@ const LC122=(()=>{
     let h='<div class="lc122-pf"><div class="lc122-h"><b>'+ic("id-card")+" Profile</b>"+(V.pfMember?'<button type="button" class="btn btn-quiet btn-sm lc122-back" data-lc122-pfclose>'+ic("xmark")+"</button>":"")+"</div>";
     if(l.id)h+='<p class="small">'+E(l.platform==="tiktok"?"TikTok":"Instagram")+" · "+E((TRIG.find(x=>x[0]===l.trigger)||[0,SRC[l.source]||l.source||""])[1])+"<br>"+(l.tags||[]).map(t=>'<em class="lc122-tag'+(t==="new_lead"?" is-new":"")+'">'+E(t==="new_lead"?"New lead":t)+"</em>").join(" ")+"</p>";
     if(!p.app)return h+'<p class="small muted">App data (level, rating, subscription) is only shown in the owner workspace.</p></div>';
+    try{if(V.ph&&typeof LC188!=="undefined")h+=LC188.personHTML(V.ph)}catch(e){}
     if(!p.email){
       h+='<p class="small muted">Not linked to an app account yet.</p>'+((p.suggest||[]).length?'<p class="small"><b>Possible match</b></p>'+p.suggest.map(s=>'<button type="button" class="btn btn-ghost btn-sm" data-lc122-link="'+E(s.email)+'">'+E(s.email)+" <small>("+E(s.why)+")</small></button>").join(""):"")
         +(canEdit()&&l.id?'<form class="lc122-mini" data-lc122-linkform><input name="email" type="email" placeholder="Their app e-mail"><button class="btn btn-ghost btn-sm" type="submit">Link</button></form>':"");
@@ -1072,7 +1073,7 @@ const LC122=(()=>{
     if(!l.id&&canEdit())h+='<form class="lc122-mini" data-lc122-mlead><input name="handle" placeholder="Their @instagram"><button class="btn btn-ghost btn-sm" type="submit">Start a DM lead</button></form>';
     return h+"</div>";
   }
-  async function loadProfile(lead,email){V.pf=null;V.pfMember=!lead;paintPf();V.pf=await rpc("smm_profile",{p_ws:WS,p_lead:lead||null,p_email:email||null});paintPf()}
+  async function loadProfile(lead,email){V.pf=null;V.ph=null;V.pfMember=!lead;paintPf();const k=lead||email;V.pfKey=k;V.pf=await rpc("smm_profile",{p_ws:WS,p_lead:lead||null,p_email:email||null});paintPf();if(!V.pf||!V.pf.app)return;const h=await rpc("lc188_person",{p_ws:WS,p_lead:lead||null,p_email:email||null});if(V.pfKey===k){V.ph=h;paintPf()}}   /* 9.135.0: what holds this person back (LC188) */
   function paintPf(){const el=Q("[data-lc122-pfbox]");if(el)el.innerHTML=profileHTML()}
   function addTriggerHTML(){
     if(!canEdit())return"";

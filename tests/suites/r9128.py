@@ -86,14 +86,14 @@ with sync_playwright() as p:
     # ---------- D. Account ----------
     del P6['calls'][:]
     c, pg = app('acc', '#account', FREE, name='nobody', chess=none); SW = "[...document.querySelectorAll('[data-lc166-k]')].map(x => x.getAttribute('data-lc166-k') + ':' + x.checked)"
-    pg.wait_for_selector('.lc166-sw', timeout=15000); a = pg.evaluate(SW); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(1500); s = last('lc166_sub') or {'p': {}}
+    pg.wait_for_selector('.lc166-sw', timeout=15000, state='attached'); unfold(pg); a = pg.evaluate(SW); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(1500); s = last('lc166_sub') or {'p': {}}
     out('D1 the switches [off at first; one tap on "Messages from Kyenzo" asks the browser and switches only that one on]', [a, pg.evaluate("window.__push().asked"), [s['p'].get('games'), s['p'].get('messages')], pg.evaluate(SW)])
     pg.evaluate("document.querySelector('[data-lc166-acc]').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/r9128_account.png')
     pg.locator('.lc166-sw').nth(0).click(); pg.wait_for_timeout(900); s = last('lc166_sub'); b = [[s['p'].get('games'), s['p'].get('messages')], pg.evaluate("window.__push().asked")]
     pg.locator('.lc166-sw').nth(0).click(); pg.wait_for_timeout(700); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(900)
     out('D2 the games on too [the server knows, no second question of the browser], then both off [the address is gone here and there]', [b, last('lc166_off') and (last('lc166_off') or {}).get('p_endpoint'), pg.evaluate("window.__push().sub"), pg.evaluate("LC166.on()"), pg.evaluate(SW)]); c.close()
     P6['own'] = True
-    c, pg = app('owner', '#home', FREE, name='nobody', chess=none); pg.evaluate("LC49.owner = () => true; location.hash = '#account'"); pg.wait_for_timeout(1500)
+    c, pg = app('owner', '#home', FREE, name='nobody', chess=none); pg.evaluate("LC49.owner = () => true; location.hash = '#account'"); pg.wait_for_timeout(1500); unfold(pg)
     out('D3 the owner [one switch: when a player writes; no question under a review]', [pg.evaluate(SW), pg.evaluate("document.querySelector('.lc166-sw b').innerText"), pg.evaluate("LC166._t.due()")]); c.close(); P6['own'] = False
 
     # ---------- E. iPhone and the installed app ----------

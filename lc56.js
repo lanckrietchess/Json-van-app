@@ -88,7 +88,7 @@ const LC56=(()=>{
     w.innerHTML='<button type="button" class="btn btn-gold lc56-instant" data-lc56="instant">'+ico("bolt")+' Instant Play</button><p class="lc56-sub">'+sub+'</p>';
     root.insertBefore(w,root.firstChild);
   }
-  const usable=b=>!!b&&!b.disabled&&b.offsetParent!==null;
+  const usable=b=>!!b&&!b.disabled&&(b.offsetParent!==null||!!b.closest("[data-lc189-ch]"));   /* a chapter that is folded to one row (LC189) can start too */
   async function instant(){
     const r=route();
     if(r==="openings"){const b=QA(".lc81-train").filter(usable)[0];if(b){b.click();return}say("Pick a line below to start.");return}

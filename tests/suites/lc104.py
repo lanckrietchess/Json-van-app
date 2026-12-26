@@ -34,7 +34,7 @@ with sync_playwright() as p:
     out('route', pg.evaluate("location.hash"))
     out('default [card on Theory > Openings, 1.d4 pressed, not picked yet]', pg.evaluate(CARD))
     out('default pool [White courses in Ranked / Shuffle, Black lines too]', pg.evaluate(POOL))
-    pg.click('[data-lc104-pick="e4"]'); pg.wait_for_timeout(300)
+    unfold(pg); pg.click('[data-lc104-pick="e4"]'); pg.wait_for_timeout(300)
     out('pick 1.e4 [saved, card]', [pg.evaluate("App.settings.repWhite"), pg.evaluate(CARD)])
     out('1.e4 pool', pg.evaluate(POOL))
     pg.click('[data-lc104-pick="both"]'); pg.wait_for_timeout(300)
