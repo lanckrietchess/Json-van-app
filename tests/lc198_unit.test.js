@@ -1,0 +1,23 @@
+/* LC198: one goal per lesson, its test, and two positions like your own mistake. */
+const fs=require('fs'),path=require('path');global.window={};const L=require('../lc198.js');let ok=0,bad=0;
+const is=(n,a,b)=>{const x=JSON.stringify(a)===JSON.stringify(b);x?ok++:(bad++,console.log('NOT RIGHT',n,JSON.stringify(a),'expected',JSON.stringify(b)))};
+const C=JSON.parse(fs.readFileSync(path.join(__dirname,'../content.json'),'utf8')).lists,G=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/lesson-goals.json'),'utf8')).goals;
+const T=C.mgthemes.concat(C.egthemes);
+is('every lesson has a goal',T.filter(t=>!G[t.id]).map(t=>t.id),[]);is('no goal without a lesson',Object.keys(G).filter(k=>!T.some(t=>t.id===k)),[]);
+is('one short sentence each',Object.keys(G).filter(k=>!/^You [^.]{8,95}\.$/.test(G[k])),[]);is('no two the same',new Set(Object.values(G)).size,T.length);
+is('no rating promise, no hype',Object.values(G).filter(x=>/\b(elo|rating|guaranteed?|always win|lifetime)\b/i.test(x)),[]);
+L._t.set(G);const th={id:'mgt-ch_t0_02',simpleIds:['a','b'],hardIds:['c','d']},th2={id:'mgt-ch_t0_03',simpleIds:['x','y'],hardIds:[]},th3={id:'egt-mates-l1',simpleIds:[],hardIds:[]};
+is('the last hard exercise is the test',[L.testId(th),L.testId(th2),L.testId(th3)],['d','y','']);
+is('only that one says so',[/The test of this lesson/.test(L.testHTML(th,'d')),L.testHTML(th,'c'),L.testHTML(null,'d')],[true,'','']);
+is('right at the first try, or not yet',[/Goal reached/.test(L.doneHTML(th,'d',true)),/Not yet/.test(L.doneHTML(th,'d',false)),L.doneHTML(th,'c',true)],[true,true,'']);
+is('clean = every move right, no hint, no miss',[{finished:true,total:2,clean:2,hints:0,mistakes:0},{finished:true,total:2,clean:2,hints:1,mistakes:0},{finished:true,total:2,clean:1,hints:0,mistakes:1},{finished:false,total:2,clean:2,hints:0,mistakes:0}].map(L.perfect),[true,false,false,false]);
+is('try first: only a lesson with a position that you have not learned',[L.first(th,{id:1},false),L.first(th,{id:1},true),L.first(th,null,false)],[true,false,false]);
+const st={};global.localStorage={getItem:k=>st[k]||null,setItem:(k,v)=>{st[k]=v}};
+is('kept once',[L.result(th,'d',true),L.result(th,'d',true),L.result(th2,'y',false),L.has(th),L.has(th2)],[true,false,false,true,false]);
+is('the goal line turns into a tick',[/Goal reached/.test(L._t.inner(th)),/Your goal/.test(L._t.inner(th2))],[true,true]);
+is('a broken store is an empty one',(()=>{st.lc198='[1,2';return L.has(th)})(),false);
+is('ideas: the most frequent first, at most three, only known ones',L.like(['pin','fork','fork','zzz','skewer','mateIn1','fork','pin'],x=>x!=='zzz'),['fork','pin','skewer']);
+is('nothing to show without an idea',L.likeHTML([]),'');
+global.ThemePuzzles={theme:id=>({fork:{label:'Fork'},pin:{label:'Pin'}})[id]};
+is('the offer',L.likeHTML(['fork','pin']).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),'See the same idea in other games Two positions for each idea: fork and pin. Solve 4 positions');
+console.log(ok+' passed, '+bad+' failed');process.exit(bad?1:0);

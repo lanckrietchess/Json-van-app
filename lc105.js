@@ -93,6 +93,7 @@ const LC105=(()=>{
     const find=()=>QA("#view button, #view a, #view h3, #view h4, #view .card, #view li").filter(el=>(el.textContent||"").trim().indexOf(f.title)===0)[0];
     for(let i=0;i<25;i++){
       let el=find();
+      if(!el&&i===1){const b=Q("#theory-root .back-bar button");if(b)b.click()}   /* 9.138.0: another exercise was still open on this page: the link to a lesson showed that one */
       if(!el&&i===2&&f.lvl){const t=Q('#view [data-eg-tab="'+f.lvl+'"], #view [data-mg-tab="'+f.lvl+'"], #view [data-tab="'+f.lvl+'"]');if(t)t.click()}
       if(el){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--accent)";el.style.outlineOffset="3px";setTimeout(()=>{el.style.outline=""},4000);return}
       await new Promise(r=>setTimeout(r,160));
