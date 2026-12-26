@@ -300,10 +300,11 @@ const LC138=(()=>{
     else h+='<p class="muted">No rating yet: link your Chess.com or Lichess account, or play a rated game first.</p>';
     h+='</section><section class="lc138-sec"><h3>Opening, middlegame, endgame</h3>';
     if(M.phases.length)h+='<div class="lc138-ph">'+M.phases.map(r=>'<div class="lc138-phc'+(r.worst||r.verdict==="Leak"?" is-leak":r.verdict==="Strong"||/No mistake/.test(r.verdict)?" is-ok":"")+'"><b>'+E(r.label)+"</b><span>"+E(r.verdict)+"</span><small>"+(r.verdict==="Too few games"?(r.n?"only "+r.n+" of your games got this far":"none of your games got this far yet"):/^Not reached/.test(r.verdict)?"the game ended before it":r.src==="games"?r.perGame+" errors per game"+(r.k==="endgame"&&M.P&&r.n<M.P.games?" that got there":""):r.count+" mistake"+(r.count===1?"":"s")+" in your game")+"</small>"+(r.worst||r.verdict==="Leak"?'<span class="lc138-phtag">'+tag({ph:r.k,phase:true},forDoc)+"</span>":"")+"</div>").join("")+"</div>"
-      +(M.phases[0]&&M.phases[0].src==="game"?'<p class="small muted">From your reviewed game only, until your other games are analysed.</p>':"");
+      +(M.phases[0]&&M.phases[0].src==="game"?'<p class="small muted">From your reviewed game only, until your other games are analysed.</p>':!forDoc&&typeof LC193!=="undefined"?'<p class="small"><a href="#my-openings">Your openings in numbers</a></p>':"");
     else h+='<p class="muted">Not enough data yet: your games are being analysed.</p>';
     h+='</section><section class="lc138-sec lc138-sw"><div><h3>'+ic("thumbs-up")+" Strengths</h3>"+(M.sw.s.length?"<ul>"+M.sw.s.map(x=>"<li>"+E(x)+"</li>").join("")+"</ul>":'<p class="muted small">They show up once a few more games are analysed.</p>')
       +"</div><div><h3>"+ic("triangle-exclamation")+" Weaknesses</h3>"+(M.sw.w.length?"<ul>"+M.sw.w.map(x=>"<li>"+E(x)+"</li>").join("")+"</ul>":'<p class="muted small">No clear weakness in the data yet.</p>')+"</div></section>";
+    if(!forDoc&&typeof LC192!=="undefined")h+=LC192.slot;   /* 9.138.0: how long they thought, painted from their own games */
     return h;
   }
   function wpHTML(w){return'<div class="lc138-wp"><p><b>Working Point</b> <span>(the habit to fix)</span> '+E(w.wp)+'</p><p><b>Alarm Signal</b> <span>(when to switch it on)</span> '+E(w.alarm)+'</p><p><b>Active Thought</b> <span>(what you ask yourself)</span> '+E(w.thought)+"</p></div>"}

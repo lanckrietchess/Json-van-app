@@ -27,7 +27,8 @@ const LC42=(()=>{
       .replace(/\s{2,}/g," ").trim().replace(/(^|[.!?]\s+)([a-z])(?![1-8]|x[a-h])/g,(m,p,c)=>p+c.toUpperCase());   /* never "B5": that would be another move */
   }
   /* 9.75.0: the first review looks at the last LOST game first (a game that was won in two moves or played at 99 % has little to teach) */
-  function gameOrder(gs){const l=(gs||[]).filter(g=>g&&g.pgn);return l.filter(g=>g.res==="loss").concat(l.filter(g=>g.res!=="loss"))}
+  /* 9.138.0: under 2000 a slower game goes before blitz (LC192): there you see how somebody thinks */
+  function gameOrder(gs){const l=(gs||[]).filter(g=>g&&g.pgn),s=x=>typeof LC192!=="undefined"?LC192.slowFirst(x):x;return s(l.filter(g=>g.res==="loss")).concat(s(l.filter(g=>g.res!=="loss")))}
   /* 9.125.0: one mistake, read by the verified coach (LC83.diagnose with both Stockfish lines and the numbers before and after) */
   function diagOf(r,color){try{return LC83.diagnose(LC83.item(r,color))}catch(e){return null}}
   const costLine=(r,you)=>{const a=+r.after||0,b=+r.before||0,rs=String(r.replySan||"");
@@ -223,7 +224,7 @@ const LC42=(()=>{
       if(etaG!==g){etaG=g;m.setAttribute("data-t0",String(Date.now()))}
       const st0=+m.getAttribute("data-t0")||t0,el2=(Date.now()-st0)/1000,left=frac>0.05?Math.max(1,Math.round(el2/frac*(1-frac))):null;
       m.innerHTML="<b>Reading "+E(gameLine(g,s0.site))+".</b> "+(pass===2?"Step 2 of 2: checking the biggest mistakes deeper.":"Step 1 of 2: a quick pass over every move.")+(left?" About "+left+" s left.":"")};
-    const finish=(g,r)=>{shown=true;if(r&&r.none)failWhy("clean_games",String(s0.site||""));const gg={pgn:String(g.pgn).slice(0,60000),color:g.color==="b"?"b":"w"};put({g1:gg});if(r&&r.none)el.innerHTML='<p class="lc39-qwh">Clean games.</p><p>No big blunder in your latest games. Nice. Now let me show you the whole picture.</p><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button></div>'+saveBlock();else{marathon(el,gg,r);return}startBackground(gg)};
+    const finish=(g,r)=>{shown=true;if(r&&r.none)failWhy("clean_games",String(s0.site||""));const gg={pgn:String(g.pgn).slice(0,60000),color:g.color==="b"?"b":"w"};if(g.slow)gg.slow=1;put({g1:gg});if(r&&r.none)el.innerHTML='<p class="lc39-qwh">Clean games.</p><p>No big blunder in your latest games. Nice. Now let me show you the whole picture.</p><div class="btn-row"><button type="button" class="btn btn-primary lc42-full" data-lc42-full>Analyze the whole game</button></div>'+saveBlock();else{marathon(el,gg,r);return}startBackground(gg)};
     if(ready){finish(ready.g,ready.r);return}
     const pt=setInterval(()=>{try{const L=LC50.pre.live&&LC50.pre.live();if(L&&L.fens&&el.isConnected){pv.set(L.fens,L.i,L.color);bar(L.frac);say(L.g,L.frac,L.pass)}}catch(e){}},300);
     try{const w=await LC50.pre.wait(s0.site,s0.user);if(w&&w.g&&w.r&&alive&&el.isConnected){clearInterval(pt);finish(w.g,w.r);return}}catch(e){}    /* a scan that is already running: wait for it, do not start a second one */

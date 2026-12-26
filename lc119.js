@@ -193,16 +193,17 @@ const LC119=(()=>{
     try{if(typeof LC58!=="undefined"&&LC58.busy&&LC58.busy())return true}catch(e){}
     return false;
   }
-  async function counts(){const g=await all();return{total:g.length,done:g.filter(x=>x.ana&&x.ana.v).length,todo:g.filter(x=>!(x.ana&&(x.ana.v||x.ana.skip)))}}
+  async function counts(){const g=await all(),out=g.filter(x=>x.ana&&x.ana.skip==="fast").length;return{out:out,total:g.length-out,done:g.filter(x=>x.ana&&x.ana.v).length,todo:g.filter(x=>!(x.ana&&(x.ana.v||x.ana.skip))),all:g}}
   async function run(){
     if(running)return;running=true;stopNow=false;
     try{
       for(;;){
         if(stopNow||st().paused)break;
-        const c=await counts();put({done:c.done,total:c.total});
+        const c=await counts();put({done:c.done,total:c.total,out:c.out});
         const x=c.todo.sort((a,b)=>(b.t||0)-(a.t||0))[0];if(!x)break;
         while(busy()&&!stopNow){cur="waiting";paint();await sleep(3000)}
         if(stopNow||st().paused)break;
+        if(typeof LC192!=="undefined"&&LC192.skipFast(x,c.all)){x.ana={skip:"fast"};await putMany([x]);continue}   /* 9.138.0: under 2000 the coach reads the slower games */
         cur=x.id;paint();
         let items=null,g=null,tries=0;
         try{
@@ -222,7 +223,7 @@ const LC119=(()=>{
         await putMany([x]);
         if(g&&items){try{mistakes(g,items)}catch(e){}}
         try{window.dispatchEvent(new CustomEvent("lc119-game",{detail:{x:x}}))}catch(e){}   /* 9.94.0: LC126's note after every new game */
-        const n2=await counts();put({done:n2.done,total:n2.total,err:""});
+        const n2=await counts();put({done:n2.done,total:n2.total,out:n2.out,err:""});
         /* 9.94.0: a new game (last 14 days) updates the Working Points at once; a bulk import every 10 games */
         if(n2.done-st().applied>=10||!n2.todo.length||Date.now()-(+x.t||0)<14*864e5)await apply(false);
         await sleep(150);
@@ -284,7 +285,7 @@ const LC119=(()=>{
       +'<p class="small muted" data-lc119-imp aria-live="polite">'+E(impMsg)+'</p></div>'
       +'<div class="panel pad lc119-prog"><h2>2. Analysis'+(running&&cur!=="waiting"?' <span class="lc119-live">running</span>':s.paused?' <span class="lc119-pause">paused</span>':'')+'</h2>'
       +'<div class="lc119-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'
-      +'<p><b data-lc119-count>'+s.done+' of '+s.total+'</b> games analysed'+(running?(cur==="waiting"?" · waiting while you train":" · game "+(progStep?progStep+"%":"starting")):"")+'.</p>'
+      +'<p><b data-lc119-count>'+s.done+' of '+s.total+'</b> games analysed'+(running?(cur==="waiting"?" · waiting while you train":" · game "+(progStep?progStep+"%":"starting")):"")+'.</p>'+(+s.out>0&&typeof LC192!=="undefined"?'<p class="small muted">'+E(LC192.outText(+s.out))+"</p>":"")
       +(s.err?'<p class="form-msg is-bad">'+E(s.err)+'</p>':'')
       +'<div class="btn-row">'+(s.paused?'<button type="button" class="btn btn-primary btn-sm" data-lc119="resume">Resume</button>':'<button type="button" class="btn btn-ghost btn-sm" data-lc119="pause">Pause</button>')
       +'<button type="button" class="btn btn-ghost btn-sm" data-lc119="sync">'+ic("rotate")+' Check for new games now</button></div>'

@@ -129,11 +129,14 @@ const LC135=(()=>{
     let c=null;try{if(typeof LC145!=="undefined")c=LC145.concrete(Object.assign({},x,{played:x.played}))}catch(e){c=null}
     return a.cx=c;
   }
+  /* 9.138.0: "Your last lost game", or "Your last lost 10-minute game" when a newer blitz game was passed over */
+  function lastName(){try{const g=LC42._t.st().g1,k=g&&g.slow&&LC192.kindOf(g.pgn);return"Your last lost "+(k?k+" ":"")+"game"}catch(e){return"Your last lost game"}}
+  function clockLine(x){try{const g=LC42._t.st().g1;return g&&g.pgn?LC192.lineHTML(g.pgn,x.fen):""}catch(e){return""}}
   function sectionsHTML(a){
     const x=a.x,d=a.d||{},best=x.bestSan||String(x.bestUci).slice(0,4),f=focusOf(d),c=concreteOf(a);
     const key=(c&&c.k)||d.k||x.k||"";
     let what="";
-    if(c){try{what=LC145.concreteHTML(c)}catch(e){what=""}}
+    if(c){try{what=LC145.concreteHTML(c)+clockLine(x)}catch(e){what=""}}
     if(!what){const pts=(+x.loss||0)>0?(+x.loss>=20?(+x.loss/100):(+x.loss)).toFixed(1):"";
       what="<p>"+E(d.error||d.why||x.text||("You played "+sanOf(x)+"; Stockfish prefers "+best+(pts?": about "+pts+" pawns better.":".")))+"</p>"}
     const mspc=["M","S","P","C"].map(k=>{const l=(a.facts[k]||[]).map(factText).filter(Boolean).slice(0,3);
@@ -172,7 +175,7 @@ const LC135=(()=>{
     const chips=l.map((x,i)=>lockd&&i>0
       ?'<button type="button" class="lc135-chip is-locked" data-lc140-locked aria-disabled="true"><b>'+ic("lock")+" "+E(moveNo(x)+sanOf(x))+"</b></button>"
       :'<button type="button" class="lc135-chip'+(i===sel?" is-on":"")+'" data-lc135-pick="'+i+'" aria-pressed="'+(i===sel)+'"><b>'+E(moveNo(x)+sanOf(x))+"</b>"+((+x.loss||0)>0?"<small>−"+((+x.loss>=20?+x.loss/100:+x.loss)).toFixed(1)+"</small>":"")+"</button>").join("");
-    return'<section class="lc135-rev" data-lc135-rev><p class="lc135-k">Your last lost game · complete review</p><h3>'+(l.length===1?"The mistake that cost you the game":"Every mistake of the game, the biggest first")+"</h3>"
+    return'<section class="lc135-rev" data-lc135-rev><p class="lc135-k">'+E(lastName())+' · complete review</p><h3>'+(l.length===1?"The mistake that cost you the game":"Every mistake of the game, the biggest first")+"</h3>"
       +'<p class="small lc135-tt">'+E(TRIPLE_T)+"</p>"+openHTML()
       +'<div class="lc135-bar" role="group" aria-label="The mistakes of the game">'+chips+"</div>"
       +'<div class="lc135-nav"><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="-1"'+(sel===0?" disabled":"")+'>‹ Previous</button><span data-lc135-pos>Mistake '+(sel+1)+" of "+l.length+'</span><button type="button" class="btn btn-quiet btn-sm" data-lc135-step="1"'+(sel>=l.length-1||lockd?" disabled":"")+">Next ›</button></div>"

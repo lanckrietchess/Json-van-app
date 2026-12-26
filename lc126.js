@@ -333,7 +333,8 @@ const LC126=(()=>{
       if(site==="lichess")got=await T.lichess(user,max,()=>{});
       else got=await T.chesscom(user,0,()=>{},max);
       got.sort((a,b)=>(b.t||0)-(a.t||0));
-      const n=await T.addGames(got.slice(0,max));
+      const pick=typeof LC192!=="undefined"?LC192.keep(got,max):got.slice(0,max);   /* 9.138.0: under 2000 the newest slower games, no blitz when there are ten of them */
+      const n=await T.addGames(pick);
       try{LC119.run()}catch(e){}
       ls.set("lc126-mf",{at:Date.now(),n:Math.min(max,got.length),added:n,user:user,site:site});
       return{ok:true,games:Math.min(max,got.length),added:n};
