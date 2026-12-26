@@ -40,7 +40,7 @@ const LC189=(()=>{
     if(r==="openings"){
       const body=Q("#op-body",root),chips=body&&body.previousElementSibling;if(!body)return;
       const pick=group(root,"white","",null);if(chips&&pick.nextElementSibling!==chips&&chips.parentNode)chips.parentNode.insertBefore(pick,chips);
-      rows(root,pick,[["[data-lc104]","Your White repertoire",()=>{try{const c=LC104.choice();return c==="e4"?"1.e4, the Vienna":c==="both"?"1.d4 and 1.e4":"1.d4, the Colle"}catch(e){return""}},"white"]]);
+      rows(root,pick,[["[data-lc104]","Your openings",()=>{try{const c=LC104.choice();return(c==="both"?"Colle and Vienna":LC104.label(c).replace(/^.*· /,""))+", Caro-Kann, "+LC104.label(LC104.black())}catch(e){return""}},"white"]]);
       const g=group(root,"more","More",body);
       rows(root,g,[["[data-lc124]","Free line of the day","A new one every day, up to Advanced","free"],["#lc67-mspc","MSPC in your openings","What to ask yourself on every move of a line","mspc"],[".v9-hero","About this course","","hero"],["#metrics-openings","My numbers","Accuracy, streak and rank","nums"]]);
       QA(".ch37.lv39-card",body).forEach(c=>chapter(c,Q(".ch37-h",c),c.getAttribute("data-lv-card")));

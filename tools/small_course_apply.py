@@ -62,3 +62,89 @@ def show(a):
             for n in L:
                 if d < int(os.environ.get('D', 7)): print('  ' * d + n['m'], n.get('p', ''), n.get('e', ''), n.get('why', ''), 'BAD' if n.get('bad') else '', count(kids(n)) if kids(n) else ''); w(kids(n), p + [n['m']], d + 1)
         w(L, [], 0)
+
+# ---------------------------------------------------------------- the small courses -> chapters
+INFO = {
+ 'london': dict(name='London System', intro='A small course for who wants one set-up with White: 1.d4 and 2.Bf4, then e3, Nf3, c3, Nbd2 and Bd3. The bishop comes out first, and most games get the same plan: a knight on e5 and the kingside.',
+   lead='The set-up is the same in almost every game: bishop to f4, pawns on e3 and c3, knights on f3 and d2, the other bishop on d3, and castle.'),
+ 'bird': dict(name="Bird's Opening", intro='A small course for who likes to surprise: 1.f4. The pawn on f4 watches e5, the bishop goes to b2, and your knight wants the square e5. Rare below 1800, so you know the positions better than he does.',
+   lead='The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5.'),
+ 'dutch': dict(name='Dutch Defence', intro='A small course against 1.d4 for who wants to attack with Black: 1...f5, then ...Nf6, ...g6, ...Bg7, castle and ...d6. The move you play for is ...e5.',
+   lead='The set-up is the same in almost every game: knight to f6, pawn to g6, bishop to g7, castle, pawn to d6. Then you play for ...e5.'),
+}
+MOST = 22     # lines in one chapter
+def slug(t): return re.sub(r'[^a-z0-9]+', '-', t.lower().replace('+', '').replace('#', '')).strip('-')
+def split(path, L):
+    """[(moves up to the choice, the replies that belong to this chapter)]: a big reply gets a chapter of its own, the rest stays together"""
+    if count(L) <= MOST or len(path) > 14: return [(path, L)]
+    big = [n for n in L if count([n]) >= 7]
+    if not big: return [(path, L)]
+    R = []; small = [n for n in L if n not in big]
+    for n in big:
+        a = n['c'][0]; R += split(path + [n['m'], a['m']], kids(a)) if kids(a) else [(path, [n])]
+    return R + ([(path, small)] if small else [])
+def chapter(cid, side, name, root, path, nodes, all_here):
+    """a tree of content.json: the moves up to the choice (with their notes), and behind them only the replies of this chapter"""
+    def cut(L, i):
+        if i == len(path): return nodes
+        n = next(x for x in L if x['m'] == path[i]); q = {k: v for k, v in n.items() if k not in ('c', '_p')}; q['c'] = cut(kids(n), i + 1); return [q]
+    tree = json.loads(json.dumps(cut(root, 0))); own = num(path); low = min(n.get('l', 2) for n in nodes); me = 0 if side == 'w' else 1
+    title = own + ('' if all_here else ' (' + ', '.join(('...' if len(path) % 2 else '') + n['m'] for n in nodes) + ')')
+    for i, L in enumerate([0]):
+        x = tree
+        for k in range(len(path)): x[0]['l'] = min(x[0].get('l', 2), low); x = kids(x[0])
+    raise_levels(tree); lv = 9 if side == 'w' else 10; stop = max(len(path) + 4, lv); stop += (stop % 2 == 0) if side == 'w' else (stop % 2 == 1)
+    return {'id': (cid + '-' + slug(' '.join(path[1 if side == 'w' else 2:])))[:44].strip('-') + ('' if all_here else '-other'), 'title': title, 'group': name, 'side': side,
+            'path': own + ('' if all_here else ' {' + ', '.join(n['m'] for n in nodes) + '}'), 'levels': [{'k': 1, 'rt': 0, 'stop': stop}] + [{'k': k, 'rt': 2} for k in (2, 3, 4, 5)], 'tree': tree}
+def apply(a):
+    D = json.load(open(S.OUT)); C = json.load(open(CONTENT, encoding='utf-8')); G = C['lists']['groups']; rep = ['# The small courses', '']
+    for cid, I in INFO.items():
+        if cid not in D['courses']: continue
+        Z = S.COURSES[cid]; side = Z['side']; root = json.loads(json.dumps(D['courses'][cid])); b = chess.Board(); L = root; path = []
+        while path != Z['start']: n = L[0]; path.append(n['m']); b.push_san(n['m']); L, last = n['c'], n
+        first = [True]
+        def lead(n, ply, m, I=I): return I['lead'] if not n.get('bad') and ply <= 3 else ''
+        last['c'] = grown(L, b, side, cid, 0, lead, tuple(path)); P = split(path, last['c']); T = []
+        for q, nodes in P:
+            here = root
+            for s in q: here = kids(next(x for x in here if x['m'] == s))
+            T.append(chapter(cid, side, I['name'], root, q, nodes, len(nodes) == len(here)))
+        seen = set()
+        for t in T:
+            while t['id'] in seen: t['id'] += '-2'
+            seen.add(t['id'])
+        C['trees'] = [t for t in C['trees'] if t['group'] != I['name']] + T; G[:] = [g for g in G if g['name'] != I['name']]
+        at = next((i for i, g in enumerate(G) if 'Model' in g['name']), len(G)); G.insert(at, {'name': I['name'], 'side': side, 'intro': I['intro']})
+        rep += ['## %s: %d chapters, %d lines' % (I['name'], len(T), sum(count(t['tree']) for t in T))] + ['- %s: %d lines' % (t['title'], count(t['tree'])) for t in T] + ['']
+    open(CONTENT, 'w', encoding='utf-8').write(json.dumps(C, ensure_ascii=False, indent=1) + '\n'); open(os.path.join(ROOT, 'tools', 'small_courses.md'), 'w', encoding='utf-8').write('\n'.join(rep) + '\n'); print('\n'.join(rep))
+# ---------------------------------------------------------------- the weaker moves -> the better ones
+def stronger(a):
+    R = json.load(open(os.path.join(ROOT, 'tools', 'stronger.json'))); C = json.load(open(CONTENT, encoding='utf-8')); T = {t['id']: t for t in C['trees']}; rep = ['# Weaker moves replaced by the better one', '', 'Centipawns for the student at depth 22, the move of the course and the better one.', '', '| Chapter | After | Was | Now |', '|---|---|---|---|']; n = kept = 0
+    def at(t, path):
+        L = t['tree']; x = None
+        for s in path:
+            x = next((y for y in L if y['m'].rstrip('+#') == s.rstrip('+#')), None)
+            if x is None: return None, L
+            L = kids(x)
+        return x, L
+    def clean(L): raise_levels(L); return L
+    done = {}      # the same position in another chapter gets the same better move
+    for r in R['moves']:
+        t = T.get(r['tree'])
+        if not t or 'c' not in r: kept += 1; continue
+        b = chess.Board(); [b.push_san(s) for s in r['path'][:-1]]; p, L = at(t, r['path'][:-1]); old = next((y for y in L if y['m'].rstrip('+#') == r['path'][-1].rstrip('+#')), None)
+        if old is None: continue
+        m = b.parse_san(r['best']); took = m.to_square if b.is_capture(m) else None; san = b.san(m); ply = b.ply(); prev = b.peek(); F = N.facts(b, m, False); b.push(m); x = {'m': san}; txt = F[:]
+        if old.get('l'): x['l'] = old['l']
+        same = next((y for y in L if y['m'].rstrip('+#') == san.rstrip('+#')), None)
+        if not r['c'] or r['cp'] >= 150: txt.append(says(r['cp'], t['side']))
+        if txt: x['n'] = [' '.join(z for z in txt if z)]
+        if r['c']: x['c'] = clean(grown(r['c'], b, t['side'], '', 0))
+        if same is not None: L.remove(old)
+        else: L[L.index(old)] = x
+        rep.append('| %s | %s | %s (%+d) | **%s** (%+d) |' % (t['title'], num(r['path'][:-1]), lab(ply, r['path'][-1]), r['now'], lab(ply, san), r['cp'])); n += 1
+    for r in R['stubs']:
+        t = T.get(r['tree']); x, L = at(t, r['path']) if t else (None, None)
+        if x is None: continue
+        b = chess.Board(); [b.push_san(s) for s in r['path']]; have = {y['m'].rstrip('+#') for y in kids(x)}; x['c'] = kids(x) + clean([y for y in grown(r['c'], b, t['side'], '', 0) if y['m'].rstrip('+#') not in have])
+    rep.insert(3, '%d moves replaced, %d stay (fine at a deeper look, or still winning).' % (n, kept)); open(CONTENT, 'w', encoding='utf-8').write(json.dumps(C, ensure_ascii=False, indent=1) + '\n'); open(os.path.join(ROOT, 'tools', 'stronger.md'), 'w', encoding='utf-8').write('\n'.join(rep) + '\n'); print(rep[3])
