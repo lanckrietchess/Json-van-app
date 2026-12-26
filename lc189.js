@@ -131,7 +131,9 @@ const LC189=(()=>{
   /* a badge for having an account ("Status unlocked: OG") is no reason for confetti over the page: it goes to the bell, the badge is theirs either way */
   function quietBadges(){try{if(typeof Celebrate==="undefined"||Celebrate.__lc189||typeof Celebrate.badge!=="function")return;const f=Celebrate.badge;Celebrate.__lc189=1;Celebrate.badge=function(t,x){if(/^Status unlocked/.test(String(t||""))&&typeof Quiet!=="undefined"){try{Quiet.push("badge",String(t),String(x||""))}catch(e){}return}return f.apply(this,arguments)}}catch(e){}}
   /* whoever leads somebody to something inside a closed row, opens the row: a button "Enter the key now" may not end on a closed line */
-  function unfold(el){try{let d=el&&el.parentElement&&el.parentElement.closest("details.lc189-f:not([open])"),k=0;while(d&&k++<4){d.open=true;d=d.parentElement&&d.parentElement.closest("details.lc189-f:not([open])")}}catch(e){}}
+  function unfold(el){
+    try{const c=el&&el.closest&&el.closest("[data-lc189-ch]:not(.lc189-open)");if(c&&c!==el&&!el.closest("[aria-expanded]"))toggle(c)}catch(e){}   /* a lesson inside a closed chapter */
+    try{let d=el&&el.parentElement&&el.parentElement.closest("details.lc189-f:not([open])"),k=0;while(d&&k++<4){d.open=true;d=d.parentElement&&d.parentElement.closest("details.lc189-f:not([open])")}}catch(e){}}
   function openRow(key){OPEN.add(key);let n=0;const go=()=>{const d=Q('[data-lc189-f="'+key+'"]');if(d){d.open=true;try{d.scrollIntoView({block:"start"});W.scrollBy(0,-90)}catch(e){}}else if(n++<12)setTimeout(go,250)};setTimeout(go,300)}
   function lead(){
     try{const P=W.Element&&W.Element.prototype,o=P&&P.scrollIntoView;if(o&&!o.__lc189){P.scrollIntoView=function(){unfold(this);return o.apply(this,arguments)};P.scrollIntoView.__lc189=1}}catch(e){}
