@@ -4,6 +4,7 @@
 --   lc200_roll (every hour) closes a season that is over: who raced goes into lc200_race, the start of everybody is empty again, and the next season opens. Nobody is
 --   entered by themselves: who raced before joins again with one tap. While the race is switched off, nothing rolls.
 --   And one repair: the language of a member (LC117) was only kept for English and Turkish; now for every language of the app.
+--   And two old numbers in texts nobody sees unless a setting is empty: 304 (not 355) and 630 Elo in 2 months (not 6 weeks).
 -- Run after LC191 (lc155_state of that file is the one that is widened here). Nothing here removes anything. Test: python3 tests/lc200_sql.test.py
 
 create table if not exists public.lc200_race (id bigint generated always as identity primary key, season int not null, starts_at timestamptz, ends_at timestamptz not null, months int not null default 1, email text not null, user_id uuid,
@@ -83,6 +84,15 @@ begin
   if not found then return jsonb_build_object('ok', true, 'lang', null); end if;
   return jsonb_build_object('ok', true, 'lang', r.l, 'at', r.updated_at);
 end $$;
+
+do $x$
+declare r record; f text;
+begin
+  for r in select * from (values ('public._lc135_cfg()', 'from 355 to 2105 in 2 years and 10 months', 'from 304 to 2105 in less than 3 years'), ('public._lc141_cfg()', '630 Elo in 6 weeks', '630 Elo in 2 months')) v(fn, a, b) loop
+    if to_regprocedure(r.fn) is null then continue; end if;
+    f := pg_get_functiondef(to_regprocedure(r.fn)); if position(r.a in f) > 0 then execute replace(f, r.a, r.b); end if;
+  end loop;
+end $x$;
 
 revoke all on function public._lc200_next(timestamptz), public.lc200_roll(), public.lc155_state(), public.lc200_seasons(), public.lc200_won(int, text), public.lc117_lang_set(text), public.lc117_lang_get() from public, anon, authenticated;
 grant execute on function public.lc155_state() to anon, authenticated;
