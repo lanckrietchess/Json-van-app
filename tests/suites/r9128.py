@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.locator('.lc166-sw').nth(0).click(); pg.wait_for_timeout(700); pg.locator('.lc166-sw').nth(1).click(); pg.wait_for_timeout(900)
     out('D2 the games on too [the server knows, no second question of the browser], then both off [the address is gone here and there]', [b, last('lc166_off') and (last('lc166_off') or {}).get('p_endpoint'), pg.evaluate("window.__push().sub"), pg.evaluate("LC166.on()"), pg.evaluate(SW)]); c.close()
     P6['own'] = True
-    c, pg = app('owner', '#home', FREE, name='nobody', chess=none); pg.evaluate("LC49.owner = () => true; location.hash = '#account'"); pg.wait_for_timeout(1500)
+    c, pg = app('owner', '#home', FREE, name='nobody', chess=none); pg.evaluate("LC49.owner = () => true; location.hash = '#account'"); pg.wait_for_timeout(1500); unfold(pg)
     out('D3 the owner [one switch: when a player writes; no question under a review]', [pg.evaluate(SW), pg.evaluate("document.querySelector('.lc166-sw b').innerText"), pg.evaluate("LC166._t.due()")]); c.close(); P6['own'] = False
 
     # ---------- E. iPhone and the installed app ----------
