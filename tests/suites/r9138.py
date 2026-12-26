@@ -22,6 +22,7 @@ def sbx(r):
         if fn == 'lc188_texts_get': return Q(r, {'ok': True, 'texts': TEXTS, 'sent': {'pro3': 4}})
         if fn == 'lc188_person': return Q(r, PERSON)
         return Q(r, {'ok': True})
+    if fn == 'mg_openings' and r.request.method != 'OPTIONS': return Q(r, [{'eco': 'B12', 'opening': 'Caro-Kann Defense', 'n': 40, 'solved': 0}, {'eco': 'B13', 'opening': 'Caro-Kann Defense', 'n': 31, 'solved': 0}, {'eco': 'C26', 'opening': 'Vienna Game', 'n': 22, 'solved': 0}])
     return _sbx8(r)
 HUB = {'lc-hub-v2': _json.dumps({'v': 2, 'onboarded': True, 'profile': {'name': 'Anna Peeters', 'chesscom': 'anna_b'}}), 'lc90-seen': '1', 'lc19-sw': _json.dumps({'on': False, 'level': 5, 'done': True}), 'lc129-seen': '1'}
 SIGN = OLD + "localStorage.setItem('lc26-auth', JSON.stringify({ access_token: 'y', refresh_token: '', exp: Date.now() + 36e5, email: 'anna@x.be' }))"
@@ -65,6 +66,17 @@ with sync_playwright() as p:
     q = {'lc188': _json.dumps({'w': {'2026-W52': ['2026-12-22'], '2026-W53': ['2026-12-29']}, 'q': {'2026-W52': {'went': 'up', 'cost': 'M', 'goal': 'I look at their move first', 'at': 1}}})}
     c, pg = app(br, 'week2', ls=q, when='2026-12-30'); until(pg, "document.querySelector('.lc188-goal')"); out('W3 the one thing stands on the card all week', pg.evaluate(TX('.lc188-goal'))); c.close()
     c, pg = app(br, 'week3', ls=q, when='2027-01-03'); until(pg, "document.querySelector('[data-lc188-ask]')"); out('W4 a week later: did it work? [the question, the answers]', [pg.evaluate(TX('[data-lc188-ask] h2')), pg.evaluate("[...document.querySelectorAll('[data-lc188-ask] .lc188-chip')].map(x => x.textContent).join()")]); c.close()
+    # ---------- Q. nothing moves by itself (9.135.1: two modules put the same block somewhere else, twelve times a second) ----------
+    REST = """() => new Promise(ok => { const n = {}, o = new MutationObserver(m => m.forEach(x => { if (x.addedNodes.length || x.removedNodes.length) { const e = x.addedNodes[0] || x.removedNodes[0], k = (x.target.id || x.target.className || x.target.nodeName) + ' <- ' + (e.id || e.className || e.nodeName); n[k] = (n[k] || 0) + 1 } })); o.observe(document.querySelector('#view'), { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); ok(n) }, 2500) })"""
+    rest = lambda pg: (lambda n: sum(n.values()) <= 6 or sorted(n.items(), key=lambda x: -x[1])[:2])(pg.evaluate(REST))
+    c, pg = app(br, 'rest-guest', ls={'lc19-sw': _json.dumps({'on': True, 'level': 1, 'base': 0, 't0': 1798300000000})}, pre=''); until(pg, CARD); until(pg, "document.querySelector('#lc88') && document.querySelector('#lc88').checkVisibility()"); pg.wait_for_timeout(3500)
+    a = [rest(pg), pg.evaluate("(e => !!e && getComputedStyle(e).opacity === '1' && e.previousElementSibling.hasAttribute('data-lc188-card'))(document.querySelector('#lc88'))")]; go(pg, '#trim', 3500); a.append(rest(pg))
+    out('Q1 a new player: the start page stands still, the guide can be read under the card, the review page stands still', a); c.close()
+    c, pg = app(br, 'rest-member'); until(pg, CARD); pg.wait_for_timeout(3500); a = [rest(pg)]
+    for r in ('#trim', '#refer', '#openings', '#middlegame', '#system', '#account'): go(pg, r, 3500); a.append(rest(pg))
+    out('Q2 a member: seven pages stand still, also when an answer of the server does not come', a)
+    go(pg, '#openings', 2500); until(pg, "document.querySelector('[data-lc95-card]')", 6000)
+    out('Q3 my own games on the openings page: one row under More, every opening once', pg.evaluate("(e => [!!e.closest('[data-lc189-g=more]'), e.querySelector('small').textContent, e.getAttribute('href'), document.querySelectorAll('[data-lc95-card]').length])(document.querySelector('[data-lc95-card]'))")); c.close()
     # ---------- L. the calm pages ----------
     c, pg = app(br, 'calm', '#openings'); until(pg, "document.querySelectorAll('[data-lc189-ch]').length > 5"); pg.wait_for_timeout(1500)
     out('L1 openings [one start button, no banner, chapters as short rows, the rest under More]', pg.evaluate("[%s, !!document.querySelector('#lc88') && getComputedStyle(document.querySelector('#lc88')).display !== 'none' && document.querySelector('#lc88').getBoundingClientRect().height > 0, Math.max(...[...document.querySelectorAll('.ch37[data-lc189-ch]')].map(x => x.getBoundingClientRect().height)) < 130, [...document.querySelectorAll('[data-lc189-g=more] summary b')].map(x => x.textContent).join()]" % FILLED)); pg.screenshot(path=SHOTS + '/r9138-openings.png')

@@ -131,10 +131,13 @@ const LC73=(()=>{
   }
 
   /* ============ 3. chat requests and blocks (community) ============ */
+  /* 9.135.1: an answer that did not come is not asked again for five minutes (it was, seven times a second); requests stand under today's card, no requests: at the bottom */
+  let dmNo=0;
   async function dmPanel(){
-    if(route()!=="community"||!sess())return;const v=Q("#view");if(!v||Q("#lc73-dm",v))return;
-    const box=document.createElement("details");box.id="lc73-dm";box.className="panel pad lc73-dm";v.insertAdjacentElement("afterbegin",box);
-    const r=await rpc("lc73_dm_requests",{});if(!r.data||!r.data.ok){box.remove();return}const req=r.data.rows||[];
+    if(route()!=="community"||!sess()||Date.now()-dmNo<3e5)return;const v=Q("#view");if(!v||Q("#lc73-dm",v))return;
+    const box=document.createElement("details");box.id="lc73-dm";box.className="panel pad lc73-dm";box.hidden=true;v.appendChild(box);
+    const r=await rpc("lc73_dm_requests",{});if(!r.data||!r.data.ok){dmNo=Date.now();box.remove();return}const req=r.data.rows||[];
+    if(req.length){const card=Q(":scope>[data-lc188-card]",v);if(card)card.after(box);else v.prepend(box)}box.hidden=false;
     box.innerHTML='<summary><b>'+ic("envelope")+" Message requests"+(req.length?' <span class="lc72-badge">'+req.length+"</span>":"")+'</b><small class="muted">Nobody can send you private messages until you accept. Block anybody who bothers you.</small></summary><div data-lc73-dmbody></div>';
     if(req.length)box.open=true;paintDm(box,req);
   }
