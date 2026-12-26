@@ -21,7 +21,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 ## Rules that never break
 
 **What people see**
-1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; student Mathijs +630 Elo in 6 weeks. "Free" and "cheap" are not the pitch.
+1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; student Mathijs +630 Elo in 2 months. "Free" and "cheap" are not the pitch.
 2. Every sentence of the coach about a move is a fact read off the board (`LC83`). A new sentence needs a rule in `tests/coach_truth.test.py`.
 3. Value first: no e-mail and no sign-in before a person's first finished review. One step at a time: every screen of the road has one clear next step.
 4. **The first month of Pro is what we sell, everywhere** (`LC173.open`). The year only after somebody had a month (`LC155` / `LC174`).

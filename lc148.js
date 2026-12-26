@@ -254,7 +254,7 @@
   function studentMoment(){
     if(!owner()){toast2("Sign in as the owner first.","bad");return}
     if(typeof LC79==="undefined"||!LC79.studentPos){toast2("Open the Creator Studio first.","bad");return}
-    SR=null;LC79.studentPos("good");
+    SR=null;LC79.studentPos();   /* 9.134.0: first the question, a good move or a mistake */
   }
   /* "Make a project" on a student moment: the next take of that project is a Short for that student */
   function onStudentProject(e){const d=e&&e.detail||{};if(!d.stid)return;

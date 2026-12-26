@@ -102,7 +102,7 @@ const LC186=(()=>{
     ["And without Pro?",()=>"Your game reviews and this schedule stay free. You train on the free part of every course and three positions from my games a day."]];
 
   /* ================= drawing ================= */
-  let M=null,DRAWN={},SEEN=false,GO=0,TOPAY=0;
+  let M=null,DRAWN={},SEEN=false,GO=0,TOPAY=0,RT=0;
   const price=()=>{try{const o=LC155.state().offer,g=o&&o.why==="sign_in",p=o&&["ok","sign_in"].indexOf(o.why)>=0?LC155._t.plan(g?Object.assign({},o,{trial_ok:+o.trial_days>0}):o,Date.now()):null;return p?{days:p.days,first:LC155._t.eur(p.first),std:LC155._t.eur(p.std),cut:p.cut,ny:p.ny,last:p.ny?LC155._t.lastDay(o.ends_at):""}:null}catch(e){return null}};
   const counts=()=>{try{return LC155.counts()}catch(e){return null}};
   /* the first moment: the review that was just closed is enough for a first version (LC138's full model follows within seconds) */
@@ -149,7 +149,7 @@ const LC186=(()=>{
   function footHTML(){return'<div class="lc186-foot"><button type="button" class="btn btn-ghost" data-lc186-full>'+ic("table-columns")+' See my full schedule</button><button type="button" class="lc173-lnk" data-lc173-tour>2-minute tour of the app</button><button type="button" class="lc173-lnk" data-lc173-ask>Ask me a question</button></div>'}
   function stickHTML(){const p=price();if(!p)return"";let k="";try{k=LC173.kind()}catch(e){}if(k!=="first")return"";
     return"<div><b>"+E(p.first)+"</b> "+(p.cut?"<s>"+E(p.std)+"</s> ":"")+"<small>your first month"+(p.days?" · "+p.days+" free days first":"")+'</small></div><button type="button" class="btn btn-primary" data-lc186-jump>'+(p.days?"Start free":"Start")+"</button>"}
-  const PARTS=[["head",headHTML],["leaks",leaksHTML],["weeks",weeksHTML],["offer",offerHTML],["faq",faqHTML],["foot",footHTML]];
+  const PARTS=[["head",headHTML],["leaks",leaksHTML],["weeks",weeksHTML],["offer",offerHTML],["faq",faqHTML],["ring",()=>""],["foot",footHTML]];   /* ring (9.134.0): LC166 asks there, once, if it may write after their next game */
   /* a part that is being used (an address half typed, a ticked box) is left alone */
   const busyPart=b=>{const a=D.activeElement;return !!(b&&((a&&b.contains(a)&&a.matches("input,textarea,select"))||Q("input[type=checkbox]:checked",b)||(m=>m&&m.value.trim())(Q("[data-lc155-mail]",b))))};
   function paint(){
@@ -164,6 +164,7 @@ const LC186=(()=>{
       if(!st().at)put({at:Date.now()});try{LC155.load().then(paint,paint)}catch(e){}}
     if(!M)M=quick();
     v.classList.add("lc186-on");D.documentElement.classList.add("lc186-page");paint();
+    clearTimeout(RT);RT=setTimeout(()=>{try{if(on())LC166.askSched(Q('[data-lc186] [data-p="ring"]'))}catch(e){}},5000);
     if(TOPAY){const t=TOPAY;TOPAY=0;if(Date.now()-t<15e3)setTimeout(jump,350)}
   }
   function close(){const v=Q("#view"),d=Q("[data-lc186]");if(d)d.remove();if(v)v.classList.remove("lc186-on");if(D)D.documentElement.classList.remove("lc186-page")}

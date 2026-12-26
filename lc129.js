@@ -132,7 +132,7 @@ const LC129=(()=>{
       +(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+E(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+" data-lc129-cta>"+E(m.cta.label||"Open")+"</a>":"")
       +(m.cta&&m.cta.lc138&&typeof LC138!=="undefined"?LC138.ctaHTML(m):"")   /* 9.102.0: the tour buttons, the schedule card, the Pro offer, the book / free choice */
       +(m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc129-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc129-opt="'+E(String(o.say||"").slice(0,20))+'">'+E(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"")
-      +"<small>"+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";
+      +"<small>"+(m.owner&&m.kind!=="owner"&&m.kind!=="import"?"<i class=\"lc129-auto\">Automatic</i> · ":"")+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";   /* 9.134.0: what the app sends says so */
   }
   /* 9.110.0: the DM is a real page (#dm), never a pop-up. The page uses the same markup with .lc129-page, so every module that
      looks for .lc129-sheet (LC135, LC138, LC140, LC141) works on it unchanged. */
@@ -305,7 +305,7 @@ const LC129=(()=>{
       +".lc129-page header b{display:flex;flex-direction:column;gap:1px}.lc129-sub{font-weight:400;color:#94a3b8;font-size:12px}html.lc129-dmr #lc88,html.lc129-dmr #lc129-chip{display:none!important}.lc129-who{display:flex;align-items:center;gap:10px;min-width:0}.lc129-face{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}"
       +"@media(max-width:560px){html.lc129-dmr .top-actions{display:none!important}:root.lc129-dmr{--head:98px}}"   /* the DM has its own Feedback button: the chat gets that row */
       +".lc129-box header{display:flex;justify-content:space-between;align-items:center}.lc129-list{overflow:auto;display:grid;align-content:start;gap:8px;padding:4px 2px;min-height:80px;flex:1 1 auto}@media (min-width:700px){.lc129-sheet{align-items:center}.lc129-box{border-radius:16px}}"
-      +".lc129-m{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px 10px;max-width:92%;min-width:0}.lc129-m p{margin:0 0 4px;overflow-wrap:anywhere}.lc129-m small{color:#94a3b8;font-size:11px;display:block}.lc129-m.is-me{justify-self:end;background:#0c4a6e;border-color:#0369a1}"
+      +".lc129-m{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px 10px;max-width:92%;min-width:0}.lc129-m p{margin:0 0 4px;overflow-wrap:anywhere}.lc129-m small{color:#94a3b8;font-size:11px;display:block}.lc129-auto{font-style:normal}.lc129-m.is-me{justify-self:end;background:#0c4a6e;border-color:#0369a1}"
       +".lc129-m.is-draft{border-style:dashed;border-color:#fbbf24;max-width:100%}.lc129-m textarea,.lc129 textarea,.lc129 input,.lc129 select{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px;font:inherit}"
       +".lc129-form{display:flex;gap:8px}.lc129-form input{flex:1;min-height:44px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:0 10px}"
       +".lc129{display:grid;gap:14px;max-width:920px;margin:0 auto}.lc129 h1{margin:2px 0 0}.lc129-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"

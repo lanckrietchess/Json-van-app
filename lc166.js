@@ -94,17 +94,18 @@ const LC166=(()=>{
 
   /* ---------- the question ---------- */
   const due=()=>{const s=st();return !on()&&!off&&!sim()&&!owner()&&(+s.no||0)<3&&Date.now()-(+s.noAt||0)>7*DAY&&!(can()&&Notification.permission==="denied")&&(can()||(ios()&&!alone()))};
-  function askHTML(){
-    const inst=!can();
-    return'<section class="lc166-ask" data-lc166-ask><span class="lc166-i" aria-hidden="true">'+ic("bell")+'</span><div><h3>Shall I write to you after your next game?</h3><p>'
-      +(inst?"Win or lose, one short message. On an iPhone this works from the app on your Home Screen.":"Win or lose, one short message, and your review is ready when you tap it. Also when the app is closed.")+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc166="'+(inst?"install":"on")+'">'+(inst?"Add the app first":"Yes, write to me")+'</button><button type="button" class="btn btn-ghost" data-lc166="no">Not now</button></div></div></section>';
+  function askHTML(k){                                          /* k "dm" (9.134.0, LC187): in the chat, after their own message */
+    const inst=!can(),dm=k==="dm";
+    return'<section class="lc166-ask" data-lc166-ask><span class="lc166-i" aria-hidden="true">'+ic("bell")+'</span><div><h3>'+(dm?"Shall your phone ring when I answer?":"Shall I write to you after your next game?")+'</h3><p>'
+      +(dm?(inst?"I answer myself. On an iPhone this works from the app on your Home Screen.":"I answer myself. One short message when I do, also when the app is closed."):inst?"Win or lose, one short message. On an iPhone this works from the app on your Home Screen.":"Win or lose, one short message, and your review is ready when you tap it. Also when the app is closed.")+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc166="'+(inst?"install":"on")+'">'+(inst?"Add the app first":dm?"Yes, let it ring":"Yes, write to me")+'</button><button type="button" class="btn btn-ghost" data-lc166="no">Not now</button></div></div></section>';
   }
-  async function askIn(host,where){
+  async function askIn(host,where,k){
     if(!host||!host.isConnected||!due()||Q("[data-lc166-ask]"))return false;
     if(!(await key())||!host.isConnected||!due()||Q("[data-lc166-ask]"))return false;
-    host.insertAdjacentHTML(where||"beforeend",askHTML());return true;
+    host.insertAdjacentHTML(where||"beforeend",askHTML(k));return true;
   }
   const askHome=box=>{if(alone())askIn(box,"beforeend")};
+  const askDM=(el,where)=>askIn(el,where,"dm"),askSched=box=>askIn(box,"beforeend");
   function afterReview(){const b=Q("#view [data-lc162]");if(!b||Q("[data-lc162-run]",b)||!Q("h2",b))return;askIn(b,"afterend")}
 
   /* ---------- Account ---------- */
@@ -156,6 +157,6 @@ const LC166=(()=>{
     if(r==="account")setTimeout(()=>{account().catch(()=>{})},350);
     clearInterval(T);if(r==="trim"&&due()){let n=0;T=setInterval(()=>{if(++n>240||route()!=="trim"||Q("[data-lc166-ask]")){clearInterval(T);return}afterReview()},1500)}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,on:on,askHome:askHome,turnOn:turnOn,turnOff:turnOff,sync:sync,_t:{st:st,due:due,who:who,askHTML:askHTML,accHTML:accHTML,bytes:bytes}};
+  return{init:init,afterRender:afterRender,version:VERSION,on:on,askHome:askHome,askDM:askDM,askSched:askSched,turnOn:turnOn,turnOff:turnOff,sync:sync,_t:{st:st,due:due,who:who,askHTML:askHTML,accHTML:accHTML,bytes:bytes}};
 })();
 /*@@end lc166*/

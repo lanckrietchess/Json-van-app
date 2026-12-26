@@ -1683,7 +1683,7 @@
       status("Picking one of my games…");
       const seen={};let empty=0;
       for(let tries=0;tries<8;tries++){
-        const rows=await mdSample(kind==="good",AI.qscope!=="all");if(!rows.length){if(++empty>3)throw new Error("No analysed games found in the database.");continue}
+        if(POS.stop)return;const rows=await mdSample(kind==="good",AI.qscope!=="all");if(!rows.length){if(++empty>3)throw new Error("No analysed games found in the database.");continue}
         const kindOk=p=>(kind==="good"?GOOD:BAD)[p.kind];
         let cand=rows.filter(p=>kindOk(p)&&!seen[p.id]&&p.phase!=="opening"&&(kind==="good"?(+p.gap>=.2||p.kind==="brilliant"):(+p.loss>=.25&&Math.abs(+p.eval_before)<400)));
         if(!cand.length)cand=rows.filter(p=>kindOk(p)&&!seen[p.id]);
@@ -1698,7 +1698,7 @@
         AI.pgn=g.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
         AI.side=g.color==="b"?"b":"w";AI.only=[+pz.ply];AI.list=[];AI.quick=true;
         try{await analyse()}finally{AI.quick=false}
-        AI.side=keep;
+        AI.side=keep;if(POS.stop)return;
         /* the deeper check must agree: a good move has to be counter-intuitive (LC103 instructive), else the next try */
         if(kind==="good"&&AI.list&&AI.list.length&&LC103._t&&LC103._t.instructive){const mine=AI.list.filter(x=>(x.i===+pz.ply-1||x.i===+pz.ply)&&(!pz.side||x.color===pz.side));AI.list=mine.filter(x=>isGood(x)&&LC103._t.instructive(x).ok);if(!AI.list.length){status("That one was a natural move. Looking for a harder one…");continue}}
         if(AI.list&&AI.list.length){paintAi();status((kind==="good"?"An instructive good move":"An instructive mistake")+" from my game ("+(pz.opening||pz.eco||"")+", I was "+(pz.my_rating||"?")+"). Pick “Make a video project” to film it.");return}
@@ -1713,7 +1713,7 @@
     if(AI.busy)return;const keep=AI.side;
     try{
       for(let tries=0;tries<8;tries++){
-        status("Picking a student’s game (buyers first)…");
+        if(POS.stop)return;status("Picking a student’s game (buyers first)…");
         const r=await LC147.pick(kind==="good"?"good":"bad");
         if(!r||!r.ok)throw new Error("The student games could not load"+(r&&r.error?": "+r.error:". Are you signed in as the owner?"));
         if(r.empty)throw new Error("No "+(kind==="good"?"good moments":"mistakes")+" from students yet. They come in as players analyse their games.");
@@ -1723,7 +1723,7 @@
         AI.pgn=r.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
         AI.side=r.color==="b"?"b":"w";AI.only=[+r.ply];AI.list=[];AI.quick=true;
         try{await analyse()}finally{AI.quick=false}
-        AI.side=keep;
+        AI.side=keep;if(POS.stop)return;
         /* 9.114.0: the same rule as my own games: only the student's own move, and a good move must be counter-intuitive (LC103 instructive) */
         const side=r.color==="b"?"b":"w",ply=+r.ply;
         if(AI.list&&AI.list.length)AI.list=AI.list.filter(x=>(x.i===ply||x.i===ply-1)&&(!x.color||x.color===side));
@@ -3172,14 +3172,17 @@ BCLOSE);
   }
 
   /* ----- ♞ Position: a moment from Kyenzo's games, on the board, project in one tap ----- */
-  const POS={open:false,kind:"good",scope:"recent",src:"mine",busy:false,msg:"",err:false,ok:false};
+  /* ask (9.134.0, asked by Kyenzo: "ik moet vooraf kunnen kiezen"): the card opens with the question, a good move or a mistake; only then Stockfish starts */
+  const POS={open:false,ask:false,kind:"good",scope:"recent",src:"mine",busy:false,msg:"",err:false,ok:false};
+  const askPos=src=>{if(src)POS.src=src;POS.open=true;POS.ask=true;POS.ok=false;POS.err=false;POS.msg="";paintPos()};
   function posEl(){const sr=studioRoot(),lcs=sr&&Q("#lcs",sr);if(!lcs)return null;let el=Q("#lc79-pos",sr);
     if(!el){el=document.createElement("div");el.id="lc79-pos";el.setAttribute("role","dialog");el.setAttribute("aria-label","A position from my games");lcs.appendChild(el);
       el.addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(!b)return;const a=b.getAttribute("data-ps");
         if(a==="x"){POS.open=false;return paintPos()}
         if(a==="kind"){POS.kind=b.getAttribute("data-v");return findPos()}
-        if(a==="scope"){POS.scope=b.getAttribute("data-v");return findPos()}
-        if(a==="src"){POS.src=b.getAttribute("data-v");return findPos()}
+        if(a==="scope"){POS.scope=b.getAttribute("data-v");return POS.ask?paintPos():findPos()}
+        if(a==="src"){POS.src=b.getAttribute("data-v");return askPos()}
+        if(a==="stop"){AI.cancel=true;POS.stop=true;b.disabled=true;try{if(HASM())LC103.stop()}catch(x){}return}
         if(a==="motd"){const pz=AI.lastPz||{};if(!pz.stid||typeof LC149==="undefined")return;b.disabled=true;LC149.setMotd(pz.stid,pz.cls).then(r=>{b.disabled=false;say(r&&r.ok?"Move of the day on "+r.day+(r.name?" (with the name "+r.name+")":" (anonymous)")+".":"Not set: "+(r&&r.error||"no answer"),r&&r.ok?"ok":"err",4500)});return}
         if(a==="again")return findPos();
         if(a==="make")return makePos();
@@ -3191,7 +3194,7 @@ BCLOSE);
     const tg=(k,v,l)=>'<button type="button" class="btn sm lc79-dockb'+(POS[k]===v?" lc79-on":"")+'" data-ps="'+k+'" data-v="'+v+'" aria-pressed="'+(POS[k]===v)+'"'+(POS.busy?" disabled":"")+'>'+l+'</button>';
     let h='<header><b>♞ '+(POS.src==="students"?"A position from a student’s game":"A position from my games")+'</b><button type="button" class="btn sm lc79-dockb" data-ps="x" aria-label="Close">×</button></header>'
       +'<div class="ps-row">'+tg("src","mine","My games")+tg("src","students","Student games")+'</div>'
-      +'<div class="ps-row">'+tg("kind","good","Good move")+tg("kind","bad","Mistake")+(POS.src==="students"?"":'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games"))+'</div>';
+      +'<div class="ps-row">'+(POS.ask?'<button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="good">Find a good move</button><button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="bad">Find a mistake</button>':tg("kind","good","Good move")+tg("kind","bad","Mistake"))+(POS.src==="students"?"":'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games"))+(POS.busy?'<button type="button" class="btn sm lc79-dockb" data-ps="stop">Stop</button>':"")+'</div>';
     if(it&&c){const arr=[{from:AI.g.moves[it.i].from,to:AI.g.moves[it.i].to,color:c.good?"#22c55e":"#ef4444"}];if(it.best&&!c.good)arr.push({from:it.best.slice(0,2),to:it.best.slice(2,4),color:"#38bdf8"});
       const had=projectFor(pgnKey(AI.pgn),it.i);
       h+='<div class="ps-case"><div class="ps-bd">'+boardSVG(c.fen,c.color,arr)+'</div><div class="ps-tx"><b>'+esc(mvLabel(it))+'</b> <span class="lc79-kb" style="--c:'+esc((KIND[it.kind]||KIND[it.cls]||KIND.great)[2]||"#38bdf8")+'">'+esc(c.good?(KIND[it.kind]||KIND.great)[1]:it.cls)+'</span>'
@@ -3208,9 +3211,10 @@ BCLOSE);
     if(POS.busy||AI.busy)return;
     if(typeof LC103==="undefined"||!LC103.scan){POS.open=true;POS.msg="This build has no moment scan.";POS.err=true;return paintPos()}
     if(recBusy()){say("Stop the take first: the search uses Stockfish.","err",3000);return}
-    POS.open=true;POS.busy=true;POS.ok=false;POS.err=false;POS.msg=POS.src==="students"?"Picking a student’s game…":"Picking one of my games…";paintPos();
+    POS.open=true;POS.ask=false;POS.stop=false;POS.busy=true;POS.ok=false;POS.err=false;POS.msg=POS.src==="students"?"Picking a student’s game…":"Picking one of my games…";paintPos();
     AI.qscope=POS.scope==="all"?"all":"recent";AI.onStatus=(t,bad)=>{POS.msg=t;POS.err=!!bad;paintPos()};
     try{await (POS.src==="students"?studentMoment:quickMoment)(POS.kind==="bad"?"bad":"good")}catch(e){POS.err=true;POS.msg=String(e&&e.message||e)}finally{AI.onStatus=null;POS.busy=false}
+    if(POS.stop){POS.stop=false;return askPos()}
     if(!POS.err&&AI.list&&AI.list.length&&AI.g){
       let top=0;AI.list.forEach((x,k)=>{if((x.score||0)>(AI.list[top].score||0))top=k});AI.ci=top;buildCase();POS.ok=true;
       const B=api()&&api().board;try{const r=B.loadPGN(trimmedPgn(AI.g,AI.cs.it,true));if(r&&r.ok){B.goto(AI.cs.it.i);if(B.orient!==AI.cs.color)B.flip()}}catch(e){}
@@ -3219,7 +3223,7 @@ BCLOSE);
     paintPos();
   }
   /* 9.114.0 (LC148 "🎓 Student moment"): the Position card on student games; it finds and checks, it never records */
-  function studentPos(kind){POS.src="students";POS.kind=kind==="bad"?"bad":"good";return findPos()}
+  function studentPos(kind){if(kind!=="good"&&kind!=="bad"){if(!POS.busy)askPos("students");return Promise.resolve()}POS.src="students";POS.kind=kind;return findPos()}
   const posState=()=>({open:POS.open,src:POS.src,kind:POS.kind,ok:POS.ok,busy:POS.busy,pz:AI.lastPz||null});
   function makePos(){
     if(!POS.ok||!AI.cs)return;const p=mkProject(AI.ci,true);if(!p)return;
@@ -3239,7 +3243,7 @@ BCLOSE);
         +'<button type="button" class="btn sm lc79-dockb" data-dk="focus" aria-pressed="false" title="Focus: hide every bar above and under the stage (F)">⤢</button>'
         +'<button type="button" class="btn sm lc79-dockb" data-dk="min" aria-pressed="false" title="Fold the record bar to the Record button">▾</button>';
       g.addEventListener("click",e=>{const b=e.target.closest("[data-dk]");if(!b)return;const a=b.getAttribute("data-dk");
-        if(a==="pos"){if(POS.open&&!POS.busy){POS.open=false;return paintPos()}return findPos()}
+        if(a==="pos"){if(POS.open&&!POS.busy){POS.open=false;return paintPos()}if(POS.busy){POS.open=true;return paintPos()}return askPos()}
         if(a==="jobs"||a==="exp")return openExports();
         if(a==="focus")return setFocus(!focusOn());
         if(a==="min")return setDockMin(!dockMin())});

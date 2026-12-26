@@ -2,7 +2,7 @@
 const LC86=(()=>{
   "use strict";
   /* LC86 (build 9.46.0): the person-by-person Wall of Love, managed in the app.
-     #wall-cms (owner menu > Wall of Love: people): add a person in a few taps. Per person: first name, result tag ("+630 Elo in 6 weeks"),
+     #wall-cms (owner menu > Wall of Love: people): add a person in a few taps. Per person: first name, result tag ("+630 Elo in 2 months"),
      avatar (upload or https URL, empty = initials), and an ordered list of proof items: screenshots (upload several at once, or a URL, each
      with an optional caption) and chat lines (from the member or from Kyenzo). Show / hide, order, delete.
      Saved in Supabase (lc86_wall_people, sql/20261115140000_lc86_wall_people.sql); screenshots go to the public bucket lc72-landing.
@@ -33,7 +33,7 @@ const LC86=(()=>{
   const MAXI=24;
   /* the two starter cards the landing page shows until the first person is saved (the same text as in index.html) */
   const SEED={
-    mathijs:{name:"Mathijs",tag:"+630 Elo in 6 weeks",avatar:"",items:[{t:"msg",from:"coach",text:"585 → 1214 Elo in 6 weeks. The first student to run the full MSPC system, move by move."}]},
+    mathijs:{name:"Mathijs",tag:"+630 Elo in 2 months",avatar:"",items:[{t:"msg",from:"coach",text:"525 → 1175 Elo in 2 months (autumn 2024, Chess.com rapid). The first student to run the full MSPC system, move by move."}]},
     igor:{name:"Igor P.",tag:"Hit 1500 Elo",avatar:"",items:[]}
   };
   const initials=n=>String(n||"?").trim().split(/\s+/).map(w=>w.replace(/[^\p{L}\p{N}]/gu,"").charAt(0)).filter(Boolean).slice(0,2).join("").toUpperCase()||"?";
@@ -117,7 +117,7 @@ const LC86=(()=>{
     const S={id:p0.id||null,name:p0.name||"",tag:p0.tag||"",avatar:p0.avatar||"",visible:p0.visible!==false,sort:p0.sort!=null?p0.sort:((ROWS||[]).length*10),items:cleanItems(p0.items)};
     openSheet({title:S.id?"Edit "+S.name:"Add a person",cls:"lc86-sheet",noFocus:true,html:'<form class="stack lc86-ed" data-lc86-ed novalidate autocomplete="off">'
       +'<div class="lc86-two"><label class="field"><span class="field-label">First name <small class="muted">(e.g. “Igor P.”)</small></span><input class="input" name="name" maxlength="40" required></label>'
-      +'<label class="field"><span class="field-label">Result tag <small class="muted">(e.g. “+630 Elo in 6 weeks”)</small></span><input class="input" name="tag" maxlength="60"></label></div>'
+      +'<label class="field"><span class="field-label">Result tag <small class="muted">(e.g. “+630 Elo in 2 months”)</small></span><input class="input" name="tag" maxlength="60"></label></div>'
       +'<div class="lc86-avrow"><span data-avprev></span><label class="field"><span class="field-label">Avatar <small class="muted">(https:// address, or upload; empty = initials)</small></span><input class="input" name="avatar" inputmode="url" placeholder="https://…"></label><label class="btn btn-ghost btn-sm lc86-upl">'+ic("upload")+' Upload<input type="file" accept="image/*" hidden data-up="avatar"></label></div>'
       +'<label class="lc86-sw"><input type="checkbox" name="visible"><span>Show on the landing page</span></label>'
       +'<h3 class="lc86-h3">Screenshots and chat <small class="muted" data-cnt></small></h3><ul class="lc86-items" data-items></ul>'

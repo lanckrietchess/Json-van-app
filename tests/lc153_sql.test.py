@@ -54,9 +54,10 @@ insert into public.lc59_links(user_id, site, uname, start_rating, last_rating) v
 def psql(args, text): return subprocess.run(['su', 'postgres', '-c', 'psql ' + args], input=text, capture_output=True, text=True)
 subprocess.run(['pg_ctlcluster', '16', 'main', 'start'], capture_output=True)
 psql('-q -c "drop database if exists %s" -c "create database %s"' % (DB, DB), '')
+_z = S('20261113100000_lc72_lc73_launch_funnels.sql'); LC73 = _z[_z.index('-- ============ LC73.3 chat requests'):_z.index('create or replace function public.lc73_dm_requests()')]   # the message requests, as live
 def apply(name, text):
     r = psql('-q -d %s -v ON_ERROR_STOP=1' % DB, text); assert r.returncode == 0, name + ': ' + r.stderr
-for name, text in (('setup', SETUP), ('lc65', S('20261108120000_lc65_community.sql')), ('lc68', S('20261110100000_lc68_lc69_community2_landing.sql')),
+for name, text in (('setup', SETUP), ('lc65', S('20261108120000_lc65_community.sql')), ('lc68', S('20261110100000_lc68_lc69_community2_landing.sql')), ('lc73 messages', LC73),
                    ('lc153', S('20261219300000_lc153_community_tiers_moderation.sql')), ('lc153 again', S('20261219300000_lc153_community_tiers_moderation.sql'))):
     apply(name, text)
 P = 0; F = 0
@@ -205,6 +206,23 @@ ok(q('public.lc68_vote(%s, 1)' % G['id'], FREE).get('ok'), 'proof the risk is re
 apply('lc153 after lc68', S('20261219300000_lc153_community_tiers_moderation.sql'))
 ok(q('public.lc68_vote(%s, 1)' % G['id'], FREE).get('error') == 'read_only', 'running LC153 again guards it again')
 ok(PG("select string_agg(slug, ',' order by sort) from public.lc68_categories") == 'general,milestones,blunders,brilliant', 'still the four channels')
+
+# ================= friends first, then private messages (LC187, 9.134.0) =================
+_w = S('20270101100000_lc187_free_lessons.sql'); FF = _w[_w.index('-- ================= 7. a private message is for friends'):_w.index('-- ================= 8. the result of his best friend')]
+apply('friends first', FF); apply('friends first again', FF)
+PG("truncate public.lc65_dms; truncate public.lc73_dm_ok; truncate public.lc149_friends; truncate public.lc153_locks")
+dm = lambda frm, to, body='Hello there': q('public.lc65_c46_dm_send(%s)' % A({'to': to, 'body': body}), frm)
+get = lambda me, w: q('public.lc65_c46_dm_get(%s)' % A({'with': w}), me)
+FR = lambda x, y, st: PG("insert into public.lc149_friends(a, b, requester, status) values (least('%s'::uuid, '%s'::uuid), greatest('%s'::uuid, '%s'::uuid), '%s', '%s') on conflict (a, b) do update set status = excluded.status" % (x, y, x, y, x, st))
+ok(dm(FREE, PRO).get('reason') == 'friends_first' and PG('select count(*) from public.lc65_dms') == '0', 'somebody you do not know gets no message, and nothing is kept: %s' % dm(FREE, PRO))
+FR(FREE, PRO, 'pending'); ok(dm(FREE, PRO).get('reason') == 'friends_first' and dm(PRO, FREE).get('reason') == 'friends_first', 'a request that waits is not a friend yet')
+FR(FREE, PRO, 'accepted'); r = dm(FREE, PRO); m = get(PRO, FREE)
+ok(r.get('ok') and not r.get('request') and len(m.get('msgs', [])) == 1 and dm(PRO, FREE, 'Hi').get('ok') and len(get(FREE, PRO)['msgs']) == 2, 'friends write to each other at once, without a second yes: %s %s' % (r, m))
+r = dm(FREE, OWN); ok(r.get('ok') and dm(OWN, FREE, 'Welcome').get('ok'), 'anybody can write to Kyenzo, and he to anybody: %s' % r)
+PG("insert into public.lc65_dms(from_id, to_id, body) values ('%s', '%s', 'an older message')" % (VIP, FREE2))
+ok(dm(FREE2, VIP).get('ok') and dm(FREE3, VIP).get('reason') == 'friends_first', 'who was written to first may answer, a third person may not')
+ok(PG("select has_function_privilege('anon', 'public.lc65_c46_dm_send(jsonb)', 'execute')") == 'f', 'never without an account')
+FR(FREE, PRO, 'declined'); PG("truncate public.lc65_dms"); ok(dm(FREE, PRO).get('reason') == 'friends_first', 'no longer friends: no new message')
 
 print('\n%d passed, %d failed' % (P, F))
 raise SystemExit(1 if F else 0)

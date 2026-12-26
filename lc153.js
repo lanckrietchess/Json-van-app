@@ -241,7 +241,7 @@ const LC153=(()=>{
     else if(p.friend==="asked")act='<button type="button" class="btn btn-primary btn-sm" data-lc153-accept="'+E(p.uid)+'">Accept</button>';
     else if(p.allow!==false)act='<button type="button" class="btn btn-ghost btn-sm" data-lc153-add="'+E(p.uid)+'">'+ic("user-plus")+" Add friend</button>";
     return'<li class="'+(p.badge==="vip"?"is-vip":p.badge==="pro"?"is-pro":"")+'"><span class="lc153-av">'+E((p.name||"?").slice(0,1).toUpperCase())+"</span><div><b>"+E(p.name)+"</b> "+badgeHTML(p.badge)+"<small>"+(p.rating?p.rating+" Elo · ":"")+"active "+ago(p.active)+"</small></div>"
-      +'<div class="lc153-pa">'+act+'<button type="button" class="btn btn-quiet btn-sm" data-lc153-msg="'+E(p.uid)+'" data-name="'+E(p.name)+'">Message</button></div></li>';
+      +'<div class="lc153-pa">'+act+(p.friend==="friends"||p.badge==="coach"?'<button type="button" class="btn btn-quiet btn-sm" data-lc153-msg="'+E(p.uid)+'" data-name="'+E(p.name)+'">Message</button>':"")+"</div></li>";   /* 9.134.0: friends first, then private messages */
   }
   async function paintPeople(box){
     box.innerHTML='<p class="muted small">Loading…</p>';
