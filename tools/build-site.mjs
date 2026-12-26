@@ -58,7 +58,10 @@ export function build(out = OUT) {
   (function walk(d) { for (const n of readdirSync(d)) { const p = join(d, n), r = relative(ROOT, p).replace(/\\/g, '/'); if (own.test(r) || skip(r) || skip(r + '/')) continue; if (statSync(p).isDirectory()) walk(p); else files.push(r); } })(ROOT);
   if (existsSync(out)) rmSync(out, { recursive: true });
   let bytes = 0;
-  for (const f of files) { const s = statSync(join(ROOT, f)).size; if (s > MAX) throw new Error(f + ' is larger than 25 MB: Cloudflare refuses it'); bytes += s; mkdirSync(dirname(join(out, f)), { recursive: true }); copyFileSync(join(ROOT, f), join(out, f)); }
+  for (const f of files) { const s = statSync(join(ROOT, f)).size; if (s > MAX) throw new Error(f + ' is larger than 25 MB: Cloudflare refuses it'); mkdirSync(dirname(join(out, f)), { recursive: true });
+    /* 9.138.0: the course file and the data files go out without their line breaks and spaces: a fifth less to download, the same content */
+    if (f === 'content.json' || /^data\/.*\.json$/.test(f)) { const t = JSON.stringify(JSON.parse(readFileSync(join(ROOT, f), 'utf8'))); writeFileSync(join(out, f), t); bytes += Buffer.byteLength(t); continue; }
+    bytes += s; copyFileSync(join(ROOT, f), join(out, f)); }
   const v = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
   const lessons = lessonPages(out);
   writeFileSync(join(out, '_headers'), headersFile(v)); writeFileSync(join(out, '_redirects'), redirectsFile(v, lessons));

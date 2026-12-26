@@ -2,10 +2,10 @@ import fs from 'node:fs'; import vm from 'node:vm';
 const code = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const stores = {}; const handlers = {};
 const mkCache = (n) => (stores[n] ||= new Map());
-const caches = { open: async (n) => { const m = mkCache(n); return { match: async (r) => m.get(typeof r === 'string' ? r : r.url), put: async (r, res) => { m.set(typeof r === 'string' ? r : r.url, res); }, add: async () => {} }; }, keys: async () => Object.keys(stores), delete: async (k) => delete stores[k] };
+const caches = { open: async (n) => { const m = mkCache(n); return { match: async (r) => { const x = m.get(typeof r === 'string' ? r : r.url); return x && x.clone(); }, put: async (r, res) => { m.set(typeof r === 'string' ? r : r.url, res); }, add: async () => {} }; }, keys: async () => Object.keys(stores), delete: async (k) => delete stores[k] };
 let net = {}; let netCalls = 0;
-const fetchFn = async (r) => { netCalls++; const u = typeof r === 'string' ? r : r.url; const x = net[new URL(u).pathname]; const res = x ? new Response(x.body, { status: x.status }) : new Response('', { status: 404 }); Object.defineProperty(res, 'type', { value: 'basic' }); return res; };
-const ctx = { self: { location: new URL('https://app.test/sw.js?v=9.7.0'), registration: { scope: 'https://app.test/' }, addEventListener: (t, f) => (handlers[t] = f), clients: { claim: async () => {} }, skipWaiting() {} }, caches, fetch: fetchFn, Response, Request, URL, Promise, console };
+const fetchFn = async (r) => { netCalls++; if (ctx.OFF) throw new TypeError('Failed to fetch'); const u = typeof r === 'string' ? r : r.url; const x = net[new URL(u).pathname]; const res = x ? new Response(x.body, { status: x.status }) : new Response('', { status: 404 }); Object.defineProperty(res, 'type', { value: 'basic' }); return res; };
+const ctx = { self: { location: new URL('https://app.test/sw.js?v=9.7.0'), registration: { scope: 'https://app.test/' }, addEventListener: (t, f) => (handlers[t] = f), clients: { claim: async () => {} }, skipWaiting() {} }, caches, fetch: fetchFn, Response, Request, URL, Promise, console, setTimeout, clearTimeout };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? '  ok  ' : '  FAIL ') + m); };
 const ev = (url, extra = {}) => { let out; const waits = []; handlers.fetch({ request: new Request(url, extra), respondWith: (p) => (out = p), waitUntil: (p) => waits.push(p) }); return { out, waits }; };
@@ -20,7 +20,13 @@ r = ev('https://app.test/assets/images/coach/happy/happy_9.png'); res = await r.
 ok(mkCache('lc-assets-v1').size === 1, 'a 404 is never stored');
 r = ev('https://app.test/content.json'); ok(r.out === undefined, 'content.json is still not touched by the worker');
 r = ev('https://app.test/assets/audio/help/a.mp3', { headers: new Headers({ range: 'bytes=0-' }) }); ok(r.out === undefined, 'range requests (streaming audio) still go straight to the network');
+/* 9.138.0: the data files, so you can train without a connection */
+net['/data/kids.json'] = { status: 200, body: '{"v":1}' };
+r = ev('https://app.test/data/kids.json?v=9.7.0'); res = await r.out; await Promise.all(r.waits); ok((await res.text()) === '{"v":1}' && mkCache('lc-data-v1').size === 1, 'a data file comes from the network and is kept');
+net['/data/kids.json'] = { status: 200, body: '{"v":2}' }; r = ev('https://app.test/data/kids.json?v=9.8.0'); res = await r.out; await Promise.all(r.waits); ok((await res.text()) === '{"v":2}' && mkCache('lc-data-v1').size === 1, 'the newest wins, and there is one copy per file');
+net['/data/kids.json'] = { status: 500, body: 'x' }; r = ev('https://app.test/data/kids.json?v=9.8.0'); res = await r.out; ok(res.status === 200 && (await res.text()) === '{"v":2}', 'a server that is down: the copy of last time');
+ctx.OFF = true; r = ev('https://app.test/data/kids.json'); res = await r.out; ok((await res.text()) === '{"v":2}', 'no connection: the copy of last time'); r = ev('https://app.test/data/never.json'); res = await r.out; ok(res.status === 504, 'a file that was never opened gives a plain no'); ctx.OFF = false;
 mkCache('lc-old-9.6.0'); mkCache('lc-coach-v1'); mkCache('lc-lib-v1'); mkCache('lc-shell-9.7.0'); mkCache('lc-shell-nf1-9.7.0');
 let done; await new Promise((res2) => { handlers.activate({ waitUntil: (p) => p.then(res2) }); });
-ok(!stores['lc-old-9.6.0'] && stores['lc-assets-v1'] && stores['lc-coach-v1'] && stores['lc-lib-v1'], 'a release deletes old caches but keeps lc-assets, lc-coach and lc-lib');
+ok(!stores['lc-old-9.6.0'] && stores['lc-assets-v1'] && stores['lc-coach-v1'] && stores['lc-lib-v1'] && stores['lc-data-v1'], 'a release deletes old caches but keeps lc-assets, lc-coach, lc-lib and lc-data');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
