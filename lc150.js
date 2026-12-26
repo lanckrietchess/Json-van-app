@@ -363,8 +363,15 @@ const LC150=(()=>{
   function find(kind,ref){return all(kind).find(x=>x.ref===ref)||(typeof EXTRA!=="undefined"&&EXTRA[ref])||examples()[kind].find(x=>x.ref===ref)||null}
   function cur(kind){const u=ui();let it=u.sel[kind]?find(kind,u.sel[kind]):null;if(!it){it=rank(all(kind),kind,{recorded:true})[0]||null;if(it)u.sel[kind]=it.ref}return it}
   const kindOf=mode=>mode==="proof"?"proof":mode==="feedback"?"feedback":"schedules";   /* where / help read the schedule too */
-  async function load(force){
-    if(LOADING)return;if(DATA&&!force&&Date.now()-DATA._at<60000)return;LOADING=true;
+  /* 9.134.0: whoever asks while the list is on its way waits for that same answer. Before, load() came back at once and empty: the picker then drew itself again,
+     asked again, came back at once ... without ever letting the answer in. That froze the whole app on "Content", and showed only the examples */
+  let LOADP=null;
+  function load(force){
+    if(LOADP)return LOADP;if(DATA&&!force&&Date.now()-DATA._at<60000)return Promise.resolve();
+    LOADP=loadNow().finally(()=>{LOADP=null});return LOADP;
+  }
+  async function loadNow(){
+    LOADING=true;
     try{const r=await rpc("lc150_queue",{});DATA=r&&r.ok?Object.assign(r,{_at:Date.now()}):{schedules:[],proof:[],feedback:[],hidden:{},_at:Date.now(),error:r&&r.error||(r?"no answer":"The queue could not be read (is the LC150 SQL live?)")}}
     finally{LOADING=false}
   }
@@ -1066,7 +1073,8 @@ const LC150=(()=>{
     if(!canUse()){toast2("The Content Studio is for Kyenzo and his business partners.","info");return}
     studioCss();closePicker();const u=ui();
     const el=D.createElement("div");el.id="lc150-pick";el.setAttribute("role","dialog");el.setAttribute("aria-label","Content for the Creator Studio");
-    const col=L=>{const kind=L[0],r=rank(all(kind),kind,{recorded:u.recorded});
+    const col=L=>{const kind=L[0];if(!DATA)return'<div class="col"><h3>'+ic(L[2])+" "+E(L[1])+'</h3><p style="color:#94a3b8;font-size:.8rem">Loading your players…</p></div>';
+      const r=rank(all(kind),kind,{recorded:u.recorded});
       return'<div class="col"><h3>'+ic(L[2])+" "+E(L[1])+"</h3>"+(r.length?r.slice(0,6).map(it=>'<div class="it"><b>'+E(nameOf(it,u))+(it.example?'<span class="ex">EXAMPLE</span>':"")+(SENT&&SENT[it.ref]?'<span style="color:#86efac;font-size:.72rem;margin-left:6px">✓ reel sent</span>':"")+"</b><small>"+E((it._why||[]).join(" · ")||"")+"</small>"
         +'<button type="button" class="lc150-b sm pri" data-lc150-air="'+kind+'" data-ref="'+E(it.ref)+'">'+ic("chess-board")+" Put it on the board</button></div>").join(""):'<p style="color:#94a3b8;font-size:.8rem">Nothing new here.</p>')+"</div>"};
     el.innerHTML='<div class="box"><div class="hd"><h2>'+ic("clapperboard")+" Content for your reel</h2><span class=\"grow\"></span>"
@@ -1077,7 +1085,7 @@ const LC150=(()=>{
       +(DATA&&DATA.error?'<p style="color:#fcd34d;font-size:.8rem">'+E(DATA.error)+"</p>":"")
       +'<div class="cols">'+LISTS.map(col).join("")+"</div></div>";
     D.body.appendChild(el);
-    if(!DATA)load().then(()=>{if(Q("#lc150-pick"))openPicker()});
+    if(!DATA)load().then(()=>{if(DATA&&Q("#lc150-pick"))openPicker()});   /* never without an answer: once */
     if(SENT===null&&owner()){SENT={};loadSent().then(()=>{if(Q("#lc150-pick"))openPicker()})}
   }
   function closePicker(){const p=Q("#lc150-pick");if(p)p.remove()}

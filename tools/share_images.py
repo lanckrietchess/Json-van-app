@@ -32,18 +32,19 @@ quiet = re.sub(r"<g data-ex-ar.*?</g>", "", board, flags=re.S)          # no arr
 START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
 
 
-def from_fen(fen):
-    """the same board markup with another position"""
+def from_fen(fen, flip=False):
+    """the same board markup with another position (flip = from Black's side)"""
     head, tail = quiet.split("</svg>", 1)[0] + "</svg>", '<svg class="ex-s ex-a" viewBox="0 0 8 8"></svg></div>'
     out = head
-    for r, row in enumerate(fen.split("/")):
+    for r, row in enumerate(fen.split(" ")[0].split("/")):
         f = 0
         for c in row:
             if c.isdigit():
                 f += int(c)
                 continue
             k = ("w" if c.isupper() else "b") + c.upper()
-            out += '<i class="ex-p" style="left:%s%%;top:%s%%"><svg viewBox="0 0 45 45"><use href="#ex-%s"/></svg></i>' % (f * 12.5, r * 12.5, k)
+            x, y = (7 - f, 7 - r) if flip else (f, r)
+            out += '<i class="ex-p" style="left:%s%%;top:%s%%"><svg viewBox="0 0 45 45"><use href="#ex-%s"/></svg></i>' % (x * 12.5, y * 12.5, k)
             f += 1
     return out + tail
 
@@ -73,6 +74,18 @@ CARDS = {
     "clubs": dict(k="For clubs and coaches", t="Every student trains on their own mistakes.", s="The thinking system, the courses and a review of every game. One link per club.", b=both),
     "creators": dict(k="For coaches and creators", t="Film one chess lesson. Post it everywhere.", s="Instagram, YouTube and TikTok, now or at the time you choose. Your players wait in one inbox.", b=both),
 }
+
+# LC187: the free lessons Kyenzo sends in a chat. The picture is the first position, the title is its question
+_l = dict(k="Free lesson · 5 minutes")
+CARDS.update({
+    "learn": dict(k="Free lessons", t="What holds you back the most?", s="Six short lessons. Pick one, and solve something you could not solve five minutes ago.", b=from_fen("3r1r2/2q2n1k/p2Np1pp/1p1b4/6Q1/P1P3RP/1P3PPB/6K1")),
+    "learn-think": dict(_l, t="Black just took your rook. What do you play?", s="Learn the four questions I ask on every move, then solve three positions alone.", b=from_fen("3r1r2/2q2n1k/p2Np1pp/1p1b4/6Q1/P1P3RP/1P3PPB/6K1")),
+    "learn-openings": dict(_l, t="One picture, three openings.", s="Build my opening from memory: once with White, once with Black.", b=from_fen("r1bq1rk1/pp3ppp/2nbpn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQ1RK1")),
+    "learn-plans": dict(_l, t="No checks, no captures. What now?", s="Two questions that give you a plan in every quiet position.", b=from_fen("r1bq1rk1/pp3ppp/2n1pn2/2bp4/8/2PBPN2/PP1N1PPP/R1BQ1RK1")),
+    "learn-endgames": dict(k="Free lesson · 6 minutes", t="You’re Black. Do you take the pawn?", s="Three pictures that win endgames without counting.", b=from_fen("8/8/k3p3/8/1K3p2/4P3/8/8", True)),
+    "learn-review": dict(_l, t="I was winning. One move later it was over.", s="Review a lost game with three questions, then do it with your own.", b=from_fen("r2q1rk1/pp1nbppp/5n2/3pp1N1/7Q/8/PPPP1PPP/RNB1K2R", True)),
+    "learn-time": dict(_l, t="No time to train? Start here.", s="One mistake, one opening, one endgame. That is a whole training.", b=from_fen("r6k/3BrQpp/p2p4/1pp3q1/3bP3/7P/PP4P1/R4R1K")),
+})
 
 CSS = """*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:radial-gradient(900px 600px at 78% 0,rgba(56,189,248,.28),transparent 62%),radial-gradient(700px 500px at 0 100%,rgba(251,191,36,.16),transparent 60%),#0f172a;color:#f8fafc;font-family:Inter,system-ui,sans-serif;display:grid;grid-template-columns:1fr 500px;gap:44px;padding:56px 60px;align-items:center;overflow:hidden}
 .k{color:#fbbf24;font-weight:800;font-size:25px;letter-spacing:.02em;margin:0 0 16px}h1{margin:0 0 20px;font-size:62px;line-height:1.06;letter-spacing:-.025em;font-weight:800}p.s{margin:0 0 34px;color:#cbd5e1;font-size:27px;line-height:1.38}

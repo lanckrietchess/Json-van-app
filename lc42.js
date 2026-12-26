@@ -565,7 +565,7 @@ const LC42=(()=>{
   /* ---------- 6. the (?) help the Library and Working Points screens need (used only when the server help file has no entry) ---------- */
   const HELP={
     trim:{feature_id:"trim",title:"Game Library and Trim",
-      what:"The Game Library lists your latest games from Chess.com or Lichess. Trim is the review: your Hub walks through the game and shows where it turned.",
+      what:"The Game Library lists your latest games from Chess.com or Lichess. Trim is the review: your app walks through the game and shows where it turned.",
       how:"Pick a game from the library and it loads into the review. Go through your mistakes one by one, and try to find the better move before you look at it. Every finished review earns XP.",
       why:"Trim follows MSPC: Move, Specifics, Priorities, Calculation. Seeing which step failed in your own games is how you stop repeating the same mistake."},
     games:{feature_id:"games",title:"Game Library",
@@ -574,7 +574,7 @@ const LC42=(()=>{
       why:"Your own games show the leaks that cost you the most points."},
     system:{feature_id:"system",title:"Working Points",
       what:"Working points are the habits you decided to fix, such as always checking their threat before you move. They are the heart of your personal MSPC system. You see the ones that fit your rating and your own.",
-      how:"Add a point yourself or from a game review. Your Hub brings it back in drills and reviews and marks it clean when you avoid it.",
+      how:"Add a point yourself or from a game review. Your app brings it back in drills and reviews and marks it clean when you avoid it.",
       why:"One habit fixed at a time beats a long list of tips. Working points keep your training pointed at what actually costs you games."}
   };
   function fill(idx){try{Object.keys(HELP).forEach(k=>{if(!idx.has(k))idx.set(k,HELP[k])})}catch(e){}}

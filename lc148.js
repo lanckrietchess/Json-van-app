@@ -88,7 +88,7 @@
     const days=(p&&Array.isArray(p.days)?p.days:[]).map(Number).filter(d=>d>=0&&d<7);if(!days.length)return null;
     const n=now?new Date(now):new Date(),d=new Date(n);d.setHours(19,0,0,0);for(let i=0;i<8&&(days.indexOf(d.getDay())<0||d<=n);i++)d.setDate(d.getDate()+1);
     const z=x=>String(x).padStart(2,"0"),f=x=>x.getFullYear()+z(x.getMonth()+1)+z(x.getDate())+"T"+z(x.getHours())+z(x.getMinutes())+"00",min=Math.max(15,Math.min(60,Math.max.apply(null,(p.s||[]).map(x=>+x.min||20).concat([20]))));
-    const rule="FREQ=WEEKLY;BYDAY="+days.slice().sort((a,b)=>(a||7)-(b||7)).map(x=>BYD[x]).join(",")+";COUNT="+days.length*12,span=f(d)+"/"+f(new Date(+d+min*6e4)),to=(W.__lcSite||"https://lanckrietchesstrainerhub.vercel.app")+"/app.html#schedule",text="Chess training ("+min+" min)";
+    const rule="FREQ=WEEKLY;BYDAY="+days.slice().sort((a,b)=>(a||7)-(b||7)).map(x=>BYD[x]).join(",")+";COUNT="+days.length*12,span=f(d)+"/"+f(new Date(+d+min*6e4)),to=(W.__lcSite||"https://lanckrietchess.com")+"/app.html#schedule",text="Chess training ("+min+" min)";
     return{google:"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(text)+"&dates="+span+"&recur="+encodeURIComponent("RRULE:"+rule)+"&details="+encodeURIComponent("Open today's session: "+to),
       ics:["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lanckriet Chess//Training//EN","BEGIN:VEVENT","UID:lc-training-"+f(d)+"@lanckrietchess","DTSTAMP:"+f(n),"DTSTART:"+span.split("/")[0],"DTEND:"+span.split("/")[1],"RRULE:"+rule,"SUMMARY:"+text,"DESCRIPTION:Open today's session: "+to,"URL:"+to,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Chess training","TRIGGER:-PT10M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")};
   }
@@ -254,7 +254,7 @@
   function studentMoment(){
     if(!owner()){toast2("Sign in as the owner first.","bad");return}
     if(typeof LC79==="undefined"||!LC79.studentPos){toast2("Open the Creator Studio first.","bad");return}
-    SR=null;LC79.studentPos("good");
+    SR=null;LC79.studentPos();   /* 9.134.0: first the question, a good move or a mistake */
   }
   /* "Make a project" on a student moment: the next take of that project is a Short for that student */
   function onStudentProject(e){const d=e&&e.detail||{};if(!d.stid)return;

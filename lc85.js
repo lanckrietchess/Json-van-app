@@ -54,7 +54,7 @@ const LC85=(()=>{
   function graceLeft(){const g=cfg().graceDays;return Math.max(0,Math.ceil(g-days()))}
 
   /* ---------- feature names ---------- */
-  const NOFB=/^(admin|privacy|upgrades|level0|giveaway-admin|social-proof|wall-cms|landing-editor|studio|reset|delete-account|analytics|review-link)$/;
+  const NOFB=/^(admin|privacy|upgrades|level0|giveaway-admin|social-proof|wall-cms|landing-editor|studio|reset|delete-account|analytics|review-link|lesson-links)$/;
   function featureName(r){
     r=r||route();let t="";
     try{if(typeof DOC_TITLES!=="undefined"&&DOC_TITLES[r])t=String(DOC_TITLES[r])}catch(e){}
@@ -84,7 +84,7 @@ const LC85=(()=>{
     if(!host.isConnected)return;
     if(rows.length){const pick=rows.filter(x=>x.same)[0]||rows[0];host.innerHTML=quoteHTML(pick,label);host.hidden=false;return}
     try{const sp=typeof LC82!=="undefined"?await LC82.proof(false):null,n=sp&&sp.reviews?(+sp.reviews.five_star||0):0;
-      if(n>0&&host.isConnected){host.innerHTML='<p class="lc85-proof-sum"><span class="lc85-stars">★★★★★</span> '+n.toLocaleString("en-US")+(n===1?" member gave":" members gave")+" the Hub five stars.</p>";host.hidden=false}}catch(e){}
+      if(n>0&&host.isConnected){host.innerHTML='<p class="lc85-proof-sum"><span class="lc85-stars">★★★★★</span> '+n.toLocaleString("en-US")+(n===1?" member gave":" members gave")+" the app five stars.</p>";host.hidden=false}}catch(e){}
   }
 
   /* ---------- the in-app upgrade sheet (subscription triggers) ---------- */

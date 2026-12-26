@@ -97,7 +97,7 @@ const LC84=(()=>{
   function patDone(){
     award();setLevel(5);
     put({step:"tour",since:Date.now(),i:0,ph:"go",xp0:xpNow()});
-    levelSheet("Level 5","Level 5 unlocked","You trained the leak that costs you the most. Now the last part of the road: every blue section of your Hub, one at a time. Open it, tap the <b>?</b> and listen to Coach Lanckriet. Where it is a trainer, finish one exercise.",'<button type="button" class="btn btn-primary" data-lc84-gonext>Show me the first one</button>');
+    levelSheet("Level 5","Level 5 unlocked","You trained the leak that costs you the most. Now the last part of the road: every blue section of your app, one at a time. Open it, tap the <b>?</b> and listen to Coach Lanckriet. Where it is a trainer, finish one exercise.",'<button type="button" class="btn btn-primary" data-lc84-gonext>Show me the first one</button>');
   }
 
   /* ---------- Level 5: the tour of the blue sections ---------- */
@@ -120,7 +120,7 @@ const LC84=(()=>{
   function tourDone(){
     award();
     put({step:"quests",since:Date.now()});
-    levelSheet("Student Quests","Lanckriet Student Quests","You know every part of your Hub now. Three quests left, and they are about people: find a rival, post in the community and bring in a friend.",'<button type="button" class="btn btn-primary" data-lc84-quests>Open my Student Quests</button>');
+    levelSheet("Student Quests","Lanckriet Student Quests","You know every part of your app now. Three quests left, and they are about people: find a rival, post in the community and bring in a friend.",'<button type="button" class="btn btn-primary" data-lc84-quests>Open my Student Quests</button>');
   }
 
   /* ---------- the Lanckriet Student Quests ---------- */
@@ -145,7 +145,7 @@ const LC84=(()=>{
   function graduate(){
     put({step:"done",doneAt:Date.now()});
     const x=Q("#lc84-strip");if(x)x.remove();clearPulse();
-    levelSheet("Student road","You finished the Lanckriet Student road","Every part of the Hub is yours now. From here it is simple: Trim your games, train the leak it finds, and repeat. Your normal quests continue on the quest board.",'<a class="btn btn-primary" href="#quests" data-lc84-close>Open my quests</a>');
+    levelSheet("Student road","You finished the Lanckriet Student road","Every part of the app is yours now. From here it is simple: Trim your games, train the leak it finds, and repeat. Your normal quests continue on the quest board.",'<a class="btn btn-primary" href="#quests" data-lc84-close>Open my quests</a>');
   }
 
   /* ---------- the one strip ---------- */

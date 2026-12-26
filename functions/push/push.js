@@ -10,7 +10,7 @@
    said here. A push address that no longer exists (404 / 410) is removed.
    No library: Web Push encryption (RFC 8291, aes128gcm) and VAPID (RFC 8292) with WebCrypto. The key pair is made here on the first run and stays in
    public.lc166_keys (no grants). Test: node tests/push.test.mjs (it decrypts what is sent and checks the signature). */
-const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, ""), enc = new TextEncoder();
+const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchess.com").replace(/\/+$/, ""), enc = new TextEncoder();
 const SUB = APP + "/", UA = "LanckrietChessTrainingHub/1.0 (+" + APP + ")";
 export const b64u = (b) => { let s = ""; const a = b instanceof Uint8Array ? b : new Uint8Array(b); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 export const unb64u = (s) => { const t = atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
@@ -106,10 +106,12 @@ async function settle(sql, id, kind, r) {
 }
 export async function messages(ctx, keys, out) {
   const { sql } = ctx, now = ctx.now || Date.now();
-  for (const m of await sql`select * from public._lc166_msgs(60)`) {
+  /* 9.134.0 (LC187): the same list plus what is Kyenzo's turn (a lesson finished, the end of the road, today's drafts); before that SQL the old list */
+  let list; try { list = await sql`select * from public._lc187_msgs(60)`; } catch (e) { list = await sql`select * from public._lc166_msgs(60)`; }
+  for (const m of list) {
     if (!m.owner && quiet(m.tz, now)) continue;
     const text = String(m.body || "").replace(/\s+/g, " ").trim();
-    const r = await sendPush(ctx, keys, m, { title: m.owner ? (m.who || "A player") + " wrote to you" : "Message from Kyenzo", body: text.length > 150 ? text.slice(0, 147) + "…" : text, url: "/app.html?src=push#" + (m.owner ? (m.member ? "coach-chat" : "dm-funnel") : m.member ? "coach-chat" : "dm"), tag: "lc166-msg" }, 86400);
+    const r = await sendPush(ctx, keys, m, { title: m.title || (m.owner ? (m.who || "A player") + " wrote to you" : "Message from Kyenzo"), body: text.length > 150 ? text.slice(0, 147) + "…" : text, url: m.url || "/app.html?src=push#" + (m.owner ? (m.member ? "coach-chat" : "dm-funnel") : m.member ? "coach-chat" : "dm"), tag: "lc166-msg" }, 86400);
     await sql`update public.lc166_subs set last_msg_at = ${new Date(+new Date(m.at) + 1)} where id = ${m.id}`;   // the database counts in microseconds, a Date in milliseconds
     await settle(sql, m.id, "msg", r); out[r.ok ? "msgs" : r.gone ? "gone" : "failed"]++;
   }

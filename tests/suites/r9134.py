@@ -76,7 +76,7 @@ with sync_playwright() as p:
     out('R3 the numbers and who opened', pg.evaluate("document.querySelector('[data-lc185-rep]').innerText"))
     put(pg, 'sure! my username is annab', u='annab')
     out('R4 the whole sentence is fine [who, the last lost game]', pg.evaluate("[document.querySelector('[data-lc185-who]').innerText.trim(), document.querySelector('[data-lc185-game]').innerText.replace(/: .*?,/, ': <day>,')]"))
-    a = pg.evaluate(MSG); out('R5 a message at once [their game, the short link]', [a.startswith('Got it! I see you lost to a 1310 on ') or 'I looked at your last lost game' in a, a.endswith('https://lanckrietchesstrainerhub.vercel.app/r/annab')])
+    a = pg.evaluate(MSG); out('R5 a message at once [their game, the short link]', [a.startswith('Got it! I see you lost to a 1310 on ') or 'I looked at your last lost game' in a, a.endswith('https://lanckrietchess.com/r/annab')])
     pg.wait_for_selector('.lc185-pic img', timeout=90000); a = pg.evaluate(MSG); b = pg.evaluate("LC185._t.state().m")
     out('R6 Stockfish finds the move [in the message, a losing move of that game, the better move is not given away]', [('On move %d you played %s, and that is where it went wrong. Do you see the better move?' % (b['no'], b['san'])) in a, b['san'] in ('Nxe5', 'Nxf7', 'Rf1', 'Be2'), pg.evaluate("(() => { const s = LC185._t.state(); return !/better: |bestSan/.test(document.querySelector('.lc185-page').innerHTML) })()")])
     out('R7 the picture of the position [a PNG, wide enough, save]', pg.evaluate("(() => { const i = document.querySelector('.lc185-pic img'); return [i.src.slice(0, 22), i.naturalWidth, i.naturalHeight, document.querySelector('.lc185-pic a[download]').getAttribute('download').replace(/\\d+/, 'N')] })()"))

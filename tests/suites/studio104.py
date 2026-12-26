@@ -57,7 +57,10 @@ with sync_playwright() as p:
     # 2. position -> project -> takes -> send & next
     c, pg = boot(br, 1440, 900, 'batch')
     pg.evaluate("(() => { const B = LanckrietStudio.board, o = B.loadPGN.bind(B); window.__loads = 0; B.loadPGN = x => { window.__loads++; return o(x); }; })()")
-    st(pg, "R.querySelector('[data-dk=pos]').click(); return 1")
+    st(pg, "R.querySelector('[data-dk=pos]').click(); return 1"); pg.wait_for_timeout(400)
+    # 9.134.0: first the question, a good move or a mistake; nothing is searched before the answer
+    out('position asks first [card open, not searching, two choices, no board yet]', [pg.evaluate("[LC79.pos().open, LC79.pos().busy]"), st(pg, "return Array.from(R.querySelectorAll('#lc79-pos [data-ps=kind]')).map(b => b.textContent.trim())"), st(pg, "return !!R.querySelector('#lc79-pos .ps-bd svg')")])
+    st(pg, "R.querySelector('#lc79-pos [data-ps=kind][data-v=good]').click(); return 1")
     pg.wait_for_timeout(300); pg.wait_for_function("LC79.pos().open && !LC79.pos().busy", timeout=90000)
     out('position card [move shown, board svg, make button, board loaded]', (lambda a, b: a if all(a) else [a, b])(st(pg, "const e = R.getElementById('lc79-pos'); return [!!e.querySelector('.ps-tx b'), !!e.querySelector('.ps-bd svg'), !!e.querySelector('[data-ps=make]'), window.__loads > 0]"), st(pg, "return R.getElementById('lc79-pos').textContent.slice(-200)")))
     pg.screenshot(path=SHOTS + '/studio104-position.png')

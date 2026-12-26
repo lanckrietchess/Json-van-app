@@ -57,7 +57,7 @@ with sync_playwright() as p:
     out('L7 no offer = no sale in the bar; phone [overflow]', [_js(pg, "!/New Year sale/.test(document.getElementById('ny-bar').innerText)"), _js(pg, "document.documentElement.scrollWidth - innerWidth")]); c.close(); ST['ny'] = True; ST['why'] = None
     import re as _re2
     def og(f):
-        s = open(_os.path.join(REPO, f), encoding='utf-8').read(); m = _re2.search(r'property="og:image" content="https://lanckrietchesstrainerhub\.vercel\.app(/[^"?]+)', s)
+        s = open(_os.path.join(REPO, f), encoding='utf-8').read(); m = _re2.search(r'property="og:image" content="https://lanckrietchess\.com(/[^"?]+)', s)
         return bool(m) and _os.path.exists(_os.path.join(REPO, m.group(1).lstrip('/'))) and 'og:title' in s and 'twitter:card' in s
     out('L8 link previews [landing, app, short link, new year, kids, calm, clubs]', [og(f) for f in ('index.html', 'app.html', 'l.html', 'newyear.html', 'kids.html', 'seniors.html', 'clubs.html')])
 
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     c = mkctx(br, 390, 844, True); pg = c.new_page(); watch(pg, 'r9125-pages')
     pg.goto(BASE + '/404.html'); out('W1 404 [text, the way on, overflow]', _js(pg, "[document.querySelector('h1').innerText, document.querySelector('.btn.primary').getAttribute('href'), document.documentElement.scrollWidth - innerWidth]"))
     rob, sm, vi = [open(_os.path.join(REPO, f)).read() for f in ('robots.txt', 'sitemap.xml', '.vercelignore')]
-    out('W2 robots, sitemap, no sources on the site', ['Sitemap: https://lanckrietchesstrainerhub.vercel.app/sitemap.xml' in rob and 'Disallow' not in rob, sm.count('<loc>'), '\nsources/\n' in vi and '\ndocs/\n' in vi])
+    out('W2 robots, sitemap, no sources on the site', ['Sitemap: https://lanckrietchess.com/sitemap.xml' in rob and 'Disallow' not in rob, sm.count('<loc>'), '\nsources/\n' in vi and '\ndocs/\n' in vi])
     pg.goto(BASE + '/privacy.html'); out('W3 privacy says what the app does [sections, content switch, kids, giveaways, inbox, dark]', _js(pg, "[document.querySelectorAll('h2').length, /Kyenzo can use my games in his content/.test(document.body.innerText), /Kids mode/.test(document.body.innerText), /Giveaways and races/.test(document.body.innerText), /our own inbox/.test(document.body.innerText), getComputedStyle(document.body).backgroundColor]"))
     c.close()
 

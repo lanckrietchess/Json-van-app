@@ -7,7 +7,7 @@
             WELCOME_REPLY_TO. SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_DB_URL come from Supabase. */
 export const DEFAULT_ORIGINS = ["https://lanckrietchesstrainerhub.vercel.app", "https://lanckrietchess.com", "https://www.lanckrietchess.com"];
 export const SUBJECT = "Your bonus token is inside";
-export const SITE = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "");
+export const SITE = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchess.com").replace(/\/+$/, "");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 export function mailBody(key) {
   const text = [

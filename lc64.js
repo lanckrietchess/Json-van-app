@@ -332,7 +332,7 @@
 "",
 "FACTS YOU MAY USE (do not invent others):",
 "- Kyenzo Lanckriet, certified chess coach, 2105 Rapid on Chess.com, top 0.1%. He went from 304 to 2105 in 2 years and 10 months.",
-"- Proof: a student gained +630 ELO in 6 weeks (585 to 1214), confirmed.",
+"- Proof: a student gained +630 ELO in 2 months (525 to 1175 between 13 September and 10 November 2024, Chess.com rapid), confirmed.",
 "- Private coaching costs about EUR 80 an hour. The Lanckriet Chess app is an AI coaching hub that is there 24/7.",
 "- Method: MSPC (Move, Specifics, Priorities, Calculation) and Triple-T (Think, Theory, Trim). Alarm Signals tell you when to stop and run a Working Point.",
 "- The app shows verified results and a Wall of Love with approved member messages.",
@@ -353,7 +353,7 @@
 "2. [3x EXPLANATION + OPTIONAL ANALOGY] 9-35s: say the concept in as few words as possible, say it again with the details, and a third time as a rule of thumb. Add one kid-like analogy only if it makes it clearer.",
 "3. [AHA MOMENT & ACTION STEP] 35-55s: show the mistake in the app, then the similar Lichess position. Show how the Action Step leads straight to the winning move and what the app did to find it.",
 "4. [RE-HOOK, PAIN & CONTRAST] 55-75s: re-hook on the pain of a rating that does not move. Contrast private coaches (about EUR 80 an hour) with a coaching hub that is there 24/7.",
-"5. [CTA & PROOF] 75-90s: the Wall of Love and verified results (+630 ELO in 6 weeks), then one direct call to action to open the Lanckriet Chess app (link in bio).",
+"5. [CTA & PROOF] 75-90s: the Wall of Love and verified results (+630 ELO in 2 months), then one direct call to action to open the Lanckriet Chess app (link in bio).",
 "",
 "RULES: never call the product free or cheap; never promise a rating result or say lifetime or forever; no named competitors; keep claims to the facts above; every part must end by pushing the viewer to the next part; give 3 hook variants for part 1."
     ].filter(x=>x!==null).join("\n");

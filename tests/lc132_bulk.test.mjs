@@ -59,7 +59,7 @@ r = await smm.bulkRun(ctx, ws, OWN, { bulk: job.id });
 ok("nothing pending: the job is done", r.ok && r.pending === 0 && (await sql`select status from public.smm_bulk where id = ${job.id}::uuid`)[0].status === "done", r);
 ok("a done job does not run again", (await smm.bulkRun(ctx, ws, OWN, { bulk: job.id })).error === "done");
 ok("a bad id", (await smm.bulkRun(ctx, ws, OWN, { bulk: "x" })).error === "bad_bulk");
-ok("fill knows {app_link}", smm.fill("go {app_link}", {}) === "go https://lanckrietchesstrainerhub.vercel.app/app.html?src=dm_ig");
+ok("fill knows {app_link}", smm.fill("go {app_link}", {}) === "go https://lanckrietchess.com/app.html?src=dm_ig");
 await sql.end();
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@
 const LC104=(()=>{
   "use strict";
   /* LC104 (build 9.72.0): the player's White repertoire, and a Ranked Openings rank that only tests what they play.
-     The hub now has two White courses: the Colle-Koltanowski (1.d4) and Vienna & 1.e4 (Kyenzo's own 1.e4 repertoire, the one he took
+     The app now has two White courses: the Colle-Koltanowski (1.d4) and Vienna & 1.e4 (Kyenzo's own 1.e4 repertoire, the one he took
      to 2105). The player picks "1.d4", "1.e4" or "Both" in a card at the top of Theory > Openings and of Ranked. The Shuffle Trainer
      and Ranked (shufflePool) then only draw White lines from the chosen course(s), so a 1.e4 player is never ranked down for not
      knowing the Colle, and the other way round. Black lines (Caro-Kann and Semi-Slav) always count: every player answers 1.e4 and

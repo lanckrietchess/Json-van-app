@@ -21,7 +21,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 ## Rules that never break
 
 **What people see**
-1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; student Mathijs +630 Elo in 6 weeks. "Free" and "cheap" are not the pitch.
+1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; his best friend Mathijs +630 Elo in 2 months (Chess.com rapid: 525 on 13 September 2024, 1175 on 10 November 2024). "Free" and "cheap" are not the pitch.
 2. Every sentence of the coach about a move is a fact read off the board (`LC83`). A new sentence needs a rule in `tests/coach_truth.test.py`.
 3. Value first: no e-mail and no sign-in before a person's first finished review. One step at a time: every screen of the road has one clear next step.
 4. **The first month of Pro is what we sell, everywhere** (`LC173.open`). The year only after somebody had a month (`LC155` / `LC174`).
@@ -48,7 +48,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 ## The map
 
 ### Pages of the site
-`index.html` landing · `app.html` app · `newyear.html` `/newyear` · `pro.html` `/pro` · `gift.html` `/gift` · `g.html` `/g/<code>` (unwrap a gift) · `buy.html` `/buy/pro|vip|ebook` · `l.html` `/l/<code>[/<name>]`, `/r/<name>` · `kids.html` · `seniors.html` · `clubs.html` · `creators.html` · `connect.html` (Google's way back) · `stage.html` (second screen) · `privacy.html` · `terms.html` · `delete-account.html` · `mail-off.html` · `reset.html` · `404.html`. Rewrites: `vercel.json`; `tools/build-site.mjs` makes `_redirects` and `_headers` from it for Cloudflare.
+`index.html` landing · `app.html` app · `newyear.html` `/newyear` · `pro.html` `/pro` · `gift.html` `/gift` · `g.html` `/g/<code>` (unwrap a gift) · `buy.html` `/buy/pro|vip|ebook` · `learn.html` `/learn`, `/learn/think|openings|plans|endgames|review|time[/<code>]` (free lessons) · `l.html` `/l/<code>[/<name>]`, `/r/<name>` · `kids.html` · `seniors.html` · `clubs.html` · `creators.html` · `connect.html` (Google's way back) · `stage.html` (second screen) · `privacy.html` · `terms.html` · `delete-account.html` · `mail-off.html` · `reset.html` · `404.html`. Rewrites: `vercel.json`; `tools/build-site.mjs` makes `_redirects` and `_headers` from it for Cloudflare.
 
 ### Folders
 - `lcNN.js` in the root: the readable source of a module; the same text stands in `app.html` between `/*@@module lcNN*/` and `/*@@end lcNN*/`.
@@ -57,13 +57,13 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 - `tools/`: scripts (below). `tests/`: suites. `sources/`: his raw exports and the book, never public (`.vercelignore`, `build-site.mjs`).
 
 ### Modules
-Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC187**.
+Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC188**.
 
 *Older layers without markers (inline in `app.html`):* LC19 quests, local game log, Wrapped · LC25 auto-advance, `alt.check` (Stockfish judges another move) · LC26 levels and locks, sign-in (`sync`), `pop.came()` · LC27, LC28 live and creator pages (old) · LC29 the `?` help · LC31, LC32, LC33, LC33S captions, LC35S cloud library, LC54S scenes: the Creator Studio closure · LC79T coach tone and Sparring (`const LC79` is the Creator Studio: always write `LC79T.x` for the other) · LC80 first run, `scan.analyseGame` · LC81 "Train now", progress backup.
 
 *The road of a new person*
 - LC87 first script of both pages: in-app browsers (Instagram, TikTok), install state, `__lcSite` · LC177 errors on phones reach the owner · LC159 the very first screen (one question: the chess name)
-- LC94 funnel steps, source, the `?u=` deep link · LC136 onboarding links · LC185 their name in the link, `#review-link` · **LC186 the automatic road behind one link: name, review, short schedule, first month, paid without an account**
+- LC94 funnel steps, source, the `?u=` deep link · LC136 onboarding links · LC185 their name in the link, `#review-link` · **LC186 the automatic road behind one link: name, review, short schedule, first month, paid without an account** · **LC187 the free lessons per struggle: `/learn/<kind>` (own light page `learn.html`), `#lesson-links`, the four messages after a review**
 - LC140 DM first (every new player starts in his DM) · LC129 the DM thread `#dm`, trigger words · LC126 personal invite, `#schedule`, `#progress`, Pre-Game Focus · LC135 review card in the DM, language · LC138 `#my-plan`, conversation script · LC141 permission for content, `#feedback` · LC145 every leak and its solution, the MSPC frame, support sheet · LC132 the tours · LC107 roadmap gift · LC139 the reasons why people stop
 - LC42 first review · LC158 play a mistake out on the board · LC162 the review under the board in Trim · LC161 own mistakes as puzzles `#my-mistakes` · LC118 free review, deep coaching for a token · LC119 import and analyse every game · LC58 background analysis
 - LC88 one guide banner at a time · LC84 the rest of the road · LC110 core menu and Level 20 · LC165 short top bar on a phone · LC175 board first on a phone · LC160 one page, one decision (`#upgrades`, `#vip`, Home)
@@ -90,7 +90,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 `arena` tokens, wallet, content library, chat · `stripe` checkouts and webhook (`newyear`, `newyear-year`, `subscribe`, `trial`, `gift`, `kids`, `vault`, `mysub`, `owner-time`, `owner-pay`, `fx`, `ops` ...) · `stripe-links` webhook of the Payment Links (each of the two ignores the other's payments) · `social` Instagram, Messenger, TikTok, YouTube (`smm.js`, `fblogin.js`, `tiktok.js`, `youtube.js`, `content.js`, `webhooks.js`, `corpus.js`, `board.js`) · `mail` the one place that sends mail · `push` web push · `backup` nightly copy · `feed` GitHub jobs bring data and code · `kids-mail` · `elo-verify` · `community-check` · `captions` (needs `ELEVENLABS_API_KEY`) · `translate`. All with `verify_jwt` off. `fen-scan` and `welcome-mail` are in the repo, not live.
 
 ### Tools
-`modsync.py check|write lcNN` root file and inline text the same · `addmod.py lcNN --after lcMM` a new module · `bump.py OLD NEW` the version everywhere · `build-site.mjs` what the public sees (`dist/`) · `set-domain.mjs` canonical, previews, sitemap · `notes_clean.py`, `course_truth.mjs`, `course_examples.py`, `repertoire_build.py`, `freemium.py`, `model_games.py`, `master_games.py` content · `landing_example.mjs`, `lost_games.mjs` the landing page's numbers (run again after a change in `lc83.js`) · `make_icons.py --check` · `restore_backup.py`. Workflows: his games (weekly), voice clips (`help-audio`, `tour-audio`, `mspc-audio`), `function-code`.
+`modsync.py check|write lcNN` root file and inline text the same · `addmod.py lcNN --after lcMM` a new module · `learn_build.py` the free lessons (texts, positions and their proof; `--check`) · `bump.py OLD NEW` the version everywhere · `build-site.mjs` what the public sees (`dist/`) · `set-domain.mjs` canonical, previews, sitemap · `notes_clean.py`, `course_truth.mjs`, `course_examples.py`, `repertoire_build.py`, `freemium.py`, `model_games.py`, `master_games.py` content · `landing_example.mjs`, `lost_games.mjs` the landing page's numbers (run again after a change in `lc83.js`) · `make_icons.py --check` · `restore_backup.py`. Workflows: his games (weekly), voice clips (`help-audio`, `tour-audio`, `mspc-audio`), `function-code`.
 
 ## Recipes
 
@@ -98,7 +98,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 
 **Change a module.** Edit `lcNN.js`, then `python3 tools/modsync.py write lcNN` and `check`. LC87 and LC94 are also inline in `index.html`; LC89 and LC102 only there.
 
-**A new module.** `const LC187=(()=>{"use strict"; ... return{init,afterRender}})();`, then `python3 tools/addmod.py lc187 --after lc186`. A page: `MOUNT["route"]=mount` in `init`, a level bypass in `LC26.levels.minLevel`, a row in `LC123` (owner) or `Nav5`. The router takes the whole hash as the route: no `#page?x=y`, keep parameters in sessionStorage.
+**A new module.** `const LC188=(()=>{"use strict"; ... return{init,afterRender}})();`, then `python3 tools/addmod.py lc188 --after lc187`. A page: `MOUNT["route"]=mount` in `init`, a level bypass in `LC26.levels.minLevel`, a row in `LC123` (owner) or `Nav5`. The router takes the whole hash as the route: no `#page?x=y`, keep parameters in sessionStorage.
 
 **SQL.** A new file `sql/2026MMDDHHMMSS_lcNNN_name.sql`, safe to run twice, RLS on with no grants, functions `security definer set search_path = public` (plus `extensions` for `gen_random_bytes`, `digest`, `hmac`). Supabase gives every new function to `anon`: revoke it from owner functions. Owner check: `perform public._lc_require_admin()`. Lists on `master_puzzles` choose ids from the index first (LC181). A new table with words of people goes into LC164's and LC183's functions; a cache table into `AGAIN` of `functions/backup/backup.js`. Test it on a local PostgreSQL (`tests/*_sql.test.py`). It runs live through the Supabase connector after his yes. Statements that remove rows ask him again on his phone: never hide or avoid that. Some files wrap functions of older ones (LC153 goes over LC65, LC68 and LC72): read the first lines before you run an old file again.
 

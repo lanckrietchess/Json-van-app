@@ -29,12 +29,25 @@ export function headersFile(v) {
   for (const h of v.headers || []) for (const p of paths(h.source)) { out.push(p); for (const x of h.headers) out.push('  ' + x.key + ': ' + x.value); }
   return out.join('\n') + '\n';
 }
-export function redirectsFile(v) {
+export function redirectsFile(v, lessons = []) {
   const out = ['/ /index.html 200'];
+  for (const k of lessons) out.push(`/learn/${k} /learn-${k}.html 200`, `/learn/${k}/* /learn-${k}.html 200`);
   for (const r of v.redirects || []) out.push(r.source + ' ' + r.destination + ' ' + (r.permanent ? 308 : 307));
   /* "/l/:code" and "/l/:code/:rest*" are one rule here (/l/*); "/r/:rest*" has only the second form: until 25 Dec 2026 it was left out, a 404 on Cloudflare */
   for (const r of v.rewrites || []) { const line = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*') + ' ' + r.destination + ' 200'; if (!out.includes(line)) out.push(line); }
   return out.join('\n') + '\n';
+}
+/* 9.134.0 (LC187): a link to a free lesson shows that lesson's own question and position in Instagram, WhatsApp and Messenger. Those apps read only the head of
+   the page, so every lesson gets a copy of learn.html with its own title, text and picture (from data/learn/<kind>.json) */
+export function lessonPages(out) {
+  const dir = join(out, 'data', 'learn'); if (!existsSync(dir) || !existsSync(join(out, 'learn.html'))) return [];
+  const page = readFileSync(join(out, 'learn.html'), 'utf8'), esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return readdirSync(dir).filter((f) => /^[a-z]+\.json$/.test(f)).map((f) => {
+    const L = JSON.parse(readFileSync(join(dir, f), 'utf8')), k = L.kind, set = (h, prop, v) => h.replace(new RegExp(`(<meta (?:property|name)="${prop}" content=")[^"]*`), (_, a) => a + esc(v));
+    let h = page.replace(/<title>[^<]*<\/title>/, `<title>${esc(L.title)} · free lesson by Kyenzo</title>`);
+    h = set(set(set(set(set(h, 'og:title', L.og[0]), 'og:description', L.og[1]), 'description', L.og[1]), 'og:image', `https://lanckrietchess.com/assets/og/learn-${k}.jpg?v=1`), 'og:url', `https://lanckrietchess.com/learn/${k}`).replace(/(<link rel="canonical" href=")[^"]*/, (_, b) => `${b}https://lanckrietchess.com/learn/${k}`);
+    writeFileSync(join(out, `learn-${k}.html`), h); return k;
+  });
 }
 export function build(out = OUT) {
   const skip = ignore(readFileSync(join(ROOT, '.vercelignore'), 'utf8')), files = [];
@@ -44,7 +57,8 @@ export function build(out = OUT) {
   let bytes = 0;
   for (const f of files) { const s = statSync(join(ROOT, f)).size; if (s > MAX) throw new Error(f + ' is larger than 25 MB: Cloudflare refuses it'); bytes += s; mkdirSync(dirname(join(out, f)), { recursive: true }); copyFileSync(join(ROOT, f), join(out, f)); }
   const v = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
-  writeFileSync(join(out, '_headers'), headersFile(v)); writeFileSync(join(out, '_redirects'), redirectsFile(v));
+  const lessons = lessonPages(out);
+  writeFileSync(join(out, '_headers'), headersFile(v)); writeFileSync(join(out, '_redirects'), redirectsFile(v, lessons));
   return { files, bytes };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) { const r = build(); console.log(r.files.length + ' files, ' + (r.bytes / 1048576).toFixed(1) + ' MB in dist/'); }

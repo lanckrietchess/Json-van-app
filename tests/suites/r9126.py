@@ -83,6 +83,10 @@ def start(pg, pre, url, wait=3500, until='load'):
 n = lambda name: len([x for x in CALLS if x[0] == name])
 args_of = lambda name: [x[1] for x in CALLS if x[0] == name]
 def click(pg, sel, ms=500): pg.evaluate("(s => { const b = document.querySelector(s); if (b) b.click(); })(%s)" % _json.dumps(sel)); pg.wait_for_timeout(ms)
+def wait(pg, js, ms=20000):   # a busy computer needs longer than a fixed pause
+    try: pg.wait_for_function(js, timeout=ms)
+    except Exception: pass
+GOOGLE = "document.querySelector('#view [data-lc39-google]')"
 HAS = lambda sel: "!!document.querySelector(%s)" % _json.dumps(sel)
 TXT = lambda sel: "((e) => e ? e.innerText.replace(/\\s+/g, ' ').trim() : '')(document.querySelector(%s))" % _json.dumps(sel)
 GB = "(() => { const g = [...document.querySelectorAll('[data-lc39-google]')].filter(x => x.getClientRects().length)[0]; if (!g) return null; const s = getComputedStyle(g, '::after'); return [getComputedStyle(g).display !== 'none', s.content.replace(/\" \"/g, ''), g.scrollWidth <= g.clientWidth + 1, document.documentElement.scrollWidth <= innerWidth]; })()"
@@ -147,18 +151,18 @@ with sync_playwright() as p:
     out('G12 already signed in: nothing happens [no Google, the page stays, clean address]', [n('authorize'), pg.evaluate("location.hash"), 'signin' not in pg.url])
     c.close()
     c, pg = ctx(br, 'tiktok', UA_TT_A, nav=True)
-    start(pg, [OLD, CFG140(False)], APP + '#account', 3500)
+    start(pg, [OLD, CFG140(False)], APP + '#account', 3500); wait(pg, GOOGLE)
     out('G13 TikTok on Android, #account [the Google button says Chrome]', pg.evaluate(GB))
     click(pg, '#view [data-lc39-google]', 300)
     out('G14 it opens Chrome on the app [intent, package, signin, no page]', pg.evaluate("(u => [u.split('://')[0], /package=com\\.android\\.chrome/.test(u), /[?&]signin=1/.test(u.split('#Intent')[0]), u.split('#Intent')[0].split('#').length === 1])(%s)" % LAST))
     c.close()
     c, pg = ctx(br, 'fb16', UA_FB_16, nav=True)
-    start(pg, [OLD, CFG140(False)], APP + '#account', 3500)
+    start(pg, [OLD, CFG140(False)], APP + '#account', 3500); wait(pg, GOOGLE)
     label = pg.evaluate(GB); click(pg, '#view [data-lc39-google]', 400)
     out('G15 Facebook on iOS 16 (no app link exists) [label, the screen at once, copy is the big button]', [label and label[1], pg.evaluate(TXT('#lc87-h')), pg.evaluate("document.getElementById('lc87-go').hasAttribute('data-lc87-copy')")])
     c.close()
     c, pg = ctx(br, 'chrome')
-    start(pg, [OLD, CFG140(False)], APP + '#account', 3500)
+    start(pg, [OLD, CFG140(False)], APP + '#account', 3500); wait(pg, GOOGLE)
     out('G16 a normal browser [the button, no extra words]', pg.evaluate("(() => { const g = document.querySelector('#view [data-lc39-google]'); return [g.innerText.trim(), getComputedStyle(g, '::after').content]; })()"))
 
     # ---- M. the sign-in mail is refused
@@ -207,7 +211,7 @@ with sync_playwright() as p:
     c.close(); S['del'] = {'ok': True}
     del CALLS[:]
     c, pg = ctx(br, 'del-guest')
-    start(pg, [OLD, CFG140(False)], APP + '#account', 3500)
+    start(pg, [OLD, CFG140(False)], APP + '#account', 3500); wait(pg, GOOGLE)
     pg.evaluate("LC36.account.reload = () => { window.__reloaded = 1 }; undefined"); openDel(pg); goDel(pg, 3500)
     out('D7 a guest [the data of this device, no login step]', [[bool(x.get('p_device')) for x in args_of('lc164_delete_me')], n('lc36_delete_login'), pg.evaluate("window.__reloaded")])
     c.close()

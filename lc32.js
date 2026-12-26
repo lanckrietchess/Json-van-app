@@ -111,7 +111,7 @@ const LC32=(()=>{
       ["viral","I peaked at 2105 on Chess.com. This is the mistake I still see in almost every 800 game."],
       ["viral","You don't lose games because you're bad at tactics. You lose them in this one moment."],
       ["viral","Pause. What is your opponent threatening here?"],
-      ["viral","This free habit gained a student +630 ELO in 6 weeks."],
+      ["viral","This free habit gained a student +630 ELO in 2 months."],
       ["viral","3 things strong players check before every move (you skip step 1)."],
       ["viral","Nobody told me this opening trap until I was 1500."],
       ["formula","Stop doing [mistake] if you want to reach [rating]."],
@@ -129,9 +129,9 @@ const LC32=(()=>{
     ctas:[
       ["price","1-on-1 private coaching costs €80+/hr. A 24/7 AI personal coach in your pocket? Comment 'APP' to get started."],
       ["price","A chess coach is €80 an hour. This app coaches you every day, for a fraction of one lesson. Comment 'APP' and I'll send the link."],
-      ["app","Train this free in the Lanckriet Chess Training Hub: [REFERRAL_LINK]"],
+      ["app","Train this free in the Lanckriet Chess app: [REFERRAL_LINK]"],
       ["app","Get the app (works in your browser, installs like an app): [REFERRAL_LINK]"],
-      ["app","Link in bio. Open the Hub and try your first review free."],
+      ["app","Link in bio. Open the app and try your first review free."],
       ["engage","Which move would you play? Comment your answer and I'll reply to every one."],
       ["engage","Save this for your next game and send it to a friend who hangs pieces."],
       ["engage","Follow for one MSPC lesson every day."],
@@ -288,7 +288,7 @@ const LC32=(()=>{
       const bm=new T.BoardModel();bm.reset(slide.fen);bm.orient=slide.flip?"b":"w";bm.last=slide.last||null;bm.clearUI&&bm.clearUI();
       T.renderBoard(g,size,bm);
     }catch(e){return null}
-    if(locked){g.fillStyle="rgba(10,11,14,.82)";g.fillRect(0,0,size,size);g.fillStyle="#00E5FF";g.textAlign="center";g.textBaseline="middle";g.font="700 "+size*.05+"px Sora,system-ui,sans-serif";g.fillText(st==="wait"?"Checking position…":"Premium position",size/2,size/2-size*.03);g.fillStyle="#8DA2B3";g.font="400 "+size*.035+"px Sora,system-ui,sans-serif";g.fillText(st==="wait"?"Course library check in progress.":"Members see it in the Hub.",size/2,size/2+size*.04)}
+    if(locked){g.fillStyle="rgba(10,11,14,.82)";g.fillRect(0,0,size,size);g.fillStyle="#00E5FF";g.textAlign="center";g.textBaseline="middle";g.font="700 "+size*.05+"px Sora,system-ui,sans-serif";g.fillText(st==="wait"?"Checking position…":"Premium position",size/2,size/2-size*.03);g.fillStyle="#8DA2B3";g.font="400 "+size*.035+"px Sora,system-ui,sans-serif";g.fillText(st==="wait"?"Course library check in progress.":"Members see it in the app.",size/2,size/2+size*.04)}
     return cv;
   }
   /* Draws one slide. o.noMark: previews and thumbnails; every export draws the tier watermark last. */
@@ -360,7 +360,7 @@ const LC32=(()=>{
     const s=r&&r.state||{};
     switch(r&&r.reason){
       case"token_limit":return"Not enough tokens: this voice-over needs "+(r.needed||"more")+". You have "+(s.unlimited?"unlimited":(s.left|0))+" free daily and "+(s.bonus|0)+" purchased.";
-      case"voice_off":return"The voice service is not switched on for this hub yet.";
+      case"voice_off":return"The voice service is not switched on for this app yet.";
       case"voice_busy":return"The voice service has reached its daily limit. Try again tomorrow.";
       case"voice_unavailable":return"The voice service did not answer. Nothing was charged.";
       case"too_long":return"That is too long for one voice-over. Keep each slide under 1,100 characters and the whole carousel under 5,000.";
@@ -712,7 +712,7 @@ const LC32=(()=>{
         const f=el("input",{type:"file",accept:"audio/*",id:"lc32-music","aria-label":"Choose a music file",onchange:e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>40e6){status("That file is larger than 40 MB.","err");return}if(V.music&&V.music.url)URL.revokeObjectURL(V.music.url);V.music={url:URL.createObjectURL(file),name:file.name.slice(0,80),file:file};A.musicName=V.music.name;save();refresh(true)}});
         p.append(f,el("p",{class:"small",text:V.music?"Loaded: "+V.music.name:(A.musicName?"Choose "+A.musicName+" again: audio files are not kept between visits.":"Choose a music file from your device.")}),
           field("Music volume",el("input",{type:"range",id:"lc32-vol",min:"0",max:"1",step:"0.05",value:String(A.vol),oninput:e=>{A.vol=+e.target.value;save();if(V.musicEl)V.musicEl.volume=A.vol}}),"lc32-vol"),
-          el("p",{class:"small muted",text:"Use music you own or have a licence for. The hub does not clear rights for you."}));
+          el("p",{class:"small muted",text:"Use music you own or have a licence for. The app does not clear rights for you."}));
       }
       if(A.mode==="voice"){
         const total=texts().reduce((n,x)=>n+x.length,0);

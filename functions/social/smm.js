@@ -66,7 +66,7 @@ export function insightValue(d) {
   return v == null || isNaN(Number(v)) ? null : Number(v);
 }
 export const IG_SMM_SCOPES = "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments,instagram_business_manage_insights";
-export const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchesstrainerhub.vercel.app").replace(/\/+$/, "") + "/app.html";
+export const APP = String((globalThis.Deno && Deno.env && Deno.env.get("SITE_URL")) || "https://lanckrietchess.com").replace(/\/+$/, "") + "/app.html";
 
 /* ---------------- pure helpers (tests/smm.test.mjs) ---------------- */
 export function fill(tpl, v) {

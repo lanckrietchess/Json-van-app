@@ -43,7 +43,7 @@ SMM = {'smm_bootstrap': {'ok': True, 'admin': True, 'workspaces': [{'id': WS, 'n
       {'lead': 'l2', 'handle': 'cleo', 'platform': 'instagram', 'channel': 'api', 'text': 'hi Cleo, huge update just dropped. [personal link]'}, {'lead': 'l3', 'handle': 'dirk', 'platform': 'instagram', 'channel': 'manual', 'text': 'hey Dirk, huge update just dropped. [personal link]'}]},
   'smm_bulk_create': {'ok': True, 'id': JOB['id'], 'drafts': 3, 'api': 2, 'manual': 1},
   'smm_bulk_list': {'ok': True, 'jobs': [JOB]},
-  'smm_bulk_get': {'ok': True, 'items': [{'draft': 'd3', 'lead': 'l3', 'handle': 'dirk', 'platform': 'instagram', 'body': 'hey Dirk, huge update just dropped. https://lanckrietchesstrainerhub.vercel.app/app.html?src=inv&inv=abc', 'status': 'pending', 'channel': 'manual'}]}}
+  'smm_bulk_get': {'ok': True, 'items': [{'draft': 'd3', 'lead': 'l3', 'handle': 'dirk', 'platform': 'instagram', 'body': 'hey Dirk, huge update just dropped. https://lanckrietchess.com/app.html?src=inv&inv=abc', 'status': 'pending', 'channel': 'manual'}]}}
 def J(r, o, status=200): return r.fulfill(status=status, content_type='application/json', body=_json.dumps(o))
 def sb(r):
     u = r.request.url; body = r.request.post_data or ''

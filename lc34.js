@@ -67,7 +67,7 @@ const LC34=(()=>{
     const s=rd(K.dev,{});if(s.iosShown>=3||snoozed("iosUntil")||Q(".lc34-ios"))return false;
     s.iosShown=(s.iosShown|0)+1;wr(K.dev,s);snooze("iosUntil",14);
     openSheet({title:"Keep it one tap away",cls:"lc34-sheet lc34-ios",noFocus:true,
-      html:'<p class="lc34-lead">Nice work. Put the Hub on your home screen so tomorrow\'s tokens are one tap away.</p>'+
+      html:'<p class="lc34-lead">Nice work. Put the app on your home screen so tomorrow\'s tokens are one tap away.</p>'+
         '<ol class="lc34-steps"><li><span class="lc34-stepico">'+SVG_SHARE+'</span><span><b>1.</b> Tap <b>Share</b> in Safari</span></li>'+
         '<li><span class="lc34-stepico">'+SVG_ADD+'</span><span><b>2.</b> Tap <b>Add to Home Screen</b></span></li>'+
         '<li><span class="lc34-stepico">'+SVG_APP+'</span><span><b>3.</b> Launch from your home screen</span></li></ol>'+

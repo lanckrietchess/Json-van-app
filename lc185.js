@@ -24,7 +24,7 @@ const LC185=(()=>{
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
   const route=()=>String(location.hash||"").replace(/^#/,"").split("?")[0].toLowerCase()||"home";
   const say=(t,k)=>{try{toast(t,k||"good")}catch(e){}};
-  const PROD=(W.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
+  const PROD=(W.__lcSite||"https://lanckrietchess.com");
   const ls={get(){try{return JSON.parse(localStorage.getItem(K)||"null")||{}}catch(e){return{}}},set(v){try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}}};
   const owner=()=>{try{return !!((typeof LC49!=="undefined"&&LC49.owner())||Admin.active)}catch(e){return false}};
   const partner=()=>{try{const m=typeof LC151!=="undefined"&&LC151.isPartner()&&LC151._t.me();return m&&m.partner&&m.partner.slug?m.partner:null}catch(e){return null}};
@@ -233,7 +233,7 @@ const LC185=(()=>{
   }
   function onInput(e){const t=e.target;if(route()!==ROUTE||!t||!t.closest)return;if(t.closest("[data-lc185-form]")){clearTimeout(T);const v=t.value;T=setTimeout(()=>look(v),700)}else if(t.matches("[data-lc185-msg]")){S.msg=t.value;fit()}else if(t.matches("[data-lc185-t]")){S[TV[t.getAttribute("data-lc185-t")]]=t.value;fit()}}
   function onSubmit(e){const f=e.target;if(f&&f.matches&&f.matches("[data-lc185-form]")){e.preventDefault();clearTimeout(T);look(f.elements.v.value)}}
-  /* a line for the hub and the partner dashboard */
+  /* a line for the app and the partner dashboard */
   function hubHTML(){return'<div class="lc185-hub"><b>'+ic("wand-magic-sparkles")+' Two ways to win a player</b><p class="small muted">One link and the app does the rest: review, training schedule, first month of Pro. Or you ask their username, talk about their game and sell the first month yourself.</p><a class="btn btn-primary btn-sm" href="#'+ROUTE+'">Open Review link</a></div>'}
   /* from a chat in the Social Media Manager: straight to "I talk to them myself", with their name when it is known */
   function openFor(name){const st=ls.get();st.tab="talk";ls.set(st);GOTO=String(name||"").slice(0,80);if(route()===ROUTE){const v=Q("#view");if(v)mount(v)}else location.hash="#"+ROUTE}
