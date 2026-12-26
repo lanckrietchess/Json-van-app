@@ -90,7 +90,7 @@ const LC82=(()=>{
   }
   async function mountPage(view){
     /* 9.125.0: an old link to the ended giveaway shows the one that runs now first */
-    if(over()){const n=()=>{const r=race();return r?'<div class="panel pad"><p class="lc82-step">Running now</p><h2>Most Elo gained wins 3 extra months of Pro</h2><p>The New Year Elo race runs until '+esc(r.last)+'. Your rated rapid or blitz games count from the moment you join. Free.</p><div class="btn-row"><a class="btn btn-primary" href="#new-year">Join the Elo race</a></div></div>':""};
+    if(over()){const n=()=>{const r=race();return r?'<div class="panel pad"><p class="lc82-step">Running now</p><h2>Most Elo gained wins '+esc(r.prize||"Pro")+'</h2><p>The Elo race runs until '+esc(r.last)+'. Your rated rapid or blitz games count from the moment you join. Free.</p><div class="btn-row"><a class="btn btn-primary" href="#race">Join the Elo race</a></div></div>':""};
       view.innerHTML='<div class="lc82 lc82-page"><h1>The Release Giveaway has ended</h1><p class="lead">It ran until '+esc(until())+'. Thank you to everyone who joined.</p><div data-lc82-race>'+n()+'</div><div data-lc82-body><p class="small muted">Loading…</p></div></div>';
       try{LC155.load().then(()=>{const h=Q("[data-lc82-race]");if(h)h.innerHTML=n()}).catch(()=>{})}catch(e){}
       await load();paint();return}

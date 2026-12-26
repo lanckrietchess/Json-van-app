@@ -766,8 +766,8 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     fetch(u+"/rest/v1/rpc/lc155_state",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:k,Authorization:"Bearer "+k},body:"{}"}).then(function(r){return r.ok?r.json():null}).then(function(s){
       var o=s&&s.ok&&s.offer,w=s&&s.ok&&s.gw,t=[];if(!o)return;month(o);
       if(o.newyear===true&&(o.why==="sign_in"||o.why==="ok"||o.why==="used"||o.why==="already_member")&&+o.first_cents>0&&o.ends_at)t.push("<span>🎉 <b>New Year sale until "+day(o.ends_at)+":</b> first month of Pro "+eur(+o.first_cents)+", then "+eur(+o.std_cents)+" a month until you cancel. <u>See it →</u></span>");
-      if(w&&w.on===true&&w.ends_at)t.push('<span'+(t.length?' class="ny-gw"':"")+">🏆 <b>Giveaway:</b> the most Elo gained until "+day(w.ends_at)+" wins 3 extra months of Pro."+(t.length?"":" <u>See it →</u>")+"</span>");
-      if(!t.length)return;bar.innerHTML='<a href="/app.html?src=landing#new-year">'+t.join("")+"</a>";bar.className="ny"}).catch(function(){})
+      if(w&&w.on===true&&w.ends_at)t.push('<span'+(t.length?' class="ny-gw"':"")+">🏆 <b>Elo race:</b> the most Elo gained until "+day(w.ends_at)+" wins "+(+w.months===1?"a month":(+w.months||3)+" extra months")+" of Pro."+(t.length?"":" <u>See it →</u>")+"</span>");
+      if(!t.length)return;bar.innerHTML='<a href="/app.html?src=landing#'+(o.newyear===true?"new-year":"race")+'">'+t.join("")+"</a>";bar.className="ny"}).catch(function(){})
   })();
   /* "I lost N rated games": the tab follows the rating picked for the videos, and the other way round */
   function lost(id){if(!document.getElementById("lost-p-"+id))return;all("[data-lost]").forEach(function(t){var on=t.getAttribute("data-lost")===id;t.setAttribute("aria-selected",on?"true":"false");t.tabIndex=on?0:-1});all(".lost-p").forEach(function(p){p.hidden=p.id!=="lost-p-"+id})}

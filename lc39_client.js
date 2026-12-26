@@ -84,10 +84,10 @@ const LC39=(()=>{
   /* 9.126.0: Google refuses a sign-in inside Instagram, TikTok and Facebook. The button was hidden there and only the e-mail was left. Now it
      opens this page in Chrome / Safari (LC87.out) with ?signin=1, where goOn() takes them straight to Google. The DM thread, the chess name
      and the source come along (LC140.resumeUrl); a page someone came for (the New Year offer, a book) stays the page. */
-  const KEEP=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|smm)$/;
+  const KEEP=/^(new-year|race|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|smm)$/;
   /* 9.126.0: Google comes back to the page where the sign-in started (a parent in Kids mode, a reader of a book page), not to Home.
      The pages of the DM road (the review, the messages, the schedule) are not in here: LC140 decides there. */
-  const BACK=/^(new-year|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|friends|refer|feedback|withdraw|giveaway|account|kgames|think|learn-mspc|openings|middlegame|endgame|eg-lab|mg-lab|ranked|progress|partner-hub|biz-courses|content-studio|smm)$/;
+  const BACK=/^(new-year|race|my-gift|upgrades|vip|books|review-vault|blueprint30|roadmap|sprint|community|kids|seniors|friends|refer|feedback|withdraw|giveaway|account|kgames|think|learn-mspc|openings|middlegame|endgame|eg-lab|mg-lab|ranked|progress|partner-hub|biz-courses|content-studio|smm)$/;
   function outsideUrl(){
     let u="";try{if(typeof LC140!=="undefined")u=LC140._t.resumeUrl()}catch(e){}
     const x=new URL(u||"/app.html",location.href),r=hashNow();
@@ -104,7 +104,7 @@ const LC39=(()=>{
   /* called by boot() when every module kept what the link brought */
   function goOn(){
     if(!window.__lcSignIn)return;
-    try{if(hashNow()==="new-year"&&typeof LC155!=="undefined")LC155.comeBack()}catch(e){}
+    try{if(/^(new-year|race)$/.test(hashNow())&&typeof LC155!=="undefined")LC155.comeBack(hashNow())}catch(e){}
     googleStart();setTimeout(()=>{window.__lcSignIn=0},5000);                  /* no Google page (offline, refused): the app goes on by itself */
   }
   function googleStart(){

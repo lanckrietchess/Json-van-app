@@ -45,8 +45,8 @@ with sync_playwright() as p:
     # ---------- F. a fair price ----------
     c, pg = app(br, 'india', '#new-year', land='IN'); until(pg, "/3\\.49/.test(document.querySelector('#view').innerText)"); pg.wait_for_timeout(700); t = pg.evaluate(TX('#view'))
     out('F1 India [the price, then the price, the normal one is not used, why]', ['€3.49' in t, '€13.49' in t, '€9.99' in t, pg.evaluate(TX('.lc155-fair'))]); pg.screenshot(path=SHOTS + '/r9139-india.png')
-    pg.evaluate("(() => { const b = document.querySelector('#view [data-lc155-tick], #view input[type=checkbox]'); if (b && !b.checked) b.click(); })()"); pg.wait_for_timeout(200); w = pg.evaluate(TX('[data-lc155-words]'))
-    pg.evaluate("document.querySelector('#view [data-lc155-pay], #view [data-lc155-go]').click()"); pg.wait_for_timeout(1500); s = (sent('newyear') or [{}])[-1]
+    pg.evaluate("(() => { const b = document.querySelector('#view [data-lc155-ok]'); if (b && !b.checked) b.click(); })()"); pg.wait_for_timeout(200); w = pg.evaluate(TX('[data-lc155-words]'))
+    pg.evaluate("document.querySelector('#view [data-lc155-buy]').click()"); pg.wait_for_timeout(1500); s = (sent('newyear') or [{}])[-1]
     out('F2 the words he agrees to and what is sent [both prices in the words, the prices, the country with its signature]', ['3.49' in w and '13.49' in w, s.get('first_cents'), s.get('std_cents'), s.get('fair')]); c.close()
     c, pg = app(br, 'germany', '#new-year'); until(pg, "/9\\.99/.test(document.querySelector('#view').innerText)"); out('F3 Germany: the normal price, not a word about it', [pg.evaluate("/€9\\.99/.test(document.querySelector('#view').innerText)"), pg.evaluate("!!document.querySelector('.lc155-fair')")]); c.close()
     AFTER = {'due': True, 'can_year': True, 'ends_at': ISO(T0 + 2 * DAY), 'left': 97, 'every': 'month', 'cents': 1349}
