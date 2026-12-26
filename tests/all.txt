@@ -10,7 +10,7 @@ suites lc94 lc95 lc96 lc97 lc98 lc99 lc100 lc101 lc103 lc104 lc105 lc106 lc107 l
 suites lc109 shortfill lc110 ai982 lc111 books984 lc113 fix986 r2987 smm988 hub trim studio954 studio955
 suites captions978 coach956 course957 r993 r994 r995 r996 r997 r998 r999 r9100 r9101 r9102 r9103
 suites studio104 r9105 r9106 r9109 r9110 r9111 r9112 r9113 r9114 r9115 r9116 r9117 r9118 r9122
-suites r9125 r9126 r9127 r9128 r9129 r9130 r9131 r9132 r9133 r9134 r9135
+suites r9125 r9126 r9127 r9128 r9129 r9130 r9131 r9132 r9133 r9134 r9135 r9136
 
 # 2. Node, no database (npm install in tests/ first)
 node tests/content_hub.test.js

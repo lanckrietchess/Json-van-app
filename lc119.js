@@ -180,6 +180,11 @@ const LC119=(()=>{
 
   /* ---------------- the background analysis ---------------- */
   let running=false,stopNow=false,cur="",lastApply=0;
+  /* 9.133.0: the finger comes first. Between two positions the background analysis rests while somebody swipes or taps (and a moment after), and on a phone
+     it takes a short breath every time: Kyenzo's phone stuttered while 100 games were read. The game goes on where it was. */
+  let hand=0;const phone=()=>{try{return matchMedia("(pointer:coarse)").matches}catch(e){return false}};
+  async function soft(){for(let i=0;i<40&&!stopNow&&Date.now()-hand<900;i++)await sleep(200);if(phone())await sleep(60)}
+  const handOn=()=>["touchstart","touchmove","wheel","scroll","keydown"].forEach(n=>D.addEventListener(n,()=>{hand=Date.now()},{passive:true,capture:true}));
   function busy(){
     try{if(D.hidden)return true}catch(e){}
     try{if(window.__lc42Busy)return true}catch(e){}   /* 9.109.0: the first review (LC42) has the engine to itself: no "superseded" */
@@ -204,7 +209,7 @@ const LC119=(()=>{
           if(!(await Engine.load()))throw new Error("engine");
           g=LC80.scan.parseGame(x.pgn);
           if(g){
-            g.color=x.color||g.color||"";
+            g.color=x.color||g.color||"";g.soft=soft;
             if(!g.color){x.ana={skip:"side"};await putMany([x]);continue}
             for(;;){
               try{items=await LC80.scan.analyseGame(g,(i,n)=>{progStep=Math.round(i/n*100);paintPill()},()=>stopNow||busy());break}
@@ -325,7 +330,7 @@ const LC119=(()=>{
     let p=Q("#lc119-pill");const s=st(),show=running&&cur&&cur!=="waiting"&&route()!==ROUTE&&s.total>0;
     if(!show){if(p)p.remove();return}
     if(!p){p=D.createElement("a");p.id="lc119-pill";p.href="#"+ROUTE;p.className="lc119-pill";D.body.appendChild(p)}
-    const t="Analysing your games: "+s.done+" / "+s.total;if(p.textContent!==t)p.textContent=t;
+    const t="Reading your games: "+s.done+" / "+s.total+" · you can go on";if(p.textContent!==t)p.textContent=t;
   }
   async function doImport(view){
     if(importing)return;
@@ -396,6 +401,7 @@ const LC119=(()=>{
       if(typeof MOUNT!=="undefined"){MOUNT[ROUTE]=mount;try{DOC_TITLES[ROUTE]="Import All Games & Analyze";ROUTE_TITLES[ROUTE]="Import All Games & Analyze"}catch(e){}}
       try{const lv=LC26.levels,o=lv.minLevel;if(lv&&!lv.__lc119){lv.__lc119=1;lv.minLevel=r=>r===ROUTE?1:o(r)}}catch(e){}
       try{if(typeof PM_ITEMS!=="undefined"&&!PM_ITEMS.some(x=>x[0]==="#"+ROUTE)){const i=PM_ITEMS.findIndex(x=>x[0]==="#ratings");PM_ITEMS.splice(i>=0?i+1:PM_ITEMS.length,0,["#"+ROUTE,"cloud-arrow-down","Import All Games & Analyze"])}}catch(e){}
+      handOn();
       D.addEventListener("visibilitychange",()=>{if(!D.hidden){setTimeout(()=>{autoSync(false).catch(()=>{});if(!running&&!st().paused)run()},5000)}});
       setTimeout(()=>{if(!st().paused)run();autoSync(false).catch(()=>{})},15000);
     }catch(e){console.error("lc119",e)}

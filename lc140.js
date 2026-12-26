@@ -455,6 +455,7 @@ const LC140=(()=>{
     /* 9.111.0 (LC145): no games yet = ONE clear step (the username), never an empty page; the MSPC frame on top */
     const L=typeof LC145!=="undefined"?LC145:null,T8=LC138._t;
     if(L&&!(T8.hasData&&T8.hasData(M))&&!pts.length)return'<div class="panel lc140-sch">'+L.emptyHTML({})+"</div>";
+    try{if(M&&LC145.waitHTML)h+=LC145.waitHTML(M)}catch(e){}   /* 9.133.0: nobody waits for the analysis */
     if(M&&T8.mspcStrip)h+=T8.mspcStrip(M);
     h+='<h3 class="lc140-h3">1 · Where you stand</h3>'+(M?LC138._t.asisHTML(M):'<p class="muted">Review a game first: your As-Is situation shows up here.</p>');
     h+='<h3 class="lc140-h3">2 · The mistakes you make most</h3>';

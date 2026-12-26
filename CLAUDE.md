@@ -1,6 +1,6 @@
 # Lanckrietchess Training Hub
 
-Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchesstrainerhub.vercel.app (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.132.2 (25 Dec 2026); the live version is in `version.json`.
+Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchesstrainerhub.vercel.app (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.133.0 (26 Dec 2026); the live version is in `version.json`.
 
 **Three files, three jobs**
 - `CLAUDE.md` (this one): the rules, the map and the recipes. It is loaded in every session, so keep it under 45 KB: a release adds one line to the map here, never its story.
@@ -106,7 +106,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 
 **A server function.** Deploy through the Supabase connector: `index.ts` as in the repo, the other files as one line `export * from "https://cdn.jsdelivr.net/gh/lanckrietchess/Json-van-app@<commit>/functions/<name>/<file>.js"`, pinned to a pushed commit. Once the repo is private jsDelivr stops working: run the workflow "Function code" on `main` and import from `https://wllljllajadiwjdsageu.supabase.co/functions/v1/feed/code/<commit>/<path>` within the hour. A changed secret raises every version number by one: that is not a deploy. After a deploy, look at it live (`net.http_get`).
 
-**A release.** One version everywhere: `python3 tools/bump.py 9.132.2 9.133.0` (app.html, index.html, manifest, version.json, `tests/run.py`; a module's own `VERSION` stays). One line in the map above when a module is new, the full bullet in `docs/HISTORY.md`, new expectations in `tests/run.py`. Pull request, tests, his yes, squash merge, then look at the live app.
+**A release.** One version everywhere: `python3 tools/bump.py 9.133.0 9.134.0` (app.html, index.html, manifest, version.json, `tests/run.py`; a module's own `VERSION` stays). One line in the map above when a module is new, the full bullet in `docs/HISTORY.md`, new expectations in `tests/run.py`. Pull request, tests, his yes, squash merge, then look at the live app.
 
 **Look at the live app.** The shell cannot reach the site, Supabase or Stripe. Use the cloud browser with `?test=1&lc94=0` (that device never counts; its rows are removed after 6 hours) or `net.http_get` in SQL. No real payments, no accounts, no codes.
 
@@ -118,7 +118,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 
 - `python tests/run.py <suite> ...` runs browser suites (Playwright, port 8765) and compares their lines with `EXPECT`. `bash tests/one.sh 8801 r9135 r9122` runs them in an own copy on an own port, so two batches can run next to each other. Busy computer: `LC_SLOW=1.7`.
 - `tests/all.txt` is the full list for a release: suites, Node tests, Python tests, SQL tests (local PostgreSQL 16). Run what your change touches, and the whole list before a big release. Node tests need `npm install` in `tests/`.
-- A change in `lc83.js`: `coach_truth`, `course_text`, `lc158_unit`, `lc162_unit`. In a checkout: every `*_stripe` test, then the route `ops` > `selftest`. In the road: `r9135 r9134 r9132 r9131 r9126 r9122 r9105`. In the Social Media Manager: `smm988`, `smm.test.mjs`, `r9132`, `r9133`.
+- A change in `lc83.js`: `coach_truth`, `course_text`, `lc158_unit`, `lc162_unit`. In a checkout: every `*_stripe` test, then the route `ops` > `selftest`. In the road: `r9136 r9135 r9134 r9132 r9131 r9126 r9122 r9105`. In the Social Media Manager: `smm988`, `smm.test.mjs`, `r9132`, `r9133`.
 - The harness starts with an onboarded state: a real new person needs `lc-hub-v2` with `onboarded: false`, and a stand-in for Supabase that answers `is_admin: false`.
 - A suite that misses a line under load is run again alone before it counts as broken.
 
