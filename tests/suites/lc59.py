@@ -104,7 +104,7 @@ with sync_playwright() as p:
     S['rating'] = 1520; pg.evaluate("(() => { LC59.run(true); return 0; })()"); pg.wait_for_selector('.lc59-sheet [data-lc59=claim]'); pg.click('.lc59-sheet [data-lc59=later]'); pg.wait_for_timeout(700)
     pg.evaluate("(() => { LC59.run(true); return 0; })()"); pg.wait_for_timeout(1500)
     out('"Later" [the pop-up does not come back for 24 hours]', pg.evaluate("!document.querySelector('.lc59-sheet')"))
-    pg.evaluate("location.hash = '#account'"); pg.wait_for_selector('.lc59-card', timeout=10000); card = pg.evaluate("document.querySelector('.lc59-card').innerText")
+    pg.evaluate("location.hash = '#account'"); pg.wait_for_selector('.lc59-card', timeout=10000, state='attached'); unfold(pg); card = pg.evaluate("document.querySelector('.lc59-card').innerText")
     out('Account card [linked name, start, peak and gain, next milestone, catch-up, a Claim button for the unclaimed 1500]', ['tester' in card and 'start 1437' in card and 'peak 1520' in card and '+83' in card, 'Next milestone: 1600' in card, 'Catch-up bonus: 6' in card, 'Claim 1500' in card])
     pg.click('.lc59-card [data-lc59=open]'); pg.wait_for_selector('.lc59-sheet [data-lc59=claim]'); pg.check('.lc59-sheet [data-lc59=allow]'); pg.fill('.lc59-sheet [data-lc59=first]', 'Cleo'); pg.click('.lc59-sheet [data-lc59=claim]'); pg.wait_for_function("document.querySelector('.lc59-sheet').innerText.includes('2 tokens added')", timeout=6000)
     pg.evaluate("document.querySelectorAll('.sheet-wrap').forEach(x => x.remove())"); pg.wait_for_function("document.querySelector('.lc59-card').innerText.includes('Take me off the website')", timeout=8000)
