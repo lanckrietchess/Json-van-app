@@ -14,7 +14,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/home.mp3",
-      "text_hash": "8c54b9197fbd577e"
+      "text_hash": "e520b66fb00e929c"
     },
     {
       "feature_id": "learn-mspc",
@@ -70,7 +70,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/bot.mp3",
-      "text_hash": "93c6798fa8d55134"
+      "text_hash": "609be561761dc48c"
     },
     {
       "feature_id": "vision",
@@ -140,7 +140,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/openings.mp3",
-      "text_hash": "befa39ab15300977"
+      "text_hash": "b34a1110c7d7099b"
     },
     {
       "feature_id": "middlegame",
@@ -196,7 +196,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/trim.mp3",
-      "text_hash": "b4daae0580f9c1e4"
+      "text_hash": "f9253324f1b672b3"
     },
     {
       "feature_id": "games",
@@ -210,7 +210,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/games.mp3",
-      "text_hash": "2ff4fed3b79084f0"
+      "text_hash": "a7f1e74fac5e1915"
     },
     {
       "feature_id": "insights",
@@ -266,7 +266,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/brilliant.mp3",
-      "text_hash": "ac371e5e73c5fd51"
+      "text_hash": "3b9130c24af35590"
     },
     {
       "feature_id": "vault-browser",
@@ -364,7 +364,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/quests.mp3",
-      "text_hash": "1a1e30a34d3370c0"
+      "text_hash": "1cae41ff51b9baed"
     },
     {
       "feature_id": "rivals",
@@ -420,7 +420,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/community.mp3",
-      "text_hash": "fd80c73a29f9fea1"
+      "text_hash": "fc0eec85d1ba01b5"
     },
     {
       "feature_id": "events",
@@ -448,7 +448,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/account.mp3",
-      "text_hash": "6545bd2fd5eb6558"
+      "text_hash": "f774d5f999339574"
     },
     {
       "feature_id": "upgrades",
@@ -462,7 +462,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/upgrades.mp3",
-      "text_hash": "79ed78a24d74da1f"
+      "text_hash": "a8ed68638f35839e"
     },
     {
       "feature_id": "about",
@@ -532,7 +532,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/system.mp3",
-      "text_hash": "0333519b68ae05fc"
+      "text_hash": "8e1fe328ca329d4c"
     },
     {
       "feature_id": "books",
@@ -602,7 +602,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/giveaway.mp3",
-      "text_hash": "823121f92aa9dc06"
+      "text_hash": "8ff46bbe85098e2d"
     },
     {
       "feature_id": "coach-chat",
@@ -616,7 +616,7 @@
       "voice_id": "jfIS2w2yJi0grJZPyEsk",
       "audio_cached": true,
       "audio_url": "assets/audio/help/coach-chat.mp3",
-      "text_hash": "7665c4d9d60590f6"
+      "text_hash": "d226ef7b8a826368"
     }
   ]
 }
