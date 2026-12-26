@@ -1,6 +1,6 @@
 # Lanckrietchess Training Hub
 
-Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchesstrainerhub.vercel.app (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.133.0 (26 Dec 2026); the live version is in `version.json`.
+Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchess.com, and the older address https://lanckrietchesstrainerhub.vercel.app keeps working (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.133.0 (26 Dec 2026); the live version is in `version.json`.
 
 **Three files, three jobs**
 - `CLAUDE.md` (this one): the rules, the map and the recipes. It is loaded in every session, so keep it under 45 KB: a release adds one line to the map here, never its story.
@@ -110,7 +110,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 
 **Look at the live app.** The shell cannot reach the site, Supabase or Stripe. Use the cloud browser with `?test=1&lc94=0` (that device never counts; its rows are removed after 6 hours) or `net.http_get` in SQL. No real payments, no accounts, no codes.
 
-**The day lanckrietchess.com works.** `select public.lc176_move('https://lanckrietchess.com')`, the secret `SITE_URL`, `node tools/set-domain.mjs https://lanckrietchess.com` (a pull request), then sign-in, payment, ManyChat links and the short links. Both addresses keep working.
+**The address.** lanckrietchess.com since 26 Dec 2026 (Cloudflare Worker `json-van-app`, builds by itself on every push to `main`; www goes to the bare domain). The database makes links with `public._lc_site()`, the functions with the secret `SITE_URL`, the pages with `window.__lcSite`. The Vercel address stays up for links that are out: scripts hold both on purpose.
 
 **Making the repo private.** Everything is ready (LC169); first Cloudflare must serve the site, because Vercel's free plan does not allow selling.
 
