@@ -46,6 +46,18 @@ export function verifySignature(raw, header, secret, nowMs, tolSec) {
 }
 /* LC191: a price for another country, to the nearest .49 or .99 (the same sum as public._lc191_price) */
 export const fairPrice = (cents, f) => { if (!(f > 0 && f < 1) || !(cents > 0)) return cents; const t = cents * f, b = Math.floor(t / 100) * 100; return Math.max(149, [b - 1, b + 49, b + 99].sort((x, y) => Math.abs(x - t) - Math.abs(y - t) || x - y)[0]); };
+/* LC191: Stripe as the seller ("Managed Payments": Stripe adds and pays the VAT in more than 80 countries, 3.5 % on top of the normal fee). It takes over parts of its
+   page, so those settings leave; prices include the tax, and every line needs a tax code that Stripe accepts for it. null = this checkout cannot go that way */
+const MP_NO = /^(adaptive_pricing|automatic_tax|tax_id_collection|payment_method_types|payment_method_configuration|excluded_payment_method_types|customer_update|shipping_|invoice_creation|custom_text\[submit\]|subscription_data\[(invoice_settings|default_tax_rates)\]|payment_intent_data\[(receipt_email|statement_descriptor))/;
+export const MP_VERSION = '2025-03-31.basil';
+export function managedForm(form) {
+  const m = (form && form.metadata) || {}, f = {};
+  if (!/^(pro|downsell|kids|gift|tokens)$/.test(m.lc || '') || String(m.tier || 2) === '3') return null;   /* only what the app delivers by itself; VIP has a person in it */
+  for (const [k, v] of formEncode(form)) if (!MP_NO.test(k)) f[k] = v;
+  const rows = [...new Set(Object.keys(f).map((k) => (/^line_items\[(\d+)\]/.exec(k) || [])[1]).filter(Boolean))];
+  for (const i of rows) { const L = 'line_items[' + i + '][price_data]'; if (!f[L + '[currency]'] || !f[L + '[product_data][name]']) return null; f[L + '[tax_behavior]'] = 'inclusive'; f[L + '[product_data][tax_code]'] = 'txcd_10103000'; }
+  if (!rows.length) return null; f['managed_payments[enabled]'] = 'true'; return f;
+}
 export const WEBHOOK_MAX = 524288;   /* 512 KB: the largest body /webhook accepts (9.58.0) */
 /* 9.129.0: people pay in their own money (Stripe's adaptive pricing: pounds, dollars, kroner, rupees and 130 more; the customer pays the exchange, we
    receive euro). Since Stripe's 2025 versions the session keeps its euro amounts and the other money stands in presentment_details; an older version turned
@@ -79,16 +91,25 @@ function makeOne(sql, env, fetchImpl) {
   const json = (o, status, h) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ 'content-type': 'application/json' }, h || {}) });
   const limited = (ip) => { const t = now(), a = (hits.get(ip) || []).filter((x) => t - x < 6e4); a.push(t); hits.set(ip, a); if (hits.size > 5000) hits.clear(); return a.length > 10; };
   /* every checkout may be paid in the customer's own currency (ADAPTIVE_PRICING=0 switches it off). A Stripe account that cannot do it gets the same checkout in euro */
+  const mpMem = { on: false, at: 0 };
+  async function managedOn() {
+    if (now() - mpMem.at > 6e4) { mpMem.at = now(); let r = null; try { r = await DB.prepare("SELECT v->>'managed' AS m FROM public.lc155_cfg WHERE k = 'offer'").first(); } catch (e) { r = null; } mpMem.on = !!r && r.m === 'true'; }
+    return mpMem.on;
+  }
   async function stripe(method, path, form) {
+    if (method === 'POST' && path === 'checkout/sessions' && form && await managedOn()) {
+      const f = managedForm(form);
+      if (f) { try { return await stripeCall(method, path, f, MP_VERSION); } catch (e) { console.error('LC191: Stripe did not take this sale over, the normal checkout is used: ' + String(e.detail || e.message || e).slice(0, 200)); } }
+    }
     if (method === 'POST' && path === 'checkout/sessions' && form && !form.adaptive_pricing && String(E.ADAPTIVE_PRICING || '1') !== '0') {
       try { return await stripeCall(method, path, Object.assign({ adaptive_pricing: { enabled: true } }, form)); }
       catch (e) { if (!/adaptive[_ ]pricing/i.test(String(e.detail || ''))) throw e; console.error('adaptive pricing refused, the checkout goes on in euro'); }
     }
     return stripeCall(method, path, form);
   }
-  async function stripeCall(method, path, form) {
+  async function stripeCall(method, path, form, version) {
     if (!E.STRIPE_SECRET_KEY) throw Object.assign(new Error('not_configured'), { status: 503 });
-    const res = await doFetch(E.STRIPE_API_BASE + '/v1/' + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + E.STRIPE_SECRET_KEY }, form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}), body: form ? formEncode(form).toString() : undefined });
+    const res = await doFetch(E.STRIPE_API_BASE + '/v1/' + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + E.STRIPE_SECRET_KEY }, form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}, version ? { 'Stripe-Version': version } : {}), body: form ? formEncode(form).toString() : undefined });
     const j = await res.json().catch(() => null);
     if (!res.ok) { console.error('Stripe ' + res.status + ' ' + path + ': ' + ((j && j.error && j.error.message) || '')); throw Object.assign(new Error('stripe_error'), { status: 502, detail: ((j && j.error && (j.error.param || '')) || '') + ' ' + ((j && j.error && j.error.message) || '') }); }
     return inEuro(j);
@@ -1190,7 +1211,7 @@ function makeOne(sql, env, fetchImpl) {
         try {
           const r = await f(); x.ok = r.status === 200; x.reason = r.body.reason;
           if (r.body.session) {
-            const s = await stripe('GET', 'checkout/sessions/' + r.body.session); Object.assign(x, { live: s.livemode, today: s.amount_total, discount: s.total_details && s.total_details.amount_discount, page: /^https:\/\/checkout\.stripe\.com\//.test(r.body.url || '') });
+            const s = await stripe('GET', 'checkout/sessions/' + r.body.session); Object.assign(x, { live: s.livemode, today: s.amount_total, discount: s.total_details && s.total_details.amount_discount, seller: s.managed_payments && s.managed_payments.enabled ? 'stripe' : 'you', page: /^https:\/\/checkout\.stripe\.com\//.test(r.body.url || '') });
             const e = await stripe('POST', 'checkout/sessions/' + r.body.session + '/expire', {}); x.closed = e.status === 'expired';
           }
         } catch (e) { x.ok = false; x.error = String((e && e.message) || e).slice(0, 300); }

@@ -186,10 +186,19 @@ begin
       'mail_on', coalesce((c->>'gw_mail')::boolean, false), 'race', case when g.race_at is null then null else jsonb_build_object('site', g.site, 'name', g.uname, 'at', g.race_at) end));
 end $$;
 
+-- Stripe as the seller (it adds and pays the VAT in 80+ countries): the owner's switch. The payment function reads it; when Stripe refuses, the normal checkout is used
+create or replace function public.lc191_managed(p_on boolean default null) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public._lc151_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_on is not null then update public.lc155_cfg set v = v || jsonb_build_object('managed', p_on), updated_at = now() where k = 'offer'; end if;
+  return jsonb_build_object('ok', true, 'on', coalesce((select (v->>'managed')::boolean from public.lc155_cfg where k = 'offer'), false));
+end $$;
+
 do $x$ declare r record; begin
   for r in select p.oid::regprocedure as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like '\_lc191\_%' or p.proname in ('lc191_tick', '_lc155_offer', 'lc73_discount_for')) loop execute 'revoke all on function ' || r.sig || ' from public, anon, authenticated'; end loop;
 end $x$;
 revoke all on function public.lc75_my_refcode() from public, anon; grant execute on function public.lc75_my_refcode() to authenticated;
+revoke all on function public.lc191_managed(boolean) from public, anon; grant execute on function public.lc191_managed(boolean) to authenticated;
 revoke all on function public.lc155_state() from public; grant execute on function public.lc155_state() to anon, authenticated;
 do $x$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.schedule('lc191-tick', '4-59/10 * * * *', 'select public.lc191_tick()'); end if;

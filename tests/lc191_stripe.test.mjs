@@ -1,7 +1,7 @@
 /* LC191 (9.137.0): the money side. A fair price: only with the signature, the page's price is the price that is charged, the coupon and the texts follow. A pause:
    nothing is charged, the paid days stay, a failure at Stripe opens Pro again. All the money back: every payment, once, then the subscription stops. A month for
    both after the first real payment. Fake database, Stripe and Auth. node tests/lc191_stripe.test.mjs */
-import { makeStripeHandler, fairPrice } from '../functions/stripe/stripe.js';
+import { makeStripeHandler, fairPrice, managedForm } from '../functions/stripe/stripe.js';
 import { createHmac } from 'node:crypto';
 let pass = 0, fail = 0; const t = (n, c) => { if (c) { pass++; console.log('  ok  ' + n); } else { fail++; console.log('  FAIL ' + n); } };
 const S = {}, DAY = 86400, NOW = Math.floor(Date.now() / 1000), SIG = 'a1b2c3d4e5f6a7b8c9d0e1f2'; let seen = [], forms = [];
@@ -10,6 +10,7 @@ const FAIR = () => OFFER({ std_cents: 1349, month_cents: 699, first_cents: 349, 
 const sql = { unsafe: async (q, a) => { seen.push([q, a || []]); let r = []; const one = (k, v) => [{ [k]: v }];
   if (/_lc191_offer/.test(q)) r = one('o', a[1] === 'IN' && a[2] === SIG ? FAIR() : OFFER());
   else if (/_lc155_offer/.test(q)) r = one('o', OFFER());
+  else if (/'managed' AS m/.test(q)) r = one('m', S.managed ? 'true' : null);
   else if (/_lc155_open/.test(q)) r = one('h', { ok: true });
   else if (/_lc155_year/.test(q)) r = one('y', { ok: true, sub: 'sub_m1' });
   else if (/_lc191_check/.test(q)) r = one('f', a[0] === 'IN' && a[1] === SIG ? '0.35' : '1');
@@ -27,7 +28,7 @@ const sql = { unsafe: async (q, a) => { seen.push([q, a || []]); let r = []; con
   r.count = 1; return r; }, begin: async (f) => f(sql) };
 const fetchImpl = async (u, o) => {
   if (/\/auth\/v1\/user$/.test(u)) return new Response(JSON.stringify(/good/.test(o.headers.Authorization) ? { email: 'a@b.co' } : {}), { status: /good/.test(o.headers.Authorization) ? 200 : 401 });
-  const p = u.replace(/^.*\/v1\//, ''), f = new URLSearchParams(o.body || ''), J = (x, s) => new Response(JSON.stringify(x), { status: s || 200 }); forms.push([(o.method || 'GET') + ' ' + p, f]);
+  const p = u.replace(/^.*\/v1\//, ''), f = new URLSearchParams(o.body || ''), J = (x, s) => new Response(JSON.stringify(x), { status: s || 200 }); forms.push([(o.method || 'GET') + ' ' + p, f, o.headers || {}]);
   if (S.down && new RegExp(S.down).test((o.method || 'GET') + ' ' + p)) return J({ error: { message: S.downText || 'boom' } }, 500);
   if (/^subscriptions\//.test(p)) { const x = (S.subs || {})[p.slice(14)]; if (!x) return J({}, 404); if (o.method === 'DELETE') { x.status = 'canceled'; return J(x); } if (f.get('trial_end')) { x.trial_end = f.get('trial_end') === 'now' ? NOW : +f.get('trial_end'); x.status = f.get('trial_end') === 'now' ? 'active' : 'trialing'; x.current_period_end = x.trial_end; } x.metadata = Object.assign({}, x.metadata); for (const [k, v] of f) { const m = /^metadata\[(\w+)\]$/.exec(k); if (m) { if (v) x.metadata[m[1]] = v; else delete x.metadata[m[1]]; } } return J(x); }
   if (/^invoices\?/.test(p)) return J({ data: S.inv || [] });
@@ -52,6 +53,14 @@ const Y = (o) => Object.assign({ token: TOK, consent: true, consent_text: 'I ask
 fresh(); j = await to('newyear-year', Y({ yearly_cents: 6999, fair: { c: 'IN', sig: SIG } })); f = co(); t('the year follows: 69.99', j.ok && f.get('line_items[0][price_data][unit_amount]') === '6999' && f.get('metadata[fair]') === 'IN' && f.get('metadata[swap_sub]') === 'sub_m1');
 t('and the books say 69.99', ran(/SET amount_cents/, (a) => a[0] === 6999));
 fresh(); t('the year without the signature: refused at that price, normal at 199.50', (await to('newyear-year', Y({ yearly_cents: 6999 }))).reason === 'changed' && !co() && (await to('newyear-year', Y({ yearly_cents: 19950 }))).ok);
+
+/* Stripe as the seller */
+const FORM = { mode: 'subscription', metadata: { lc: 'pro', tier: 2 }, customer: 'cus_1', customer_update: { name: 'auto', address: 'auto' }, 'automatic_tax[enabled]': 'true', payment_method_types: ['card'], custom_text: { submit: { message: 'x' }, after_submit: { message: 'y' } }, 'line_items[0][quantity]': 1, line_items: [{ price_data: { currency: 'eur', unit_amount: 3900, product_data: { name: 'Pro' } } }], payment_intent_data: { receipt_email: 'a@b.co', description: 'd' }, subscription_data: { invoice_settings: { x: 1 }, trial_period_days: 7 } };
+const mf = managedForm(FORM); t('what Stripe does itself leaves the form, the rest stays, the price includes the tax', !Object.keys(mf).some((k) => /customer_update|automatic_tax|payment_method_types|custom_text\[submit|receipt_email|invoice_settings/.test(k)) && mf['custom_text[after_submit][message]'] === 'y' && mf['subscription_data[trial_period_days]'] === '7' && mf['line_items[0][price_data][tax_behavior]'] === 'inclusive' && mf['line_items[0][price_data][product_data][tax_code]'] === 'txcd_10103000' && mf['managed_payments[enabled]'] === 'true');
+t('not for VIP, the Vault, a donation, or a price that only stands at Stripe', !managedForm(Object.assign({}, FORM, { metadata: { lc: 'pro', tier: 3 } })) && !managedForm(Object.assign({}, FORM, { metadata: { lc: 'vault' } })) && !managedForm(Object.assign({}, FORM, { metadata: {} })) && !managedForm({ metadata: { lc: 'pro' }, line_items: [{ price: 'price_1' }] }));
+fresh({ managed: true }); j = await to('newyear', B()); { const x = forms.filter((y) => y[0] === 'POST checkout/sessions'); t('switched on: one call, with the version that knows it, the coupon and the price stay', j.ok && x.length === 1 && x[0][1].get('managed_payments[enabled]') === 'true' && x[0][2]['Stripe-Version'] === '2025-03-31.basil' && x[0][1].get('discounts[0][coupon]') === 'LC-NY2901' && x[0][1].get('line_items[0][price_data][unit_amount]') === '3900' && !x[0][1].get('custom_text[submit][message]')); }
+fresh({ managed: true, down: '^POST checkout/sessions$', downText: 'Managed Payments is not activated' }); { j = await to('newyear', B()); const x = forms.filter((y) => y[0] === 'POST checkout/sessions'); t('Stripe refuses it: the normal checkout is tried right after', x.length >= 2 && x[0][1].get('managed_payments[enabled]') === 'true' && !x[1][1].get('managed_payments[enabled]') && !!x[1][1].get('custom_text[submit][message]')); }
+fresh(); j = await to('newyear', B()); t('switched off: as before', j.ok && !co().get('managed_payments[enabled]') && !!co().get('custom_text[submit][message]'));
 
 /* 2. a pause */
 const SUB = (x) => Object.assign({ id: 'sub_m1', status: 'active', current_period_end: NOW + 18 * DAY, customer: 'cus_1', metadata: {}, items: { data: [{ price: { unit_amount: 3900, recurring: { interval: 'month' } } }] } }, x), mine = (x, s) => fresh(Object.assign({ mine: ['sub_m1'], subs: { sub_m1: SUB(s) } }, x));

@@ -86,6 +86,10 @@ for k in range(14): PG("insert into public.lc73_attrib (user_id, email, ref, fir
 n = sum(give('f%d@x.be' % k)['ok'] is True for k in range(14)); ok(n == 11, 'twelve a year for one person: %d more' % n)
 ok(PG("select coalesce(public.lc73_discount_for('friend@x.be'), 'none')") == 'none', 'the ten percent is gone')
 
+# ================= Stripe as the seller: a switch =================
+ok(q('select public.lc191_managed()', OWN) == {'ok': True, 'on': False} and q('select public.lc191_managed(true)', OWN)['on'] is True and PG("select v->>'managed' from public.lc155_cfg where k = 'offer'") in (True, 'true'), 'the switch is off at first, the owner can put it on')
+ok('_error' in q('select public.lc191_managed(true)', U1) and '_error' in q('select public.lc191_managed(true)', None, 'anon'), 'nobody else can'); q("select public.lc155_save('{\"on\": true}')", OWN); ok(q('select public.lc191_managed()', OWN)['on'] is True, 'saving the other switches keeps it')
+
 # ================= 5. who may call what =================
 ok(all('_error' in q(x, U1) for x in ["select public._lc191_fair_now()", "select public._lc191_sig('IN', current_date)", "select public._lc191_offer('a@b.be', 'IN', '')", "select public._lc191_pause('a@b.be', 's', now() + interval '9 days', 5)", "select public._lc191_go_on(1, 'x')", "select public._lc191_give('a@b.be', '')", "select public._lc191_free_month('a@b.be', 30)", "select public._lc191_refunded('a@b.be', '', 1, '')", 'select public.lc191_tick()', 'select * from public.lc191_key', 'select * from public.lc191_pauses', 'select * from public.lc191_refunds']), 'none of it can be called or read from the app')
 ok(q('select public.lc155_state()', None, 'anon')['ok'] and '_error' in q('select public.lc75_my_refcode()', None, 'anon'), 'a guest sees the offer, and has no link of his own')
