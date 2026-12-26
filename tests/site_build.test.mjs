@@ -24,7 +24,7 @@ t('no file above the 25 MB that Cloudflare takes: ' + big.join(', '), !big.lengt
 const W = fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8'); t('wrangler.jsonc serves dist, shows our own 404 page and changes no address', /"directory"\s*:\s*"\.?\/?dist\/?"/.test(W) && /"not_found_handling"\s*:\s*"404-page"/.test(W) && /"html_handling"\s*:\s*"none"/.test(W));
 /* the day the domain works: one command, and every page says the new address about itself. The scripts keep both addresses */
 const NEW = 'https://lanckrietchess.com', heads = html => (html.match(/<link\b[^>]*rel="canonical"[^>]*>|<meta\b[^>]*(?:og|twitter):[a-z:]+"[^>]*>/g) || []).join('\n'), before = read('app.html').length;
-const changed = run(NEW, OUT); t('the switch changes the pages (' + changed + ')', changed > 25); t('a second time changes nothing', run(NEW, OUT) === 0);
+const changed = run(NEW, OUT); t('every page says the new address (26 Dec 2026: done in the repository, so the command finds nothing more)', changed === 0 && read('index.html').includes('<link rel="canonical" href="' + NEW)); t('a second time changes nothing', run(NEW, OUT) === 0);
 for (const f of fs.readdirSync(OUT).filter(x => x.endsWith('.html'))) t('the head of ' + f + ' names the new address only', !heads(read(f)).includes(OLD));
 t('the map for search engines too', !read('sitemap.xml').includes(OLD) && read('sitemap.xml').includes(NEW + '/kids') && read('robots.txt').includes(NEW + '/sitemap.xml'));
 t('the scripts still know both addresses', read('app.html').includes(OLD) && read('app.html').includes(NEW) && before - read('app.html').length < 200);
