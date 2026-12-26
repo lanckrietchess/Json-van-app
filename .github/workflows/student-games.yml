@@ -1,0 +1,101 @@
+# Games of Mathijs (9.134.0, asked by Kyenzo on 26 Dec 2026): the rated rapid + blitz games of his student and friend, from the public
+# Chess.com API, analysed by the same tool as his own games (tools/master_games.py). The small London and Bird courses and the numbers
+# next to "+630 Elo in 6 weeks" are made from them. Results: the branch `student-data`. No opponent names are stored. Needs no secret.
+name: Games of Mathijs (analysis)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 3 * * 1'
+  push:
+    branches-ignore: [main, master-data, student-data]
+    paths: [.github/workflows/student-games.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: student-games
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, datetime
+          now = datetime.date.today()
+          inc = [{"year": y, "half": h} for y in range(2023, now.year + 1) for h in (1, 2)
+                 if not (y == now.year and h == 2 and now.month <= 6) and not (y == 2023 and h == 1)]
+          print("matrix=" + json.dumps({"include": inc}))
+          EOF
+
+  analyse:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q stockfish
+          pip install -q python-chess
+          python3 tools/master_games.py --self-test
+      - name: Start from the published results
+        run: |
+          mkdir -p student/data
+          F=student/data/games-${{ matrix.year }}-${{ matrix.half }}.json; P=student/data/puzzles-${{ matrix.year }}-${{ matrix.half }}.json
+          if git fetch -q --depth 1 origin student-data 2>/dev/null; then
+            git show FETCH_HEAD:$F > $F 2>/dev/null || rm -f $F
+            git show FETCH_HEAD:$P > $P 2>/dev/null || rm -f $P
+          fi
+          ls -la student/data
+      - name: Analyse ${{ matrix.year }} half ${{ matrix.half }}
+        env:
+          STOCKFISH: /usr/games/stockfish
+        run: |
+          python3 - <<'EOF'
+          import sys; sys.path.insert(0, 'tools')
+          import master_games as m
+          m.OUT = 'student/data'
+          m.run_year('botjemathijs', ${{ matrix.year }}, 4, 60000, half=${{ matrix.half }})
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-${{ matrix.year }}-${{ matrix.half }}
+          path: student/data/*-${{ matrix.year }}-${{ matrix.half }}.json
+          if-no-files-found: ignore
+
+  publish:
+    needs: analyse
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: student-*
+          merge-multiple: true
+      - name: Commit to student-data
+        run: |
+          git config user.name "master-games-bot"
+          git config user.email "master-games-bot@users.noreply.github.com"
+          if git fetch -q origin student-data 2>/dev/null; then git checkout -q -B student-data FETCH_HEAD; else git checkout -q --orphan student-data; git rm -rq --cached . ; find . -mindepth 1 -maxdepth 1 ! -name .git ! -name parts -exec rm -rf {} +; fi
+          mkdir -p student/data
+          cp parts/*.json student/data/ 2>/dev/null || true
+          printf '# student-data\nGames of Kyenzo'"'"'s student, analysed by tools/master_games.py (workflow "Games of Mathijs (analysis)"). Opponents have no name here.\n' > README.md
+          printf '{\n  "git": { "deploymentEnabled": false }\n}\n' > vercel.json
+          git add student/data README.md vercel.json
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -qm "Games of Mathijs: analysed games ($(date -u +%F))"
+          git push -q origin student-data
