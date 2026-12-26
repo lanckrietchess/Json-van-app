@@ -10319,18 +10319,27 @@ const LC81=(()=>{
     /* Learn first. Then drill what is not yet solid (lowest accuracy, never-drilled counts as 0);
        when every line is solid, refresh the one reviewed longest ago.
        Uses only SmartSkip.done (a drill record exists only while the last drill was >= 80%)
-       and App.progress (best accuracy and last-run time). */
+       and App.progress (best accuracy and last-run time).
+       9.138.0 (asked by Kyenzo): a line you know comes back before you forget it, 3 days after you learned it, then after 10, 30 and 60 days, also while there are
+       new lines left: one back, one new. localStorage lc81-back {n: {line: how often it came back}, last: "due" | "new"} */
+    GAPS:[3,10,30,60],
+    back(){const b=Store.get("lc81-back",null);return b&&typeof b==="object"&&b.n&&typeof b.n==="object"?b:{n:{},last:""}},
+    dueOf(rows,now,n){const gap=id=>train.GAPS[Math.min(train.GAPS.length-1,Math.max(0,+(n||{})[id]||0))]*864e5,late=r=>(now-r.t)/gap(r.l.id);return rows.filter(r=>r.solid&&r.t>0&&late(r)>=1).sort((a,b)=>late(b)-late(a))},
     pick(group){
       const lines0=(group&&group.lines||[]).filter(l=>{try{return App.unlocked(l)}catch(e){return true}});
       const lines=(()=>{try{return LC61.levelLines(lines0)}catch(e){return lines0}})();
       if(!lines.length)return{none:true};
       const done=(id,m)=>{try{return SmartSkip.done(id,m)}catch(e){return false}};
-      const dev=lines0.filter(l=>{try{return LC66.flagged(l.id)}catch(e){return false}})[0];if(dev)return{line:dev,mode:"drill",why:"deviation"};const fresh=lines.filter(l=>{try{return!done(l.id,"learn")||LC61.learnPasses(l.id)<2}catch(e){return!done(l.id,"learn")}})[0];
+      const dev=lines0.filter(l=>{try{return LC66.flagged(l.id)}catch(e){return false}})[0];if(dev)return{line:dev,mode:"drill",why:"deviation"};
+      const bk=train.back(),known=train.dueOf(lines.map(l=>({l:l,solid:done(l.id,"drill"),t:+((App.progress&&App.progress[l.id])||{}).last||0})),Date.now(),bk.n);
+      if(known.length&&bk.last!=="due")return{line:known[0].l,mode:"drill",why:"due"};
+      const fresh=lines.filter(l=>{try{return!done(l.id,"learn")||LC61.learnPasses(l.id)<2}catch(e){return!done(l.id,"learn")}})[0];
       if(fresh)return{line:fresh,mode:"learn",why:"learn"};
       const MIN=(()=>{try{return SmartSkip.CFG.minAcc}catch(e){return .8}})();
       const rows=lines.map(l=>{const pr=(App.progress&&App.progress[l.id])||{};return{l:l,solid:done(l.id,"drill"),acc:pr.runs?Math.min(+pr.best||0,MIN-.01):0,t:+pr.last||0}});
       const weak=rows.filter(r=>!r.solid);/* 9.73.0: the lines come most popular first (tools/course_popularity.py), so the first line that is not solid yet is the most popular one the player does not know well */
       if(weak.length)return{line:weak[0].l,mode:"drill",why:"weak",acc:weak[0].acc};
+      if(known.length)return{line:known[0].l,mode:"drill",why:"due"};
       rows.sort((a,b)=>a.t-b.t);
       return{line:rows[0].l,mode:"drill",why:"stale"};
     },
@@ -10339,8 +10348,9 @@ const LC81=(()=>{
       const r=train.pick(g);
       if(r.none){toast("Nothing in this repertoire is unlocked yet. See Upgrades for the next level.");go("#upgrades");return}
       const t=r.line.subtitle||r.line.title||"your next line";
+      {const b=train.back(),id=r.line.id;if(r.why==="due")b.n[id]=(+b.n[id]||0)+1;else if(r.why==="weak")b.n[id]=0;b.last=r.why==="due"?"due":"new";Store.set("lc81-back",b)}
       App.ui.op=Object.assign({repId:null,engine:false},App.ui.op||{},{tab:g.name,screen:"train",lineId:r.line.id,mode:r.mode,only:false,picked:true});
-      toast(r.why==="deviation"?"★ You left this line in your last game: "+t:r.why==="learn"?"Learn first: "+t:r.why==="weak"?"Next most popular line to master: "+t:"Refreshing the line you reviewed longest ago: "+t);
+      toast(r.why==="deviation"?"★ You left this line in your last game: "+t:r.why==="learn"?"Learn first: "+t:r.why==="weak"?"Next most popular line to master: "+t:r.why==="due"?"You know this one. It comes back before you forget it: "+t:"Refreshing the line you reviewed longest ago: "+t);
       let cur="";try{cur=routeFromHash()}catch(e){cur=""}
       if(cur==="openings")rerender();else location.hash="#openings";
       try{bringBoard(cur==="openings"?0:6000)}catch(e){}   /* 9.125.0: the line opens ON the screen, also when "Train now" stood at the top of a long page */
