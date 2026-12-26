@@ -515,7 +515,7 @@ const LC42=(()=>{
     const save=gate?'<p class="lc42-k"><b>Step 1: save your progress.</b> Sign in with Google so your levels, your games and your working points stay with you on every device.</p>'+gate:"";
     try{
       openSheet({title:"Level 2",cls:"lc25-sheet lc25-level lc42-sheet",noFocus:true,
-        html:'<div class="lc25-pop"><h2>Level 2 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p><b>Well done.</b> Your first full Trim is finished, and I checked your recent games too. This is where you lose the most points:</p><ul class="lc42-ov" data-lc42-ovlist>'+b.rows+'</ul><p class="small muted" data-lc42-ovstat>'+E(b.status)+'</p><p>I saved your top leaks as personal working points.</p>'+save+'<p class="lc42-k"><b>'+(gate?"Step 2: ":"Next: ")+'your MSPC System.</b> Open it, tap the <b>?</b> and listen to Coach Lanckriet to the end.</p><div class="btn-row"><button type="button" class="btn '+(gate?"btn-ghost":"btn-primary")+'" data-lc42-go="system">Open my MSPC System</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'});
+        html:'<div class="lc25-pop"><h2>Level 2 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p><b>Well done.</b> Your first full review is finished, and I checked your recent games too. This is where you lose the most points:</p><ul class="lc42-ov" data-lc42-ovlist>'+b.rows+'</ul><p class="small muted" data-lc42-ovstat>'+E(b.status)+'</p><p>I saved your top leaks as personal working points.</p>'+save+'<p class="lc42-k"><b>'+(gate?"Step 2: ":"Next: ")+'your MSPC System.</b> Open it, tap the <b>?</b> and listen to Coach Lanckriet to the end.</p><div class="btn-row"><button type="button" class="btn '+(gate?"btn-ghost":"btn-primary")+'" data-lc42-go="system">Open my MSPC System</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'});
     }catch(e){}
   }
 
@@ -525,10 +525,10 @@ const LC42=(()=>{
     if(s.step==="sys"&&id==="system"){
       put({step:"libq",since:Date.now()});award();setLevel(3);paint(hashNow());
       try{openSheet({title:"Level 3",cls:"lc25-sheet lc25-level lc42-sheet",noFocus:true,
-        html:'<div class="lc25-pop"><h2>Level 3 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p>Your Game Library is open. It holds your 10 latest games. Open it, tap the <b>?</b> and listen to Coach Lanckriet explain the Library and Trim.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-go="trim">Open the Game Library</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'})}catch(e){}
+        html:'<div class="lc25-pop"><h2>Level 3 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p>Your Game Library is open. It holds your 10 latest games. Open it, tap the <b>?</b> and listen to Coach Lanckriet explain the Library and the review.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-go="trim">Open the Game Library</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'})}catch(e){}
     }else if(s.step==="libq"&&id==="trim"){
       put({step:"second",base2:{t:trimCount(),m:mistakeCount()},since:Date.now()});paint(hashNow());
-      toast2("Now pick a game and trim it yourself.","good");
+      toast2("Now pick a game and review it yourself.","good");
     }
   }
   function secondDone(){
@@ -536,8 +536,8 @@ const LC42=(()=>{
     award();setLevel(4);
     let road=false;try{road=typeof LC84!=="undefined"&&LC84.begin()}catch(e){}
     try{openSheet({title:"Level 4",cls:"lc25-sheet lc25-level lc42-sheet",noFocus:true,
-      html:road?'<div class="lc25-pop"><h2>Level 4 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p>You trimmed a game on your own. Next: your patterns. I checked your last games with Stockfish and the MSPC steps, so you see where you lose the most points and pick the training that fits.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc84-pat>See my patterns</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'
-        :'<div class="lc25-pop"><h2>Level 4 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p>You trimmed a game on your own. You know the way now. Your quests continue on the quest board.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-go="quests">Open my quests</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'})}catch(e){}
+      html:road?'<div class="lc25-pop"><h2>Level 4 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p>You reviewed a game on your own. Next: your patterns. I checked your last games with Stockfish and the MSPC steps, so you see where you lose the most points and pick the training that fits.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc84-pat>See my patterns</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'
+        :'<div class="lc25-pop"><h2>Level 4 unlocked</h2><p><b>+'+XP+' XP</b></p></div><p>You reviewed a game on your own. You know the way now. Your quests continue on the quest board.</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc42-go="quests">Open my quests</button><button type="button" class="btn btn-quiet" data-close>Later</button></div>'})}catch(e){}
     const x=Q("#lc42-strip");if(x)x.remove();
   }
   function claimBar(on){
@@ -565,13 +565,13 @@ const LC42=(()=>{
 
   /* ---------- 6. the (?) help the Library and Working Points screens need (used only when the server help file has no entry) ---------- */
   const HELP={
-    trim:{feature_id:"trim",title:"Game Library and Trim",
-      what:"The Game Library lists your latest games from Chess.com or Lichess. Trim is the review: your app walks through the game and shows where it turned.",
+    trim:{feature_id:"trim",title:"Game Library and review",
+      what:"The Game Library lists your latest games from Chess.com or Lichess. In the review your app walks through the game and shows where it turned.",
       how:"Pick a game from the library and it loads into the review. Go through your mistakes one by one, and try to find the better move before you look at it. Every finished review earns XP.",
       why:"Trim follows MSPC: Move, Specifics, Priorities, Calculation. Seeing which step failed in your own games is how you stop repeating the same mistake."},
     games:{feature_id:"games",title:"Game Library",
       what:"Your saved and imported games live here, ready to review.",
-      how:"Open a game and send it to Trim to review it move by move.",
+      how:"Open a game and review it move by move.",
       why:"Your own games show the leaks that cost you the most points."},
     system:{feature_id:"system",title:"Working Points",
       what:"Working points are the habits you decided to fix, such as always checking their threat before you move. They are the heart of your personal MSPC system. You see the ones that fit your rating and your own.",
@@ -595,10 +595,10 @@ const LC42=(()=>{
         :{k:"m"+m.idx+"-"+n,t:"<b>Your game, mistake by mistake.</b> You are at mistake "+Math.min(n,m.idx+1)+(m.fin?" of "+n:"")+". It takes a minute.",b:'<button type="button" class="btn btn-primary" data-lc42-tease>Continue</button>'};
     }
     if(s.step==="tease")return{k:"tease",t:"<b>Your first quick win is waiting.</b> One mistake from your latest game.",b:'<button type="button" class="btn btn-primary" data-lc42-tease>Show me</button>'};
-    if(s.step==="first")return route==="trim"?{k:"first"+(s.quiz?1:0)+(s.ready2?"r":""),t:s.quiz?(s.ready2?"<b>Your review is done.</b> Go through your mistakes on the board; press Claim Level 2 at the bottom when you are ready.":"<b>Level 1: your Trim.</b> Walk through your mistakes. When the review is done you reach Level 2."):"<b>Your Trim is already running.</b> First find the better move on the card.",b:""}:{k:"first2",t:"<b>Next:</b> finish the Trim of your game. It opens Level 2.",b:go("trim","Back to my Trim")};
+    if(s.step==="first")return route==="trim"?{k:"first"+(s.quiz?1:0)+(s.ready2?"r":""),t:s.quiz?(s.ready2?"<b>Your review is done.</b> Go through your mistakes on the board; press Claim Level 2 at the bottom when you are ready.":"<b>Level 1: your review.</b> Walk through your mistakes. When the review is done you reach Level 2."):"<b>Your review is already running.</b> First find the better move on the card.",b:""}:{k:"first2",t:"<b>Next:</b> finish the review of your game. It opens Level 2.",b:go("trim","Back to my review")};
     if(s.step==="sys"){const g=!signedIn()&&!admin();return{k:"sys"+route+(skipOn("system")?1:0)+(g?"g":""),t:(g?"<b>Level 2: save your progress with Google</b>, then your MSPC System. ":"<b>Level 2: your MSPC System.</b> ")+"Open it, tap the <b>?</b> and listen to Coach Lanckriet to the end. Then look around: the working points for your rating and your personal ones are in there.",b:(g?'<button type="button" class="btn btn-primary" data-lc39-google>Save with Google</button>':"")+go("system","Open my MSPC System")+skip("system")}}
     if(s.step==="libq")return{k:"libq"+route+(skipOn("trim")?1:0),t:"<b>Level 3: your Game Library.</b> Tap the <b>?</b> on this page and listen to Coach Lanckriet to the end.",b:go("trim","Open the Game Library")+skip("trim")};
-    if(s.step==="second")return{k:"second"+route,t:"<b>Last step to Level 4.</b> Pick one of your other games in the Library and run the full Trim yourself.",b:go("trim","Open the Game Library")};
+    if(s.step==="second")return{k:"second"+route,t:"<b>Last step to Level 4.</b> Pick one of your other games in the Library and run the full review yourself.",b:go("trim","Open the Game Library")};
     return null;
   }
   function paint(route){

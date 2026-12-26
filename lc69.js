@@ -97,7 +97,7 @@
     const v=Q("#view");if(!v||Q("#lc69-blitz",v))return;
     const b=blitzState();if(!b.junkie)return;
     const c=document.createElement("section");c.id="lc69-blitz";c.className="panel pad lc69-blitz";
-    c.innerHTML='<span class="lc69-face">'+face(["tough_love","skeptical","serious"],48)+'</span><div><p class="lc69-tag">Habit found: Blitz Junkie</p><p><b>'+b.fast+' of your last '+b.n+' games were blitz or bullet.</b> Classic Blitz-junkie move: hoping for tricks instead of calculating. Under 2000 Rapid, blitz trains your hands, not your thinking.</p><p class="small muted">The order for your next games: Rapid (10 minutes or more), the pre-game MSPC puzzle first, then Trim every game.</p><div class="btn-row"><a class="btn btn-primary btn-sm" href="#bot">Play a slow game vs my Sparring Partner</a><a class="btn btn-ghost btn-sm" href="#ranked">Do the pre-game MSPC puzzle</a></div></div>';
+    c.innerHTML='<span class="lc69-face">'+face(["tough_love","skeptical","serious"],48)+'</span><div><p class="lc69-tag">Habit found: Blitz Junkie</p><p><b>'+b.fast+' of your last '+b.n+' games were blitz or bullet.</b> Classic Blitz-junkie move: hoping for tricks instead of calculating. Under 2000 Rapid, blitz trains your hands, not your thinking.</p><p class="small muted">The order for your next games: Rapid (10 minutes or more), the pre-game MSPC puzzle first, then Review every game.</p><div class="btn-row"><a class="btn btn-primary btn-sm" href="#bot">Play a slow game vs my Sparring Partner</a><a class="btn btn-ghost btn-sm" href="#ranked">Do the pre-game MSPC puzzle</a></div></div>';
     const lib=Q("#lc39-lib",v),ref=where==="trim"&&lib?lib:v.firstElementChild;
     if(ref&&ref.parentNode)ref.parentNode.insertBefore(c,ref);else v.insertBefore(c,v.firstChild);
     const k=day();if(rd("lc69-bday","")!==k){wr("lc69-bday",k);bubble("blitz",true)}
@@ -121,8 +121,8 @@
     c.innerHTML='<header><span class="lc69-face">'+face(["calm","neutral"],48)+'</span><div><p class="lc69-tag">Road to a Lanckriet Student</p><h2>Today’s ritual</h2><p class="small muted">Discipline rank: <b>'+esc(rk[1])+'</b>'+(master?' · <b>2000+ Master</b>':'')+' · ritual streak '+(+R.streak||0)+(nx?' · '+(nx[0]-best)+' more days to '+esc(nx[1]):'')+'</p></div></header>'
       +'<ol class="lc69-steps">'+step(puz,"1. The pre-game MSPC puzzle","Before your first game: one fresh position, four questions.",'<a class="btn btn-primary btn-sm" href="#ranked">Start</a>')
       +step(slowToday.length>0,"2. Play one Rapid game","10 minutes or more. Run MSPC on every move. No blitz.",'<a class="btn btn-ghost btn-sm" href="#bot">Play here</a>')
-      +step(trims>0,"3. Trim the game","Find the move that cost you points and turn it into a Working Point.",'<a class="btn btn-ghost btn-sm" href="#trim">Trim</a>')+'</ol>'
-      +(fresh?'<p class="lc69-fresh">♟ A new game is in your library since your last Trim. <a href="#trim">Trim it now</a>.</p>':"");
+      +step(trims>0,"3. Review the game","Find the move that cost you points and turn it into a Working Point.",'<a class="btn btn-ghost btn-sm" href="#trim">Review</a>')+'</ol>'
+      +(fresh?'<p class="lc69-fresh">♟ A new game is in your library since your last review. <a href="#trim">Review it now</a>.</p>':"");
     const ref=v.firstElementChild;if(ref)v.insertBefore(c,ref.nextSibling&&ref.classList&&ref.classList.contains("lc56-instant-wrap")?ref.nextSibling:ref);else v.appendChild(c);
   }
 

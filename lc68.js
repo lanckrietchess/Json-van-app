@@ -107,7 +107,7 @@
       if(!L.sans.length){const f=g.moves()[0];if(f)g.move(f)}
       wr("lc68-trim",{pgn:g.pgn()+" *",at:Date.now()});
       location.hash="#trim";
-    }catch(e){say("This game could not be opened in Trim.","bad")}
+    }catch(e){say("This game could not be opened in the game review.","bad")}
   }
   function trimLoad(){
     const j=rd("lc68-trim",null);if(!j||!j.pgn||Date.now()-j.at>60000||route()!=="trim")return;

@@ -476,7 +476,7 @@
     const p=pts[0];
     const steps=[];
     if(p)steps.push("Open the course below and finish its first lesson. Your most urgent Working Point is “"+p.text+"”.");
-    else steps.push("Review one of your own games in Trim so the app can find your first Working Point.");
+    else steps.push("Review one of your own games in the game review so the app can find your first Working Point.");
     steps.push("Play ONE game against the “Weakness Challenger” (1 token): I will wait for the alarm signal on the board and test whether you punish it.");
     steps.push("Trim that game and write down, in one sentence, what should have warned you. That sentence is your next Working Point.");
     const sheet=openSheet({title:"Your training schedule",cls:"lc61-sheet",noFocus:true,html:

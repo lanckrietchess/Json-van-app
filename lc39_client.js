@@ -197,7 +197,7 @@ const LC39=(()=>{
   }
   const acct=site=>{let a=null;try{a=Elo.acct(site)}catch(e){}if(a&&a.user)return a;try{const p=App.profile||{},u=site==="lichess"?p.lichess_username:p.chess_com_username;if(u)return{user:String(u),site:site}}catch(e){}return a};   /* 9.25.0: the name from the first-run questions counts too */
   function libRows(list){
-    return list.map((g,i)=>'<button type="button" class="lc39-g is-'+g.res+'" data-lc39-game="'+i+'"><span class="lc39-gr">'+(g.res==="win"?"W":g.res==="draw"?"D":"L")+'</span><span class="lc39-gm"><b>vs '+E(g.opp)+(g.oppR?' ('+E(g.oppR)+')':'')+'</b><small>'+(g.color==="w"?"White":"Black")+' · '+E(g.tc||"")+' · '+new Date(g.t).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+'</small></span><span class="lc52-spark" data-lc52-spark></span><span class="lc39-gt">Trim</span></button>').join("");
+    return list.map((g,i)=>'<button type="button" class="lc39-g is-'+g.res+'" data-lc39-game="'+i+'"><span class="lc39-gr">'+(g.res==="win"?"W":g.res==="draw"?"D":"L")+'</span><span class="lc39-gm"><b>vs '+E(g.opp)+(g.oppR?' ('+E(g.oppR)+')':'')+'</b><small>'+(g.color==="w"?"White":"Black")+' · '+E(g.tc||"")+' · '+new Date(g.t).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+'</small></span><span class="lc52-spark" data-lc52-spark></span><span class="lc39-gt">Review</span></button>').join("");
   }
   function paintLibrary(route,view){
     if(route!=="trim")return;
@@ -208,7 +208,7 @@ const LC39=(()=>{
       imp.parentNode.insertBefore(card,imp);imp.open=false;
       const sm=Q("summary > span",imp);if(sm)sm.innerHTML=ic("file-import")+" Review one game (paste a PGN)";
       const sites=["chesscom","lichess"].filter(s=>acct(s));
-      if(!sites.length){card.innerHTML='<h2 class="lc39-hl">Trim your library</h2><p class="muted">Connect Chess.com or Lichess and your games appear here, ready to review with one tap.</p><a class="btn btn-primary" href="#ratings">Connect my account</a>';}
+      if(!sites.length){card.innerHTML='<h2 class="lc39-hl">Review your games</h2><p class="muted">Connect Chess.com or Lichess and your games appear here, ready to review with one tap.</p><a class="btn btn-primary" href="#ratings">Connect my account</a>';}
       else{
         let cur=sites[0],list=[];
         const paint=async force=>{
@@ -262,7 +262,7 @@ const LC39=(()=>{
       const done=()=>{autoVisit=true;seen[sig(g)]=Date.now();const ks=Object.keys(seen);if(ks.length>80)ks.sort((a,b)=>seen[a]-seen[b]).slice(0,ks.length-80).forEach(k=>{delete seen[k]});wr("lc39-auto",seen)};
       loadIntoTrim(view,g);
       let free=true;/* 9.87.0: the engine review is free and unlimited; deep coaching takes the token (LC118) */
-      if(!autoSaid){autoSaid=true;say(free?"Your newest game is on the board. The Trim review runs by itself.":"Your newest game is on the board. Tap Review this game when you are ready.","good")}
+      if(!autoSaid){autoSaid=true;say(free?"Your newest game is on the board. The game review runs by itself.":"Your newest game is on the board. Tap Review this game when you are ready.","good")}
       if(!free)return done();
       runAuto(view,1,done);
     }catch(e){}
@@ -366,7 +366,7 @@ const LC39=(()=>{
   const QUESTS=[
     {id:"mspc",label:"MSPC Wizard",route:"think",href:"#think",grp:"3t",do:"Answer one position: Move, Specifics, Priorities, Calculation.",auto:true},
     {id:"system",label:"Your MSPC System",route:"system",href:"#system",grp:"learn",do:"Look through your personal framework and its working points."},
-    {id:"trim",label:"Trim a game",route:"trim",href:"#trim",grp:"3t",do:"Pick a game from your library and open the review."},
+    {id:"trim",label:"Review a game",route:"trim",href:"#trim",grp:"3t",do:"Pick a game from your library and open the review."},
     {id:"bot",label:"Framework vs the bot",route:"bot",href:"#bot",grp:"learn",do:"Start a game and think before you move."},
     {id:"openings",label:"Opening repertoire",route:"openings",href:"#openings",grp:"3t",do:"Open a course and look at its first lesson."},
     {id:"middlegame",label:"Middlegame plans",route:"middlegame",href:"#middlegame",grp:"3t",do:"Open the first plan."},

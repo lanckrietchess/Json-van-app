@@ -106,7 +106,7 @@ const LC85=(()=>{
     let h='<div class="lc85-up">';
     if(label&&label!=="this feature")h+='<p class="lc85-kick">'+ic("lock")+" "+E(label)+(isVip?" is part of VIP.":" is part of Pro.")+"</p>";
     h+=soft?'<p class="lc85-lead">You are in your first days. Level 1 of everything stays free, so take your time. When you want the full system, it is one tap away.</p>'
-           :'<p class="lc85-lead">The full MSPC system: every repertoire, the Masterclass, the full Trim report and the 24/7 coach. Secure checkout with Stripe.</p>';
+           :'<p class="lc85-lead">The full MSPC system: every repertoire, the Masterclass, the full review and the 24/7 coach. Secure checkout with Stripe.</p>';
     h+='<div data-lc97-slot hidden></div>';   /* 9.62.0: LC97 fills a "Try Pro free" row while the trial is unused */
     h+='<div class="lc85-proof" data-lc85-proof hidden></div>';
     if(isVip&&!paid())h+=vipHTML(p)+'<p><button type="button" class="btn btn-quiet" data-lc173-open="vip_sheet">Or start with one month of Pro</button></p>';

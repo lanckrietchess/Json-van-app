@@ -106,7 +106,7 @@ const LC126=(()=>{
     return{v:1,at:Date.now(),k:k,wp:wp&&wp.text||LET[k],days:d,ch:ch||null,done:{},
       s:[{id:"A",title:"Think: "+(LET[k]||k),min:20,steps:["10 positions in the MSPC trainer, saying "+k+" out loud on every move","5 of your own mistakes (My Mistakes)"],href:"#think"},
          {id:"B",title:"Theory: "+(ch&&ch.title||"your opening"),min:25,steps:[ch?"The lesson "+ch.title+": learn, then train":"One chapter of your opening course","Your opening line where your last game left the course"],href:ch&&ch.href||"#openings"},
-         {id:"C",title:"Play and Trim",min:30,steps:["Pre-Game Focus, then one rapid game (10+ minutes)","Trim that game and fix its worst moment"],href:"#trim"}]};
+         {id:"C",title:"Play and review",min:30,steps:["Pre-Game Focus, then one rapid game (10+ minutes)","Trim that game and fix its worst moment"],href:"#trim"}]};
   }
   function sessionOn(plan,date){if(!plan||!plan.days)return null;const d=new Date(date||Date.now()).getDay(),i=plan.days.indexOf(d);return i<0?null:plan.s[i]}
   function planLine(plan){return plan&&plan.days?plan.days.map((d,i)=>DAYN[d]+" "+plan.s[i].title.split(":")[0]).join(", "):""}
@@ -451,7 +451,7 @@ const LC126=(()=>{
   function preGame(){
     const f=focusOf(),L=linked(),play=L.li&&!L.cc?"https://lichess.org/":"https://www.chess.com/play/online";
     try{openSheet({title:"Pre-Game Focus",cls:"lc126-sheet",noFocus:true,html:'<div class="lc126-pg1"><p class="lc126-k">'+ic("bullseye")+" One Working Point for this game</p><p><b>"+E(LET[f.k])+" ("+f.k+")</b>: "+E(f.wp)+'</p><p class="lc126-k">'+ic("bell")+" Your alarm signal</p><p>"+E(f.alarm)+'</p><p class="lc126-k">'+ic("brain")+" Your active thought, on every move</p><p class=\"lc126-q\">“"+E(f.thought)+"”</p>"
-      +'<div class="btn-row"><a class="btn btn-primary" href="'+play+'" target="_blank" rel="noopener" data-lc126="played">'+ic("chess-knight")+' Got it, play</a><button type="button" class="btn btn-ghost" data-close>Close</button></div><p class="small muted">After the game: Trim it here and check this one point first.</p></div>',
+      +'<div class="btn-row"><a class="btn btn-primary" href="'+play+'" target="_blank" rel="noopener" data-lc126="played">'+ic("chess-knight")+' Got it, play</a><button type="button" class="btn btn-ghost" data-close>Close</button></div><p class="small muted">After the game: Review it here and check this one point first.</p></div>',
       onMount(sh){sh.el.addEventListener("click",e=>{if(e.target.closest('[data-lc126="played"]'))ls.set("lc126-played",{at:Date.now(),k:f.k})})}})}catch(e){}
   }
   function homeHTML(){

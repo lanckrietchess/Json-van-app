@@ -145,7 +145,7 @@ const LC84=(()=>{
   function graduate(){
     put({step:"done",doneAt:Date.now()});
     const x=Q("#lc84-strip");if(x)x.remove();clearPulse();
-    levelSheet("Student road","You finished the Lanckriet Student road","Every part of the app is yours now. From here it is simple: Trim your games, train the leak it finds, and repeat. Your normal quests continue on the quest board.",'<a class="btn btn-primary" href="#quests" data-lc84-close>Open my quests</a>');
+    levelSheet("Student road","You finished the Lanckriet Student road","Every part of the app is yours now. From here it is simple: Review your games, train the leak it finds, and repeat. Your normal quests continue on the quest board.",'<a class="btn btn-primary" href="#quests" data-lc84-close>Open my quests</a>');
   }
 
   /* ---------- the one strip ---------- */

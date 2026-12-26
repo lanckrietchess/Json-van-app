@@ -56,7 +56,7 @@ const LC138=(()=>{
     "800-1200":"Stop giving material away and punish their loose pieces: your checks, captures and attacks (Priorities) on every move.",
     "1200-1600":"Plans and endgames: read the pawn structure (Specifics) and learn the basic rook and pawn endgames.",
     "1600-2000":"Calculation and structures: forcing lines to the end, and the middlegame plans of your openings.",
-    "2000-plus":"Precision: a deep repertoire and a Trim of every loss."};
+    "2000-plus":"Precision: a deep repertoire and a review of every loss."};
   const segOf=r=>{r=+r;if(!(r>0))return"";for(const s of SEGS)if(r<s[2])return s[0];return"2000-plus"};
   const segLabel=id=>(SEGS.filter(s=>s[0]===id)[0]||[0,""])[1];
   const round5=x=>Math.round(x/5)*5;
@@ -211,16 +211,16 @@ const LC138=(()=>{
   function weeks(k,ch,seg){
     const L=LETTER[k]||"Move";
     return[{w:1,title:"Think",text:"Say MSPC on every move, "+L+" out loud. 10 positions a day in the MSPC trainer and one slow game against the bot.",href:"#think",link:"MSPC trainer"},
-      {w:2,title:"Trim",text:"Two games a session, Trim both and interrogate the worst moment. Write down the Alarm Signal you missed.",href:"#trim",link:"Trim"},
+      {w:2,title:"Trim",text:"Two games a session, Review both and interrogate the worst moment. Write down the Alarm Signal you missed.",href:"#trim",link:"Trim"},
       {w:3,title:"Theory",text:ch&&ch.title?"The lesson “"+ch.title+"”: learn it, then train it. Plus the opening line where your games leave the course.":"One lesson for your leak, plus the opening line where your games leave the course.",href:ch&&ch.href||"#middlegame",link:ch&&ch.title?"Open the lesson":"Theory"},
-      {w:4,title:"Proof",text:"Play, Trim and compare: blunders and mistakes per game against week 1. "+(SEGFOCUS[seg]||""),href:"#progress",link:"My progress"}];
+      {w:4,title:"Proof",text:"Play, review and compare: blunders and mistakes per game against week 1. "+(SEGFOCUS[seg]||""),href:"#progress",link:"My progress"}];
   }
   /* the 3 sessions of a week (LC126's planFor when it is there) */
   function sessions(k,ch){
     try{if(typeof LC126!=="undefined"){const p=LC126._t.planFor({k:k,text:""},ch,[1,3,6]);if(p&&p.s)return p.s}}catch(e){}
     return[{id:"A",title:"Think: "+(LETTER[k]||k),min:20,steps:["10 positions in the MSPC trainer","5 of your own mistakes"],href:"#think"},
       {id:"B",title:"Theory: "+(ch&&ch.title||"your opening"),min:25,steps:["One lesson, learn then train"],href:ch&&ch.href||"#openings"},
-      {id:"C",title:"Play and Trim",min:30,steps:["One rapid game (10+ minutes)","Trim it and fix its worst moment"],href:"#trim"}];
+      {id:"C",title:"Play and review",min:30,steps:["One rapid game (10+ minutes)","Review it and fix its worst moment"],href:"#trim"}];
   }
   /* the offer card's clock: "59:12" while it runs, "" when the hour is over */
   function timerText(ms){if(!(ms>0))return"";const s=Math.ceil(ms/1000),m=Math.floor(s/60),r=s%60;return(m<10?"0":"")+m+":"+(r<10?"0":"")+r}

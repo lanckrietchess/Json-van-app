@@ -27,7 +27,7 @@ const LC56=(()=>{
     "If you are doubting a move, you have not thought long enough.",
     "Nothing is forced? Improve your worst piece.",
     "A clean line builds your combo. One slip and it resets: stay sharp.",
-    "Do not guess why you lose. Trim the game and find the pattern."
+    "Do not guess why you lose. Review the game and find the pattern."
   ];
   const tip=()=>TIPS[Math.floor(Math.random()*TIPS.length)];
 
@@ -220,7 +220,7 @@ const LC56=(()=>{
       loadFen(fen);
       say("Board loaded. "+(fen.split(" ")[1]==="w"?"White":"Black")+" to move; use the arrows or flip the board if that is wrong.","ok");
     }catch(e){
-      say(e&&e.name==="AbortError"?"That took too long. Try again.":(e&&e.message==="no-trim")?"Open the Trim page to scan a board.":BAD,"err");
+      say(e&&e.name==="AbortError"?"That took too long. Try again.":(e&&e.message==="no-trim")?"Open the review page to scan a board.":BAD,"err");
     }finally{busy=false;overlay(false)}
   }
 

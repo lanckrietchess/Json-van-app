@@ -2295,6 +2295,25 @@ EXPECT['r9134'] = [re.escape(x) for x in [
   'ERRORS 0',
 ]]
 # r9135 (9.132.0, LC186): one link, the app does the rest, the first month at the end of it; paying without an account; the Review link page with both ways
+EXPECT['r9139'] = [   # 9.138.0 (LC191): a fair price per country, pause, all the money back, a month for a month
+  r"F1 India \[the price, then the price, the normal one is not used, why\]: \[True, True, False, 'Your price in India\. What Pro costs follows what things cost where you live\.'\]",
+  r"F2 the words he agrees to and what is sent \[both prices in the words, the prices, the country with its signature\]: \[True, 349, 1349, \{'c': 'IN', 'sig': 'a1b2c3d4e5f6a7b8c9d0e1f2'\}\]",
+  r"F3 Germany: the normal price, not a word about it: \[True, False\]",
+  r"F4 the year follows the country \[69\.99 instead of 199\.50\]: \[True, False\]",
+  r"P1 Manage subscription \[the choices\]: Cancel subscription,Pause,Get my money back,Card and invoices",
+  r"P2 a pause says what happens first \[closes, no payment, the days stay, how long\]: \[True, True, True, '2 weeks,4 weeks,8 weeks,3 months'\]",
+  r"P3 paused \[sent, the page says until when and when the next payment is, one button to go on\]: \[\[\{'op': 'pause', 'id': 'sub_1', 'weeks': 4\}\], True, 'Continue now,Get my money back,Card and invoices'\]",
+  r"P4 during a pause the account says it, and nothing is sold \[until when, the days, what the offer thinks\]: \[True, True, 'member'\]",
+  r"P5 going on earlier \[sent, back to the normal choices\]: \[\['pause', 'unpause'\], True\]",
+  r"P6 all the money back asks once more \[shown, the amount, what stops, the pause block is closed, nothing sent yet\]: \[True, True, True, False, 0\]",
+  r"P7 done \[sent with the second yes and the reason, what they read\]: \[\[\{'confirm': True, 'reason': 'No time to train', 'id': 'sub_1'\}\], True\]",
+  r"P8 after the 14 days, with twenty pause days left \[no money-back button, only two weeks, a no in plain words\]: \[False, '2 weeks', True\]",
+  r"P9 cancelling offers the pause once, quietly: True",
+  r"G1 Refer a Friend \[the title, the link on the own address, how many, no word about ten percent\]: \[True, 'https://lanckrietchess\.com/\?ref=kab12cd', True, False\]",
+  r"N1 nothing sideways on 320 px, also not in the sheet: \[\[\], True\]",
+  r"N2 app\.html has the same four modules: \[True, True, True, True\]",
+  r"ERRORS 0",
+]
 EXPECT['r9138'] = [   # 9.135.0: today's session, the calm pages, one step at a time
   "S1\\ the\\ start\\ page\\ \\[hello,\\ this\\ week,\\ the\\ three\\ parts,\\ one\\ button,\\ no\\ banner\\ above\\ it\\]:\\ \\['Good\\ morning,\\ Anna',\\ '0\\ of\\ 3\\ this\\ week',\\ 'Think,Theory,Trim',\\ 'Start\\ today’s\\ session',\\ True\\]",
   'S1b\\ one\\ thing\\ to\\ do\\ on\\ the\\ first\\ screen\\ \\[filled\\ buttons,\\ sideways\\]:\\ \\[1,\\ 0\\]',
