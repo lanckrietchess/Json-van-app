@@ -4076,6 +4076,21 @@
     "intro": "1...c6 against 1.d4 as well: the Slav triangle, the Meran and Moscow plans, and a calm answer to the London."
    },
    {
+    "name": "London System",
+    "side": "w",
+    "intro": "A small course for who wants one set-up with White: 1.d4 and 2.Bf4, then e3, Nf3, c3, Nbd2 and Bd3. The bishop comes out first, and most games get the same plan: a knight on e5 and the kingside."
+   },
+   {
+    "name": "Bird's Opening",
+    "side": "w",
+    "intro": "A small course for who likes to surprise: 1.f4. The pawn on f4 watches e5, the bishop goes to b2, and your knight wants the square e5. Rare below 1800, so you know the positions better than he does."
+   },
+   {
+    "name": "Dutch Defence",
+    "side": "b",
+    "intro": "A small course against 1.d4 for who wants to attack with Black: 1...f5, then ...Nf6, ...g6, ...Bg7, castle and ...d6. The move you play for is ...e5."
+   },
+   {
     "name": "Colle Model Games",
     "side": "w",
     "intro": "Complete model games that reach your Colle-Koltanowski positions, grouped by the branch of the tree they follow. Play through each game once, then read the notes."
@@ -120376,6 +120391,5620 @@
        "l": 4
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "london-d5-bf4",
+   "title": "1.d4 d5 2.Bf4",
+   "group": "London System",
+   "side": "w",
+   "path": "1.d4 d5 2.Bf4",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "d4",
+     "c": [
+      {
+       "m": "d5",
+       "c": [
+        {
+         "m": "Bf4",
+         "n": [
+          "The set-up is the same in almost every game: bishop to f4, pawns on e3 and c3, knights on f3 and d2, the other bishop on d3, and castle. The bishop is out before the pawn chain closes behind it."
+         ],
+         "c": [
+          {
+           "m": "Nc6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It supports the pawn on d4."
+             ],
+             "c": [
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bg4",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "e6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bd6",
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "n": [
+                              "It develops the bishop and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 3
+                  },
+                  {
+                   "m": "e6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bd6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxf4",
+                           "c": [
+                            {
+                             "m": "exf4",
+                             "n": [
+                              "It takes back on f4. Stockfish says: you are a little better (+0.6). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 3
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "m": "Bf5",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "e6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bd6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxf4",
+                           "c": [
+                            {
+                             "m": "exf4",
+                             "n": [
+                              "It takes back on f4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 3
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "Nf6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "e6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "Bxf4",
+                       "c": [
+                        {
+                         "m": "exf4",
+                         "n": [
+                          "It takes back on f4."
+                         ],
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 3
+                  },
+                  {
+                   "m": "c5",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bd6",
+                           "c": [
+                            {
+                             "m": "Bg3",
+                             "n": [
+                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "m": "Bf5",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "e6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "Bd6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxf4",
+                           "c": [
+                            {
+                             "m": "exf4",
+                             "n": [
+                              "It takes back on f4. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "e6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bd6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bxf4",
+                   "c": [
+                    {
+                     "m": "exf4",
+                     "n": [
+                      "It takes back on f4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nf6",
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 4
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "Bxf4",
+                       "c": [
+                        {
+                         "m": "exf4",
+                         "n": [
+                          "It takes back on f4."
+                         ],
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "c5",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bd6",
+                           "c": [
+                            {
+                             "m": "Bg3",
+                             "n": [
+                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "london-nf6-bf4",
+   "title": "1.d4 Nf6 2.Bf4",
+   "group": "London System",
+   "side": "w",
+   "path": "1.d4 Nf6 2.Bf4",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "d4",
+     "c": [
+      {
+       "m": "Nf6",
+       "c": [
+        {
+         "m": "Bf4",
+         "n": [
+          "The set-up is the same in almost every game: bishop to f4, pawns on e3 and c3, knights on f3 and d2, the other bishop on d3, and castle. The bishop is out before the pawn chain closes behind it."
+         ],
+         "c": [
+          {
+           "m": "g6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bg7",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "O-O",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "d6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nbd7",
+                           "c": [
+                            {
+                             "m": "Bg3",
+                             "n": [
+                              "Stockfish says: equal (+0.1). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ],
+                           "l": 4
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 3
+                  },
+                  {
+                   "m": "d6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nbd7",
+                           "c": [
+                            {
+                             "m": "Bg3",
+                             "n": [
+                              "Stockfish says: equal (+0.1). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 3
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "d5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "e6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "Bxf4",
+                       "c": [
+                        {
+                         "m": "exf4",
+                         "n": [
+                          "It takes back on f4."
+                         ],
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "c5",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bd6",
+                           "c": [
+                            {
+                             "m": "Bg3",
+                             "n": [
+                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "Bf5",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "e6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "Bd6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxf4",
+                           "c": [
+                            {
+                             "m": "exf4",
+                             "n": [
+                              "It takes back on f4. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "e6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "d5",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "Bxf4",
+                       "c": [
+                        {
+                         "m": "exf4",
+                         "n": [
+                          "It takes back on f4."
+                         ],
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "c5",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bd6",
+                           "c": [
+                            {
+                             "m": "Bg3",
+                             "n": [
+                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "london-e5-dxe5",
+   "title": "1.d4 e5 2.dxe5",
+   "group": "London System",
+   "side": "w",
+   "path": "1.d4 e5 2.dxe5",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "d4",
+     "c": [
+      {
+       "m": "e5",
+       "c": [
+        {
+         "m": "dxe5",
+         "n": [
+          "The set-up is the same in almost every game: bishop to f4, pawns on e3 and c3, knights on f3 and d2, the other bishop on d3, and castle. It takes the pawn on e5."
+         ],
+         "c": [
+          {
+           "m": "Nc6",
+           "c": [
+            {
+             "m": "Nf3",
+             "n": [
+              "It protects the pawn on e5."
+             ],
+             "c": [
+              {
+               "m": "Qe7",
+               "c": [
+                {
+                 "m": "Bf4",
+                 "n": [
+                  "The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.7)."
+                 ],
+                 "c": [
+                  {
+                   "m": "Qb4+",
+                   "c": [
+                    {
+                     "m": "Bd2",
+                     "n": [
+                      "The bishop was attacked, and here it is safe. It blocks the check. Stockfish says: you are clearly better (+1.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qxb2",
+                       "c": [
+                        {
+                         "m": "Nc3",
+                         "n": [
+                          "It takes care of the rook on a1. Stockfish says: you are clearly better (+2.0)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bb4",
+                           "c": [
+                            {
+                             "m": "Rb1",
+                             "n": [
+                              "It attacks the queen on b2. The rook looks down the half-open b-file. Stockfish says: you are clearly better (+2.0)."
+                             ],
+                             "c": [
+                              {
+                               "m": "Qa3",
+                               "c": [
+                                {
+                                 "m": "Rb3",
+                                 "n": [
+                                  "It attacks the queen on a3. The rook looks down the half-open b-file. Stockfish says: you are clearly better (+1.9)."
+                                 ]
+                                }
+                               ]
+                              }
+                             ]
+                            }
+                           ],
+                           "l": 4
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "d6",
+           "c": [
+            {
+             "m": "Nf3",
+             "n": [
+              "It protects the pawn on e5."
+             ],
+             "c": [
+              {
+               "m": "Nc6",
+               "c": [
+                {
+                 "m": "Bg5",
+                 "n": [
+                  "It attacks the queen on d8. The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.5)."
+                 ],
+                 "c": [
+                  {
+                   "m": "f6",
+                   "c": [
+                    {
+                     "m": "exf6",
+                     "n": [
+                      "It takes the pawn on f6. It takes care of the bishop on g5. Stockfish says: you are clearly better (+1.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nxf6",
+                       "c": [
+                        {
+                         "m": "e3",
+                         "n": [
+                          "It opens the diagonal for the bishop on f1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bg4",
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "n": [
+                              "It develops the bishop and keeps an eye on e4. Stockfish says: you are clearly better (+1.6). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "m": "Be7",
+                   "c": [
+                    {
+                     "m": "Bxe7",
+                     "n": [
+                      "It trades the bishops on e7. Stockfish says: you are clearly better (+1.7)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qxe7",
+                       "c": [
+                        {
+                         "m": "exd6",
+                         "n": [
+                          "It takes the pawn on d6. The pawn kicks the queen on e7. Stockfish says: you are clearly better (+1.6)."
+                         ],
+                         "c": [
+                          {
+                           "m": "cxd6",
+                           "c": [
+                            {
+                             "m": "e3",
+                             "n": [
+                              "It opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+1.6)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "h3",
+                 "n": [
+                  "The pawn kicks the bishop on g4. Stockfish says: you are clearly better (+1.6)."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bxf3",
+                   "c": [
+                    {
+                     "m": "exf3",
+                     "n": [
+                      "It takes back on f3. Stockfish says: you are clearly better (+1.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "exd6",
+                         "n": [
+                          "It takes the pawn on d6. Stockfish says: you are clearly better (+1.6)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxd6",
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "n": [
+                              "It develops the bishop and keeps an eye on e4. Stockfish says: you are a little better (+1.5)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "m": "Bh5",
+                   "c": [
+                    {
+                     "m": "Bf4",
+                     "n": [
+                      "The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "g4",
+                         "n": [
+                          "The pawn kicks the bishop on h5. Stockfish says: you are clearly better (+1.6)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bg6",
+                           "c": [
+                            {
+                             "m": "Nc3",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4 and d5. Stockfish says: you are clearly better (+1.7)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 5
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "Bc5",
+           "c": [
+            {
+             "m": "Bf4",
+             "n": [
+              "The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.6)."
+             ],
+             "c": [
+              {
+               "m": "d6",
+               "c": [
+                {
+                 "m": "e3",
+                 "n": [
+                  "It opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+2.0)."
+                 ],
+                 "c": [
+                  {
+                   "m": "Ne7",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It develops the knight and keeps an eye on d4 and e5. Stockfish says: you are clearly better (+1.8)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nbc6",
+                       "c": [
+                        {
+                         "m": "exd6",
+                         "n": [
+                          "It takes the pawn on d6. The pawn kicks the knight on e7. Stockfish says: you are clearly better (+1.9)."
+                         ],
+                         "c": [
+                          {
+                           "m": "cxd6",
+                           "c": [
+                            {
+                             "m": "c3",
+                             "n": [
+                              "Stockfish says: you are clearly better (+2.0). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Nc6",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It develops the knight and keeps an eye on d4 and e5. Stockfish says: you are clearly better (+2.0)."
+                     ],
+                     "c": [
+                      {
+                       "m": "dxe5",
+                       "c": [
+                        {
+                         "m": "Qxd8+",
+                         "n": [
+                          "It takes the queen on d8, with check. Stockfish says: you are clearly better (+2.2)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nxd8",
+                           "c": [
+                            {
+                             "m": "Bxe5",
+                             "n": [
+                              "It takes the pawn on e5. It attacks the pawn on g7, which has no guard. Stockfish says: you are clearly better (+2.2). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Qh4",
+               "c": [
+                {
+                 "m": "e3",
+                 "n": [
+                  "3...Qh4 is a mistake, but 6 in 100 players play it here. It protects the bishop on f4. Stockfish says: you are clearly better (+3.0)."
+                 ],
+                 "c": [
+                  {
+                   "m": "g5",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It attacks the queen on h4. Stockfish says: you are winning (+3.9)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qg4",
+                       "c": [
+                        {
+                         "m": "h3",
+                         "n": [
+                          "The pawn kicks the queen on g4. Stockfish says: you are winning (+4.6)."
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Ne7",
+                   "c": [
+                    {
+                     "m": "g3",
+                     "n": [
+                      "4...Ne7 is a mistake, but 8 in 100 players play it here. The pawn kicks the queen on h4. Stockfish says: you are winning (+5.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "g5",
+                       "c": [
+                        {
+                         "m": "gxh4",
+                         "n": [
+                          "It takes the queen on h4. Stockfish says: you are winning (+5.6)."
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "m": "f6",
+                   "c": [
+                    {
+                     "m": "g3",
+                     "n": [
+                      "4...f6 is a mistake, but 7 in 100 players play it here. The pawn kicks the queen on h4. Stockfish says: you are winning (+6.0)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qxf4",
+                       "c": [
+                        {
+                         "m": "gxf4",
+                         "n": [
+                          "It takes back on f4, toward the centre. It protects the pawn on e5. Stockfish says: you are winning (+5.8)."
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "l": 3
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "london-other",
+   "title": "1.d4 (...e6, ...g6)",
+   "group": "London System",
+   "side": "w",
+   "path": "1.d4 {e6, g6}",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "d4",
+     "c": [
+      {
+       "m": "e6",
+       "c": [
+        {
+         "m": "Bf4",
+         "n": [
+          "The set-up is the same in almost every game: bishop to f4, pawns on e3 and c3, knights on f3 and d2, the other bishop on d3, and castle. The bishop is out before the pawn chain closes behind it."
+         ],
+         "c": [
+          {
+           "m": "d5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bd6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bxf4",
+                   "c": [
+                    {
+                     "m": "exf4",
+                     "n": [
+                      "It takes back on f4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nf6",
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "Bxf4",
+                       "c": [
+                        {
+                         "m": "exf4",
+                         "n": [
+                          "It takes back on f4."
+                         ],
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "c5",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "n": [
+                      "It supports the pawn on d4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bd6",
+                           "c": [
+                            {
+                             "m": "Bg3",
+                             "n": [
+                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "c5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It supports the pawn on d4."
+             ],
+             "c": [
+              {
+               "m": "cxd4",
+               "c": [
+                {
+                 "m": "exd4",
+                 "n": [
+                  "It takes back on d4."
+                 ],
+                 "c": [
+                  {
+                   "m": "Nc6",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It develops the knight and keeps an eye on d4 and e5."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nf6",
+                       "c": [
+                        {
+                         "m": "c3",
+                         "n": [
+                          "It supports the pawn on d4."
+                         ],
+                         "c": [
+                          {
+                           "m": "d5",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.4). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ],
+           "l": 3
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "m": "g6",
+       "c": [
+        {
+         "m": "Bf4",
+         "n": [
+          "The set-up is the same in almost every game: bishop to f4, pawns on e3 and c3, knights on f3 and d2, the other bishop on d3, and castle. The bishop is out before the pawn chain closes behind it."
+         ],
+         "c": [
+          {
+           "m": "Bg7",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It supports the pawn on d4."
+             ],
+             "c": [
+              {
+               "m": "d6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Nf6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nbd7",
+                           "c": [
+                            {
+                             "m": "h3",
+                             "n": [
+                              "It takes g4 away from their pieces. Stockfish says: equal (+0.1). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "Nf3",
+                 "n": [
+                  "It develops the knight and keeps an eye on d4 and e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "O-O",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "d6",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nbd7",
+                           "c": [
+                            {
+                             "m": "h3",
+                             "n": [
+                              "It takes g4 away from their pieces. Stockfish says: equal (+0.1). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "m": "d6",
+                   "c": [
+                    {
+                     "m": "c3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nbd7",
+                           "c": [
+                            {
+                             "m": "h3",
+                             "n": [
+                              "It takes g4 away from their pieces. Stockfish says: equal (+0.1). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "bird-d5-nf3",
+   "title": "1.f4 d5 2.Nf3",
+   "group": "Bird's Opening",
+   "side": "w",
+   "path": "1.f4 d5 2.Nf3",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "f4",
+     "c": [
+      {
+       "m": "d5",
+       "c": [
+        {
+         "m": "Nf3",
+         "n": [
+          "The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5. It develops the knight and keeps an eye on d4 and e5."
+         ],
+         "c": [
+          {
+           "m": "Nc6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "a6",
+                   "c": [
+                    {
+                     "m": "Bxc6+",
+                     "n": [
+                      "It takes the knight on c6, with check."
+                     ],
+                     "c": [
+                      {
+                       "m": "bxc6",
+                       "c": [
+                        {
+                         "m": "b3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nf6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: you are a little better (+0.5). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5."
+                             ],
+                             "c": [
+                              {
+                               "m": "e6",
+                               "c": [
+                                {
+                                 "m": "Ne5",
+                                 "n": [
+                                  "Stockfish says: equal (+0.2)."
+                                 ]
+                                }
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "c5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Nc6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "n": [
+                              "The king is safe now, and the rook joins the game."
+                             ],
+                             "c": [
+                              {
+                               "m": "Nf6",
+                               "c": [
+                                {
+                                 "m": "Bb2",
+                                 "n": [
+                                  "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                                 ]
+                                }
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 3
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "Nf6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "h3",
+                 "n": [
+                  "The pawn kicks the bishop on g4."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bxf3",
+                   "c": [
+                    {
+                     "m": "Qxf3",
+                     "n": [
+                      "It takes back on f3."
+                     ],
+                     "c": [
+                      {
+                       "m": "e6",
+                       "c": [
+                        {
+                         "m": "d3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nc6",
+                           "c": [
+                            {
+                             "m": "Be2",
+                             "n": [
+                              "It develops the bishop. Stockfish says: equal (-0.1)."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "Bh5",
+                   "c": [
+                    {
+                     "m": "g4",
+                     "n": [
+                      "4...Bh5 is a mistake, but 24 in 100 players play it here. The pawn kicks the bishop on h5. Stockfish says: you are clearly better (+2.3)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bg6",
+                       "c": [
+                        {
+                         "m": "f5",
+                         "n": [
+                          "The pawn kicks the bishop on g6. Stockfish says: you are clearly better (+2.4)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxf5",
+                           "c": [
+                            {
+                             "m": "gxf5",
+                             "n": [
+                              "It takes back on f5, toward the centre. Stockfish says: you are clearly better (+2.9). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      },
+                      {
+                       "m": "Bxg4",
+                       "c": [
+                        {
+                         "m": "hxg4",
+                         "n": [
+                          "5...Bxg4 is a mistake, but 10 in 100 players play it here. It takes back on g4, toward the centre. Stockfish says: you are winning (+3.9)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nxg4",
+                           "c": [
+                            {
+                             "m": "b3",
+                             "n": [
+                              "It opens the diagonal for the bishop on c1. Stockfish says: you are winning (+3.9)."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "Nc6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "bird-e5-fxe5",
+   "title": "1.f4 e5 2.fxe5",
+   "group": "Bird's Opening",
+   "side": "w",
+   "path": "1.f4 e5 2.fxe5",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "f4",
+     "c": [
+      {
+       "m": "e5",
+       "c": [
+        {
+         "m": "fxe5",
+         "n": [
+          "The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5. It takes the pawn on e5."
+         ],
+         "c": [
+          {
+           "m": "d6",
+           "c": [
+            {
+             "m": "Nf3",
+             "n": [
+              "It protects the pawn on e5."
+             ],
+             "c": [
+              {
+               "m": "dxe5",
+               "c": [
+                {
+                 "m": "Nxe5",
+                 "n": [
+                  "It takes back on e5."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd6",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "The knight was attacked, and here it is safe."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bg4",
+                       "c": [
+                        {
+                         "m": "e3",
+                         "n": [
+                          "It opens the diagonal for the bishop on f1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nc6",
+                           "c": [
+                            {
+                             "m": "Bb5",
+                             "n": [
+                              "It pins the knight on c6 to the king. Stockfish says: you are a little better (+0.8). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          },
+                          {
+                           "m": "Bxf3",
+                           "c": [
+                            {
+                             "m": "Qxf3",
+                             "n": [
+                              "6...Bxf3 is a mistake, but 23 in 100 players play it here. It takes back on f3. It attacks the pawn on b7, which has no guard. Stockfish says: you are clearly better (+2.2)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "Nc6",
+               "c": [
+                {
+                 "m": "exd6",
+                 "n": [
+                  "It takes the pawn on d6."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bxd6",
+                   "c": [
+                    {
+                     "m": "Nc3",
+                     "n": [
+                      "It develops the knight and keeps an eye on e4 and d5."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nf6",
+                       "c": [
+                        {
+                         "m": "e3",
+                         "n": [
+                          "It opens the diagonal for the bishop on f1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bg4",
+                           "c": [
+                            {
+                             "m": "Bb5",
+                             "n": [
+                              "It pins the knight on c6 to the king. Stockfish says: you are a little better (+0.7). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "Nc6",
+           "c": [
+            {
+             "m": "Nf3",
+             "n": [
+              "It protects the pawn on e5."
+             ],
+             "c": [
+              {
+               "m": "d6",
+               "c": [
+                {
+                 "m": "exd6",
+                 "n": [
+                  "It takes the pawn on d6."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bxd6",
+                   "c": [
+                    {
+                     "m": "Nc3",
+                     "n": [
+                      "It develops the knight and keeps an eye on e4 and d5."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nf6",
+                       "c": [
+                        {
+                         "m": "e3",
+                         "n": [
+                          "It opens the diagonal for the bishop on f1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bg4",
+                           "c": [
+                            {
+                             "m": "Bb5",
+                             "n": [
+                              "It pins the knight on c6 to the king. Stockfish says: you are a little better (+0.7). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Bc5",
+               "c": [
+                {
+                 "m": "e3",
+                 "n": [
+                  "It opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+1.7)."
+                 ],
+                 "c": [
+                  {
+                   "m": "d6",
+                   "c": [
+                    {
+                     "m": "d4",
+                     "n": [
+                      "The pawn kicks the bishop on c5. It supports the pawn on e5. Stockfish says: you are clearly better (+1.7)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bb6",
+                       "c": [
+                        {
+                         "m": "Bb5",
+                         "n": [
+                          "It pins the knight on c6 to the king. Stockfish says: you are clearly better (+1.7)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bd7",
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "n": [
+                              "The king is safe now, and the rook joins the game. Stockfish says: you are clearly better (+1.8)."
+                             ]
+                            }
+                           ]
+                          },
+                          {
+                           "m": "Ne7",
+                           "c": [
+                            {
+                             "m": "d5",
+                             "n": [
+                              "6...Ne7 is a mistake, but 10 in 100 players play it here. The pawn kicks the knight on c6. Stockfish says: you are winning (+3.3)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Nge7",
+                   "c": [
+                    {
+                     "m": "d4",
+                     "n": [
+                      "The pawn kicks the bishop on c5. It supports the pawn on e5. Stockfish says: you are clearly better (+2.0)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bb6",
+                       "c": [
+                        {
+                         "m": "c4",
+                         "n": [
+                          "Stockfish says: you are clearly better (+2.0)."
+                         ],
+                         "c": [
+                          {
+                           "m": "a6",
+                           "c": [
+                            {
+                             "m": "Be2",
+                             "n": [
+                              "It develops the bishop. Stockfish says: you are clearly better (+2.1)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Qe7",
+               "c": [
+                {
+                 "m": "d4",
+                 "n": [
+                  "3...Qe7 is a mistake, but 20 in 100 players play it here. It supports the pawn on e5. It takes its share of the centre. Stockfish says: you are clearly better (+2.3)."
+                 ],
+                 "c": [
+                  {
+                   "m": "d6",
+                   "c": [
+                    {
+                     "m": "exd6",
+                     "n": [
+                      "It takes the pawn on d6. Stockfish says: you are clearly better (+2.2)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qxd6",
+                       "c": [
+                        {
+                         "m": "e4",
+                         "n": [
+                          "It takes its share of the centre. It also opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+2.4)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bg4",
+                           "c": [
+                            {
+                             "m": "c3",
+                             "n": [
+                              "It supports the pawn on d4. Stockfish says: you are clearly better (+2.5). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Qb4+",
+                   "c": [
+                    {
+                     "m": "Nc3",
+                     "n": [
+                      "4...Qb4+ is a mistake, but 24 in 100 players play it here. It blocks the check. Stockfish says: you are winning (+3.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "d6",
+                       "c": [
+                        {
+                         "m": "a3",
+                         "n": [
+                          "The pawn kicks the queen on b4. Stockfish says: you are winning (+4.1)."
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      },
+                      {
+                       "m": "Nxd4",
+                       "c": [
+                        {
+                         "m": "Qxd4",
+                         "n": [
+                          "5...Nxd4 is a mistake, but 11 in 100 players play it here. It takes back on d4. Stockfish says: you are winning (+5.4)."
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "l": 3
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "bird-nf6-nf3",
+   "title": "1.f4 Nf6 2.Nf3",
+   "group": "Bird's Opening",
+   "side": "w",
+   "path": "1.f4 Nf6 2.Nf3",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "f4",
+     "c": [
+      {
+       "m": "Nf6",
+       "c": [
+        {
+         "m": "Nf3",
+         "n": [
+          "The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5. It develops the knight and keeps an eye on d4 and e5."
+         ],
+         "c": [
+          {
+           "m": "g6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bg7",
+               "c": [
+                {
+                 "m": "b3",
+                 "n": [
+                  "It opens the diagonal for the bishop on c1."
+                 ],
+                 "c": [
+                  {
+                   "m": "O-O",
+                   "c": [
+                    {
+                     "m": "Bb2",
+                     "n": [
+                      "It develops the bishop and keeps an eye on d4 and e5."
+                     ],
+                     "c": [
+                      {
+                       "m": "d6",
+                       "c": [
+                        {
+                         "m": "Be2",
+                         "n": [
+                          "It develops the bishop."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nc6",
+                           "c": [
+                            {
+                             "m": "Bb5",
+                             "n": [
+                              "Stockfish says: equal (-0.4)."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "d5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "h3",
+                 "n": [
+                  "The pawn kicks the bishop on g4."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bxf3",
+                   "c": [
+                    {
+                     "m": "Qxf3",
+                     "n": [
+                      "It takes back on f3."
+                     ],
+                     "c": [
+                      {
+                       "m": "e6",
+                       "c": [
+                        {
+                         "m": "d3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nc6",
+                           "c": [
+                            {
+                             "m": "Be2",
+                             "n": [
+                              "It develops the bishop. Stockfish says: equal (-0.1)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Bh5",
+                   "c": [
+                    {
+                     "m": "g4",
+                     "n": [
+                      "4...Bh5 is a mistake, but 24 in 100 players play it here. The pawn kicks the bishop on h5. Stockfish says: you are clearly better (+2.3)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bg6",
+                       "c": [
+                        {
+                         "m": "f5",
+                         "n": [
+                          "The pawn kicks the bishop on g6. Stockfish says: you are clearly better (+2.4)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxf5",
+                           "c": [
+                            {
+                             "m": "gxf5",
+                             "n": [
+                              "It takes back on f5, toward the centre. Stockfish says: you are clearly better (+2.9). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      },
+                      {
+                       "m": "Bxg4",
+                       "c": [
+                        {
+                         "m": "hxg4",
+                         "n": [
+                          "5...Bxg4 is a mistake, but 10 in 100 players play it here. It takes back on g4, toward the centre. Stockfish says: you are winning (+3.9)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nxg4",
+                           "c": [
+                            {
+                             "m": "b3",
+                             "n": [
+                              "It opens the diagonal for the bishop on c1. Stockfish says: you are winning (+3.9)."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Nc6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 5
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "e6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "d5",
+               "c": [
+                {
+                 "m": "b3",
+                 "n": [
+                  "It opens the diagonal for the bishop on c1."
+                 ],
+                 "c": [
+                  {
+                   "m": "c5",
+                   "c": [
+                    {
+                     "m": "Bb5+",
+                     "n": [
+                      "It gives check, so Black has to answer first."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bd7",
+                       "c": [
+                        {
+                         "m": "a4",
+                         "n": [
+                          "It protects the bishop on b5."
+                         ],
+                         "c": [
+                          {
+                           "m": "a6",
+                           "c": [
+                            {
+                             "m": "Be2",
+                             "n": [
+                              "The bishop was attacked, and here it is safe. Stockfish says: equal (-0.5). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Be7",
+                   "c": [
+                    {
+                     "m": "Bb5+",
+                     "n": [
+                      "It gives check, so Black has to answer first."
+                     ],
+                     "c": [
+                      {
+                       "m": "c6",
+                       "c": [
+                        {
+                         "m": "Be2",
+                         "n": [
+                          "The bishop was attacked, and here it is safe."
+                         ],
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ],
+           "l": 3
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "bird-nc6-nf3",
+   "title": "1.f4 Nc6 2.Nf3",
+   "group": "Bird's Opening",
+   "side": "w",
+   "path": "1.f4 Nc6 2.Nf3",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "f4",
+     "c": [
+      {
+       "m": "Nc6",
+       "c": [
+        {
+         "m": "Nf3",
+         "n": [
+          "The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5. It develops the knight and keeps an eye on d4 and e5."
+         ],
+         "c": [
+          {
+           "m": "d5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "a6",
+                   "c": [
+                    {
+                     "m": "Bxc6+",
+                     "n": [
+                      "It takes the knight on c6, with check."
+                     ],
+                     "c": [
+                      {
+                       "m": "bxc6",
+                       "c": [
+                        {
+                         "m": "b3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nf6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: you are a little better (+0.5). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "Nf6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "d5",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "d6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "O-O",
+                     "n": [
+                      "The king is safe now, and the rook joins the game."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "b3",
+                             "n": [
+                              "It opens the diagonal for the bishop on c1. Stockfish says: equal (-0.0)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "d6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "e5",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "Nc3",
+                     "n": [
+                      "It develops the knight and keeps an eye on e4 and d5."
+                     ],
+                     "c": [
+                      {
+                       "m": "exf4",
+                       "c": [
+                        {
+                         "m": "O-O",
+                         "n": [
+                          "The king is safe now, and the rook joins the game."
+                         ],
+                         "c": [
+                          {
+                           "m": "fxe3",
+                           "c": [
+                            {
+                             "m": "d4",
+                             "n": [
+                              "It takes its share of the centre. It also opens the diagonal for the bishop on c1. Stockfish says: equal (-0.2)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "exf4",
+                   "c": [
+                    {
+                     "m": "exf4",
+                     "n": [
+                      "It takes back on f4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bd7",
+                       "c": [
+                        {
+                         "m": "O-O",
+                         "n": [
+                          "The king is safe now, and the rook joins the game."
+                         ],
+                         "c": [
+                          {
+                           "m": "Be7",
+                           "c": [
+                            {
+                             "m": "d4",
+                             "n": [
+                              "It takes its share of the centre. It also opens the diagonal for the bishop on c1. Stockfish says: equal (+0.2)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "a6",
+                   "c": [
+                    {
+                     "m": "Bxc6+",
+                     "n": [
+                      "It takes the knight on c6, with check."
+                     ],
+                     "c": [
+                      {
+                       "m": "bxc6",
+                       "c": [
+                        {
+                         "m": "Nc3",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4 and d5."
+                         ],
+                         "c": [
+                          {
+                           "m": "e5",
+                           "c": [
+                            {
+                             "m": "h3",
+                             "n": [
+                              "The pawn kicks the bishop on g4. Stockfish says: you are a little better (+0.6)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 5
+              }
+             ]
+            }
+           ],
+           "l": 3
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "bird-other",
+   "title": "1.f4 (...e6, ...c5, ...d6)",
+   "group": "Bird's Opening",
+   "side": "w",
+   "path": "1.f4 {e6, c5, d6}",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 9
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "f4",
+     "c": [
+      {
+       "m": "e6",
+       "c": [
+        {
+         "m": "Nf3",
+         "n": [
+          "The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5. It develops the knight and keeps an eye on d4 and e5."
+         ],
+         "c": [
+          {
+           "m": "d5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "c5",
+               "c": [
+                {
+                 "m": "Bb5+",
+                 "n": [
+                  "It gives check, so Black has to answer first."
+                 ],
+                 "c": [
+                  {
+                   "m": "Nc6",
+                   "c": [
+                    {
+                     "m": "Bxc6+",
+                     "n": [
+                      "It takes the knight on c6, with check."
+                     ],
+                     "c": [
+                      {
+                       "m": "bxc6",
+                       "c": [
+                        {
+                         "m": "b3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nf6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "Be2",
+                     "n": [
+                      "The bishop was attacked, and here it is safe."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "b3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nf6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (-0.3). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "b3",
+                 "n": [
+                  "It opens the diagonal for the bishop on c1."
+                 ],
+                 "c": [
+                  {
+                   "m": "c5",
+                   "c": [
+                    {
+                     "m": "Bb5+",
+                     "n": [
+                      "It gives check, so Black has to answer first."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bd7",
+                       "c": [
+                        {
+                         "m": "a4",
+                         "n": [
+                          "It protects the bishop on b5."
+                         ],
+                         "c": [
+                          {
+                           "m": "a6",
+                           "c": [
+                            {
+                             "m": "Bxd7+",
+                             "n": [
+                              "It trades the bishops on d7, with check. Stockfish says: equal (-0.2). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "Be7",
+                   "c": [
+                    {
+                     "m": "Bb5+",
+                     "n": [
+                      "It gives check, so Black has to answer first."
+                     ],
+                     "c": [
+                      {
+                       "m": "c6",
+                       "c": [
+                        {
+                         "m": "Be2",
+                         "n": [
+                          "The bishop was attacked, and here it is safe."
+                         ],
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "m": "c5",
+       "c": [
+        {
+         "m": "Nf3",
+         "n": [
+          "The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5. It develops the knight and keeps an eye on d4 and e5."
+         ],
+         "c": [
+          {
+           "m": "Nc6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "d5",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "n": [
+                              "The king is safe now, and the rook joins the game. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              },
+              {
+               "m": "e6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It develops the bishop."
+                 ],
+                 "c": [
+                  {
+                   "m": "d5",
+                   "c": [
+                    {
+                     "m": "Bxc6+",
+                     "n": [
+                      "It takes the knight on c6, with check."
+                     ],
+                     "c": [
+                      {
+                       "m": "bxc6",
+                       "c": [
+                        {
+                         "m": "d3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nf6",
+                           "c": [
+                            {
+                             "m": "c4",
+                             "n": [
+                              "It hits the pawn on d5 and asks the centre a question. Stockfish says: equal (+0.4). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 3
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "m": "d6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Nc6",
+               "c": [
+                {
+                 "m": "b3",
+                 "n": [
+                  "It opens the diagonal for the bishop on c1."
+                 ],
+                 "c": [
+                  {
+                   "m": "Nf6",
+                   "c": [
+                    {
+                     "m": "Bb5",
+                     "n": [
+                      "It pins the knight on c6 to the king."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bd7",
+                       "c": [
+                        {
+                         "m": "O-O",
+                         "n": [
+                          "The king is safe now, and the rook joins the game."
+                         ],
+                         "c": [
+                          {
+                           "m": "g6",
+                           "c": [
+                            {
+                             "m": "Bxc6",
+                             "n": [
+                              "It takes the knight on c6. Stockfish says: equal (-0.2)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Nf6",
+               "c": [
+                {
+                 "m": "Bb5+",
+                 "n": [
+                  "It gives check, so Black has to answer first."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "Bxd7+",
+                     "n": [
+                      "It trades the bishops on d7, with check."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nbxd7",
+                       "c": [
+                        {
+                         "m": "b3",
+                         "n": [
+                          "It opens the diagonal for the bishop on c1."
+                         ],
+                         "c": [
+                          {
+                           "m": "g6",
+                           "c": [
+                            {
+                             "m": "Bb2",
+                             "n": [
+                              "It develops the bishop and keeps an eye on d4 and e5. Stockfish says: equal (+0.2)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "d5",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "Nc6",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "b3",
+                     "n": [
+                      "It opens the diagonal for the bishop on c1."
+                     ],
+                     "c": [
+                      {
+                       "m": "a6",
+                       "c": [
+                        {
+                         "m": "Bxc6",
+                         "n": [
+                          "It takes the knight on c6."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxc6",
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "n": [
+                              "The king is safe now, and the rook joins the game. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "l": 3
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "m": "d6",
+       "c": [
+        {
+         "m": "Nf3",
+         "n": [
+          "The set-up is the same in almost every game: knight to f3, pawn to e3, pawn to b3 and the bishop to b2, and castle. All of them look at the square e5. It develops the knight and keeps an eye on d4 and e5."
+         ],
+         "c": [
+          {
+           "m": "Nf6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "g6",
+               "c": [
+                {
+                 "m": "b3",
+                 "n": [
+                  "It opens the diagonal for the bishop on c1."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "c": [
+                    {
+                     "m": "Bb2",
+                     "n": [
+                      "It develops the bishop and keeps an eye on d4 and e5."
+                     ],
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "c": [
+                        {
+                         "m": "Be2",
+                         "n": [
+                          "It develops the bishop."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nc6",
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "n": [
+                              "The king is safe now, and the rook joins the game. Stockfish says: equal (-0.2)."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              }
+             ]
+            }
+           ],
+           "l": 3
+          },
+          {
+           "m": "Nc6",
+           "c": [
+            {
+             "m": "e3",
+             "n": [
+              "It opens the diagonal for the bishop on f1."
+             ],
+             "c": [
+              {
+               "m": "e5",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "Bd7",
+                   "c": [
+                    {
+                     "m": "Nc3",
+                     "n": [
+                      "It develops the knight and keeps an eye on e4 and d5."
+                     ],
+                     "c": [
+                      {
+                       "m": "exf4",
+                       "c": [
+                        {
+                         "m": "O-O",
+                         "n": [
+                          "The king is safe now, and the rook joins the game."
+                         ],
+                         "c": [
+                          {
+                           "m": "fxe3",
+                           "c": [
+                            {
+                             "m": "d4",
+                             "n": [
+                              "It takes its share of the centre. It also opens the diagonal for the bishop on c1. Stockfish says: equal (-0.2)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "exf4",
+                   "c": [
+                    {
+                     "m": "exf4",
+                     "n": [
+                      "It takes back on f4."
+                     ],
+                     "c": [
+                      {
+                       "m": "Bd7",
+                       "c": [
+                        {
+                         "m": "O-O",
+                         "n": [
+                          "The king is safe now, and the rook joins the game."
+                         ],
+                         "c": [
+                          {
+                           "m": "Be7",
+                           "c": [
+                            {
+                             "m": "d4",
+                             "n": [
+                              "It takes its share of the centre. It also opens the diagonal for the bishop on c1. Stockfish says: equal (+0.2)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "Bb5",
+                 "n": [
+                  "It pins the knight on c6 to the king."
+                 ],
+                 "c": [
+                  {
+                   "m": "a6",
+                   "c": [
+                    {
+                     "m": "Bxc6+",
+                     "n": [
+                      "It takes the knight on c6, with check."
+                     ],
+                     "c": [
+                      {
+                       "m": "bxc6",
+                       "c": [
+                        {
+                         "m": "Nc3",
+                         "n": [
+                          "It develops the knight and keeps an eye on e4 and d5."
+                         ],
+                         "c": [
+                          {
+                           "m": "e5",
+                           "c": [
+                            {
+                             "m": "h3",
+                             "n": [
+                              "The pawn kicks the bishop on g4. Stockfish says: you are a little better (+0.6)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "l": 5
+              }
+             ]
+            }
+           ],
+           "l": 4
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
+    }
+   ]
+  },
+  {
+   "id": "dutch",
+   "title": "1.d4 f5",
+   "group": "Dutch Defence",
+   "side": "b",
+   "path": "1.d4 f5",
+   "levels": [
+    {
+     "k": 1,
+     "rt": 0,
+     "stop": 10
+    },
+    {
+     "k": 2,
+     "rt": 2
+    },
+    {
+     "k": 3,
+     "rt": 2
+    },
+    {
+     "k": 4,
+     "rt": 2
+    },
+    {
+     "k": 5,
+     "rt": 2
+    }
+   ],
+   "tree": [
+    {
+     "m": "d4",
+     "c": [
+      {
+       "m": "f5",
+       "c": [
+        {
+         "m": "c4",
+         "c": [
+          {
+           "m": "Nf6",
+           "n": [
+            "The set-up is the same in almost every game: knight to f6, pawn to g6, bishop to g7, castle, pawn to d6. Then you play for ...e5. It develops the knight and keeps an eye on e4 and d5."
+           ],
+           "c": [
+            {
+             "m": "Nc3",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "Bg5",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "e3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Nf3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5. Stockfish says: equal (+0.2). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ],
+                             "l": 4
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 3
+                    },
+                    {
+                     "m": "Nf3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "e3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5."
+                               ],
+                               "c": [
+                                {
+                                 "m": "O-O",
+                                 "c": [
+                                  {
+                                   "m": "e5",
+                                   "n": [
+                                    "It hits the pawn on d4 and asks the centre a question. Stockfish says: equal (+0.1). Your plan: push the f-pawn and bring your pieces to his king."
+                                   ]
+                                  }
+                                 ]
+                                }
+                               ]
+                              }
+                             ],
+                             "l": 4
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 3
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "m": "Nf3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "Bg5",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "e3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5."
+                               ],
+                               "c": [
+                                {
+                                 "m": "O-O",
+                                 "c": [
+                                  {
+                                   "m": "e5",
+                                   "n": [
+                                    "It hits the pawn on d4 and asks the centre a question. Stockfish says: equal (+0.1). Your plan: push the f-pawn and bring your pieces to his king."
+                                   ]
+                                  }
+                                 ]
+                                }
+                               ]
+                              }
+                             ],
+                             "l": 4
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 3
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "m": "Bf4",
+         "c": [
+          {
+           "m": "Nf6",
+           "n": [
+            "The set-up is the same in almost every game: knight to f6, pawn to g6, bishop to g7, castle, pawn to d6. Then you play for ...e5. It develops the knight and keeps an eye on e4 and d5."
+           ],
+           "c": [
+            {
+             "m": "e3",
+             "c": [
+              {
+               "m": "d6",
+               "n": [
+                "It opens the diagonal for the bishop on c8."
+               ],
+               "c": [
+                {
+                 "m": "Nf3",
+                 "c": [
+                  {
+                   "m": "g6",
+                   "n": [
+                    "It opens the diagonal for the bishop on f8."
+                   ],
+                   "c": [
+                    {
+                     "m": "Bd3",
+                     "c": [
+                      {
+                       "m": "Bg7",
+                       "n": [
+                        "It develops the bishop."
+                       ],
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "n": [
+                            "The king is safe now, and the rook joins the game."
+                           ],
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "c": [
+                              {
+                               "m": "Qe8",
+                               "n": [
+                                "Stockfish says: equal (-0.3). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ],
+                             "l": 5
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 4
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 3
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "m": "Bd3",
+                 "c": [
+                  {
+                   "m": "g6",
+                   "n": [
+                    "It supports the pawn on f5."
+                   ],
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "c": [
+                      {
+                       "m": "Bg7",
+                       "n": [
+                        "It develops the bishop."
+                       ],
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "O-O",
+                           "n": [
+                            "The king is safe now, and the rook joins the game."
+                           ],
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "c": [
+                              {
+                               "m": "Qe8",
+                               "n": [
+                                "Stockfish says: equal (-0.3). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 5
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 3
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "m": "Nf3",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "e3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "Bd3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "c": [
+                              {
+                               "m": "Qe8",
+                               "n": [
+                                "Stockfish says: equal (-0.3). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 5
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 4
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "m": "Nf3",
+         "c": [
+          {
+           "m": "Nf6",
+           "n": [
+            "The set-up is the same in almost every game: knight to f6, pawn to g6, bishop to g7, castle, pawn to d6. Then you play for ...e5. It develops the knight and keeps an eye on e4 and d5."
+           ],
+           "c": [
+            {
+             "m": "e3",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "Bd3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "O-O",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "c3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5. Stockfish says: equal (+0.2). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 5
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 4
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ],
+             "l": 3
+            },
+            {
+             "m": "Bf4",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "e3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "Bd3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "c": [
+                              {
+                               "m": "Qe8",
+                               "n": [
+                                "Stockfish says: equal (-0.3). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 5
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 4
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ],
+             "l": 3
+            },
+            {
+             "m": "c4",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "Nc3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "Bg5",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "e3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5. Stockfish says: equal (+0.2). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ],
+                             "l": 5
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 4
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ],
+             "l": 3
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "m": "e3",
+         "c": [
+          {
+           "m": "Nf6",
+           "n": [
+            "The set-up is the same in almost every game: knight to f6, pawn to g6, bishop to g7, castle, pawn to d6. Then you play for ...e5. It develops the knight and keeps an eye on e4 and d5."
+           ],
+           "c": [
+            {
+             "m": "Nf3",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "Bd3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "O-O",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "c3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5. Stockfish says: equal (+0.2). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 5
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 4
+                }
+               ]
+              }
+             ],
+             "l": 3
+            },
+            {
+             "m": "Bd3",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It supports the pawn on f5. It protects the pawn on f5."
+               ],
+               "c": [
+                {
+                 "m": "Nf3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "O-O",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Nbd2",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "c3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5. Stockfish says: equal (+0.2). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 5
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 4
+                },
+                {
+                 "m": "f4",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "O-O",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "c3",
+                             "c": [
+                              {
+                               "m": "Nc6",
+                               "n": [
+                                "It develops the knight and keeps an eye on d4 and e5. Stockfish says: equal (+0.0). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 5
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 4
+                }
+               ]
+              }
+             ],
+             "l": 3
+            },
+            {
+             "m": "c4",
+             "c": [
+              {
+               "m": "g6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "Nc3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Bd3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "c": [
+                              {
+                               "m": "Qe8",
+                               "n": [
+                                "Stockfish says: they are slightly better (+0.6). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 5
+                    },
+                    {
+                     "m": "Bd3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Nf3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "c": [
+                              {
+                               "m": "Qe8",
+                               "n": [
+                                "Stockfish says: they are slightly better (+0.6). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 5
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 4
+                },
+                {
+                 "m": "Nf3",
+                 "c": [
+                  {
+                   "m": "Bg7",
+                   "n": [
+                    "It develops the bishop."
+                   ],
+                   "c": [
+                    {
+                     "m": "Nc3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Bd3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "c": [
+                              {
+                               "m": "Qe8",
+                               "n": [
+                                "Stockfish says: they are slightly better (+0.6). Your plan: the pawn from e7 to e5. In this set-up that is the move you play for."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 5
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 4
+                }
+               ]
+              }
+             ],
+             "l": 3
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "m": "Nc3",
+         "c": [
+          {
+           "m": "Nf6",
+           "n": [
+            "The set-up is the same in almost every game: knight to f6, pawn to g6, bishop to g7, castle, pawn to d6. Then you play for ...e5. It develops the knight and keeps an eye on e4 and d5."
+           ],
+           "c": [
+            {
+             "m": "Bg5",
+             "c": [
+              {
+               "m": "c6",
+               "c": [
+                {
+                 "m": "Bxf6",
+                 "c": [
+                  {
+                   "m": "exf6",
+                   "n": [
+                    "It takes back on f6."
+                   ],
+                   "c": [
+                    {
+                     "m": "e4",
+                     "c": [
+                      {
+                       "m": "fxe4",
+                       "n": [
+                        "It takes the pawn on e4."
+                       ],
+                       "c": [
+                        {
+                         "m": "Nxe4",
+                         "c": [
+                          {
+                           "m": "d5",
+                           "n": [
+                            "The pawn kicks the knight on e4. It takes its share of the centre."
+                           ],
+                           "c": [
+                            {
+                             "m": "Ng3",
+                             "c": [
+                              {
+                               "m": "g6",
+                               "n": [
+                                "It opens the diagonal for the bishop on f8. Stockfish says: equal (-0.2)."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 4
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ],
+             "l": 3
+            },
+            {
+             "m": "Bf4",
+             "c": [
+              {
+               "m": "d6",
+               "n": [
+                "It opens the diagonal for the bishop on c8."
+               ],
+               "c": [
+                {
+                 "m": "e3",
+                 "c": [
+                  {
+                   "m": "g6",
+                   "n": [
+                    "It opens the diagonal for the bishop on f8."
+                   ],
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "c": [
+                      {
+                       "m": "Bg7",
+                       "n": [
+                        "It develops the bishop."
+                       ],
+                       "c": [
+                        {
+                         "m": "Bc4",
+                         "c": [
+                          {
+                           "m": "e6",
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "c": [
+                              {
+                               "m": "O-O",
+                               "n": [
+                                "The king is safe now, and the rook joins the game. Stockfish says: equal (+0.2)."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 5
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 4
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "m": "Nf3",
+                 "c": [
+                  {
+                   "m": "g6",
+                   "n": [
+                    "It opens the diagonal for the bishop on f8."
+                   ],
+                   "c": [
+                    {
+                     "m": "e3",
+                     "c": [
+                      {
+                       "m": "Bg7",
+                       "n": [
+                        "It develops the bishop."
+                       ],
+                       "c": [
+                        {
+                         "m": "Bc4",
+                         "c": [
+                          {
+                           "m": "e6",
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "c": [
+                              {
+                               "m": "O-O",
+                               "n": [
+                                "The king is safe now, and the rook joins the game. Stockfish says: equal (+0.2)."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ],
+                         "l": 5
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 4
+                }
+               ]
+              }
+             ],
+             "l": 3
+            },
+            {
+             "m": "Nf3",
+             "c": [
+              {
+               "m": "e6",
+               "n": [
+                "It opens the diagonal for the bishop on f8."
+               ],
+               "c": [
+                {
+                 "m": "Bg5",
+                 "c": [
+                  {
+                   "m": "Bb4",
+                   "n": [
+                    "It pins the knight on c3 to the king."
+                   ],
+                   "c": [
+                    {
+                     "m": "e3",
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "n": [
+                        "The king is safe now, and the rook joins the game."
+                       ],
+                       "c": [
+                        {
+                         "m": "Bd3",
+                         "c": [
+                          {
+                           "m": "d6",
+                           "n": [
+                            "It opens the diagonal for the bishop on c8."
+                           ],
+                           "c": [
+                            {
+                             "m": "O-O",
+                             "c": [
+                              {
+                               "m": "Bxc3",
+                               "n": [
+                                "It takes the knight on c3. Stockfish says: equal (+0.1)."
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ],
+                     "l": 5
+                    }
+                   ]
+                  }
+                 ],
+                 "l": 4
+                }
+               ]
+              }
+             ],
+             "l": 3
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "l": 2
     }
    ]
   }
