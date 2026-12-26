@@ -3,7 +3,7 @@ const LC128=(()=>{
   "use strict";
   /* LC128 (build 9.94.0): the money side, honest and clear.
      1. The price as a week: next to the yearly Pro price as a month (e.g. EUR 16.63) always the week (EUR 3.83) and a private coach's
-        hour (EUR 80), plus "Raw engine data vs your personal GPS" on #upgrades and #vip (what Chess.com's review gives, what the Hub adds).
+        hour (EUR 80), plus "Raw engine data vs your personal GPS" on #upgrades and #vip (what Chess.com's review gives, what the app adds).
         The same argument is a quick reply in the Social Media Manager (LC122).
      2. The Review Vault (#review-vault): Kyenzo's categorised VIP game reviews (video + game), one payment of EUR 60 (stripe route
         "vault", the digital-content consent box), included for VIP members. Titles and summaries for everyone, the videos and games
@@ -49,8 +49,8 @@ const LC128=(()=>{
   }
   const GPS=[["Which move was best","✓","✓"],["Why you keep making that mistake","–","✓ your Working Points"],["What to train this week","–","✓ one lesson for your biggest leak"],["A schedule that fits your week","–","✓ 3 short sessions"],["Your own mistakes as puzzles","–","✓ My Mistakes"],["Your opening course, where you left it","–","✓ the exact move"],["A coach who reads your messages","–","✓ Kyenzo, in the app"]];
   function gpsHTML(){
-    return'<section class="panel lc128-gps" data-lc128-gps><h2>'+ic("route")+' Raw engine data vs your personal GPS</h2><p class="small">A game review on Chess.com tells you <b>what</b> went wrong. The Hub tells you <b>why</b> it keeps happening and <b>what to do about it</b>.</p>'
-      +'<table><thead><tr><th></th><th>Engine review</th><th>The Hub</th></tr></thead><tbody>'+GPS.map(r=>"<tr><td>"+E(r[0])+"</td><td>"+E(r[1])+"</td><td><b>"+E(r[2])+"</b></td></tr>").join("")+"</tbody></table></section>";
+    return'<section class="panel lc128-gps" data-lc128-gps><h2>'+ic("route")+' Raw engine data vs your personal GPS</h2><p class="small">A game review on Chess.com tells you <b>what</b> went wrong. The app tells you <b>why</b> it keeps happening and <b>what to do about it</b>.</p>'
+      +'<table><thead><tr><th></th><th>Engine review</th><th>The app</th></tr></thead><tbody>'+GPS.map(r=>"<tr><td>"+E(r[0])+"</td><td>"+E(r[1])+"</td><td><b>"+E(r[2])+"</b></td></tr>").join("")+"</tbody></table></section>";
   }
   function giftHTML(){return'<div class="panel lc128-gift" data-lc128-gift><div><b>'+ic("gift")+' Gift a Friend</b><small>A month or a year of Pro as a surprise. You get a card to send or print, and their time only starts when they open it.</small></div><button type="button" class="btn btn-gold btn-sm" data-lc128="gift">Gift Pro</button></div>'}
   async function paintUpgrades(){
@@ -79,7 +79,7 @@ const LC128=(()=>{
       +'<div class="panel lc128-card"><p class="lc128-k">What VIP adds</p><ul>'+f.map(x=>"<li>"+E(x)+"</li>").join("")+"<li><b>The Review Vault included</b>"+(vaultEmpty()?" as soon as it opens: the first reviews are being recorded":": every categorised VIP game review, video and game")+"</li></ul>"
       +'<p><b>'+E(price)+"</b> a year <span class=\"muted small\">(about "+E(pm)+' a month)</span></p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc128="vip">Become VIP</button><a class="btn btn-ghost" href="#upgrades">Compare with Pro</a></div></div>'
       +gpsHTML()
-      +'<section class="panel lc128-card" data-lc128-b2b><p class="lc128-k">'+ic("people-group")+' For clubs and coaches</p><h2>Bring the Hub to your club</h2><ul><li>A group price for your members</li><li>Your own partner link: you earn a share of every subscription it brings</li><li>A Business account with the Social Media Manager for your club’s Instagram</li></ul><div class="btn-row"><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc128="b2b">Ask Kyenzo about a club offer</a></div><p class="small muted">Tell him the club’s name and how many members play online.</p></section></section>';
+      +'<section class="panel lc128-card" data-lc128-b2b><p class="lc128-k">'+ic("people-group")+' For clubs and coaches</p><h2>Bring the app to your club</h2><ul><li>A group price for your members</li><li>Your own partner link: you earn a share of every subscription it brings</li><li>A Business account with the Social Media Manager for your club’s Instagram</li></ul><div class="btn-row"><a class="btn btn-primary btn-sm" href="#coach-chat" data-lc128="b2b">Ask Kyenzo about a club offer</a></div><p class="small muted">Tell him the club’s name and how many members play online.</p></section></section>';
   }
   function mountVip(v){v.innerHTML=vipHTML();if(!RV)loadVault().then(()=>{if(route()==="vip"&&vaultEmpty()&&v.isConnected)v.innerHTML=vipHTML()}).catch(()=>{});return null}
 
@@ -131,14 +131,14 @@ const LC128=(()=>{
     return{price:{id:"yearly",t:"Switch to the yearly plan: about €16.63 a month (€3.84 a week) instead of €39.",label:"Show me the yearly plan",href:"#upgrades"},
       time:{id:"schedule",t:"Keep your progress with 3 sessions of 20 minutes a week: the app plans them around your biggest leak.",label:"Make my schedule",href:"#schedule"},
       progress:{id:"review",t:"Send Kyenzo your last game: he looks at it himself and tells you the one thing to change.",label:"Message Kyenzo",href:"#coach-chat"},
-      other_app:{id:"compare",t:"The Hub is the GPS next to your engine review: your Working Points, one lesson and a schedule. Keep both.",label:"See the difference",href:"#vip"},
+      other_app:{id:"compare",t:"The app is the GPS next to your engine review: your Working Points, one lesson and a schedule. Keep both.",label:"See the difference",href:"#vip"},
       technical:{id:"help",t:"Tell Kyenzo what broke: he answers in the coach chat and fixes it.",label:"Get help",href:"#coach-chat"},
       break:{id:"keep",t:"Your Working Points, games and courses stay saved. Come back whenever you want.",label:"",href:""},
-      other:{id:"talk",t:"Tell Kyenzo why in one line: it helps him make the Hub better.",label:"Message Kyenzo",href:"#coach-chat"}}[r]||null;
+      other:{id:"talk",t:"Tell Kyenzo why in one line: it helps him make the app better.",label:"Message Kyenzo",href:"#coach-chat"}}[r]||null;
   }
   let pass=false;
   function churn(btn){
-    try{openSheet({title:"Before you go",cls:"lc128-sheet",noFocus:true,html:'<div class="lc128-churn" data-lc128-churn><p>One question, so Kyenzo can make the Hub better: why do you want to stop?</p><div class="lc128-rs">'+REASONS.map(r=>'<label><input type="radio" name="r" value="'+r[0]+'"> <span>'+E(r[1])+"</span></label>").join("")+'</div><textarea rows="2" maxlength="500" placeholder="Anything else? (optional)" data-lc128-detail></textarea><div data-lc128-offer></div><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc128-go disabled>Continue to Manage subscription</button></div></div>',
+    try{openSheet({title:"Before you go",cls:"lc128-sheet",noFocus:true,html:'<div class="lc128-churn" data-lc128-churn><p>One question, so Kyenzo can make the app better: why do you want to stop?</p><div class="lc128-rs">'+REASONS.map(r=>'<label><input type="radio" name="r" value="'+r[0]+'"> <span>'+E(r[1])+"</span></label>").join("")+'</div><textarea rows="2" maxlength="500" placeholder="Anything else? (optional)" data-lc128-detail></textarea><div data-lc128-offer></div><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-lc128-go disabled>Continue to Manage subscription</button></div></div>',
       onMount(sh){
         const el=sh.el,of=Q("[data-lc128-offer]",el),go=Q("[data-lc128-go]",el);let reason="";
         el.addEventListener("change",e=>{if(e.target.name!=="r")return;reason=e.target.value;go.disabled=false;const o=offerFor(reason);of.innerHTML=o?'<div class="panel lc128-offer"><p>'+E(o.t)+"</p>"+(o.href?'<a class="btn btn-primary btn-sm" href="'+o.href+'" data-lc128-take="'+o.id+'" data-close>'+E(o.label)+"</a>":"")+"</div>":""});

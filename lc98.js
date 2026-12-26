@@ -13,7 +13,7 @@ const LC98=(()=>{
         trackers keep: [a-z0-9-], 2 to 24), where it lands (landing page, the app, or the ManyChat deep link) and an optional Elo segment
         for the landing video (&elo=<segment>); saved in lc98_lanes (admin only) and copied at once.
      SQL: sql/20261121100000_lc98_segment_videos_lanes.sql. Links always point at the production address, never a preview deployment. */
-  const VERSION="9.63.0",LIVE=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
+  const VERSION="9.63.0",LIVE=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchess.com");
   const SEGS=[["0-800","0 - 800 Elo"],["800-1200","800 - 1200 Elo"],["1200-1600","1200 - 1600 Elo"],["1600-2000","1600 - 2000 Elo"],["2000-plus","2000+ Elo"]];
   const YT=[["public","Public"],["unlisted","Unlisted"],["private","Private (not ready)"]];
   const DEST=[["landing","Landing page"],["app","The app"],["deeplink","ManyChat deep link (the app, first review at once)"]];
@@ -41,7 +41,7 @@ const LC98=(()=>{
     if(/\.(mp4|webm)$/i.test(p))return{t:"file"};return null}
   const slugify=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,24).replace(/-+$/,"");
   const slugOk=s=>/^[a-z0-9][a-z0-9-]{1,23}$/.test(String(s||""));
-  function origin(){try{const h=location.hostname;if(h==="lanckrietchesstrainerhub.vercel.app"||(!/\.vercel\.app$/.test(h)&&!/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(h)&&/^https:$/.test(location.protocol)))return location.origin}catch(e){}return LIVE}
+  function origin(){try{const h=location.hostname;if(!/\.vercel\.app$/.test(h)&&!/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(h)&&/^https:$/.test(location.protocol))return location.origin}catch(e){}return LIVE}
   /* the exact address Kyenzo pastes into ManyChat, TikTok or a DM */
   function landingLink(src,seg){const s=String(src||"").toLowerCase(),q=[];if(s&&s!=="direct"&&s!=="(none)"&&/^[a-z0-9._-]{1,40}$/.test(s))q.push("src="+encodeURIComponent(s));if(seg&&SEGS.some(x=>x[0]===seg))q.push("elo="+seg);return origin()+"/"+(q.length?"?"+q.join("&"):"")}
   function appLink(src,dest){const s=String(src||"").toLowerCase(),ok=s&&s!=="direct"&&s!=="(none)"&&/^[a-z0-9._-]{1,40}$/.test(s);

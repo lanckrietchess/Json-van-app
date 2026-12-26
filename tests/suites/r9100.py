@@ -19,16 +19,16 @@ MEMBER = "localStorage.setItem('lc26-auth', JSON.stringify({ access_token: 'x', 
 CLOSE = "document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())"
 CALLS = []
 WS = '11111111-1111-1111-1111-111111111111'
-GEN = 'https://lanckrietchesstrainerhub.vercel.app/?start=dm-onboarding&source='
+GEN = 'https://lanckrietchess.com/?start=dm-onboarding&source='
 STAGES = [{'n': i, 'name': n, 'timer_minutes': 1440, 'script': 's', 'followup': 'f', 'goal': 'g'} for i, n in enumerate(['Opener sent', 'Elo asked', 'Goal', 'Roadmap', 'Offer', 'Won'], 1)]
 LEADS = [{'id': 'L-ig', 'handle': 'anna_ig', 'display_name': 'Anna Peeters', 'platform': 'instagram', 'stage': 2, 'source': 'manual', 'tags': [], 'last_text': 'hi', 'last_at': '2026-12-10T08:00:00Z', 'updated_at': '2026-12-10T08:00:00Z'},
          {'id': 'L-fb', 'handle': 'bart.fb', 'display_name': 'Bart', 'platform': 'facebook', 'stage': 1, 'source': 'manual', 'tags': [], 'last_text': 'hi coach', 'last_at': '2026-12-10T07:00:00Z', 'updated_at': '2026-12-10T07:00:00Z'},
          {'id': 'L-tt', 'handle': 'cleo_tt', 'display_name': 'Cleo', 'platform': 'tiktok', 'stage': 1, 'source': 'manual', 'tags': [], 'last_text': '', 'last_at': '2026-12-10T06:00:00Z', 'updated_at': '2026-12-10T06:00:00Z'}]
 TOKP = 'tokPERSONAL1'
-PURL = 'https://lanckrietchesstrainerhub.vercel.app/?start=dm-onboarding&lead=' + TOKP + '&platform=instagram&u=anna_b&site=chesscom'
+PURL = 'https://lanckrietchess.com/?start=dm-onboarding&lead=' + TOKP + '&platform=instagram&u=anna_b&site=chesscom'
 LINKS = {'L-ig': {'ok': True, 'kind': 'personal', 'url': PURL, 'message': 'Here is your personal link, Anna: ' + PURL + ' It opens your last lost game with my review straight away, and our chat comes along into the app.',
                   'platform': 'instagram', 'handle': 'anna_ig', 'token': TOKP, 'username': 'anna_b', 'site': 'chesscom', 'messages': 3, 'expires_at': '2027-02-08T08:00:00Z', 'opened': False, 'claimed': False},
-         'L-fb': {'ok': True, 'kind': 'personal', 'url': 'https://lanckrietchesstrainerhub.vercel.app/?start=dm-onboarding&lead=tokMESSENGER&platform=messenger', 'message': 'Here is your personal link, Bart: https://lanckrietchesstrainerhub.vercel.app/?start=dm-onboarding&lead=tokMESSENGER&platform=messenger It opens…',
+         'L-fb': {'ok': True, 'kind': 'personal', 'url': 'https://lanckrietchess.com/?start=dm-onboarding&lead=tokMESSENGER&platform=messenger', 'message': 'Here is your personal link, Bart: https://lanckrietchess.com/?start=dm-onboarding&lead=tokMESSENGER&platform=messenger It opens…',
                   'platform': 'messenger', 'handle': 'bart.fb', 'token': 'tokMESSENGER', 'username': '', 'site': '', 'messages': 1, 'expires_at': '2027-02-08T08:00:00Z', 'opened': False, 'claimed': False}}
 SMM = {'smm_bootstrap': {'ok': True, 'admin': True, 'workspaces': [{'id': WS, 'name': 'Lanckriet Chess', 'kind': 'owner', 'role': 'owner'}]},
   'smm_state': {'ok': True, 'role': 'owner', 'workspace': {'id': WS, 'name': 'Lanckriet Chess', 'kind': 'owner', 'settings': {}}, 'accounts': [], 'ai': {'has_key': False}, 'automations': {}, 'stages': STAGES, 'abtests': []},

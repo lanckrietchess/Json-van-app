@@ -596,6 +596,6 @@ const LC153=(()=>{
     try{if(rt==="community")refreshMe()}catch(e){}
   }
   return{init:init,afterRender:afterRender,version:VERSION,tier:myTier,refresh:refreshMe,open:goTab,
-    _t:{CHANNELS:CHANNELS,rights:rights,statLines:statLines,startOk:startOk,gameDraft:gameDraft,milestoneDraft:milestoneDraft,badgeHTML:badgeHTML,pollHTML:pollHTML,INFO:INFO,me:me,START:START,upsell:upsell}};
+    _t:{CHANNELS:CHANNELS,peopleRow:peopleRow,rights:rights,statLines:statLines,startOk:startOk,gameDraft:gameDraft,milestoneDraft:milestoneDraft,badgeHTML:badgeHTML,pollHTML:pollHTML,INFO:INFO,me:me,START:START,upsell:upsell}};
 })();
 /*@@end lc153*/

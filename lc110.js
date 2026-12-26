@@ -253,7 +253,7 @@ const LC110=(()=>{
       h+='<section class="lc110-card"><p>Every feature is in your menus.</p></section>';
     }else if(!isOpen()){
       const lv=+L.level||1,need=xpFor(c.level),have=Math.max(0,+L.xp||0),pct=Math.max(0,Math.min(100,Math.round(have/need*100)));
-      h+='<section class="lc110-card"><p>You start with the core of the Hub: the blue items in your menus. Start there; the rest waits, so nothing gets in the way.</p>'
+      h+='<section class="lc110-card"><p>You start with the core of the app: the blue items in your menus. Start there; the rest waits, so nothing gets in the way.</p>'
         +"<p>Everything else opens at <b>Level "+c.level+"</b>, by itself, through normal training: every review, drill and puzzle gives XP. No extra quests, no second gate.</p>"
         +'<div class="lc110-bar" role="progressbar" aria-label="Level '+lv+' of '+c.level+'" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>'
         +'<p class="lc110-dim">Level '+lv+" · "+have.toLocaleString("en-US")+" / "+need.toLocaleString("en-US")+" XP</p></section>";

@@ -12,7 +12,7 @@ const no = ["", "   ", "why do you need it?", "I don't have one", "chess.com", "
 bad = no.filter(x => n(x) !== null).map(x => [x, n(x)]); ok(!bad.length, no.length + " answers without a name give none " + JSON.stringify(bad));
 const now = new Date(2026, 11, 25, 13, 0).getTime(), at = (y, m, d, h) => new Date(y, m, d, h || 12).getTime();
 ok(L.when(at(2026, 11, 25, 1), now) === "today" && L.when(at(2026, 11, 24, 23), now) === "yesterday" && L.when(at(2026, 11, 21), now) === "on Monday" && L.when(at(2026, 11, 10), now) === "on 10 December" && L.when(0, now) === "", "the day in words");
-const H = "https://lanckrietchesstrainerhub.vercel.app";
+const H = "https://lanckrietchess.com";
 ok(L.linkOf("dm1", "annab", "chesscom") === H + "/r/annab" && L.linkOf("dm1", "annab", "lichess") === H + "/r/lc/annab" && L.linkOf("anna-club", "tom", "chesscom") === H + "/l/anna-club/tom" && L.linkOf("anna-club", "tom", "lichess") === H + "/l/anna-club/lc/tom", "the link: Kyenzo's short one, a partner's own code, Lichess");
 const g = { res: "loss", oppR: 1310, t: at(2026, 11, 23), tc: "rapid" }, m = { no: 23, san: "Qxb2" }, link = H + "/r/annab", M = o => L.msgOf(Object.assign({ link, now }, o));
 ok(M({ g, m }) === "Got it! I looked at your last lost game, against a 1310 on Wednesday. On move 23 you played Qxb2, and that is where it went wrong. Do you see the better move? Open this and I show you: " + link, "the message with the move: " + M({ g, m }));

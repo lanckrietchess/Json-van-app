@@ -163,7 +163,7 @@ const LC52=(()=>{
     if(!remote)html+='<p class="small muted">The server did not answer with the newest build number. Check your connection.</p>';
     else if(remote!==mine)html+='<p><b>Build '+E(remote)+' is on the server.</b> You are looking at an older copy kept by this browser.</p>';
     else html+='<p>That is the newest build on the server.</p>';
-    if(preview)html+='<p class="lc52-warn"><b>This is a frozen preview link</b>, not your live site. A preview never changes after it was built. Open <a href="https://lanckrietchesstrainerhub.vercel.app/app.html">lanckrietchesstrainerhub.vercel.app/app.html</a>.</p>';
+    if(preview)html+='<p class="lc52-warn"><b>This is a frozen preview link</b>, not your live site. A preview never changes after it was built. Open <a href="https://lanckrietchess.com/app.html">lanckrietchess.com/app.html</a>.</p>';
     html+='<div class="btn-row"><button type="button" class="btn btn-primary" data-lc52-reset>Load the newest build now</button><button type="button" class="btn btn-quiet" data-close>Close</button></div>';
     openSheet({title:"Which build is this?",cls:"lc52-sheet",noFocus:true,html:html,onMount(s){s.el.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-lc52-reset]")){e.preventDefault();hardReset()}})}});
   }
@@ -173,7 +173,7 @@ const LC52=(()=>{
       if(!isPreviewHost(host))return;
       if(Q("#lc52-prev"))return;
       const b=document.createElement("div");b.id="lc52-prev";b.className="lc52-prev";b.setAttribute("role","alert");
-      b.innerHTML='<b>Frozen preview link.</b> This copy never updates. Open <a href="https://lanckrietchesstrainerhub.vercel.app/app.html">lanckrietchesstrainerhub.vercel.app/app.html</a> for the live app.';
+      b.innerHTML='<b>Frozen preview link.</b> This copy never updates. Open <a href="https://lanckrietchess.com/app.html">lanckrietchess.com/app.html</a> for the live app.';
       document.body.insertBefore(b,document.body.firstChild);
     }catch(e){}
   }

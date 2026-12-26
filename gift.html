@@ -142,7 +142,7 @@ footer{border-top:1px solid #1e293b;padding:14px 0 calc(18px + env(safe-area-ins
 /* LC171 (9.128.0): giving Pro as a surprise. This page sells the gift (the `gift` route of the stripe function decides the price) and is the giver's own page
    afterwards (/gift?k=<key>): the card to share, print or change, and whether it was opened. The receiver's page is g.html. No account needed. */
 (function(){"use strict";
-var $=function(i){return document.getElementById(i)},meta=function(n){return document.querySelector('meta[name="'+n+'"]').content},U=meta("lc-sb-url"),A=meta("lc-sb-key"),SITE=/(^|\.)lanckrietchess\.com$/i.test(location.hostname)?"https://lanckrietchess.com":"https://lanckrietchesstrainerhub.vercel.app",P=new URLSearchParams(location.search),KEY=(P.get("k")||"").toLowerCase();
+var $=function(i){return document.getElementById(i)},meta=function(n){return document.querySelector('meta[name="'+n+'"]').content},U=meta("lc-sb-url"),A=meta("lc-sb-key"),SITE="https://lanckrietchess.com",P=new URLSearchParams(location.search),KEY=(P.get("k")||"").toLowerCase();
 var ls={get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var eur=function(c){return"€"+(c%100?(c/100).toFixed(2):c/100)},day=function(t){return new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Brussels"})};
 var AU=ls.get("lc26-auth",null),TOK=AU&&AU.access_token&&+AU.exp>Date.now()+6e4?AU.access_token:"";

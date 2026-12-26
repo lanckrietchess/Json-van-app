@@ -17,7 +17,7 @@ const LC155=(()=>{
         yearly launch price (openAfter; the stripe route newyear-year stops the monthly plan and keeps its paid days).
      6. Manage subscription (9.123.0): manage() on Account and Upgrades: what renews and when, Cancel in two taps, undo, card and invoices.
      4. hubHTML(): inside the Social Media Manager's onboarding card (lc122.js, Automations). Compact cards on #upgrades, Home, Community. */
-  const VERSION="9.132.2",W=window,D=document,PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
+  const VERSION="9.132.2",W=window,D=document,PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchess.com");
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[...(r||D).querySelectorAll(s)];
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>';
@@ -107,6 +107,7 @@ const LC155=(()=>{
     return'<div class="lc155-price">'+(m>p.first?'<span class="lc155-was"><s>'+E(eur(m))+"</s><small>normal price a month</small></span>":"")
       +(p.ny&&p.month>p.first&&p.month<p.std?'<span class="lc155-std"><b>'+E(eur(p.month))+"</b><small>first month from "+E(NYD())+"</small></span>":"")
       +'<span class="lc155-now"><b>'+E(eur(p.first))+"</b><small>"+(p.cut?"your first month":"a month, entry price")+fx(p.first)+"</small></span></div>"}
+  const byHTML=()=>{try{return LC173.byHTML()}catch(e){return""}};   /* 9.134.0: the proof next to the price */
   /* the day after the sale: "11 January" */
   function NYD(){try{return new Date(Date.parse(S.offer.ends_at)+36e5).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"})}catch(e){return"11 January"}}
   const WHY={known:"I know this address already. Sign in with it once, and you see your own price.",bad_email:"That does not look like an e-mail address.",used:"You already used this offer on this account. It works once per account.",already_member:"You already have Pro. Nothing to do here: enjoy it.",off:"This offer is not open right now.",not_ready:"This offer is not open right now.",
@@ -120,7 +121,7 @@ const LC155=(()=>{
     const p=plan(o,nowMs()),prev=o.why==="off";
     let h='<section class="lc155-card lc155-offer" data-lc155-offer'+(o.why==="sign_in"?" data-guest":"")+'>'+(prev?'<p class="lc155-prev">Preview: only you see this. Switch it on in All Links & Checkout Hub.</p>':"")
       +'<p class="lc155-k">'+ic(p.ny?"champagne-glasses":"bolt")+(p.ny?" New Year offer":" Your first month of Pro")+"</p><h2>"+(p.ny?"Start the year with full Pro for "+E(eur(p.first)):p.cut?"One month of full Pro for "+E(eur(p.first)):"Full Pro for "+E(eur(p.std))+" a month")+"</h2>"
-      +priceHTML(o,p)+(p.ny?cdHTML(o.ends_at,"Ends "+lastDay(o.ends_at)+" at midnight:"):"")+statusHTML(o,p)
+      +priceHTML(o,p)+(p.ny?cdHTML(o.ends_at,"Ends "+lastDay(o.ends_at)+" at midnight:"):"")+byHTML()+statusHTML(o,p)
       /* 9.132.0: the button stands on the first screen: it goes to the address and the box, one screen down */
       +(["ok","sign_in"].indexOf(o.why)>=0?'<button type="button" class="btn btn-primary lc155-jump" data-lc155-jump>'+((o.why==="sign_in"?guestPlan(o):p).days?"Start free":"Get Pro for "+E(eur(p.first)))+" "+ic("arrow-down")+"</button>":"")
       +(["ok","sign_in","off"].indexOf(o.why)>=0?(o.why==="sign_in"?billHTML(plan(Object.assign({},o,{trial_ok:true}),nowMs()),true):billHTML(p)):"");
@@ -411,7 +412,7 @@ const LC155=(()=>{
       +'<form data-lc155-exform><details class="lc122-det"><summary class="small">'+ic("pen")+" Extra number cards on the offer page</summary>"+ex.map(x=>'<div class="lc155-f"><input name="value" maxlength="20" placeholder="Number" aria-label="Number" value="'+E(x.value||"")+'"><input name="label" maxlength="60" placeholder="What it counts" aria-label="What it counts" value="'+E(x.label||"")+'"></div>').join("")+'<p class="small muted">Only fill in numbers that are true. Empty cards stay hidden.</p><button class="btn btn-ghost btn-sm" type="submit">Save cards</button></details></form>'}
   function hubHTML(){setTimeout(()=>loadHub(false),0);return'<div class="lc155-hub" data-lc155-hub>'+hubInner()+"</div>"}
   let HP=false,HAT=0;
-  async function loadHub(force){if(HP||(!force&&H&&Date.now()-HAT<6e4))return;HP=true;try{if(!(S&&S.counts))await load(true);   /* 9.132.2: the counts stand in the messages: never "0 of my own games" because the hub was quicker */
+  async function loadHub(force){if(HP||(!force&&H&&Date.now()-HAT<6e4))return;HP=true;try{if(!(S&&S.counts))await load(true);   /* 9.132.2: the counts stand in the messages: never "0 of my own games" because the app was quicker */
     const r=await rpc("lc155_admin",{});if(r&&r.ok){H=r;HAT=Date.now();HE=""}else HE="The links could not be loaded. Is sql/20261223100000_lc155 live, and are you signed in as the owner?"}finally{HP=false}
     const b=Q("[data-lc155-hub]");if(b&&!b.contains(D.activeElement)||force&&b)b.innerHTML=hubInner()}
   async function save(p,err){const r=await rpc("lc155_save",{p:p});if(r&&r.ok){say("Saved");await loadHub(true);load(true);return true}const m=r&&r.reason==="bad_url"?"“"+(r.label||"A link")+"”: use an address that starts with https://":"Not saved. Try again.";if(err)err.textContent=m;else say(m,"bad");return false}

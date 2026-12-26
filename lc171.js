@@ -10,7 +10,7 @@ const LC171=(()=>{
      - #account: the gifts this member gave, each with its page. Every older "Gift a Friend" button leads to /gift.
      - The owner: hubHTML() inside the All Links & Checkout Hub (LC155): the link, a text for a DM or story, every gift and its state (lc171_admin).
      Until it is opened the messages go to the giver, after that to the receiver (public._lc171_tell). SQL: sql/20261225200000_lc171_gifts.sql. */
-  const VERSION="9.128.0",W=window,D=document,ROUTE="my-gift",PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
+  const VERSION="9.128.0",W=window,D=document,ROUTE="my-gift",PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchess.com");
   const Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[...(r||D).querySelectorAll(s)];
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>'<i class="fa-solid fa-'+n+'" aria-hidden="true"></i>',eur=c=>"€"+(c%100?(c/100).toFixed(2):String(c/100));

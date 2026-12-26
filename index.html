@@ -23,8 +23,8 @@
      that storage between the browser and the installed app, so the landing page can say "Open the app" instead of a dead Install button.
      LC87.installed(), LC87.bip(), LC87.standalone(), LC87.gate(), LC87.out(url). */
   var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.133.1";
-  /* 9.129.0: the address in every link the app makes. Opened on our own domain: that one; anywhere else (also in a preview): the Vercel address, which keeps working */
-  W.__lcSite=/(^|\.)lanckrietchess\.com$/i.test(location.hostname||"")?"https://lanckrietchess.com":"https://lanckrietchesstrainerhub.vercel.app";
+  /* the address in every link the app makes: always our own domain, also when the app is opened on the old Vercel address (9.134.0) */
+  W.__lcSite="https://lanckrietchess.com";
   /* one address only: www has its own storage in the browser, so somebody who types www would miss his own progress */
   if(/^www\.lanckrietchess\.com$/i.test(location.hostname||"")){location.replace(W.__lcSite+location.pathname+location.search+location.hash);return}
   /* 9.133.1: a Stripe Payment Link always comes back to the address it was made with, the old one. Somebody who paid from lanckrietchess.com is not signed in there:
@@ -179,10 +179,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lanckrietchess.com/">
 <meta name="robots" content="index,follow">
-<link rel="icon" href="/icons/icon-192.png?v=9.133.2" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.133.2">
+<link rel="icon" href="/icons/icon-192.png?v=9.134.0" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.134.0">
 <!-- 9.33.0: the app's manifest, so Chrome, Edge and Samsung Internet can offer their own one-click install prompt on this page (start_url and scope: /app.html) -->
-<link rel="manifest" href="/manifest.webmanifest?v=9.133.2">
+<link rel="manifest" href="/manifest.webmanifest?v=9.134.0">
 <!-- the three public connections of this page: the Stripe function, and the Supabase project (the URL and anon key are public: the app has them too) -->
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <meta name="lc-arena" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/arena">
@@ -489,7 +489,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
         <p>I got stuck around <b>500 ELO</b> — not because I lacked talent, but because I thought differently on every single move and kept repeating the exact same mistakes.</p>
         <p>The turning point came when I stopped collecting tips and defined what improvement actually is: making better moves in the same types of positions. I sat down against bots, wrote every thought down in my notes, and engineered the <b>MSPC system</b>.</p>
         <p>When I began coaching my best friends, I built improvement on three unshakeable pillars: <b>Think</b> correctly, have the proper <b>Theory</b>, and <b>Trim</b> your mistakes away. That became the <b>Triple-T method</b>.</p>
-        <p>By applying these exact systems, I climbed to <b>2105 ELO</b> in 2 years and 10 months. This Hub is those systems, built so you never have to spend years figuring it out alone.</p>
+        <p>By applying these exact systems, I climbed to <b>2105 ELO</b> in 2 years and 10 months. This app is those systems, built so you never have to spend years figuring it out alone.</p>
       </div>
       <p data-cms="story.2" class="mute">Built on the <b>MSPC system</b> and the <b>Triple-T method</b>. It reads your own games, shows the mistakes that cost you rating, and tells you what to fix first. Any hour, on any device.</p>
       <div class="cta-row">
@@ -553,7 +553,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   </div>
 </section>
 <!--@@end lost-->
-<section data-cms-sec="walk" class="alt hide" id="walkthrough" aria-labelledby="h-walk"><div class="wrap"><span data-cms="walk.1" class="eyebrow">See it in action</span><h2 data-cms="walk.2" id="h-walk">Watch the walkthrough</h2><p data-cms="walk.3" class="lead">Three minutes: how the Hub finds the mistakes that cost you rating.</p><div class="walk" id="walk-sec" style="max-width:820px;margin-top:18px"></div></div></section>
+<section data-cms-sec="walk" class="alt hide" id="walkthrough" aria-labelledby="h-walk"><div class="wrap"><span data-cms="walk.1" class="eyebrow">See it in action</span><h2 data-cms="walk.2" id="h-walk">Watch the walkthrough</h2><p data-cms="walk.3" class="lead">Three minutes: how the app finds the mistakes that cost you rating.</p><div class="walk" id="walk-sec" style="max-width:820px;margin-top:18px"></div></div></section>
 
 <section data-cms-sec="heroes" id="heroes" class="hide" aria-labelledby="h-heroes">
   <div class="wrap">
@@ -597,7 +597,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   <div class="wrap">
     <span data-cms="giveaway.1" class="eyebrow">Release Giveaway</span>
     <h2 id="h-giveaway">Gain the most ELO by 9 December. The top 5 win 1 month of Pro.</h2>
-    <p data-cms="giveaway.2" class="lead">Play your normal games, train in the Hub, and let your public rating do the talking. Link your Chess.com or Lichess account in the app: our server reads your Rapid rating the moment you join, and again while the challenge runs.</p>
+    <p data-cms="giveaway.2" class="lead">Play your normal games, train in the app, and let your public rating do the talking. Link your Chess.com or Lichess account in the app: our server reads your Rapid rating the moment you join, and again while the challenge runs.</p>
     <p class="gw-when" id="gw-when"></p>
     <ol class="gw-board" id="gw-board" aria-live="polite"></ol>
     <p><a data-cms="giveaway.3" class="btn gold big" href="/app.html#giveaway">Join the challenge</a></p>
@@ -609,7 +609,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   <div class="wrap">
     <span data-cms="how.1" class="eyebrow">The method</span>
     <h2 data-cms="how.2" id="h-how">Think the same way every time. Know the right theory. Trim your mistakes away.</h2>
-    <p data-cms="how.3" class="lead">Rating does not stall because you lack talent. It stalls because your thinking changes from move to move, your theory has holes, and the same mistakes come back game after game. The Hub fixes all three, in a fixed order.</p>
+    <p data-cms="how.3" class="lead">Rating does not stall because you lack talent. It stalls because your thinking changes from move to move, your theory has holes, and the same mistakes come back game after game. The app fixes all three, in a fixed order.</p>
     <div class="tt-flow" aria-label="The Triple-T method">
       <article class="card tt tt-think" data-cms-box="how.think"><div class="tt-head"><span class="tt-n">1</span><div><span data-cms="how.4" class="tt-k">Think</span><h3 data-cms="how.5">One fixed way to think: the MSPC system</h3></div></div>
         <p data-cms="how.6" class="mute">The first T is the engine of everything: the same four questions, in the same order, on every move. Drilled on real positions until it runs by itself.</p>
@@ -730,7 +730,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <!-- 9.84.0: the legal links outside the CMS too, so they are always visible on the website (Meta / TikTok app review ask for that) -->
     <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a> · <a href="/gift">Give Pro as a gift</a></p>
   </div>
-<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.133.2</p></footer>
+<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.134.0</p></footer>
 <button type="button" class="lc72-edit" id="lc89-edit" hidden>✎ Edit this page</button>
 <script>
 /* 9.125.0: the example review: both lines play on the board, one plain sentence per move (texts and moves: tools/landing_example.mjs) */
@@ -1391,7 +1391,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   syncLabels();
 
   /* the same service worker as the app (same address, so one registration): Chrome's install prompt wants one on the page */
-  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.133.2",{updateViaCache:"none"}).catch(function(){})}catch(e){}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.134.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
 
   /* 3. prices and checkout */
   function post0(path,body,hdr){

@@ -99,7 +99,7 @@ const LC187=(()=>{
   function askDM(){
     if(typeof LC166==="undefined"||!LC166.askDM)return;const r=route();if(r!=="dm"&&r!=="coach-chat")return;
     const mine=QA("#view .lc129-m.is-me:not(.is-import),#view .lc72-msg.is-me:not(.is-import)");if(!mine.length)return;
-    const f=Q("#view .lc129-page form,#view [data-lc72-chat] form");LC166.askDM(f||mine[mine.length-1],f?"beforebegin":"afterend");
+    const f=Q("#view .lc129-page form,#view [data-lc72-chat] form");LC166.askDM(f||mine[mine.length-1],f?"beforebegin":"afterend").then(ok=>{const l=ok&&Q("[data-lc129-list]");if(l)l.scrollTop=l.scrollHeight});
   }
 
   /* ================= doing ================= */

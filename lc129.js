@@ -181,7 +181,8 @@ const LC129=(()=>{
   function paintSheet(soft){const s=Q(".lc129-sheet");if(!s)return;const h=sheetHTML(s.classList.contains("lc129-page"));if(soft===true&&h===DRAWN){seen();return}DRAWN=h;
     let back=null;try{back=typeof LC158!=="undefined"?LC158.hold(s):null}catch(e){back=null}
     const f=Q("[data-lc129-say] input",s),typed=f?f.value:"",l0=Q("[data-lc129-list]",s),y=l0?l0.scrollTop:0,end=!l0||l0.scrollTop+l0.clientHeight>=l0.scrollHeight-40;
-    s.outerHTML=h;if(back)try{back(Q(".lc129-sheet"))}catch(e){}fitPage();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
+    const ask=Q("[data-lc166-ask]",s);s.outerHTML=h;if(back)try{back(Q(".lc129-sheet"))}catch(e){}if(ask){const g=Q(".lc129-sheet [data-lc129-say]");if(g)g.insertAdjacentElement("beforebegin",ask)}   /* the question of LC166 stays where it is */
+    fitPage();const n=Q("[data-lc129-say] input");if(n&&typed)n.value=typed;seen();if(end)scrollEnd();else{const l=Q("[data-lc129-list]");if(l)l.scrollTop=y}}
   function seen(){if(Q(".lc129-sheet [data-lc135-rev]"))ls.set("lc129-revon",1);const m=(TH&&TH.messages)||[];if(m.length&&Q(".lc129-sheet")){ls.set(K_SEEN,Math.max(...m.map(x=>+x.id||0)));chip()}}
   function scrollEnd(){const l=Q("[data-lc129-list]");if(l)l.scrollTop=l.scrollHeight}
   function closeSheet(){const s=Q(".lc129-sheet");if(s&&!s.classList.contains("lc129-page"))s.remove()}

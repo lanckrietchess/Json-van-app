@@ -2070,7 +2070,7 @@ BCLOSE);
     try{if(FL.step===2&&FL.card)drawCard(ctx,W,H,FL.card)}catch(e){}
     if(!ctaOn)return;
     if(ctaS().mode==="live"){drawLiveFrame(ctx,W,H);return}
-    const o=ctaS(),p=easeOut(clamp((performance.now()-ctaAt)/380,0,1)),port=H>=W,host=o.url||(location.host||"lanckrietchesstrainerhub.vercel.app");
+    const o=ctaS(),p=easeOut(clamp((performance.now()-ctaAt)/380,0,1)),port=H>=W,host=o.url||"lanckrietchess.com";
     ctx.save();
     if(o.mode==="page"&&snap){
       const ph=H*(port?.58:.8)*clamp(+o.scale||1,.6,1.4),pw=ph*390/844,m=W*.05;

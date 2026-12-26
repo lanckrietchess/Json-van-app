@@ -47,7 +47,7 @@ def sb(r):
         if fn == 'rv_list': return J(r, S['rv'])
         if fn == 'lc128_churn_note': return J(r, {'ok': True})
         if fn == 'lc30_whoami': return J(r, {'ok': True, 'is_admin': True, 'email': 'lanckrietchess@gmail.com'})
-        if fn == 'smm_invite_create': return J(r, {'ok': True, 'token': 'tok12345abc', 'messages': 3, 'username': args.get('p_username'), 'site': args.get('p_site'), 'url': 'https://lanckrietchesstrainerhub.vercel.app/app.html?u=anna_b&site=chesscom&src=inv&inv=tok12345abc'})
+        if fn == 'smm_invite_create': return J(r, {'ok': True, 'token': 'tok12345abc', 'messages': 3, 'username': args.get('p_username'), 'site': args.get('p_site'), 'url': 'https://lanckrietchess.com/app.html?u=anna_b&site=chesscom&src=inv&inv=tok12345abc'})
         if fn in SMM: return J(r, SMM[fn])
         if fn.startswith('smm_'): return J(r, {'ok': True})
         return J(r, {'ok': False, 'error': 'stub'})

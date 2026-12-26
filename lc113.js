@@ -19,7 +19,7 @@ const LC113=(()=>{
         address), clicks and people per link, sales / DM sales / revenue per tier, the last 50 buyers (e-mail, tier, amount, source, date,
         signed in or not), "Move to another e-mail" (lc113_move_purchase) and "Change the Stripe address" (lc113_dm_link_set).
      No AI. Suite: python tests/run.py lc113. */
-  const VERSION="9.85.0",ROUTE="dm-sales",HOST=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
+  const VERSION="9.85.0",ROUTE="dm-sales",HOST=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchess.com");
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>Array.from((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};

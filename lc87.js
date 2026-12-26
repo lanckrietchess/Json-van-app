@@ -20,8 +20,8 @@
      that storage between the browser and the installed app, so the landing page can say "Open the app" instead of a dead Install button.
      LC87.installed(), LC87.bip(), LC87.standalone(), LC87.gate(), LC87.out(url). */
   var W=window,D=document,UA=String(navigator.userAgent||""),VERSION="9.133.1";
-  /* 9.129.0: the address in every link the app makes. Opened on our own domain: that one; anywhere else (also in a preview): the Vercel address, which keeps working */
-  W.__lcSite=/(^|\.)lanckrietchess\.com$/i.test(location.hostname||"")?"https://lanckrietchess.com":"https://lanckrietchesstrainerhub.vercel.app";
+  /* the address in every link the app makes: always our own domain, also when the app is opened on the old Vercel address (9.134.0) */
+  W.__lcSite="https://lanckrietchess.com";
   /* one address only: www has its own storage in the browser, so somebody who types www would miss his own progress */
   if(/^www\.lanckrietchess\.com$/i.test(location.hostname||"")){location.replace(W.__lcSite+location.pathname+location.search+location.hash);return}
   /* 9.133.1: a Stripe Payment Link always comes back to the address it was made with, the old one. Somebody who paid from lanckrietchess.com is not signed in there:

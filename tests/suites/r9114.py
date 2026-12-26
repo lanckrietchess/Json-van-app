@@ -86,6 +86,8 @@ with sync_playwright() as p:
     out('A4 sent [the game, no moment, form game, the link]', [s.get('p_game'), s.get('p_moment'), s.get('p_form'), s.get('p_url')])
     pg.evaluate(CLOSE); pg.wait_for_timeout(400)
     st(pg, "R.querySelector('[data-lc148-studmom]').click(); return 1"); pg.wait_for_timeout(500)
+    out('A5a Student moment asks first [open, not searching, student games, the two choices, no request yet]', [pg.evaluate("[LC79.pos().open, LC79.pos().busy, LC79.pos().src]"), st(pg, "return Array.from(R.querySelectorAll('#lc79-pos [data-ps=kind]')).map(b => b.textContent.trim())"), last('lc147_pick') is None])
+    st(pg, "R.querySelector('#lc79-pos [data-ps=kind][data-v=good]').click(); return 1"); pg.wait_for_timeout(300)
     try: pg.wait_for_function("LC79.pos().open && !LC79.pos().busy", timeout=120000)
     except Exception: print('position card still busy:', pg.evaluate("JSON.stringify(LC79.pos())"))
     pz = pg.evaluate("JSON.stringify(LC79.posState().pz || {})"); pz = _json.loads(pz)

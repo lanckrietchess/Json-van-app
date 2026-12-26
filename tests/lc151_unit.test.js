@@ -21,7 +21,7 @@ t("the deal: a fee first and a time limit", r2.indexOf("after a fee of 3 % + €
 t("the deal: one month, singular", T.ruleText({ name: "A", share_pct: 50, months: 1 }).indexOf("first 1 month after") > 0);
 t("the deal: a name is escaped", T.ruleText({ name: "<b>x</b>", share_pct: 50 }).indexOf("<b>") < 0);
 const L = T.links("pete");
-t("links: bio, ManyChat (fills the username), app", L.bio === "https://lanckrietchesstrainerhub.vercel.app/l/pete" && L.manychat === "https://lanckrietchesstrainerhub.vercel.app/l/pete/c/{{username}}" && L.app === "https://lanckrietchesstrainerhub.vercel.app/app.html?src=pete", L);
+t("links: bio, ManyChat (fills the username), app", L.bio === "https://lanckrietchess.com/l/pete" && L.manychat === "https://lanckrietchess.com/l/pete/c/{{username}}" && L.app === "https://lanckrietchess.com/app.html?src=pete", L);
 t("cleanCode", T.cleanCode("Max Chess!") === "maxchess" && T.cleanCode("Pete-YT2") === "pete-yt2" && T.cleanCode("a".repeat(40)).length === 24);
 t("arrival: nothing", T.arrival("") === null);
 t("arrival: ?partner= on a first visit", JSON.stringify(T.arrival("?partner=Pete")) === '{"code":"pete","first":true}');

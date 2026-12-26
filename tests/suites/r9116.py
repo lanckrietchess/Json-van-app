@@ -22,6 +22,7 @@ DASH = {'ok': True, 'admin': False, 'partner': {'slug': 'pete', 'name': 'Coach P
   'payouts': [{'id': 1, 'cents': 5000, 'paid_at': '2026-12-19', 'note': 'December'}]}
 LIST = {'ok': True, 'partners': [dict(DASH['partner'], email='coach.pete@x.be', note='', created_at='2026-12-19T09:00:00Z', totals=DASH['totals'])]}
 WHO = {'x': 'owner', 'y': 'member', 'p': 'partner'}
+HOLD = {'on': False, 'r': []}
 def sb2(r):
     u = r.request.url; body = r.request.post_data or ''
     try: args = _json.loads(body or '{}')
@@ -29,6 +30,7 @@ def sb2(r):
     who = WHO.get(((r.request.headers.get('authorization') or '').split(' ') + [''])[1], 'guest')
     if '/rest/v1/rpc/' in u:
         fn = u.split('/rest/v1/rpc/')[1].split('?')[0]
+        if fn == 'lc150_queue' and HOLD['on']: CALLS.append([fn, args]); HOLD['r'].append(r); return   # 9.134.0: a slow server
         if fn == 'lc30_whoami':
             CALLS.append([fn, args]); return J(r, {'ok': True, 'is_admin': who == 'owner', 'email': {'owner': 'lanckrietchess@gmail.com', 'partner': 'coach.pete@x.be', 'member': 'anna@x.be'}.get(who, '')})
         if fn.startswith('lc151_') or fn == 'lc73_link_save':
@@ -70,6 +72,16 @@ TAP = """(sqs) => { const R = %s; const cv = R.getElementById('stage-cv'); const
 with sync_playwright() as p:
     br = p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
     # ================= A. the content in the Creator Studio =================
+    # 0 (9.134.0): the Content button while the list of players still comes in. Before, the picker asked again and again and the page stood still
+    HOLD['on'] = True; c, pg = page2(br, 'slow', APP + '#studio', STUDIO_PRE, 1440, 900, True)
+    pg.wait_for_function("!!(" + _SR + ")", timeout=40000); pg.wait_for_timeout(3000); pg.evaluate(CLOSE)
+    n0 = len(calls('lc150_queue')); pg.evaluate("window.__tick = 0; setInterval(() => window.__tick++, 50)")
+    sr(pg, "R.querySelector('[data-lc150-open]').click();"); pg.wait_for_timeout(2500)
+    out('A0 the players still come in [the picker says so, the page lives, asked once at most]', ['Loading your players' in pg.evaluate(TXT('#lc150-pick')), pg.evaluate("window.__tick") > 25, len(calls('lc150_queue')) - n0 <= 1])
+    HOLD['on'] = False
+    for z in HOLD['r']: J(z, STATE['queue'])
+    pg.wait_for_timeout(1500)
+    out('A0b then the real players stand there, no example [items, example, still one picker]', [pg.evaluate("document.querySelectorAll('#lc150-pick [data-lc150-air]').length") >= 3, 'EXAMPLE' in pg.evaluate(TXT('#lc150-pick')).upper(), pg.evaluate("document.querySelectorAll('#lc150-pick').length")]); c.close()
     c, pg = page2(br, 'studio', APP + '#studio', STUDIO_PRE, 1440, 900, True)
     pg.wait_for_function("!!(" + _SR + ")", timeout=40000); pg.wait_for_timeout(3000); pg.evaluate(CLOSE)
     sr(pg, "const f = R.querySelector('.lc31-fmt[data-fmt]') || document.querySelector('.lc31-fmt[data-fmt]'); if (f) f.click();"); pg.wait_for_timeout(800)
@@ -136,7 +148,7 @@ with sync_playwright() as p:
     out('B2 save a partner [cleaned code, share, fee in cents, products without Kids]', [a.get('slug'), a.get('share_pct'), a.get('fee_pct'), a.get('fee_cents'), 'kids' in (a.get('products') or []), a.get('months')])
     sclick(pg, '[data-lc151-open="pete"]'); pg.wait_for_selector('[data-lc151-page][data-slug]', timeout=15000); pg.wait_for_timeout(500)
     t = pg.evaluate(TXT('[data-lc151-page]'))
-    out('B3 the owner opens a partner [his dashboard, his rule in words, the bio link, the students with e-mail]', [pg.evaluate("location.hash"), 'Coach Pete gets 50 % of every payment' in t, 'https://lanckrietchesstrainerhub.vercel.app/l/pete' in t, 'sam@x.be' in t, (last('lc151_dashboard') or {}).get('p_slug')])
+    out('B3 the owner opens a partner [his dashboard, his rule in words, the bio link, the students with e-mail]', [pg.evaluate("location.hash"), 'Coach Pete gets 50 % of every payment' in t, 'https://lanckrietchess.com/l/pete' in t, 'sam@x.be' in t, (last('lc151_dashboard') or {}).get('p_slug')])
     pg.fill('[data-lc151-pamount]', '49.75'); pg.fill('[data-lc151-pnote]', 'December'); sclick(pg, '[data-lc151-payout]'); pg.wait_for_timeout(400)
     a = last('lc151_payout_add') or {}
     out('B4 book a payout [cents, note]', [a.get('p_slug'), a.get('p_cents'), a.get('p_note')])

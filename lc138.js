@@ -350,7 +350,7 @@ const LC138=(()=>{
     return"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+e((M.name?M.name+"'s ":"My ")+"training plan · Lanckriet Chess")+"</title><style>"+css+"</style></head><body>"
       +"<h1>"+e((M.name?M.name+"’s":"My")+" training plan")+"</h1><p class=\"muted\">Lanckriet Chess · made "+e(new Date(M.at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))+" · "+M.analysed+" analysed games</p>"
       +"<h2>1. As-Is situation</h2>"+asisHTML(M,true)+"<h2>2. Mistakes & Working Points</h2>"+mistHTML(M,true)+"<h2>3. What to do next</h2>"+nextHTML(M,true)
-      +"<p class=\"muted\">Open the app for the live version: "+(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app")+"/app.html#my-plan</p></body></html>";
+      +"<p class=\"muted\">Open the app for the live version: "+(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchess.com")+"/app.html#my-plan</p></body></html>";
   }
   function fileName(M){return"lanckriet-training-plan"+(M&&M.user?"-"+String(M.user).toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,30):"")+".html"}
   function download(){

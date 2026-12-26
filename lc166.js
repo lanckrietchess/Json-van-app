@@ -96,8 +96,8 @@ const LC166=(()=>{
   const due=()=>{const s=st();return !on()&&!off&&!sim()&&!owner()&&(+s.no||0)<3&&Date.now()-(+s.noAt||0)>7*DAY&&!(can()&&Notification.permission==="denied")&&(can()||(ios()&&!alone()))};
   function askHTML(k){                                          /* k "dm" (9.134.0, LC187): in the chat, after their own message */
     const inst=!can(),dm=k==="dm";
-    return'<section class="lc166-ask" data-lc166-ask><span class="lc166-i" aria-hidden="true">'+ic("bell")+'</span><div><h3>'+(dm?"Shall your phone ring when I answer?":"Shall I write to you after your next game?")+'</h3><p>'
-      +(dm?(inst?"I answer myself. On an iPhone this works from the app on your Home Screen.":"I answer myself. One short message when I do, also when the app is closed."):inst?"Win or lose, one short message. On an iPhone this works from the app on your Home Screen.":"Win or lose, one short message, and your review is ready when you tap it. Also when the app is closed.")+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc166="'+(inst?"install":"on")+'">'+(inst?"Add the app first":dm?"Yes, let it ring":"Yes, write to me")+'</button><button type="button" class="btn btn-ghost" data-lc166="no">Not now</button></div></div></section>';
+    return'<section class="lc166-ask'+(dm?" is-dm":"")+'" data-lc166-ask><span class="lc166-i" aria-hidden="true">'+ic("bell")+'</span><div><h3>'+(dm?"Shall your phone ring when I answer?":"Shall I write to you after your next game?")+'</h3><p>'
+      +(dm?(inst?"On an iPhone this works from the app on your Home Screen.":"I answer myself. One short message when I do."):inst?"Win or lose, one short message. On an iPhone this works from the app on your Home Screen.":"Win or lose, one short message, and your review is ready when you tap it. Also when the app is closed.")+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc166="'+(inst?"install":"on")+'">'+(inst?"Add the app first":dm?"Yes":"Yes, write to me")+'</button><button type="button" class="btn btn-ghost" data-lc166="no">Not now</button></div></div></section>';
   }
   async function askIn(host,where,k){
     if(!host||!host.isConnected||!due()||Q("[data-lc166-ask]"))return false;
@@ -138,11 +138,11 @@ const LC166=(()=>{
   }
   function css(){
     if(Q("#lc166-css"))return;const s=D.createElement("style");s.id="lc166-css";
-    s.textContent=".lc166-ask{display:flex;gap:14px;align-items:flex-start;margin:12px 0;padding:16px;border-radius:16px;border:1px solid rgba(56,189,248,.45);background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(251,191,36,.07) 70%),#1e293b}.lc166-ask h3{margin:0 0 4px;font-size:1.08rem;line-height:1.3}.lc166-ask p{margin:0 0 12px;color:#cbd5e1;font-size:.92rem}.lc166-ask .btn{min-height:44px}"
+    s.textContent=".lc166-ask{display:flex;gap:14px;align-items:flex-start;margin:12px 0;padding:16px;border-radius:16px;border:1px solid rgba(56,189,248,.45);background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(251,191,36,.07) 70%),#1e293b}.lc166-ask h3{margin:0 0 4px;font-size:1.08rem;line-height:1.3}.lc166-ask p{margin:0 0 12px;color:#cbd5e1;font-size:.92rem}.lc166-ask .btn{min-height:44px}.lc166-ask.is-dm{margin:8px 0;padding:10px 12px;border-radius:14px}.lc166-ask.is-dm .lc166-i{display:none}.lc166-ask.is-dm>div{width:100%}.lc166-ask.is-dm h3{font-size:.98rem;margin:0}.lc166-ask.is-dm p{font-size:.85rem;margin:2px 0 8px}"
       +".lc166-i{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#38bdf8;color:#0f172a;font-size:18px}.lc166-done{margin:12px 0;padding:12px 14px;border-radius:12px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.35);color:#bbf7d0;font-size:.92rem}"
       +".lc166-sw{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer}.lc166-sw input{position:absolute;opacity:0;width:1px;height:1px}.lc166-sw b{display:block;font-size:.95rem}.lc166-sw small{display:block;color:#94a3b8;font-size:.8rem}"
       +".lc166-tg{flex:none;width:44px;height:26px;border-radius:13px;background:#475569;position:relative;transition:background .15s}.lc166-tg:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.lc166-sw input:checked+.lc166-tg{background:#38bdf8}.lc166-sw input:checked+.lc166-tg:after{left:21px}.lc166-sw input:focus-visible+.lc166-tg{outline:2px solid #38bdf8;outline-offset:2px}"
-      +"@media(max-width:420px){.lc166-ask{flex-direction:column}.lc166-ask .btn{flex:1 1 100%}}#view.lc160-account>[data-lc166-acc]{order:1}";
+      +"@media(max-width:420px){.lc166-ask{flex-direction:column}.lc166-ask .btn{flex:1 1 100%}.lc166-ask.is-dm .btn{flex:1 1 40%}}#view.lc160-account>[data-lc166-acc]{order:1}";
     D.head.appendChild(s);
   }
   function init(){

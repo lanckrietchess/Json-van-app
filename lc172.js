@@ -40,7 +40,7 @@ const LC172=(()=>{
     return"I have something for you: "+nf(F.amount)+" extra coaching tokens. They are in your wallet the next time you open the app. Use them on the games you want to understand.\n\nKyenzo";
   }
   const msg=()=>F.msg==null?text():F.msg;
-  const PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchesstrainerhub.vercel.app");
+  const PROD=(typeof window!=="undefined"&&window.__lcSite||"https://lanckrietchess.com");
   const dm=()=>"Hey! "+msg().replace(/\n\nKyenzo$/,"")+"\n\n👉 "+PROD+"/app.html\nSign in with "+(F.done?F.done.email:F.email)+" and it opens by itself.";
 
   /* ---------- drawing ---------- */

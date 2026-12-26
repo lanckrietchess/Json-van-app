@@ -27,5 +27,5 @@ const NEW = 'https://lanckrietchess.com', heads = html => (html.match(/<link\b[^
 const changed = run(NEW, OUT); t('every page says the new address (26 Dec 2026: done in the repository, so the command finds nothing more)', changed === 0 && read('index.html').includes('<link rel="canonical" href="' + NEW)); t('a second time changes nothing', run(NEW, OUT) === 0);
 for (const f of fs.readdirSync(OUT).filter(x => x.endsWith('.html'))) t('the head of ' + f + ' names the new address only', !heads(read(f)).includes(OLD));
 t('the map for search engines too', !read('sitemap.xml').includes(OLD) && read('sitemap.xml').includes(NEW + '/kids') && read('robots.txt').includes(NEW + '/sitemap.xml'));
-t('the scripts still know both addresses', read('app.html').includes(OLD) && read('app.html').includes(NEW) && before - read('app.html').length < 200);
+t('every link the app makes is our own address, and it still knows the old one as a place where people come from', !read('app.html').includes('||"' + OLD) && read('app.html').includes('__lcSite="' + NEW + '"') && read('app.html').includes('lanckrietchesstrainerhub') && before - read('app.html').length < 200);
 fs.rmSync(OUT, {recursive: true, force: true}); console.log(ok + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
