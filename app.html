@@ -40515,6 +40515,11 @@ const LC126=(()=>{
       return'<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+(ex-ux*hd*.4).toFixed(1)+'" y2="'+(ey-uy*hd*.4).toFixed(1)+'" stroke="'+c+'" stroke-width="'+(s*.14).toFixed(1)+'" stroke-linecap="round" opacity="0.85"/><polygon points="'+t.map(z=>z[0].toFixed(1)+","+z[1].toFixed(1)).join(" ")+'" fill="'+c+'" opacity="0.9"/>'};
     if(ok(o.from)&&ok(o.to))h+=arrow(o.from,o.to,"#ef4444");
     if(o.showBest!==false&&ok(o.bfrom)&&ok(o.bto))h+=arrow(o.bfrom,o.bto,"#22c55e");
+    /* 9.138.0: a shape next to the colour, for who does not see red and green apart: a cross on the move from the game, a tick on the better one */
+    const mark=(q,c,d)=>{const p=xy(q),r=s*.19,x=p[0]+s-r*1.02,y=p[1]+r*1.02;return'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+c+'"/><path d="'+d.map((l,i)=>l.map((z,j)=>(j?"L":"M")+(x+z[0]*r).toFixed(1)+" "+(y+z[1]*r).toFixed(1)).join("")).join("")+'" fill="none" stroke="#fff" stroke-width="'+(r*.26).toFixed(1)+'" stroke-linecap="round" stroke-linejoin="round"/>'},
+      best=o.showBest!==false&&ok(o.bfrom)&&ok(o.bto);
+    if(ok(o.from)&&ok(o.to)&&!(best&&o.bto===o.to))h+=mark(o.to,"#dc2626",[[[-.36,-.36],[.36,.36]],[[.36,-.36],[-.36,.36]]]);
+    if(best)h+=mark(o.bto,"#15803d",[[[-.42,.02],[-.1,.34],[.44,-.32]]]);
     /* 9.117.0: drawn marks and arrows ({ann: [{f, t, c}] arrows, [{s, c}] rings}, colour = a hex) */
     const col=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#22c55e";
     (Array.isArray(o.ann)?o.ann:[]).slice(0,40).forEach(a=>{if(!a)return;
@@ -52313,7 +52318,7 @@ const LC193=(()=>{
    1. hint(fen, uci, n): three steps. First where to look (the question of MSPC that finds this move), then the piece, then the square. Used by the trainer (LC95), the player's own
       mistakes (LC161) and #fix-moment (LC126). Every word comes from the move and the board: a check is a check, a capture is a capture.
    2. words for a number: under 1000 a review says "from equal to losing" instead of "+0.2 → −2.9". One tap switches it ("Show the numbers"), kept on the device.
-   3. legend(): what the signs mean, folded, under a review and under the trainer. */
+   3. legend(): what the signs and the words mean (fork, outpost, tempo, each with a small board), folded, under a review and under the trainer. */
 const LC194=(()=>{
   "use strict";
   const VERSION="9.138.0",K="lc194",D=typeof document!=="undefined"?document:null;
@@ -52362,8 +52367,25 @@ const LC194=(()=>{
   /* ================= 3. the signs ================= */
   const SIGNS=[["!!","Brilliant","A sacrifice that works, and that most people do not see"],["!","Great","The only good move, or the punishment of a mistake"],["★","Best","Stockfish's own first choice"],["?!","Inaccuracy","A little worse than the best move"],["?","Mistake","Costs you a clear part of your chances"],["??","Blunder","Turns the game around, or gives something away"]];
   const MARKS=[["#22c55e","Green arrow or ring","The better move, or the right answer"],["#f43f5e","Red arrow or ring","What you played, or a piece in danger"],["#facc15","Yellow squares","The last move"]];
-  const legend=()=>'<details class="lc194-l" data-lc194-legend><summary>What do the signs mean?</summary><dl>'+SIGNS.map(x=>"<div><dt>"+E(x[0])+"</dt><dd><b>"+x[1]+"</b> "+E(x[2])+"</dd></div>").join("")
-    +MARKS.map(x=>'<div><dt><i style="background:'+x[0]+'"></i></dt><dd><b>'+x[1]+"</b> "+E(x[2])+"</dd></div>").join("")+"</dl></details>";
+  /* the words the coach uses, each with a small board: [word, sentence, position, arrows and rings] (checked in tests/lc194_unit.test.js: every board shows what the sentence says) */
+  const G="#22c55e",R="#f43f5e";
+  const WORDS=[
+    ["Fork","One piece attacks two things at once. They can only save one.","r3k3/2N5/8/8/8/8/8/4K3 b - - 0 1",[{f:"c7",t:"e8",c:G},{f:"c7",t:"a8",c:G}]],
+    ["Pin","A piece that cannot move, because something bigger stands behind it.","4k3/8/2n5/1B6/8/8/8/4K3 b - - 0 1",[{f:"b5",t:"e8",c:G},{s:"c6",c:R}]],
+    ["Skewer","A pin the other way around: the big piece has to move, and the one behind it falls.","4q3/8/8/4k3/8/8/8/K3R3 b - - 0 1",[{f:"e1",t:"e8",c:G},{s:"e8",c:R}]],
+    ["Discovered attack","One piece steps aside, and the piece behind it attacks.","4k3/8/8/4N3/8/8/8/K3R3 w - - 0 1",[{f:"e5",t:"c6",c:G},{f:"e1",t:"e8",c:R}]],
+    ["Loose piece","A piece that nobody guards. Loose pieces fall off.","6k1/5ppp/8/8/6b1/8/5PPP/3Q2K1 w - - 0 1",[{f:"d1",t:"g4",c:G},{s:"g4",c:R}]],
+    ["Tempo","A move with a threat. They have to answer, so you win a move.","rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3",[{f:"c3",t:"d5",c:G}]],
+    ["Outpost","A square for your knight that no enemy pawn can attack any more.","6k1/pp3ppp/3p4/3N4/4P3/8/PP3PPP/6K1 w - - 0 1",[{s:"d5",c:G}]],
+    ["Open file","A file without pawns. That is where your rook belongs.","6k1/pp3ppp/8/8/8/8/PP3PPP/3R2K1 w - - 0 1",[{f:"d1",t:"d8",c:G}]],
+    ["Passed pawn","No enemy pawn can stop it on its way to the other side.","6k1/pp3ppp/8/3P4/8/8/5PPP/6K1 w - - 0 1",[{f:"d5",t:"d8",c:G}]],
+    ["Back rank","A king shut in by its own pawns. One rook on the last rank, and it is mate.","6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",[{f:"d1",t:"d8",c:G},{s:"g8",c:R}]],
+    ["Fianchetto","The bishop on the long diagonal, next to its own castled king.","rnbq1rk1/ppppppbp/5np1/8/2PP4/2N2N2/PP2PPPP/R1BQKB1R w KQ - 4 5",[{f:"g7",t:"d4",c:G}]],
+    ["Opposition","The kings face each other with one square between them. Whoever has to move, gives way.","8/8/4k3/8/4K3/4P3/8/8 b - - 0 1",[{s:"e4",c:G},{s:"e6",c:R}]]];
+  const board=(fen,ann)=>{try{return LC126._t.boardSvg({fen:fen,size:240,ann:ann,flip:false})||""}catch(e){return""}};
+  function drawWords(d){const h=Q("[data-lc194-words]",d);if(!h||h.firstChild)return;h.innerHTML=WORDS.map(x=>'<figure role="group" aria-label="'+E(x[0])+'">'+board(x[2],x[3])+"<figcaption><b>"+E(x[0])+"</b> "+E(x[1])+"</figcaption></figure>").join("")}
+  const legend=()=>'<details class="lc194-l" data-lc194-legend><summary>The signs and words I use</summary><dl>'+SIGNS.map(x=>"<div><dt>"+E(x[0])+"</dt><dd><b>"+x[1]+"</b> "+E(x[2])+"</dd></div>").join("")
+    +MARKS.map(x=>'<div><dt><i style="background:'+x[0]+'"></i></dt><dd><b>'+x[1]+"</b> "+E(x[2])+"</dd></div>").join("")+'</dl><div class="lc194-w" data-lc194-words></div></details>';
 
   /* ================= runtime ================= */
   function click(e){const b=e.target&&e.target.closest&&e.target.closest("[data-lc194-num]");if(!b)return;e.preventDefault();const s=ls.get({})||{};s.num=simple()?1:0;ls.set(s);
@@ -52374,11 +52396,11 @@ const LC194=(()=>{
     if(r!=="trim"&&r!=="think"&&r!=="kgames")return;if(Q("#view [data-lc194-legend]"))return;const at=r==="trim"?Q("#an-report"):Q("#view .lc95");
     if(!at||!at.children.length)return;const d=D.createElement("div");d.innerHTML=legend();if(r==="trim")at.after(d.firstChild);else at.appendChild(d.firstChild);
   }
-  const CSS=".lc194-l{margin:18px 0 0;border-top:1px solid rgba(148,163,184,.18);border-bottom:1px solid rgba(148,163,184,.18)}.lc194-l summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:#cbd5e1;font-size:15px}.lc194-l dl{margin:0 0 14px;display:grid;gap:9px}.lc194-l dl>div{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:baseline}.lc194-l dt{font-weight:700;color:#e2e8f0;text-align:center}.lc194-l dt i{display:inline-block;width:14px;height:14px;border-radius:4px}.lc194-l dd{margin:0;color:#94a3b8;font-size:14.5px}.lc194-l dd b{color:#e2e8f0;font-weight:600;margin-right:4px}"
+  const CSS=".lc194-l{margin:18px 0 0;border-top:1px solid rgba(148,163,184,.18);border-bottom:1px solid rgba(148,163,184,.18)}.lc194-l summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:#cbd5e1;font-size:15px}.lc194-l dl{margin:0 0 14px;display:grid;gap:9px}.lc194-l dl>div{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:baseline}.lc194-l dt{font-weight:700;color:#e2e8f0;text-align:center}.lc194-l dt i{display:inline-block;width:14px;height:14px;border-radius:4px}.lc194-l dd{margin:0;color:#94a3b8;font-size:14.5px}.lc194-l dd b{color:#e2e8f0;font-weight:600;margin-right:4px}.lc194-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px;margin:0 0 16px}.lc194-w figure{margin:0}.lc194-w svg{display:block;width:100%;height:auto;border-radius:10px}.lc194-w figcaption{margin-top:7px;color:#94a3b8;font-size:14px;line-height:1.4}.lc194-w figcaption b{display:block;color:#e2e8f0;font-weight:600;font-size:15px}"
     +".lc194-sw{border:0;background:none;color:#7dd3fc;font:inherit;font-size:14px;padding:8px 0;min-height:40px;cursor:pointer;text-align:left}";
-  function init(){if(!D)return;const s=D.createElement("style");s.id="lc194-css";s.textContent=CSS;D.head.appendChild(s);D.addEventListener("click",click)}
+  function init(){if(!D)return;const s=D.createElement("style");s.id="lc194-css";s.textContent=CSS;D.head.appendChild(s);D.addEventListener("click",click);D.addEventListener("toggle",e=>{const d=e.target;if(d&&d.open&&d.matches&&d.matches("[data-lc194-legend]"))drawWords(d)},true)}
   function afterRender(r){[600,2500,6000].forEach(ms=>setTimeout(()=>{try{place(location.hash.replace(/^#/,"").split("?")[0]||r)}catch(e){}},ms))}
-  return{init:init,afterRender:afterRender,version:VERSION,hint:hint,hintLabel:hintLabel,simple:simple,swing:swing,both:both,switchHTML:switchHTML,legend:legend,_t:{loose:loose,kindOf:kindOf,wordOf:wordOf,SIGNS:SIGNS}};
+  return{init:init,afterRender:afterRender,version:VERSION,hint:hint,hintLabel:hintLabel,simple:simple,swing:swing,both:both,switchHTML:switchHTML,legend:legend,_t:{loose:loose,kindOf:kindOf,wordOf:wordOf,SIGNS:SIGNS,WORDS:WORDS}};
 })();
 /*@@end lc194*/
 /*@@module lc84*/

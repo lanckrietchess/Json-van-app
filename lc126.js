@@ -147,6 +147,11 @@ const LC126=(()=>{
       return'<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+(ex-ux*hd*.4).toFixed(1)+'" y2="'+(ey-uy*hd*.4).toFixed(1)+'" stroke="'+c+'" stroke-width="'+(s*.14).toFixed(1)+'" stroke-linecap="round" opacity="0.85"/><polygon points="'+t.map(z=>z[0].toFixed(1)+","+z[1].toFixed(1)).join(" ")+'" fill="'+c+'" opacity="0.9"/>'};
     if(ok(o.from)&&ok(o.to))h+=arrow(o.from,o.to,"#ef4444");
     if(o.showBest!==false&&ok(o.bfrom)&&ok(o.bto))h+=arrow(o.bfrom,o.bto,"#22c55e");
+    /* 9.138.0: a shape next to the colour, for who does not see red and green apart: a cross on the move from the game, a tick on the better one */
+    const mark=(q,c,d)=>{const p=xy(q),r=s*.19,x=p[0]+s-r*1.02,y=p[1]+r*1.02;return'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+c+'"/><path d="'+d.map((l,i)=>l.map((z,j)=>(j?"L":"M")+(x+z[0]*r).toFixed(1)+" "+(y+z[1]*r).toFixed(1)).join("")).join("")+'" fill="none" stroke="#fff" stroke-width="'+(r*.26).toFixed(1)+'" stroke-linecap="round" stroke-linejoin="round"/>'},
+      best=o.showBest!==false&&ok(o.bfrom)&&ok(o.bto);
+    if(ok(o.from)&&ok(o.to)&&!(best&&o.bto===o.to))h+=mark(o.to,"#dc2626",[[[-.36,-.36],[.36,.36]],[[.36,-.36],[-.36,.36]]]);
+    if(best)h+=mark(o.bto,"#15803d",[[[-.42,.02],[-.1,.34],[.44,-.32]]]);
     /* 9.117.0: drawn marks and arrows ({ann: [{f, t, c}] arrows, [{s, c}] rings}, colour = a hex) */
     const col=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#22c55e";
     (Array.isArray(o.ann)?o.ann:[]).slice(0,40).forEach(a=>{if(!a)return;
