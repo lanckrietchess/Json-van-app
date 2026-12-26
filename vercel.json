@@ -121,6 +121,10 @@
       "destination": "/compare.html"
     },
     {
+      "source": "/help",
+      "destination": "/help.html"
+    },
+    {
       "source": "/creators",
       "destination": "/creators.html"
     },

@@ -87,6 +87,7 @@ const LC189=(()=>{
     const g=group(v,"acc","",null);
     L.forEach((x,i)=>{const h=Q("h2,h3",x);if(!h||h.closest("details"))return;const t=h.cloneNode(true);QA("button,.lc29-q,.lc85-fb,small,i",t).forEach(y=>y.remove());const n=String(t.textContent||"").replace(/\s+/g," ").trim();if(!n||n.length>44)return;
       const w=Q("[data-lc59=open]",x),d=fold(x,n,w?String(w.textContent||"").replace(/\s+/g," ").trim()+", it is waiting for you":"","acc:"+n);if(d){h.classList.add("lc189-hid");g.appendChild(d)}});
+    if(!Q("[data-lc189-help]",g)){const h=D.createElement("a");h.className="lc189-row";h.href="/help";h.target="_blank";h.rel="noopener";h.setAttribute("data-lc189-help","");h.innerHTML='<span><b>Help</b><small>Installing, paying, cancelling, and nine other short answers</small></span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>';g.appendChild(h)}
     const del=Q('[data-lc189-f="acc:Delete my account"]',g);if(del&&g.lastElementChild!==del)g.appendChild(del);
   }
 
