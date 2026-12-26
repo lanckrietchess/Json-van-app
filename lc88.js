@@ -107,7 +107,10 @@ const LC88=(()=>{
       /* play the slide-in once per new step: a page re-render that moves the banner must not replay it */
       bar.addEventListener("animationend",()=>bar.classList.remove("lc88-in"))}
     /* the first thing inside #view: the page header is fixed and #view carries its top padding, so this sits right under the navigation */
-    if(bar.parentNode!==v||v.firstElementChild!==bar)v.insertBefore(bar,v.firstChild);
+    /* 9.135.1: on the start page it comes after today's card, where LC189 puts it too. Before, the two kept moving it, twelve times a second, and it never finished sliding in */
+    const card=v.querySelector(":scope>[data-lc188-card]");
+    if(card){if(bar.parentNode!==v||bar.previousElementSibling!==card)card.after(bar)}
+    else if(bar.parentNode!==v||v.firstElementChild!==bar)v.insertBefore(bar,v.firstChild);
     return bar;
   }
   function onBar(e){

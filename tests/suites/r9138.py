@@ -22,6 +22,7 @@ def sbx(r):
         if fn == 'lc188_texts_get': return Q(r, {'ok': True, 'texts': TEXTS, 'sent': {'pro3': 4}})
         if fn == 'lc188_person': return Q(r, PERSON)
         return Q(r, {'ok': True})
+    if fn == 'mg_openings' and r.request.method != 'OPTIONS': return Q(r, [{'eco': 'B12', 'opening': 'Caro-Kann Defense', 'n': 40, 'solved': 0}, {'eco': 'B13', 'opening': 'Caro-Kann Defense', 'n': 31, 'solved': 0}, {'eco': 'C26', 'opening': 'Vienna Game', 'n': 22, 'solved': 0}])
     return _sbx8(r)
 HUB = {'lc-hub-v2': _json.dumps({'v': 2, 'onboarded': True, 'profile': {'name': 'Anna Peeters', 'chesscom': 'anna_b'}}), 'lc90-seen': '1', 'lc19-sw': _json.dumps({'on': False, 'level': 5, 'done': True}), 'lc129-seen': '1'}
 SIGN = OLD + "localStorage.setItem('lc26-auth', JSON.stringify({ access_token: 'y', refresh_token: '', exp: Date.now() + 36e5, email: 'anna@x.be' }))"
@@ -53,7 +54,7 @@ with sync_playwright() as p:
     out('S7 back on the start page it says so, and more is a choice', pg.evaluate("[%s, %s]" % (TX('.lc188-big'), TX('[data-lc188-card] [data-lc188=start]')))); c.close()
     ML = [{'id': 'g1|%d' % i, 'fen': f, 'san': sn, 'best': b, 'bestSan': bs, 'color': 'w', 'num': 5 + i, 'cls': 'blunder', 'k': 'P', 'before': 80, 'after': -420, 't': 1} for i, (f, sn, b, bs) in enumerate([('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1', 'a3', 'f3f7', 'Qxf7#'), ('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'h3', 'd1d8', 'Rd8#')])]
     c, pg = app(br, 'mine', ls={'lc-hub-mistakes-v1': _json.dumps(ML)}); until(pg, CARD)
-    m = pg.evaluate("[MistakeLog.all().length, LC161.count().due]"); pg.evaluate(CARD + ".click()"); pg.wait_for_timeout(2500)
+    m = pg.evaluate("[MistakeLog.all().length, LC161.count().due]"); pg.evaluate(CARD + ".click()"); pg.wait_for_timeout(1500); until(pg, "document.querySelector('#view').classList.contains('lc161-on')", 9000)
     out('S8 their own mistakes come first [how many wait, where, the first one is on the board]', m + pg.evaluate("[location.hash, document.querySelector('#view').classList.contains('lc161-on')]")); c.close()
     # ---------- W. the week ----------
     w = {'lc188': _json.dumps({'w': {'2026-W52': ['2026-12-22', '2026-12-24']}})}
@@ -65,6 +66,17 @@ with sync_playwright() as p:
     q = {'lc188': _json.dumps({'w': {'2026-W52': ['2026-12-22'], '2026-W53': ['2026-12-29']}, 'q': {'2026-W52': {'went': 'up', 'cost': 'M', 'goal': 'I look at their move first', 'at': 1}}})}
     c, pg = app(br, 'week2', ls=q, when='2026-12-30'); until(pg, "document.querySelector('.lc188-goal')"); out('W3 the one thing stands on the card all week', pg.evaluate(TX('.lc188-goal'))); c.close()
     c, pg = app(br, 'week3', ls=q, when='2027-01-03'); until(pg, "document.querySelector('[data-lc188-ask]')"); out('W4 a week later: did it work? [the question, the answers]', [pg.evaluate(TX('[data-lc188-ask] h2')), pg.evaluate("[...document.querySelectorAll('[data-lc188-ask] .lc188-chip')].map(x => x.textContent).join()")]); c.close()
+    # ---------- Q. nothing moves by itself (9.135.1: two modules put the same block somewhere else, twelve times a second) ----------
+    REST = """ms => new Promise(ok => { const n = {}, o = new MutationObserver(m => m.forEach(x => { if ((x.addedNodes.length || x.removedNodes.length) && !/evalnum|cp-/.test(x.target.className)) { const e = x.addedNodes[0] || x.removedNodes[0], k = (x.target.id || x.target.className || x.target.nodeName) + ' <- ' + (e.id || e.className || e.nodeName); n[k] = (n[k] || 0) + 1 } })); o.observe(document.querySelector('#view'), { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); ok(n) }, ms) })"""
+    rest = lambda pg, ms=2500: (lambda n: sum(n.values()) <= 6 or sorted(n.items(), key=lambda x: -x[1])[:2])(pg.evaluate(REST, ms))
+    c, pg = app(br, 'rest-guest', ls={'lc19-sw': _json.dumps({'on': True, 'level': 1, 'base': 0, 't0': 1798300000000})}, pre=''); until(pg, CARD); until(pg, "document.querySelector('#lc88') && document.querySelector('#lc88').checkVisibility()"); pg.wait_for_timeout(3500)
+    a = [rest(pg), pg.evaluate("(e => !!e && getComputedStyle(e).opacity === '1' && e.previousElementSibling.hasAttribute('data-lc188-card'))(document.querySelector('#lc88'))")]; go(pg, '#trim', 3500); a.append(rest(pg)); go(pg, '#quests', 3500); a.append(rest(pg, 6000) if pg.evaluate("!!document.querySelector('.lc19-q')") else 'no quest page')
+    out('Q1 a new player: the start page stands still, the guide can be read under the card, the review and the quest page stand still', a); c.close()
+    c, pg = app(br, 'rest-member'); until(pg, CARD); pg.wait_for_timeout(3500); a = [rest(pg)]
+    for r in ('#trim', '#refer', '#openings', '#middlegame', '#system', '#account'): go(pg, r, 3500); a.append(rest(pg))
+    out('Q2 a member: seven pages stand still, also when an answer of the server does not come', a)
+    go(pg, '#openings', 2500); until(pg, "document.querySelector('[data-lc95-card]')", 6000)
+    out('Q3 my own games on the openings page: one row under More, every opening once', pg.evaluate("(e => [!!e.closest('[data-lc189-g=more]'), e.querySelector('small').textContent, e.getAttribute('href'), document.querySelectorAll('[data-lc95-card]').length])(document.querySelector('[data-lc95-card]'))")); c.close()
     # ---------- L. the calm pages ----------
     c, pg = app(br, 'calm', '#openings'); until(pg, "document.querySelectorAll('[data-lc189-ch]').length > 5"); pg.wait_for_timeout(1500)
     out('L1 openings [one start button, no banner, chapters as short rows, the rest under More]', pg.evaluate("[%s, !!document.querySelector('#lc88') && getComputedStyle(document.querySelector('#lc88')).display !== 'none' && document.querySelector('#lc88').getBoundingClientRect().height > 0, Math.max(...[...document.querySelectorAll('.ch37[data-lc189-ch]')].map(x => x.getBoundingClientRect().height)) < 130, [...document.querySelectorAll('[data-lc189-g=more] summary b')].map(x => x.textContent).join()]" % FILLED)); pg.screenshot(path=SHOTS + '/r9138-openings.png')
@@ -100,7 +112,7 @@ with sync_playwright() as p:
             if wd != 390: pg.screenshot(path=SHOTS + '/r9138-%s-%d.png' % (r, wd))
         c.close()
     out('L8 nothing sideways on 320, 390 and 1280 px, ten pages', sw)
-    FLIP['signed'] = False; c, pg = page(br, 'guest', w=390, h=844, ls=dict(HUB), pre=OLD); day(c, '2026-12-23'); pg.goto(APP + '#account', wait_until='commit'); until(pg, "document.querySelector('#lc45-signin') && document.querySelector('[data-lc189-g=acc]')", 60000); pg.wait_for_timeout(2500)
+    FLIP['signed'] = False; c, pg = page(br, 'guest', w=390, h=844, ls=dict(HUB), pre=OLD); day(c, '2026-12-23'); pg.goto(APP + '#account', wait_until='commit'); until(pg, "document.querySelector('#lc45-signin [data-lc39-google]') && document.querySelector('[data-lc189-g=acc]')", 60000); pg.wait_for_timeout(2500); until(pg, "document.querySelector('#lc45-signin [data-lc39-google]') && document.querySelector('[data-lc189-g=acc]')", 60000)
     out('L6b not signed in: signing in stays open and comes first, deleting comes last', pg.evaluate("[(e => e.id)([...document.querySelector('#view').children].filter(e => e.getBoundingClientRect().height > 0).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]), document.querySelector('#lc45-signin [data-lc39-google]').checkVisibility(), [...document.querySelectorAll('[data-lc189-g=acc]>details>summary b')].pop().textContent]")); c.close(); FLIP['signed'] = True
     c, pg = app(br, 'off', ls={'lc189-off': '1', 'lc188-off': '1'}); pg.wait_for_timeout(1500); out('L9 switched off for one device: the old arrangement', pg.evaluate("[document.documentElement.classList.contains('lc189'), !!document.querySelector('[data-lc188-card]')]")); c.close()
     # ---------- T. one step at a time ----------

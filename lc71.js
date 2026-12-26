@@ -93,7 +93,7 @@ const LC71=(()=>{
     const km=kmBlock(v);
     if(km){if(!km.id)km.id="lc71-km";km.classList.add("lc71-km");if(km.parentNode!==box||box.firstChild!==km)box.insertBefore(km,box.firstChild);kmPaint(km)}
     const card=Q("#lc66-coach",v);if(card&&card.parentNode!==box)box.appendChild(card);
-    const tone=Q(".lc79-tone-bar",main);if(tone){const ref=box.nextSibling;if(tone.parentNode!==aside)aside.insertBefore(tone,ref)}
+    const tone=Q(".lc79-tone-bar",main);if(tone){const ref=box.nextSibling;if(tone.parentNode!==aside&&!tone.closest("details.lc189-f"))aside.insertBefore(tone,ref)}   /* 9.135.1: LC189 keeps it in a row: not out of it again */
     QA("#an-report button,#an-report a",v).forEach(b=>{if(/^\s*Ask the coach about this game\s*$/i.test(b.textContent))b.classList.add("lc71-hide")});
     /* phones: the coach panel sits right under the moves, so the whole page reads top to bottom */
     const mob=window.innerWidth<960;
