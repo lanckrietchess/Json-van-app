@@ -230,8 +230,9 @@ const LC95=(()=>{
   }
   function hint(){
     const p=S.list[S.i];if(!p||S.done)return;S.hints++;const m=uciToMove(target(p));
-    if(S.hints===1){const t=String(sanLine(p.fen,[target(p)],1)[0]||"");fb("hint","Hint",BAD.indexOf(p.kind)>=0?"I played "+(p.played_san||"something else")+". What did that allow? The better move is a "+(/[+#]/.test(t)?"check":/x/.test(t)?"capture":"quiet move")+".":"It is a "+(/[+#]/.test(t)?"check":/x/.test(t)?"capture":"quiet move")+". Look at your checks, captures and attacks first.")}
-    else if(m){S.board.mark(m.from,"hl-hint");fb("hint","Hint","It starts on "+m.from+".");const b=Q('[data-lc95="show"]',S.view);if(b)b.hidden=false}
+    const n=Math.min(3,S.hints),h=typeof LC194!=="undefined"?LC194.hint(p.fen,target(p),n):null,b=Q('[data-lc95="show"]',S.view),hb=Q('[data-lc95="hint"]',S.view);if(!h)return;   /* 9.138.0: where to look, the piece, the square */
+    if(h.sq)S.board.mark(h.sq,"hl-hint");fb("hint",h.k?h.k+" first":"Hint "+n+" of 3",(n===1&&BAD.indexOf(p.kind)>=0?"I played "+(p.played_san||"something else")+". What did that allow? ":"")+h.t);
+    if(hb){if(n>=3)hb.hidden=true;else hb.lastChild.textContent=" "+LC194.hintLabel(n)}if(b&&n>=2)b.hidden=false;
   }
   async function sync(){
     const el=Q("[data-lc95-sync]",S.view);const out=t=>{if(el)el.textContent=t};

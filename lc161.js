@@ -188,7 +188,7 @@ const LC161=(()=>{
     if(act==="stop"){stop();paint();return}
     if(act==="next"){S.i++;show();try{S.box.scrollIntoView({block:"nearest"})}catch(x){}return}
     if(act==="show"){reveal();return}
-    if(act==="hint"){const x=S.q[S.i].x;S.hint++;const q=Q('[data-sq="'+(S.hint>1?x.best.slice(2,4):x.best.slice(0,2))+'"]',S.box);if(q)q.classList.add("is-hint");say(S.hint>1?"It goes to the glowing square.":"The glowing piece makes the better move."+(ASK[x.k]?" "+ASK[x.k]:""));btn("show",true)}
+    if(act==="hint"){const x=S.q[S.i].x;S.hint=Math.min(3,S.hint+1);const h=LC194.hint(x.fen,x.best,S.hint);if(h){if(h.sq){const q=Q('[data-sq="'+h.sq+'"]',S.box);if(q)q.classList.add("is-hint")}say((h.k?"<b>"+h.k+" first.</b> ":"")+E(h.t));const b=Q('[data-lc161="hint"]',S.box);if(b){b.lastChild.textContent=" "+LC194.hintLabel(S.hint);b.hidden=S.hint>=3}}btn("show",S.hint>=2)}
   }
   function css(){
     if(!D||Q("#lc161-css"))return;const s=D.createElement("style");s.id="lc161-css";

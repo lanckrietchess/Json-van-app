@@ -258,7 +258,7 @@ const LC145=(()=>{
     const bf=+x.before,af=+x.after,lossP=x.loss!=null?pawnsOf(x.loss):(isFinite(bf)&&isFinite(af)?Math.max(0,bf-af)/100:0);
     return{me:me,played:label(no,me,d.played),best:d.best?label(no,me,d.best):"",reply:d.reply?label(me==="w"?no:no+1,them,d.reply):"",tags:[d.tag],level:deepWord(d.depth),kind:d.id,k:d.k,
       punish:d.what,bestWhy:d.better,ask:d.ask,rule:d.wp.text,state:d.state,miss:d.blind?d.blind.text:"",diag:d,fix:(LETTERS[d.k]?d.k+" · "+LETTERS[d.k]+": ":"")+d.ask,
-      swing:isFinite(bf)&&isFinite(af)&&(bf||af)?"Stockfish: "+evalText(bf)+" → "+evalText(af):"",loss:lossP?(lossP>=60?"mate":"−"+lossP.toFixed(1)+" pawns"):""};
+      swing:isFinite(bf)&&isFinite(af)&&(bf||af)?"Stockfish: "+evalText(bf)+" → "+evalText(af):"",words:isFinite(bf)&&isFinite(af)&&(bf||af)&&typeof LC194!=="undefined"?LC194.swing(bf,af):"",loss:lossP?(lossP>=60?"mate":"−"+lossP.toFixed(1)+" pawns"):""};
   }
   /* 9.125.0: "I know this one": how often this kind of mistake was the biggest one in Kyenzo's own lost games at the player's rating
      (counted, never guessed: tools/lost_games.mjs on his analysed Chess.com games) */
@@ -275,13 +275,13 @@ const LC145=(()=>{
   function concreteHTML(c,o){
     if(!c)return"";o=o||{};const row=(n,h)=>'<p class="lc145-row"><span class="lc145-n">'+n+"</span><span>"+h+"</span></p>";
     return'<div class="lc145-fx" data-lc145-fx="'+E(c.kind)+'">'
-      +row(1,"<b>You played "+E(c.played)+".</b> "+(c.state?E(c.state):"")+(c.swing||c.loss?' <small class="lc145-ev">'+E([c.swing,c.loss==="mate"&&/mate/.test(c.swing)?"":c.loss].filter(Boolean).join(" · "))+"</small>":""))
+      +row(1,"<b>You played "+E(c.played)+".</b> "+(c.state?E(c.state):"")+(n=>n?c.words?' <small class="lc145-ev">'+LC194.both(E(c.words),E(n))+"</small>":' <small class="lc145-ev">'+E(n)+"</small>":"")([c.swing,c.loss==="mate"&&/mate/.test(c.swing)?"":c.loss].filter(Boolean).join(" · ")))
       +row(2,"<b>What happens:</b> "+E(c.punish))
       +row(3,"<b>Better: "+E(c.best||"Stockfish's move")+".</b>"+(c.bestWhy?" "+E(c.bestWhy):""))
       +row(4,"<b>Ask yourself:</b> "+E(c.ask))
       +(c.miss?'<p class="lc145-miss small">Easy to miss: '+E(c.miss)+"</p>":"")
       +(m=>m?'<p class="lc145-mine small">'+E(m)+"</p>":"")(mineLine(c.tags[0]))
-      +'<p class="lc145-tags">'+c.tags.filter((t,i,a)=>t&&a.indexOf(t)===i).map(t=>'<span class="lc145-chip">'+E(t)+"</span>").join("")+(c.level?'<span class="lc145-chip is-lv">'+E(c.level)+"</span>":"")+"</p>"
+      +'<p class="lc145-tags">'+c.tags.filter((t,i,a)=>t&&a.indexOf(t)===i).map(t=>'<span class="lc145-chip">'+E(t)+"</span>").join("")+(c.level?'<span class="lc145-chip is-lv">'+E(c.level)+"</span>":"")+"</p>"+(c.words?LC194.switchHTML():"")
       +"</div>";
   }
   /* the opening line of the reviewed game: where it left the course (LC126's openingExit on the course trees) */

@@ -264,7 +264,7 @@ const LC126=(()=>{
     if(!card){v.innerHTML='<section class="panel pad"><h1>Your moment</h1><p class="muted">Review a game first: then your biggest mistake waits here for you.</p><a class="btn btn-primary" href="#trim">Review my last game</a></section>';return null}
     const before=(()=>{try{const c=new Chess();c.load(card.fen);return c.fen()}catch(e){return card.fen}})();
     v.innerHTML='<section class="lc126-page"><h1>'+ic("chess-board")+" Find the better move</h1><p>"+E(card.title||"")+(card.text?"<br><span class=\"muted small\">"+E(card.text)+"</span>":"")+'</p><p class="small">You are '+(card.side==="w"?"White":"Black")+". You played <b>"+E(card.san||"")+'</b>. What is better?</p><div class="lc126-bw" data-lc126-fixb></div><p class="lc126-fb" data-lc126-fb></p><div class="btn-row" data-lc126-fixrow><button type="button" class="btn btn-ghost btn-sm" data-lc126="fix-hint">'+ic("lightbulb")+' Hint</button><button type="button" class="btn btn-quiet btn-sm" data-lc126="fix-show">Show me</button></div></section>';
-    let tries=0;const fb=Q("[data-lc126-fb]",v);
+    let tries=0,hints=0;const fb=Q("[data-lc126-fb]",v);
     const done=async(solved)=>{
       const hb=habit(await profile()),k=topLetter();const tendency=hb?hb.text:(LET[k]?LET[k]+(topWp()&&topWp().text?": "+topWp().text:""):"one move, one lesson");
       fb.className="lc126-fb is-good";fb.innerHTML=(solved?"<b>Yes: "+E(card.best)+".</b> ":"<b>The better move: "+E(card.best)+".</b> ")+(hb?"This is not bad luck: "+E(hb.text)+".":"Your training schedule checks if this mistake keeps coming back in your other games.");
@@ -277,7 +277,7 @@ const LC126=(()=>{
       tries++;fb.className="lc126-fb is-bad";fb.textContent=m.from===card.from&&m.to===card.to?"That is the move from the game. Look again: what does it allow?":"Not this one. Check, captures, attacks: try again.";
       setTimeout(()=>B.set(before),700);return true}});
     v.addEventListener("click",e=>{const b=e.target.closest("[data-lc126]");if(!b)return;const a=b.getAttribute("data-lc126");
-      if(a==="fix-hint"){const el=Q('[data-sq="'+card.bfrom+'"]',v);if(el)el.classList.add("is-hint");fb.textContent="The glowing piece makes the better move."}
+      if(a==="fix-hint"){hints=Math.min(3,hints+1);const h=LC194.hint(before,card.bfrom+card.bto,hints);if(h){if(h.sq){const el=Q('[data-sq="'+h.sq+'"]',v);if(el)el.classList.add("is-hint")}fb.className="lc126-fb";fb.textContent=h.t;b.lastChild.textContent=" "+LC194.hintLabel(hints);if(hints>=3)b.hidden=true}}
       if(a==="fix-show"){B.move({from:card.bfrom,to:card.bto,promotion:"q"});done(false)}});
     return null;
   }
