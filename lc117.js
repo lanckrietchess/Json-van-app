@@ -22,7 +22,7 @@ const LC117=(()=>{
      tr has the full hand-written dictionary; the others a core one (menus, main buttons, Kids and Calm mode); the rest of the app is
      translated on the device by Chrome's Translator API where it exists (Chrome on a computer, the languages it supports), else English. */
   const LANGS=[["en","English","English",null,0],["nl","Nederlands","Dutch","nl",0],["fr","Français","French","fr",0],["de","Deutsch","German","de",0],
-    ["es","Español","Spanish","es",0],["pl","Polski","Polish","pl",0],["hu","Magyar","Hungarian","hu",0],["hr","Hrvatski","Croatian","hr",0],["nb","Norsk","Norwegian","no",0],
+    ["es","Español","Spanish","es",0],["pt","Português","Portuguese","pt",0],["pl","Polski","Polish","pl",0],["hu","Magyar","Hungarian","hu",0],["hr","Hrvatski","Croatian","hr",0],["nb","Norsk","Norwegian","no",0],
     ["ru","Русский","Russian","ru",0],["uk","Українська","Ukrainian","uk",0],["ka","ქართული","Georgian",null,0],["hy","Հայերեն","Armenian",null,0],
     ["kk","Қазақша","Kazakh",null,0],["az","Azərbaycanca","Azerbaijani",null,0],["he","עברית","Hebrew","he",1],["hi","हिन्दी","Hindi (India)","hi",0],
     ["fil","Filipino","Filipino / Tagalog",null,0],["tr","Türkçe","Turkish","tr",0]];

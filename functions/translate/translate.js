@@ -4,7 +4,7 @@
 // public._lc146_tr_cache) and the app reads the cache first (lc146_tr_get), so each sentence is translated once per language.
 // Providers: DeepL when the secret DEEPL_API_KEY is set (free plan: 500,000 characters a month), else MyMemory (no key; with
 // MYMEMORY_EMAIL a bigger daily limit). Kyenzo's own messages and the person's own messages are never sent here.
-export const LANGS = { nl: "NL", fr: "FR", de: "DE", es: "ES", pl: "PL", hu: "HU", hr: "HR", nb: "NB", ru: "RU", uk: "UK", ka: "", hy: "", kk: "", az: "", he: "", hi: "", fil: "", tr: "TR" };
+export const LANGS = { nl: "NL", fr: "FR", de: "DE", es: "ES", pt: "PT-BR", pl: "PL", hu: "HU", hr: "HR", nb: "NB", ru: "RU", uk: "UK", ka: "", hy: "", kk: "", az: "", he: "", hi: "", fil: "", tr: "TR" };
 const MM = { fil: "tl", nb: "no" };
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: Object.assign({ "Content-Type": "application/json" }, cors) });

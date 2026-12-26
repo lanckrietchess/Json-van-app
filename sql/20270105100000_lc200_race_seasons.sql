@@ -3,6 +3,7 @@
 --   ends on 1 January. The prize of every next season is one month of Pro.
 --   lc200_roll (every hour) closes a season that is over: who raced goes into lc200_race, the start of everybody is empty again, and the next season opens. Nobody is
 --   entered by themselves: who raced before joins again with one tap. While the race is switched off, nothing rolls.
+--   And one repair: the language of a member (LC117) was only kept for English and Turkish; now for every language of the app.
 -- Run after LC191 (lc155_state of that file is the one that is widened here). Nothing here removes anything. Test: python3 tests/lc200_sql.test.py
 
 create table if not exists public.lc200_race (id bigint generated always as identity primary key, season int not null, starts_at timestamptz, ends_at timestamptz not null, months int not null default 1, email text not null, user_id uuid,
@@ -63,9 +64,29 @@ begin
   return jsonb_build_object('ok', n = 1);
 end $$;
 
-revoke all on function public._lc200_next(timestamptz), public.lc200_roll(), public.lc155_state(), public.lc200_seasons(), public.lc200_won(int, text) from public, anon, authenticated;
+-- the language a member picked, on every device of his: the old column only takes English and Turkish, so the real choice stands beside it
+alter table public.lc117_prefs add column if not exists code text check (code ~ '^[a-z]{2,3}$');
+create or replace function public.lc117_lang_set(p_lang text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then return jsonb_build_object('ok', false, 'error', 'sign_in'); end if;
+  if coalesce(p_lang, '') !~ '^[a-z]{2,3}$' then return jsonb_build_object('ok', false, 'error', 'lang'); end if;
+  insert into public.lc117_prefs (user_id, lang, code, updated_at) values (uid, case when p_lang = 'tr' then 'tr' else 'en' end, p_lang, now())
+    on conflict (user_id) do update set lang = excluded.lang, code = excluded.code, updated_at = now();
+  return jsonb_build_object('ok', true, 'lang', p_lang);
+end $$;
+create or replace function public.lc117_lang_get() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := auth.uid(); r record;
+begin
+  if uid is null then return jsonb_build_object('ok', false, 'error', 'sign_in'); end if;
+  select coalesce(code, lang) as l, updated_at into r from public.lc117_prefs where user_id = uid;
+  if not found then return jsonb_build_object('ok', true, 'lang', null); end if;
+  return jsonb_build_object('ok', true, 'lang', r.l, 'at', r.updated_at);
+end $$;
+
+revoke all on function public._lc200_next(timestamptz), public.lc200_roll(), public.lc155_state(), public.lc200_seasons(), public.lc200_won(int, text), public.lc117_lang_set(text), public.lc117_lang_get() from public, anon, authenticated;
 grant execute on function public.lc155_state() to anon, authenticated;
-grant execute on function public.lc200_seasons(), public.lc200_won(int, text) to authenticated;
+grant execute on function public.lc200_seasons(), public.lc200_won(int, text), public.lc117_lang_set(text), public.lc117_lang_get() to authenticated;
 do $x$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.schedule('lc200-race', '4 * * * *', 'select public.lc200_roll();'); end if;
 exception when others then raise notice 'the hourly clock was not set: %', sqlerrm; end $x$;

@@ -10,6 +10,7 @@ src = open(os.path.join(ROOT, 'tests', 'lc191_sql.test.py'), encoding='utf-8').r
 g = {'__file__': os.path.join(ROOT, 'tests', 'lc191_sql.test.py'), '__name__': 'lc200'}
 exec(compile(src[:src.index('# ================= 1. a fair price')].replace("'lc191')", "'lc200')", 1).replace("replace(\"DB = 'lc155'\", \"DB = 'lc191'\")", "replace(\"DB = 'lc155'\", \"DB = 'lc200'\")"), 'lc191-setup', 'exec'), g)
 apply, S, q, PG, ok, OWN, U1, U2, jl, mail = (g[k] for k in ['apply', 'S', 'q', 'PG', 'ok', 'OWN', 'U1', 'U2', 'jl', 'mail'])
+apply('prefs', "create table if not exists public.lc117_prefs (user_id uuid primary key, lang text not null default 'en' check (lang in ('en', 'tr')), updated_at timestamptz not null default now());")
 F = '20270105100000_lc200_race_seasons.sql'; apply('lc200', S(F)); apply('lc200 again', S(F))
 nx = lambda d: PG("select to_char(public._lc200_next('%s'::timestamptz) at time zone 'Europe/Brussels', 'YYYY-MM-DD HH24:MI')" % d)
 ok([nx('2027-02-01T00:00:00+01'), nx('2027-04-01T00:00:00+02'), nx('2027-07-01T00:00:00+02'), nx('2027-10-01T00:00:00+02'), nx('2028-01-01T00:00:00+01'), nx('2028-04-01T00:00:00+02')] ==
@@ -39,6 +40,8 @@ ok(q("select public.lc200_won(1, 'nobody@x.be')", OWN)['ok'] is False, 'an addre
 # a clock that stood still for a year: the running season is found, the ones in between are skipped
 PG("update public.lc155_cfg set v = v || jsonb_build_object('gw_ends', '2025-04-01T00:00:00+02:00') where k = 'offer'"); r = roll(); ok(r['rolled'] and gw(U1)['on'] and yes(PG("select (v->>'gw_from')::timestamptz <= now() and (v->>'gw_ends')::timestamptz > now() from public.lc155_cfg where k = 'offer'")), 'after a standstill the season of today runs: %s' % r)
 ok(all('_error' in q(x, U1) for x in ('select public.lc200_seasons()', "select public.lc200_won(1, 'a@b.be')")), 'only the owner sees the list and picks')
+ok(q("select public.lc117_lang_set('pt')", U1)['ok'] and q('select public.lc117_lang_get()', U1)['lang'] == 'pt' and q("select public.lc117_lang_set('tr')", U1)['ok'] and q('select public.lc117_lang_get()', U1)['lang'] == 'tr', 'the language of a member follows him, also Portuguese')
+PG("insert into public.lc117_prefs (user_id, lang) values ('%s', 'tr') on conflict (user_id) do update set lang = 'tr', code = null" % U2); ok(q('select public.lc117_lang_get()', U2)['lang'] == 'tr', 'a choice from before stays'); ok(q("select public.lc117_lang_set('x1')", U1)['ok'] is False and '_error' in q("select public.lc117_lang_set('nl')", None, 'anon'), 'nothing else gets in')
 priv = lambda f, r: PG("select has_function_privilege('%s', '%s', 'execute')" % (r, f)) in (True, 't', 'true')
 ok([priv('public.lc200_roll()', x) for x in ('anon', 'authenticated')] == [False, False] and priv('public.lc155_state()', 'anon') and not priv('public.lc200_seasons()', 'anon'), 'who may call what')
 ok(PG("select has_table_privilege('anon', 'public.lc200_race', 'select') or has_table_privilege('authenticated', 'public.lc200_race', 'select')") in (False, 'f', 'false'), 'the table is closed')

@@ -5,8 +5,8 @@
    written as HTML; machine translations are written as text. */
 (function(){
   "use strict";
-  var LANGS=[["en","English"],["nl","Nederlands"],["fr","Français"],["de","Deutsch"],["es","Español"],["pl","Polski"],["hu","Magyar"],["hr","Hrvatski"],["nb","Norsk"],["ru","Русский"],["uk","Українська"],["ka","ქართული"],["hy","Հայերեն"],["kk","Қазақша"],["az","Azərbaycanca"],["he","עברית"],["hi","हिन्दी"],["fil","Filipino"],["tr","Türkçe"]];
-  var MT={nl:"nl",fr:"fr",de:"de",es:"es",pl:"pl",hu:"hu",hr:"hr",nb:"no",ru:"ru",uk:"uk",he:"he",hi:"hi",tr:"tr"};
+  var LANGS=[["en","English"],["nl","Nederlands"],["fr","Français"],["de","Deutsch"],["es","Español"],["pt","Português"],["pl","Polski"],["hu","Magyar"],["hr","Hrvatski"],["nb","Norsk"],["ru","Русский"],["uk","Українська"],["ka","ქართული"],["hy","Հայերեն"],["kk","Қазақша"],["az","Azərbaycanca"],["he","עברית"],["hi","हिन्दी"],["fil","Filipino"],["tr","Türkçe"]];
+  var MT={nl:"nl",fr:"fr",de:"de",es:"es",pt:"pt",pl:"pl",hu:"hu",hr:"hr",nb:"no",ru:"ru",uk:"uk",he:"he",hi:"hi",tr:"tr"};
   var page=/seniors/.test(location.pathname)?"seniors":"kids";
   var NL={
     kids:{"hero.h":"Geef je kind <em>schermtijd die het denken traint</em>.","hero.p":"Schaken vraagt een kind om te vertragen, te kijken, te plannen en na een fout opnieuw te proberen. Kids mode van coach Kyenzo Lanckriet maakt daar korte dagelijkse stappen van: de regels, de basis, puzzels en een vriendelijke bot. Geen feed, geen likes, geen vreemden om mee te chatten.",

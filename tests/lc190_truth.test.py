@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Every answer in data/steps/*.json (LC190, "One step at a time") checked again with python-chess, with rules written separately from the maker (tools/steps_build.mjs).
-M: every piece that is named can really be won, the taker and "nothing takes back" are true, a mate threat is mate, and no piece that can be won is missing.
+T: the kind of moment, with Stockfish again. M: every piece that is named can really be won, the taker and "nothing takes back" are true, a mate threat is mate, and no piece that can be won is missing.
 S: the feature squares are exactly right, the plan is true of the best move and the two others do not fit. P: every check is there, every capture that does not
 lose material, every "attacks the X on y" is true. C: the line is legal and the words are the moves. Run: python3 tests/lc190_truth.test.py [file …]"""
-import chess, glob, json, os, re, sys
+import chess, chess.engine, glob, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); VAL = {1: 1, 2: 3, 3: 3, 4: 5, 5: 9, 6: 0}; NM = {'pawn': 1, 'knight': 2, 'bishop': 3, 'rook': 4, 'queen': 5, 'king': 6}
 bad, n = [], 0
 def err(f, x, w): bad.append('%s %s: %s | %s' % (f, x['i'], w, x['f']))
@@ -24,10 +24,29 @@ def won(b, colour):
     c = b if b.turn != colour else nul(b)
     return {s: best(c, s) for s in chess.SQUARES if c.piece_at(s) and c.piece_at(s).color == colour and c.piece_type_at(s) != 6 and best(c, s) >= 1}
 def mates(b): return [m for m in b.legal_moves if (lambda c: (c.push(m), c.is_checkmate())[1])(b.copy(stack=False))]
+# T (9.138.0, tools/worth_build.py): how much time is this move worth? Checked again with Stockfish at another depth, when it is there
+SF = '/usr/games/stockfish'; ENG = None
+def time_worth(F, x, b):
+    global ENG
+    m = chess.Move.from_uci(x['b']); n = b.legal_moves.count()
+    if m not in b.legal_moves: return err(F, x, 'the best move is not legal')
+    if x['a'] not in (0, 1, 2) or len(x['y']) < 30: return err(F, x, 'kind or words')
+    if x['a'] == 1 and (won(b, b.turn) or won(b, not b.turn) or b.is_check()): err(F, x, 'something hangs')
+    if x['a'] == 0 and n > 1 and not (b.is_capture(m) and x['v'][2:4] == x['b'][2:4]): err(F, x, 'not a recapture')
+    if x['a'] == 2 and b.is_check(): err(F, x, 'in check')
+    if not os.path.exists(SF) or n == 1: return
+    if ENG is None: ENG = chess.engine.SimpleEngine.popen_uci(SF)
+    R = [(r['pv'][0], r['score'].relative.score(mate_score=10000)) for r in ENG.analyse(b, chess.engine.Limit(depth=16), multipv=min(4, n))]
+    if x['a'] == 0:
+        o = [v for q, v in R if q.to_square != m.to_square]
+        if R[0][0].to_square != m.to_square or (o and R[0][1] - o[0] < 80): err(F, x, 'another move comes close %s' % R)
+    if x['a'] == 1 and len(R) == 4 and R[0][1] - R[3][1] > 60: err(F, x, 'the moves are not equal %s' % [v for _, v in R])
+    if x['a'] == 2 and (R[0][0] != m or R[0][1] - R[1][1] < 90): err(F, x, 'not the only move %s' % R[:2])
 for f in sorted(sys.argv[1:] or glob.glob(os.path.join(ROOT, 'data', 'steps', '*.json'))):
     k = os.path.basename(f)[0].upper(); L = json.load(open(f)); F = os.path.basename(f)
     for x in L:
         n += 1; b = chess.Board(x['f']); me = b.turn; sq = lambda s: chess.parse_square(s)
+        if k == 'T': time_worth(F, x, b); continue
         if b.is_check(): err(F, x, 'in check'); continue
         if k == 'M':
             mine, theirs = won(b, me), won(b, not me); mt = mates(nul(b)); got = {(sq(t[0]), t[1]) for t in x['t']}
@@ -96,4 +115,5 @@ for f in sorted(sys.argv[1:] or glob.glob(os.path.join(ROOT, 'data', 'steps', '*
             if len(set(x['o'])) != 3 or x['p'] not in x['o']: err(F, x, 'the three plans')
 print('%d positions, %d wrong' % (n, len(bad)))
 for e in bad[:int(os.environ.get('SHOW', 12))]: print('  ' + e[:360])
+if ENG: ENG.quit()
 sys.exit(1 if bad or not n else 0)
