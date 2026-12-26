@@ -2316,6 +2316,7 @@ EXPECT['r9138'] = [   # 9.135.0: today's session, the calm pages, one step at a 
   'L4\\ the\\ round\\ button\\ trains\\ the\\ chapter\\ \\[a\\ line\\ is\\ open,\\ no\\ rows\\ around\\ it,\\ the\\ board\\ on\\ the\\ screen\\]:\\ \\[True,\\ 0,\\ True\\]',
   "L5\\ middlegame\\ and\\ endgame\\ the\\ same\\ way\\ \\[chapters,\\ rows;\\ chapters,\\ rows\\]:\\ \\[True,\\ 'Middlegame\\ Lab,Mixed\\ positions,My\\ numbers,From\\ my\\ own\\ games',\\ True,\\ 'Endgame\\ Lab,Mixed\\ positions,More\\ positions,My\\ numbers,From\\ my\\ own\\ games'\\]",
   'L5b\\ the\\ big\\ start\\ button\\ on\\ all\\ three\\ \\[an\\ exercise\\ is\\ open,\\ the\\ board\\ on\\ the\\ screen\\]:\\ \\[\\[True,\\ True\\],\\ \\[True,\\ True\\],\\ \\[True,\\ True\\]\\]',
+  'L5d\\ a\\ link\\ to\\ one\\ lesson\\ opens\\ its\\ chapter\\ \\[the\\ lesson\\ can\\ be\\ seen,\\ on\\ the\\ screen\\]:\\ \\[True,\\ True\\]',
   'L5c\\ the\\ White\\ repertoire\\ is\\ one\\ tap\\ away\\ \\[picked\\]:\\ e4',
   "L6\\ the\\ account\\ as\\ rows\\ \\[their\\ rows,\\ a\\ level\\ and\\ ranks\\ row,\\ a\\ button\\ for\\ each\\ stays\\ reachable\\]:\\ \\['Letters\\ and\\ board,Your\\ games\\ in\\ Kyenzo’s\\ videos,Email\\ updates,Install\\ the\\ app,Share\\ my\\ results,Delete\\ my\\ account',\\ True,\\ 0\\]",
   "L7\\ letter\\ size\\ and\\ boards\\ \\[larger,\\ a\\ board\\ that\\ is\\ not\\ earned\\ stays\\ off,\\ snow\\ for\\ who\\ joined\\ the\\ giveaway,\\ both\\ kept\\]:\\ \\['l',\\ '',\\ '\\#a9c6e6',\\ \\['l',\\ '\\#a9c6e6'\\]\\]",
