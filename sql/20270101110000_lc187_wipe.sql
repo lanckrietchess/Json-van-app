@@ -1,5 +1,11 @@
--- LC187 (9.134.0): "Delete my account" also deletes the free lessons somebody did (lc187_runs, lc187_follow, lc187_notes). The function of LC164 with three
--- lines more in its list; nothing else changed. It only runs when a person asks for it. Run after LC187. Tests: python3 tests/lc164_sql.test.py, tests/lc187_sql.test.py
+-- LC187 (9.134.0): "Delete my account" also deletes the free lessons somebody did (lc187_runs, lc187_follow, lc187_notes), a name opened through a link
+-- (lc185_links) and access to the workspace (smm_access). The function of LC164 with those lines more in its list, plus the rows of the small table
+-- lc164_list: a later version that makes a table with a person in it adds one row there and this function stays as it is. It only runs when a person asks
+-- for it. Run after LC187. Tests: python3 tests/lc164_sql.test.py, tests/lc187_sql.test.py
+
+create table if not exists public.lc164_list (tbl text not null, col text not null, k text not null check (k in ('u', 'e', 'd', 't')), acct text not null default '', primary key (tbl, col, k));
+alter table public.lc164_list enable row level security;
+revoke all on table public.lc164_list from public, anon, authenticated;
 
 create or replace function public._lc164_wipe(p_uid uuid, p_email text, p_device text) returns jsonb
 language plpgsql security definer set search_path = public as $fn$
@@ -43,7 +49,7 @@ begin
   end loop;
 
   -- the list: table, column, what the column holds (u = account, e = e-mail, d = device, t = personal link), and for a device the column that names the account
-  for r in select * from (values
+  for r in select t.tbl, t.col, t.k, t.acct from (values
     -- chat with Kyenzo, community, friends
     ('lc72_msgs','user_id','u',''), ('lc72_threads','user_id','u',''), ('lc72_seen','user_id','u',''), ('lc72_auto_log','user_id','u',''), ('lc72_chat_rate','user_id','u',''),
     ('lc129_guest','token','t',''), ('lc129_menu','who','t',''), ('lc129_menu','who','u',''), ('lc129_trig_log','who','t',''), ('lc129_trig_log','who','u',''),
@@ -68,8 +74,9 @@ begin
     ('lc97_member_state','email','e',''), ('lc155_giveaway','user_id','u',''), ('lc155_giveaway','email','e',''), ('lc155_gw_hits','device','d',''), ('lc76_gift_seen','email','e',''), ('lc76_thanks','from_email','e',''), ('lc76_thanks','to_email','e',''),
     ('lc57_bonus_redemptions','user_id','u',''), ('lc57_welcome_queue','user_id','u',''), ('lc57_welcome_queue','email','e',''), ('lc36_email_consent','email','e',''), ('lc117_prefs','user_id','u',''), ('profiles','id','u',''),
     ('lc187_runs','token','t',''), ('lc187_runs','device','d',''), ('lc187_follow','token','t',''), ('lc187_notes','token','t',''),
+    ('lc185_links','aid','d',''), ('smm_access','email','e',''),
     ('lc126_invites','token','t','')
-  ) as t(tbl, col, k, acct) loop
+  ) as t(tbl, col, k, acct) union all select x.tbl, x.col, x.k, x.acct from public.lc164_list x loop
     begin
       n := 0;
       if r.k = 'u' and v_uid is not null then

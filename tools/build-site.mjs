@@ -45,7 +45,7 @@ export function lessonPages(out) {
   return readdirSync(dir).filter((f) => /^[a-z]+\.json$/.test(f)).map((f) => {
     const L = JSON.parse(readFileSync(join(dir, f), 'utf8')), k = L.kind, set = (h, prop, v) => h.replace(new RegExp(`(<meta (?:property|name)="${prop}" content=")[^"]*`), (_, a) => a + esc(v));
     let h = page.replace(/<title>[^<]*<\/title>/, `<title>${esc(L.title)} · free lesson by Kyenzo</title>`);
-    h = set(set(set(set(set(h, 'og:title', L.og[0]), 'og:description', L.og[1]), 'description', L.og[1]), 'og:image', `https://lanckrietchess.com/assets/og/learn-${k}.jpg?v=1`), 'og:url', `https://lanckrietchess.com/learn/${k}`);
+    h = set(set(set(set(set(h, 'og:title', L.og[0]), 'og:description', L.og[1]), 'description', L.og[1]), 'og:image', `https://lanckrietchess.com/assets/og/learn-${k}.jpg?v=1`), 'og:url', `https://lanckrietchess.com/learn/${k}`).replace(/(<link rel="canonical" href=")[^"]*/, (_, b) => `${b}https://lanckrietchess.com/learn/${k}`);
     writeFileSync(join(out, `learn-${k}.html`), h); return k;
   });
 }

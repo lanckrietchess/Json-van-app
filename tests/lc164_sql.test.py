@@ -21,8 +21,22 @@ def PG(sql, uid=None, mail='', admin=False, role=None, fail=False):
     assert r.returncode == 0, sql[:200] + '\n' + r.stderr[-1500:]
     return r.stdout.strip()
 
-LIST = [m for m in re.findall(r"\('([a-z0-9_]+)','([a-z_]+)','([uedt])','([a-z_]*)'\)", SRC)]
-SPECIAL = set(re.findall(r'public\.([a-z0-9_]+)', SRC[SRC.index('things that point at'):SRC.index('-- the list:')]))
+# the newest file that makes the function again has the full list; later versions only add rows to lc164_list
+NEWF = [f for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))) if 'create or replace function public._lc164_wipe' in open(f, encoding='utf8').read()][-1]; NEW = open(NEWF, encoding='utf8').read()
+ROW = r"\('([a-z0-9_]+)','([a-z_]+)','([uedt])','([a-z_]*)'\)"
+LIST = [m for m in re.findall(ROW, NEW)]
+for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))):
+    for x in re.findall(r"insert into public\.lc164_list[^;]*;", open(f, encoding='utf8').read()): LIST += re.findall(ROW, x)
+SPECIAL = set(re.findall(r'public\.([a-z0-9_]+)', NEW[NEW.index('things that point at'):NEW.index('-- the list:')]))
+# tables made in sql/ that are not live yet count as live here
+made = {}
+for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))):
+    for m in re.finditer(r'create table (?:if not exists )?public\.([a-z0-9_]+)\s*\(', open(f, encoding='utf8').read(), re.I):
+        body = m.string[m.end():]; d = 1; j = 0
+        while d and j < len(body): d += {'(': 1, ')': -1}.get(body[j], 0); j += 1
+        made[m[1].lower()] = set(re.findall(r'(?:^|,)\s*([a-z_]+)\s+(?:uuid|text|citext)', re.sub(r'--[^\n]*', '', body[:j - 1]), re.I))
+for x in {t for t, *_ in LIST}:
+    if x not in LIVE and x in made: LIVE[x] = {c: 'text' for c in sorted(made[x])}
 # Kept on purpose: money and law, moderation of others, the owner's and partners' own records, testers, statistics without a person
 KEEP = set('''lc_ops_tokens lc_purchase_events lc_subscription_audit lc14_keys lc14_orders lc45_payment_events lc34_pro_sales lc36_token_credits lc36_deletion_requests lc70_orders lc70_grants lc70_items lc73_customers
  lc73_disc_used lc73_ref_rewards lc73_sub_events lc73_trials lc78_vault_owners lc97_downsell lc99_consents lc100_withdrawals lc155_claims licenses license_devices skool_purchases kids_subs rv_access rv_orders
@@ -36,17 +50,11 @@ MEMBER = {t for t, c in LIVE.items() if 'member_id' in c}   # hang on lc7_member
 print('--- the list against the live tables')
 ok(len(LIST) > 100, '%d places in the list' % len(LIST))
 wrong = [(t, c) for t, c, k, a in LIST if t not in LIVE or c not in LIVE[t] or (a and a not in LIVE[t])]
-ok(not wrong, 'every table and column in it exists live' + (': NOT %s' % wrong if wrong else ''))
+ok(not wrong, 'every table and column in it exists live, or in sql/' + (': NOT %s' % wrong if wrong else ''))
 covered = {t for t, *_ in LIST} | SPECIAL
 PERSON = ('user_id', 'uid', 'email', 'user_email', 'claimed_uid', 'claimed_email', 'device', 'from_id', 'to_id', 'to_email', 'from_email', 'aid', 'requester', 'reporter')
 left = sorted(t for t, c in LIVE.items() if any(x in c for x in PERSON) and t not in covered and t not in KEEP and t not in MEMBER)
 ok(not left, 'no live table with a person in it is forgotten' + (': FORGOTTEN %s' % left if left else ''))
-made = {}
-for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))):
-    for m in re.finditer(r'create table (?:if not exists )?public\.([a-z0-9_]+)\s*\(', open(f, encoding='utf8').read(), re.I):
-        body = m.string[m.end():]; d = 1; j = 0
-        while d and j < len(body): d += {'(': 1, ')': -1}.get(body[j], 0); j += 1
-        made[m[1].lower()] = set(re.findall(r'(?:^|,)\s*([a-z_]+)\s+(?:uuid|text|citext)', re.sub(r'--[^\n]*', '', body[:j - 1]), re.I))
 new = sorted(t for t, c in made.items() if c & set(PERSON) and t not in covered and t not in KEEP and t not in MEMBER and t not in OWN)
 ALLSQL = '\n'.join(open(f, encoding='utf8').read() for f in glob.glob(os.path.join(ROOT, 'sql', '*.sql')))
 ok(all(v in ALLSQL for v in OWN.values()), 'the tables that clean themselves really do: ' + ', '.join(OWN))
@@ -71,6 +79,7 @@ grant usage on schema public, auth to anon, authenticated;
 for t, cols in LIVE.items(): ddl += 'create table public.%s (%s);\n' % (t, ', '.join('"%s" %s' % (c, typ(t, c, k)) for c, k in cols.items()))
 PG(ddl)
 PG(SRC); PG(SRC); ok(True, 'the file runs, and runs a second time')
+if NEWF != SQLF: PG(NEW); PG(NEW); ok(True, 'the newest version of the function runs too, twice: ' + os.path.basename(NEWF))
 A, B, C = '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c'
 P = {'A': dict(u=A, e='anna@x.be', d='d-anna0000001', t='tokAAAAAAAA1'), 'B': dict(u=B, e='bob@x.be', d='d-bob00000001', t='tokBBBBBBBB1')}
 q = lambda v: "'%s'" % v

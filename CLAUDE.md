@@ -48,7 +48,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 ## The map
 
 ### Pages of the site
-`index.html` landing · `app.html` app · `newyear.html` `/newyear` · `pro.html` `/pro` · `gift.html` `/gift` · `g.html` `/g/<code>` (unwrap a gift) · `buy.html` `/buy/pro|vip|ebook` · `learn.html` `/learn`, `/learn/think|openings|plans|endgames|review[/<code>]` (free lessons) · `l.html` `/l/<code>[/<name>]`, `/r/<name>` · `kids.html` · `seniors.html` · `clubs.html` · `creators.html` · `connect.html` (Google's way back) · `stage.html` (second screen) · `privacy.html` · `terms.html` · `delete-account.html` · `mail-off.html` · `reset.html` · `404.html`. Rewrites: `vercel.json`; `tools/build-site.mjs` makes `_redirects` and `_headers` from it for Cloudflare.
+`index.html` landing · `app.html` app · `newyear.html` `/newyear` · `pro.html` `/pro` · `gift.html` `/gift` · `g.html` `/g/<code>` (unwrap a gift) · `buy.html` `/buy/pro|vip|ebook` · `learn.html` `/learn`, `/learn/think|openings|plans|endgames|review|time[/<code>]` (free lessons) · `l.html` `/l/<code>[/<name>]`, `/r/<name>` · `kids.html` · `seniors.html` · `clubs.html` · `creators.html` · `connect.html` (Google's way back) · `stage.html` (second screen) · `privacy.html` · `terms.html` · `delete-account.html` · `mail-off.html` · `reset.html` · `404.html`. Rewrites: `vercel.json`; `tools/build-site.mjs` makes `_redirects` and `_headers` from it for Cloudflare.
 
 ### Folders
 - `lcNN.js` in the root: the readable source of a module; the same text stands in `app.html` between `/*@@module lcNN*/` and `/*@@end lcNN*/`.
