@@ -54,7 +54,7 @@ with sync_playwright() as p:
     out('S7 back on the start page it says so, and more is a choice', pg.evaluate("[%s, %s]" % (TX('.lc188-big'), TX('[data-lc188-card] [data-lc188=start]')))); c.close()
     ML = [{'id': 'g1|%d' % i, 'fen': f, 'san': sn, 'best': b, 'bestSan': bs, 'color': 'w', 'num': 5 + i, 'cls': 'blunder', 'k': 'P', 'before': 80, 'after': -420, 't': 1} for i, (f, sn, b, bs) in enumerate([('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1', 'a3', 'f3f7', 'Qxf7#'), ('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'h3', 'd1d8', 'Rd8#')])]
     c, pg = app(br, 'mine', ls={'lc-hub-mistakes-v1': _json.dumps(ML)}); until(pg, CARD)
-    m = pg.evaluate("[MistakeLog.all().length, LC161.count().due]"); pg.evaluate(CARD + ".click()"); pg.wait_for_timeout(2500)
+    m = pg.evaluate("[MistakeLog.all().length, LC161.count().due]"); pg.evaluate(CARD + ".click()"); pg.wait_for_timeout(1500); until(pg, "document.querySelector('#view').classList.contains('lc161-on')", 9000)
     out('S8 their own mistakes come first [how many wait, where, the first one is on the board]', m + pg.evaluate("[location.hash, document.querySelector('#view').classList.contains('lc161-on')]")); c.close()
     # ---------- W. the week ----------
     w = {'lc188': _json.dumps({'w': {'2026-W52': ['2026-12-22', '2026-12-24']}})}
@@ -112,7 +112,7 @@ with sync_playwright() as p:
             if wd != 390: pg.screenshot(path=SHOTS + '/r9138-%s-%d.png' % (r, wd))
         c.close()
     out('L8 nothing sideways on 320, 390 and 1280 px, ten pages', sw)
-    FLIP['signed'] = False; c, pg = page(br, 'guest', w=390, h=844, ls=dict(HUB), pre=OLD); day(c, '2026-12-23'); pg.goto(APP + '#account', wait_until='commit'); until(pg, "document.querySelector('#lc45-signin [data-lc39-google]') && document.querySelector('[data-lc189-g=acc]')", 60000); pg.wait_for_timeout(2500)
+    FLIP['signed'] = False; c, pg = page(br, 'guest', w=390, h=844, ls=dict(HUB), pre=OLD); day(c, '2026-12-23'); pg.goto(APP + '#account', wait_until='commit'); until(pg, "document.querySelector('#lc45-signin [data-lc39-google]') && document.querySelector('[data-lc189-g=acc]')", 60000); pg.wait_for_timeout(2500); until(pg, "document.querySelector('#lc45-signin [data-lc39-google]') && document.querySelector('[data-lc189-g=acc]')", 60000)
     out('L6b not signed in: signing in stays open and comes first, deleting comes last', pg.evaluate("[(e => e.id)([...document.querySelector('#view').children].filter(e => e.getBoundingClientRect().height > 0).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]), document.querySelector('#lc45-signin [data-lc39-google]').checkVisibility(), [...document.querySelectorAll('[data-lc189-g=acc]>details>summary b')].pop().textContent]")); c.close(); FLIP['signed'] = True
     c, pg = app(br, 'off', ls={'lc189-off': '1', 'lc188-off': '1'}); pg.wait_for_timeout(1500); out('L9 switched off for one device: the old arrangement', pg.evaluate("[document.documentElement.classList.contains('lc189'), !!document.querySelector('[data-lc188-card]')]")); c.close()
     # ---------- T. one step at a time ----------
