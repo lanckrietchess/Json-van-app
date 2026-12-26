@@ -4331,7 +4331,7 @@ LC19.quest=(()=>{
   function mount(view){
     const s=st();
     if(!s||!s.on){view.innerHTML='<section class="panel pad stack"><h2>All quests done</h2><p class="muted">The full hub is open. Everything is yours.</p><div class="btn-row"><a class="btn btn-primary" href="#home">Go to the dashboard</a></div></section>';return}
-    const paint=()=>{
+    let drawn="";const paint=()=>{
       const s=st();if(!s||!s.on)return mount(view);
       const p=progress()||{pct:0,have:0,need:0},L=s.level;
       let body;
@@ -4352,8 +4352,10 @@ LC19.quest=(()=>{
       }
       const next=L<(typeof LC26!=="undefined"?LC26.levels.max:3)&&!payer()?'<div class="lc19-next" aria-label="Locked, opens at level '+(L+1)+'"><p class="small muted">'+ic("lock")+" Opens at quest level "+(L+1)+"</p><div class=\"lc19-blur\">"+
         (typeof LC26!=="undefined"?LC26.levels.teaser(L):(L===1?["MSPC trainer","Openings","Puzzles by theme","Shuffle Trainer"]:["Middlegame plans","Endgame technique","Rated puzzles","Arena and leaderboards"])).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div></div>":"";
-      view.innerHTML='<section class="panel pad stack lc19-q"><span class="ar5-kicker">'+ic("route")+" Quest level "+L+" of "+(typeof LC26!=="undefined"?LC26.levels.max:3)+"</span><h2>"+(typeof LC26!=="undefined"?LC26.levels.title(L):(L===1?"Your first game":L===2?"Build your core":"Open the full hub"))+"</h2>"+body+"</section>"+next+
+      const html='<section class="panel pad stack lc19-q"><span class="ar5-kicker">'+ic("route")+" Quest level "+L+" of "+(typeof LC26!=="undefined"?LC26.levels.max:3)+"</span><h2>"+(typeof LC26!=="undefined"?LC26.levels.title(L):(L===1?"Your first game":L===2?"Build your core":"Open the full hub"))+"</h2>"+body+"</section>"+next+
         '<p class="small muted" style="text-align:center"><button type="button" class="btn btn-quiet btn-sm" data-lc19-skip>Skip the guided path and open the full hub</button></p>';
+      /* 9.135.1: the page looks every five seconds whether the level moved; the same page is not drawn again (what other parts put on it came and went every time) */
+      if(html===drawn&&view.querySelector(".lc19-q"))return;drawn=html;view.innerHTML=html;
     };
     paint();
     const tick=setInterval(()=>{if(!document.body.contains(view)){clearInterval(tick);return}advance();paint()},CFG.poll);
