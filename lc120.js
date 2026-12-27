@@ -16,7 +16,7 @@ const LC120=(()=>{
      XP, and an MSPC rating of its own (Elo-style: each position has the rating of the band it comes from, K 32), so the next round
      comes from the band around your rating. The summary shows the accuracy per MSPC step and where to train the weakest one.
      Free: one ranked round a day; Pro / VIP: unlimited (LC90.open({from:"ranked-mspc"})). No AI, no server engine. */
-  const VERSION="9.138.0",ROUTE="ranked-mspc",N=8,KEY="lc120";
+  const VERSION="9.136.0",ROUTE="ranked-mspc",N=8,KEY="lc120";
   const D=document,Q=(s,r)=>(r||D).querySelector(s),QA=(s,r)=>[].slice.call((r||D).querySelectorAll(s));
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -124,7 +124,7 @@ const LC120=(()=>{
   }
   function answerM(yes){
     const p=cur();let th=null,ck=false;try{ck=new Chess(p.fen).in_check()}catch(e){}try{th=ck?null:LC83.threatOf(p.fen,other(p.side))}catch(e){th=null}
-    const ok=(ck||!!th)===yes;S.r.M=ok?1:0;add(S.r.M,1);   /* 9.138.0: a check is something you must answer too */
+    const ok=(ck||!!th)===yes;S.r.M=ok?1:0;add(S.r.M,1);   /* 9.136.0: a check is something you must answer too */
     panel(head("M","Move")+verdict(ok,ck?"You are in check: that always comes first.":th?"Their threat: "+th.text+".":"There is no mate and no capture that wins material for them right now.")+facts("M")+nextBtn("Specifics","toS"));
   }
   /* S: material, and what they could win */

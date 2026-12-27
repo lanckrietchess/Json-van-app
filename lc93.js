@@ -8,7 +8,7 @@ const LC93=(()=>{
        P  your checks and captures, and where the line's first move sits in that list
        C  what the line does move by move (fork, pin, skewer, mate ...) and what it wins
      The case's own question and answers stay; this is the second opinion from the board. */
-  const VERSION="9.138.0";
+  const VERSION="9.136.0";
   const NAME={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"},VAL={p:1,n:3,b:3,r:5,q:9,k:0};
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const other=c=>c==="w"?"b":"w";
@@ -44,7 +44,7 @@ const LC93=(()=>{
   function factsS(fen,me){
     const out=[material(fen,me)],B=LC83.parse(fen),them=other(me),cc=LC83.cca(fen);
     const L=a=>list(a.slice(0,4).map(x=>NAME[x.t]+" on "+x.sq)),bare=c=>Object.keys(B).filter(q=>B[q].c===c&&!/[pk]/.test(B[q].t)&&!LC83.guarded(B,q)).map(q=>({sq:q,t:B[q].t}));
-    /* 9.138.0: what can be won and what stands without a guard are two things; one word ("loose") for both was wrong half of the time */
+    /* 9.136.0: what can be won and what stands without a guard are two things; one word ("loose") for both was wrong half of the time */
     if(sideOf(fen)===me)out.push(cc.theirLoose.length?"You can win something right now: their "+L(cc.theirLoose)+".":"No capture of yours wins something right now.");
     if(cc.myLoose.length)out.push("They attack something of yours that they can win: your "+L(cc.myLoose)+".");
     const a=bare(them),b=bare(me);if(a.length||b.length)out.push("Pieces without a guard: "+(a.length?"theirs "+L(a):"none of theirs")+(b.length?", yours "+L(b):", none of yours")+".");

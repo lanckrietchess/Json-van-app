@@ -50,7 +50,7 @@ class Rec:
                 if m in bp.legal_moves: a=bp.copy(stack=False); s=bp.san(m); a.push(m); R.prev=(bp,m,a,s)
             except Exception: pass
         # older rows hold one move of a line; the coach then plays two moves further, only when EVERY answer still loses something ("For example"). Proven here again, by other code
-        R.ex=[]
+        R.ex=[]; R.raw=R.best
         for nm,b in (('ref',R.b1),('best',R.b0)):
             L=getattr(R,nm); u=(x['d'] or {}).get(nm+'U') or []
             if len(L)==1 and len(u)==3 and u[0]==L[0][1].uci() and R.sure(L[0][2]): L=R.play(b,u,3); setattr(R,nm,L); R.ex.append(L)
@@ -694,13 +694,13 @@ def f(R,m,ctx):
 @rule('The pawn promotes with ('+S+')')
 def f(R,m,ctx): return any(z[3]==m[1] and z[1].promotion and z[0].turn==R.me for z in R.best)
 @rule('The line ends in mate|The line ends in checkmate')
-def f(R,m,ctx): return bool(R.best) and R.best[-1][2].is_checkmate()
+def f(R,m,ctx): return bool(R.raw) and R.raw[-1][2].is_checkmate()
 @rule('The line (wins|gives) (.*?)(?: for (.*?))?(: the point is the position, not the count)?')
 def f(R,m,ctx):
-    L,W=deal(R.best,R.me,None); w,l=(m[2],m[3]) if m[1]=='wins' else (m[3],m[2]); v=lambda x:sum(V[q] for q in x)
+    L,W=deal(R.raw,R.me,None); w,l=(m[2],m[3]) if m[1]=='wins' else (m[3],m[2]); v=lambda x:sum(V[q] for q in x)
     return lst(w or '')==W and lst(l or '')==L and ((v(W)>v(L)) if m[1]=='wins' else v(L)>v(W))
 @rule('The whole line wins (\\d+) points of material')
-def f(R,m,ctx): L,W=deal(R.best,R.me,None); return sum(V[q] for q in W)-sum(V[q] for q in L)==int(m[1])
+def f(R,m,ctx): L,W=deal(R.raw,R.me,None); return sum(V[q] for q in W)-sum(V[q] for q in L)==int(m[1])
 @rule('For example: '+LINE)
 def f(R,m,ctx):
     g=[q for q in re.findall(S,re.sub(r'\\d+\\.(?:\\.\\.)?','',m[1]))]; return any([z[3] for z in L][:len(g)]==g for L in R.ex+[R.ref,R.best])

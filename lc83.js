@@ -95,7 +95,7 @@ const LC83=(()=>{
     if(m.captured)F.push({k:"capture",t:"It took "+pn(opp,m.captured,/e/.test(m.flags||"")?m.to[0]+m.from[1]:m.to)+(/e/.test(m.flags||"")?" in passing.":".")});
     if(g.in_checkmate())F.push({k:"mate",t:"It is checkmate."});
     else if(g.in_check())F.push({k:"check",t:"It gives check: the king has to be dealt with first."});
-    /* new real threats against the other side. Four different things, each said only when it is so (9.138.0: "it opened a line" was also said of a piece that attacked
+    /* new real threats against the other side. Four different things, each said only when it is so (9.136.0: "it opened a line" was also said of a piece that attacked
        the square all along, after Bc4 and Qh5 for instance): the piece that moved attacks it, it joins an attack that was there, it opened a line, or it took the guard away */
     const tail=x=>x.free?", and nothing can take back":VAL[x.byT]<VAL[x.t]?" with a piece worth less":", and the exchange there wins material",was={};loose(B0,them).forEach(x=>{was[x.sq]=1});
     loose(B1,them).filter(x=>!was[x.sq]).slice(0,2).forEach(x=>{
@@ -147,7 +147,7 @@ const LC83=(()=>{
       const first=moveFacts(fen,list[0],pov);if(!first)return null;
       const sans=[];let promo=false,mate=false;
       for(const u of list){let m=null;try{m=g.move(u)}catch(e){m=null}if(!m)break;sans.push(m.san);if(m.promotion&&m.color===me)promo=true;if(g.in_checkmate())mate=true}
-      const st=walk(fen,sol,40),net=st.length?settle(st[st.length-1],me)-bal(parse(fen),me):0;   /* 9.138.0: the exchange on the last square is finished before it is counted */
+      const st=walk(fen,sol,40),net=st.length?settle(st[st.length-1],me)-bal(parse(fen),me):0;   /* 9.136.0: the exchange on the last square is finished before it is counted */
       const B1=parse(first.after),targets=attacksFrom(B1,first.to).filter(s=>B1[s]&&B1[s].c!==me&&(B1[s].t==="k"||(B1[s].t!=="p"&&!checked(put(B1,first.to,s),me)&&gainOf(B1,first.to,s)>=1)));
       const dbl=targets.length>=2,motif=mate?"mate":dbl?"double attack":promo?"promotion":first.captured?"capture":first.facts.some(x=>x.k==="check")?"check":first.facts.some(x=>x.k==="line")?"discovered attack":first.facts.some(x=>x.k==="threat")?"threat":"quiet move";
       const own=pov===me?"you":"they",tgt=dbl?targets.slice(0,3).map(s=>(B1[s].t==="k"?"the king":"the "+NAME[B1[s].t])+" on "+s).join(" and "):"";
