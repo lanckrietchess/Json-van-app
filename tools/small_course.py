@@ -6,10 +6,10 @@ his own. One move of your own per position, the same set-up in every line, and o
 Your own move in a position: 1. what the player himself plays most (three games or more, half of the time) when it is at most 35 centipawns worse than the best move,
 2. else the next move of the set-up (SETUP, the same order everywhere) when it is at most 25 worse, 3. else Stockfish's move. Never a move that loses more.
 A reply that players really play but that is a mistake gets a short line that punishes it."""
-import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, chess, chess.engine
+import argparse, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, chess, chess.engine
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'tools', 'small_courses.json'); GAMES = os.path.join(ROOT, 'tools', 'small_course_games.json'); CACHE = os.path.join(ROOT, 'tools', 'small_courses_cache.json')
 COURSES = {
- 'london': dict(group='London System', side='w', start=['d4'], first=.022, setup='Bf4 e3 Nf3 c3 Nbd2 Bd3 Bg3 O-O h3 Ne5 Qe2 Rfe1 f4 e4 Qb3 dxc5 Bxd6'.split(), force={'d4 e5': 'dxe5', 'd4 g6': 'Bf4', 'd4 b6': 'Bf4', 'd4 f5': 'Bf4'}, like=30, small=1),
+ 'london': dict(group='London System', side='w', start=['d4'], first=.022, setup='Bf4 e3 Nf3 c3 Nbd2 Bd3 Bg3 O-O h3 Ne5 Qe2 Rfe1 f4 e4 Qb3 dxc5 Bxd6'.split(), force={'d4 e5': 'dxe5', 'd4 g6': 'Bf4', 'd4 b6': 'Bf4', 'd4 f5': 'Bf4'}, answer={'Bd6': 'Bg3'}, like=30, small=1),
  'bird': dict(group="Bird's Opening", side='w', start=['f4'], first=.03, setup='Nf3 e3 Bb5 b3 Bb2 O-O Bxc6 Ne5 d3 Nbd2 Qe1 Be2 a4'.split(), force={'f4 e5': 'fxe5'}, small=1),
  'dutch': dict(group='Dutch Defence', side='b', start=['d4', 'f5'], first=.03, setup='Nf6 g6 Bg7 O-O d6 Qe8 e5 Nc6 c6 Na6 a5 Ne4'.split(), force={}, like=45, small=1),
 }
@@ -54,6 +54,11 @@ def own(b, path, C, co, H, spent=0):
     f = C['force'].get(' '.join(path))
     if f in legal: v = L.get(f, None); v = co.cp(b, f) if v is None else v; return f, v, 'set', best - v
     if best > 9000: s = max(L, key=L.get); return s, L[s], 'best', 0
+    # one answer to the same question, in every line (Kyenzo: "zorg dat het altijd zo goed mogelijk op elkaar lijkt"): against the London, ...Bd6 always gets Bg3
+    s = (C.get('answer') or {}).get(path[-1] if path else '')
+    if s in legal:
+        v = L[s] if s in L else co.cp(b, s)
+        if best - v <= 30: return s, v, 'one answer', best - v
     for s in C['setup'][:6] if C.get('like') else ():      # one plan above everything: the first moves of the set-up come before his own habits when they cost little
         if s in legal and s not in path_own(path, C) and fits(b, s, C['id']):
             v = L[s] if s in L else co.cp(b, s)
@@ -94,10 +99,17 @@ def grow(b, path, no, reach, C, co, ex, H, st, spent=0):
         node['c'] = [mine]; out.append(node); b.pop(); b.pop()
     return out
 def lines(L): return sum(lines(n['c']) if n.get('c') else 1 for n in L)
+def settings(C): return hashlib.md5(json.dumps({k: v for k, v in C.items() if k != 'id'}, sort_keys=True).encode()).hexdigest()[:12]
 def build(a):
-    tok = os.environ.get('LICHESS_TOKEN') or ''; G = json.load(open(GAMES)); ex = Explorer(tok); co = Coach(a.sf, a.depth); D = {'built': int(time.time()), 'courses': {}}
+    tok = os.environ.get('LICHESS_TOKEN') or ''; G = json.load(open(GAMES)); ex = Explorer(tok); co = Coach(a.sf, a.depth)
+    try: D = json.load(open(OUT))
+    except Exception: D = {'courses': {}}
+    D['built'] = int(time.time()); D.setdefault('set', {})      # 9.138.0: a course whose settings did not change stays as it is
     for cid, C in COURSES.items():
         if a.only and cid not in a.only.split(','): continue
+        h = settings(C)
+        if D['set'].get(cid) == h and cid in D['courses'] and not a.only: print(cid, 'same settings: kept'); continue
+        D['set'][cid] = h
         C['id'] = cid; b = chess.Board(); root = []; at = root
         for s in C['start']: b.push_san(s); n = {'m': s}; at.append(n); n['c'] = []; at = n['c']
         st = {'own': 0}; at.extend(grow(b, list(C['start']), 0, 1.0, C, co, ex, G[cid], st)); D['courses'][cid] = root
