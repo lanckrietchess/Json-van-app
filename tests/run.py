@@ -293,7 +293,7 @@ EXPECT = {
            r"free,\ mistakes\ tab\ \[lock\ title,\ button\]:\ \['The\ mistakes\ I\ made\ at\ your\ level',\ 'Try\ Pro\ free'\]",
            r"Try\ Pro\ free\ \[opens\ the\ offer\ from\ kgames\]:\ \[\{'from':\ 'kgames'\}\]",
            r"phone\ \[no\ sideways\ scroll\ on\ \#kgames\]:\ 0",
-           r"\#openings\ \[card\ with\ my\ top\ opening\]:\ \['\#think',\ '\{\"tab\":\"open\",\"eco\":\"B1\"\}',\ 'Caro\ Kann\ Defense\ Advance:'\]",
+           r"\#openings\ \[card\ with\ my\ top\ opening\]:\ \['\#think',\ '\{\"tab\":\"open\",\"eco\":\"B1\"\}',\ 'Caro\ Kann\ Defense\ Advance:?'\]",
            r"owner\ \[Sync\ now\ shown\]:\ True",
            r"pro\ mistakes\ \[asked\ kinds,\ tier\ from\ the\ rating,\ tier\ picker\ on\]:\ \[\['blunder',\ 'mistake',\ 'missed'\],\ '1600\-1999',\ '1600\-1999'\]",
            r"pro\ mistake\ prompt\ \[heading,\ Kyenzo’s\ rating\ named\]:\ \['Spot\ my\ blunder',\ True\]",

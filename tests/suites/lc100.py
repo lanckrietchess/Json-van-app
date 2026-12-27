@@ -53,7 +53,7 @@ def stub(pg, calls, box):
     pg.route('**/data/positions.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=_json.dumps(box['pos'])))
 def fresh(br, w, hh, mob, tag, who=MEMBER, hash='#home', contrib=None, pos=None):
     calls = []; box = {'contrib': contrib or {'ok': True, 'paying': False, 'enabled': False, 'chesscom': '', 'lichess': ''}, 'pos': pos or {'v': 1, 'pos': {}}}
-    c = mkctx(br, w, hh, mob); pg = c.new_page(); watch(pg, 'lc100-' + tag); stub(pg, calls, box)
+    c = mkctx(br, w, hh, mob, service_workers='block'); pg = c.new_page(); watch(pg, 'lc100-' + tag); stub(pg, calls, box)
     pg.goto('http://127.0.0.1:8765/version.json')
     if who: pg.evaluate(who)
     pg.evaluate(OLD)
