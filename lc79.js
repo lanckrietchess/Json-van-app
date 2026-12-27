@@ -1698,7 +1698,7 @@
         AI.pgn=g.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
         AI.side=g.color==="b"?"b":"w";AI.only=[+pz.ply];AI.list=[];AI.quick=true;
         try{await analyse()}finally{AI.quick=false}
-        AI.side=keep;if(POS.stop)return;
+        AI.side=keep;if(POS.stop)return;if(AI.fail)throw new Error(AI.fail);
         /* the deeper check must agree: a good move has to be counter-intuitive (LC103 instructive), else the next try */
         if(kind==="good"&&AI.list&&AI.list.length&&LC103._t&&LC103._t.instructive){const mine=AI.list.filter(x=>(x.i===+pz.ply-1||x.i===+pz.ply)&&(!pz.side||x.color===pz.side));AI.list=mine.filter(x=>isGood(x)&&LC103._t.instructive(x).ok);if(!AI.list.length){status("That one was a natural move. Looking for a harder one…");continue}}
         if(AI.list&&AI.list.length){paintAi();status((kind==="good"?"An instructive good move":"An instructive mistake")+" from my game ("+(pz.opening||pz.eco||"")+", I was "+(pz.my_rating||"?")+"). Pick “Make a video project” to film it.");return}
@@ -1713,17 +1713,19 @@
     if(AI.busy)return;const keep=AI.side;
     try{
       for(let tries=0;tries<8;tries++){
-        if(POS.stop)return;status("Picking a student’s game (buyers first)…");
+        if(POS.stop)return;status(tries?"That one was a natural move. Looking for a harder one…":"Picking a student’s game (buyers first)…");
         const r=await LC147.pick(kind==="good"?"good":"bad");
         if(!r||!r.ok)throw new Error("The student games could not load"+(r&&r.error?": "+r.error:". Are you signed in as the owner?"));
         if(r.empty)throw new Error("No "+(kind==="good"?"good moments":"mistakes")+" from students yet. They come in as players analyse their games.");
+        if(r.counts)POS.wait={good:+r.counts.good||0,bad:+r.counts.bad||0};
         /* 9.114.0: a name only comes from the server when the student allowed it AND it is a confirmed great / brilliant move; a mistake is always anonymous */
         let label=[r.name?r.name:"A student",r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");
         AI.lastPz={id:"st"+r.id,stid:r.id,kind:r.kind,opening:r.opening||"",my_rating:null,studentLabel:label,phase:r.phase,fen:r.fen,stName:r.name||"",stNameOk:!!r.name_ok,stRating:r.rating||null,stColor:r.color==="b"?"b":"w"};
         AI.pgn=r.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
         AI.side=r.color==="b"?"b":"w";AI.only=[+r.ply];AI.list=[];AI.quick=true;
         try{await analyse()}finally{AI.quick=false}
-        AI.side=keep;if(POS.stop)return;
+        /* 9.136.0: the engine was taken away or could not start: that says nothing about the moment. Before, it was put away for good and the next one was tried, until none was left */
+        AI.side=keep;if(POS.stop)return;if(AI.fail)throw new Error(AI.fail);
         /* 9.114.0: the same rule as my own games: only the student's own move, and a good move must be counter-intuitive (LC103 instructive) */
         const side=r.color==="b"?"b":"w",ply=+r.ply;
         if(AI.list&&AI.list.length)AI.list=AI.list.filter(x=>(x.i===ply||x.i===ply-1)&&(!x.color||x.color===side));
@@ -1742,7 +1744,7 @@
   async function analyse(){
     const pgn=String(AI.pgn||"").trim();if(!pgn){status("Paste a PGN or pick a game first.",true);return}
     if(typeof LC80==="undefined"||!LC80.scan||typeof Engine==="undefined"){status("The analysis engine is not available in this build.",true);return}
-    AI.busy=true;AI.cancel=false;AI.cs=null;AI.sim=null;AI.cloud=null;AI.moments=null;paintAi();status("Starting Stockfish…");
+    AI.busy=true;AI.cancel=false;AI.fail="";AI.cs=null;AI.sim=null;AI.cloud=null;AI.moments=null;paintAi();status("Starting Stockfish…");
     try{
       const g=LC80.scan.parseGame(pgn);if(!g)throw new Error("That PGN could not be read, or it has fewer than 8 moves.");
       const who=sideOf(g.headers);
@@ -1765,7 +1767,7 @@
         if(!list.length)throw new Error("No mistake worth a video in this game. Try another one.");
         AI.g=g;AI.items=items;AI.list=list.slice(0,12);AI.ci=0;buildCase();
       }
-    }catch(e){if(!AI.cancel){const m=String(e&&e.message||e);status(/stopped/.test(m)?"Stopped.":m||"The analysis failed.",!/stopped/.test(m));if(!/stopped/.test(m))if(!AI.quick)console.error("[Game-to-Script] analysis",e)}AI.busy=false;paintAi();return}
+    }catch(e){if(!AI.cancel){const m=String(e&&e.message||e);if(!/^No (moment|mistake) worth/.test(m))AI.fail=m;status(/stopped/.test(m)?"Stopped.":m||"The analysis failed.",!/stopped/.test(m));if(!/stopped/.test(m))if(!AI.quick)console.error("[Game-to-Script] analysis",e)}AI.busy=false;paintAi();return}
     AI.busy=false;paintAi();status("");findSimilar();cloudEval();
   }
   /* 9.56.0: the diagnosis of THIS mistake (LC83.diagnose: the board, Stockfish's better move and refutation, their last move and threat) */
@@ -2457,7 +2459,7 @@ BCLOSE);
      The record bar is no longer a pill floating over the stage: it is a status bar along the bottom and the stage is fitted above it, so the
      board is never covered. */
   const SCK="lc79-scene",XF0={l:0,t:0,r:0,b:0,z:1,px:0,py:0,bs:1};
-  const SCENES=[["classic","Classic: board and camera"],["cam","Scene 1: full-screen camera"],["split","Scene 2: camera + input (split)"],["pip","Scene 2: input + camera bubble"]];
+  const SCENES=[["classic","Classic: board and camera"],["cam","Scene 1: full-screen camera"],["split","Scene 2: camera + input (split)"],["pip","Scene 2: input + camera bubble"],["web","Scene 3: a browser + camera (a live game)"]];
   const SOURCES=[["board","Interactive chessboard"],["content","Content: schedule, proof, feedback (🎬 Content)"],["landing","Landing page (live)"],["app","The app (live)"],["screen","Share screen / window / tab"]];
   const scS=()=>{const o=Object.assign({scene:"classic",src:"board",xf:{},xfOpen:false,target:"in",param:"z"},rd(SCK,{})||{});o.xf=Object.assign({},o.xf);o.xf.cam=Object.assign({},XF0,o.xf.cam||{});o.xf.in=Object.assign({},XF0,o.xf.in||{});return o};
   const scPut=o=>wr(SCK,Object.assign(scS(),o));
@@ -2496,6 +2498,7 @@ BCLOSE);
     let layers;
     if(S.scene==="classic"){layers=keep?{camera:keep.camera,board:keep.board}:null}
     else if(S.scene==="cam"){layers={camera:Object.assign(cam,{on:true,fill:"full"}),board:Object.assign(board,{on:false})}}
+    else if(S.scene==="web"){if(typeof LC202==="undefined")return false;layers={camera:Object.assign(cam,LC202.camRect()),board:Object.assign(board,{on:false})}}   /* 9.136.0: LC202, a live game in a browser */
     else{
       const A=aspectA(L),R=sceneRects(S.scene,A);
       const c2=S.scene==="split"?Object.assign(cam,{on:true,fill:"pip",shape:"rect",ratio:"free",radius:6},R.cam):Object.assign(cam,{on:true,fill:"pip",shape:"circle",ratio:"1:1",radius:100},R.cam);
@@ -2504,7 +2507,7 @@ BCLOSE);
     }
     scPut({scene:S.scene,src:S.src,classic:keep,aspect:L.aspect});
     if(layers&&!api54.apply({aspect:L.aspect,layers:layers})){scPut({scene:prev.scene,src:prev.src});return false}
-    inputSync();paintScn();dirty();sceneMark();return true;
+    inputSync();paintScn();dirty();sceneMark();try{if(typeof LC202!=="undefined")LC202.sync()}catch(e){}return true;
   }
   function inRect(){const S=scS(),L=LAY();if(!sceneOn()||!L)return null;return sceneRects(S.scene,aspectA(L)).inp}
   /* ----- the live page sources (landing page, the app): an iframe over the input block, clickable and scrollable ----- */
@@ -2581,7 +2584,7 @@ BCLOSE);
   function inLoop(){
     const S=scS(),need=usesInput()&&(S.src==="screen"?!!IN.shotV:!!IN.el);
     if(!need&&!(scS().xfOpen)){IN.raf=0;return}
-    try{inPlace()}catch(e){}try{placeHandle()}catch(e){}
+    IN.at=Date.now();try{inPlace()}catch(e){}try{placeHandle()}catch(e){}
     if(IN.shotV||IN.live)dirty();
     IN.raf=requestAnimationFrame(inLoop);
   }
@@ -2594,6 +2597,7 @@ BCLOSE);
   }
   function drawUnder(ctx,W,H){
     if(!(W>1&&H>1))return;
+    if(typeof LC202!=="undefined"&&scS().scene==="web"){LC202.draw(ctx,W,H);return}
     /* 9.116.0: the Content Studio's scene (LC150) where the board is (Classic) or in the input block (Scene 2, source "content") */
     const C=typeof LC150!=="undefined"&&LC150.drawIn?LC150:null;
     if(!usesInput()){
@@ -2690,6 +2694,7 @@ BCLOSE);
   function autoZone(scene,A){const port=A<1;
     if(scene==="split")return port?{x:.5,y:.6,w:.92}:{x:.82,y:.86,w:.32,scale:.8};
     if(scene==="pip")return port?{x:.5,y:.1,w:.9}:{x:.4,y:.88,w:.7};
+    if(scene==="web")return port?{x:.5,y:.61,w:.92}:{x:.78,y:.9,w:.4,scale:.85};
     return null}
   const czOf=scene=>{const o=(scS().capz||{})[scene];return o&&typeof o==="object"?o:{mode:"auto"}};
   /* 9.104.0: the scene a caption belongs to. A saved scene (Scene Builder > Scenes, the scene chips, the recording flow steps) is a scene of
@@ -2826,12 +2831,14 @@ BCLOSE);
   }
   function sceneTick(sr){
     buildScn(sr);dockFit(sr);
-    const S=scS(),L=LAY();if(L&&sceneOn()&&S.aspect&&S.aspect!==L.aspect)applyScene({});     /* the format changed: put the blocks back in place */
+    const S=scS(),L=LAY();if(L&&(sceneOn()||S.scene==="web")&&S.aspect&&S.aspect!==L.aspect)applyScene({});     /* the format changed: put the blocks back in place */
     if(usesInput()&&(S.src==="landing"||S.src==="app")&&!(IN.el&&IN.el.isConnected))inputSync();
-    if(S.xfOpen&&!IN.raf)IN.raf=requestAnimationFrame(inLoop);
+    if(IN.raf&&Date.now()-(IN.at||0)>900)IN.raf=0;                          /* 9.136.0: the page was drawn again and took this loop with it */
+    if((S.xfOpen||usesInput())&&!IN.raf)IN.raf=requestAnimationFrame(inLoop);
+    if(S.scene==="web")try{LC202.alive()}catch(e){}
     if(S.czOpen)czBox();
   }
-  function sceneStop(){inUnmount();shotStop();if(IN.raf){cancelAnimationFrame(IN.raf);IN.raf=0}}
+  function sceneStop(){inUnmount();shotStop();try{if(typeof LC202!=="undefined")LC202.stop()}catch(e){}if(IN.raf){cancelAnimationFrame(IN.raf);IN.raf=0}}
 
   /* ---------- 9.54.0: the Studio menu bar, the Devices panel and the Live engine monitor (all inside the Studio's shadow root) ---------- */
   const MB_TABS=[["script","Script"],["scenes","Scene Builder"],["shoot","Shoot"],["edit","Takes"],["library","Library"],["free","Free layout"]];
@@ -2849,6 +2856,7 @@ BCLOSE);
         +'<button type="button" class="mb-b mb-pri" data-mb="projects" title="The timeline: cut, layers, versions, callouts and export">✂ Edit Studio</button>'
         +'<button type="button" class="mb-b" data-mb="exports" title="Every finished export: download, post or schedule">⬇ Exports</button>'
         +'<button type="button" class="mb-b" data-mb="focus" title="Hide every bar above and under the stage (F)">⤢ Focus</button>'
+        +'<button type="button" class="mb-b" data-mb="web" title="Film a game you play live on Chess.com or Lichess: cut out the board, move it, put your camera next to it">🌐 Browser</button>'
         +'<button type="button" class="mb-b" data-mb="script" title="PGN in: crucial mistake, similar Lichess position and a master prompt">Game-to-Script</button>'
         +'<button type="button" class="mb-b" data-lc150-open title="Content Studio: best picks (schedules, proof, feedback), the reel scenes and the pop-out Stage for Screen 2">🎬 Content</button>'
         +'<button type="button" class="mb-b" data-lc148-studgame title="Long review for YouTube: the next student game by priority (buyers first) on the board. Nothing records until you press Record; after the take it goes to the student and into the Student reviews course">🎓 Student game</button>'
@@ -2867,6 +2875,7 @@ BCLOSE);
         if(a==="projects")return openProjects();
         if(a==="exports")return openExports();
         if(a==="focus")return setFocus(!focusOn());
+        if(a==="web"){try{return LC202.start()}catch(x){return}}
         if(a==="script")return openScript();
         if(a==="moments"){try{if(typeof LC103!=="undefined")return LC103.open()}catch(x){console.error(x)}return}
         if(a==="devices")return toggleDevices(sr);
@@ -3194,7 +3203,8 @@ BCLOSE);
     const tg=(k,v,l)=>'<button type="button" class="btn sm lc79-dockb'+(POS[k]===v?" lc79-on":"")+'" data-ps="'+k+'" data-v="'+v+'" aria-pressed="'+(POS[k]===v)+'"'+(POS.busy?" disabled":"")+'>'+l+'</button>';
     let h='<header><b>♞ '+(POS.src==="students"?"A position from a student’s game":"A position from my games")+'</b><button type="button" class="btn sm lc79-dockb" data-ps="x" aria-label="Close">×</button></header>'
       +'<div class="ps-row">'+tg("src","mine","My games")+tg("src","students","Student games")+'</div>'
-      +'<div class="ps-row">'+(POS.ask?'<button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="good">Find a good move</button><button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="bad">Find a mistake</button>':tg("kind","good","Good move")+tg("kind","bad","Mistake"))+(POS.src==="students"?"":'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games"))+(POS.busy?'<button type="button" class="btn sm lc79-dockb" data-ps="stop">Stop</button>':"")+'</div>';
+      +'<div class="ps-row">'+(POS.ask?'<button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="good">Find a good move</button><button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="bad">Find a mistake</button>':tg("kind","good","Good move")+tg("kind","bad","Mistake"))+(POS.src==="students"?"":'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games"))+(POS.busy?'<button type="button" class="btn sm lc79-dockb" data-ps="stop">Stop</button>':"")+'</div>'
+      +(POS.src==="students"&&POS.wait?'<p class="lc79-hint">Waiting from students: '+POS.wait.good+" good moves, "+POS.wait.bad+" mistakes.</p>":"");
     if(it&&c){const arr=[{from:AI.g.moves[it.i].from,to:AI.g.moves[it.i].to,color:c.good?"#22c55e":"#ef4444"}];if(it.best&&!c.good)arr.push({from:it.best.slice(0,2),to:it.best.slice(2,4),color:"#38bdf8"});
       const had=projectFor(pgnKey(AI.pgn),it.i);
       h+='<div class="ps-case"><div class="ps-bd">'+boardSVG(c.fen,c.color,arr)+'</div><div class="ps-tx"><b>'+esc(mvLabel(it))+'</b> <span class="lc79-kb" style="--c:'+esc((KIND[it.kind]||KIND[it.cls]||KIND.great)[2]||"#38bdf8")+'">'+esc(c.good?(KIND[it.kind]||KIND.great)[1]:it.cls)+'</span>'
@@ -3268,7 +3278,7 @@ BCLOSE);
     +".ps-st{margin:0;font-size:12px;color:#94a3b8}.ps-st.bad{color:#fca5a5}.ps-st:empty{display:none}@media (max-width:420px){.ps-case{grid-template-columns:1fr}.ps-bd svg{width:100%;height:auto}}";
 
   /* ---------- Studio wiring (shadow root) ---------- */
-  const SR_CSS="#lc79-paused{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:40;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);padding:8px 12px;border-radius:14px;background:rgba(10,11,14,.92);border:1px solid #fbbf24;color:#e5e7eb;font:600 13px/1.35 Sora,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}"
+  const SR_CSS=".lc79-sl[hidden]{display:none!important}#lc79-paused{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:40;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);padding:8px 12px;border-radius:14px;background:rgba(10,11,14,.92);border:1px solid #fbbf24;color:#e5e7eb;font:600 13px/1.35 Sora,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}"
     +"#lc79-paused b{color:#fbbf24}#lcs.is-paused #lc79-paused{display:flex}#lc54-pause{min-height:44px!important;padding:0 16px!important;font-weight:800!important;border-radius:12px!important}#lcs.is-paused #lc54-pause{background:#fbbf24!important;color:#0f172a!important;border-color:#fbbf24!important}#lcs.is-paused #lc54-time{animation:lc54blink 1s steps(2) infinite}"
     +".lc79-dockb{min-height:44px!important;padding:0 14px!important;border-radius:12px!important;font-weight:700!important}#lc54-dock{flex-wrap:wrap;max-width:calc(100vw - 16px);row-gap:6px}#lc54-dock.lc79-docked{left:8px!important;right:8px!important;transform:none!important;max-width:none!important;width:auto!important;box-sizing:border-box;justify-content:flex-start;border-radius:14px!important}@media (max-width:700px){#lc54-dock.lc79-docked{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:thin}#lc54-dock.lc79-docked>*{flex:none}}.lc79-scn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}.lc79-scn>.lc79-sl{display:flex!important;flex-direction:row!important;align-items:center;gap:6px}.lc79-scn>.lc79-sl>span{white-space:nowrap}.lc79-scn.lc79-inrow{margin:0;flex:0 1 auto;min-width:0}#lc54-bar:has(.lc79-inrow){flex-wrap:wrap;height:auto!important;row-gap:6px}#lc79-xf .lc79-xrow>*{flex:none}.lc79-sl{display:flex;flex-direction:column;gap:2px;font:600 11px Sora,system-ui,sans-serif;color:#94a3b8;letter-spacing:.02em}.lc79-sl[hidden]{display:none}.lc79-scn .lc79-dsel,.lc79-xf .lc79-dsel{max-width:min(300px,86vw)}.lc79-xf{margin:0 0 8px;padding:6px 10px;border-radius:14px;background:#0f141b;border:1px solid rgba(0,229,255,.3)}.lc79-xf[hidden]{display:none}.lc79-xrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.lc79-xs{flex:1 1 160px;min-width:140px}.lc79-xs input{width:100%;min-height:44px}.lc79-xs b{color:#00E5FF}.lc79-xnote{margin:4px 0 0;font-size:12px}#lc79-xfh{position:absolute;z-index:45;cursor:grab;touch-action:none;outline:2px dashed #00E5FF;outline-offset:-2px;background:rgba(0,229,255,.06)}#lc79-xfh:active{cursor:grabbing}#lc54-dock .btn{min-height:44px}.lc79-dsel{min-height:44px;max-width:220px;border-radius:12px;background:#14171d;color:#e5e7eb;border:1px solid rgba(0,229,255,.45);padding:0 8px;font:600 13px Sora,system-ui,sans-serif}.lc79-flow{display:inline-flex;gap:4px;align-items:center}#lc79-step{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
     +"#lc79-post{position:relative;left:auto;transform:none;bottom:auto;z-index:6;margin:0 auto 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:min(720px,94%);padding:8px 12px;border-radius:12px;background:#0f172a;border:1px solid rgba(0,229,255,.5);color:#fff;font:600 13px Sora,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}#lc79-post .btn,#lc79-post select{min-height:44px}#lc79-post select{border-radius:10px;background:#14171d;color:#e5e7eb;border:1px solid rgba(255,255,255,.2);padding:0 8px}"
@@ -3374,7 +3384,7 @@ BCLOSE);
     window.addEventListener("hashchange",()=>{if(route()!=="studio")["lc79-ed","lc79-ai","lc79-ctaset"].forEach(id=>closeLayer(id,true))});
     window.addEventListener("pointerdown",()=>{if(route()==="studio"&&Date.now()-lastTick>1500)loopTick()},true);   /* watchdog */
   }
-  return{redraw:()=>{try{api().markDirty()}catch(e){}dirty()},capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,studentPos:studentPos,posState:posState,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
+  return{say:say,root:studioRoot,setFocus:setFocus,focusOn:focusOn,redraw:()=>{try{api().markDirty()}catch(e){}dirty()},capAuto:capAuto,calloutBox:calloutBox,drawCaption:drawCaption,camSrc:camSrc,drawUnder:drawUnder,applyScene:applyScene,scene:scS,srcRect:srcRect,sceneRects:sceneRects,boardIn:boardIn,shareScreen:shareScreen,inState:()=>({kind:IN.kind,live:IN.live,snap:!!IN.snap,shot:!!IN.shotV,el:!!IN.el}),writeCaps:writeCaps,needsCaps:needsCaps,live:()=>LV,liveOn:liveOn,liveOff:liveOff,afterTake:afterTake,studentPos:studentPos,posState:posState,setStep:setStep,mkProject:mkProject,makeCase:makeCase,gotoCaptions:gotoCaptions,openFromProject:openFromProject,flow:()=>FL,pgnKey:pgnKey,numbered:numbered,CLOSE:CLOSE,init:init,afterRender:afterRender,drawLive:drawLive,alignLive:alignLive,retimeCaps:retimeCaps,sceneLogStart:sceneLogStart,sceneMark:sceneMark,savedScene:savedScene,sceneKey:sceneKey,zoneFor:zoneFor,autoZone:autoZone,capStyleAt:capStyleAt,capEditObj:capEditObj,groupOf:groupOf,makeGroup:makeGroup,rangesOf:rangesOf,capItems:capItems,capAutoTime:capAutoTime,capFit:capFit,voiceBlocks:voiceBlocks,takeGone:takeGone,openProjects:openProjects,openScript:openScript,openCtaSettings:openCtaSettings,ctaToggle:ctaToggle,
     segments:segments,run:run,envThr:envThr,findQuiet:findQuiet,envDt:envDt,speechRanges:speechRanges,minus:minus,complement:complement,clipsFor:clipsFor,splitClip:splitClip,splitAt:splitAt,trimClip:trimClip,deleteClip:deleteClip,cutSilences:cutSilences,autoSilence:autoSilence,envOf:envOf,capStyle:capStyle,capLine:capLine,drawCaption:drawCaption,nle:nle,undo:undo,drawCallout:drawCallout,makeCallout:makeCallout,wmcNorm:wmcNorm,wmcActive:wmcActive,wmcPlace:wmcPlace,drawWmCta:drawWmCta,WMC_DEF:WMC_DEF,drawFrame:drawFrame,motifOf:motifOf,socratic:socratic,trimmedPgn:trimmedPgn,buildPrompt:buildPrompt,pawnCheck:pawnCheck,BCLOSE:BCLOSE,boardSVG:boardSVG,sfx:sfx,
     BUILT:BUILT,db:db,newProject:newProject,tracksOf:tracksOf,coOn:coOn,capItems:capItems,visOf:visOf,applyVis:applyVis,_ai:AI,_ed:ED,grabLanding:grabLanding,jobs:()=>EXQ,exports:exList,queueExport:queueExport,openExports:openExports,openPM:openPM,nextProject:nextProject,deleteProjects:deleteProjects,findPos:findPos,pos:()=>POS,setFocus:setFocus,setDockMin:setDockMin,state:()=>({ctaOn:ctaOn,snap:!!snap}),version:VERSION};
 })(); /*@@end lc79*/

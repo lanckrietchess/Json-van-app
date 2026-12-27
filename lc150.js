@@ -908,13 +908,14 @@ const LC150=(()=>{
   }
   /* the stage: a click anywhere on it, also on the Studio's board layer that lies over the canvas (that is where Classic's board taps land) */
   function stageOf(e){const path=e.composedPath?e.composedPath():[];if(path.some(n=>n&&n.id==="lcs"&&n.classList&&n.classList.contains("arrange")))return null;
-    if(path.some(n=>n&&(n.id==="lc79-xfh"||n.id==="lc79-czbox"||n.id==="lc79-in")))return null;
+    if(path.some(n=>n&&(n.id==="lc79-xfh"||n.id==="lc79-czbox"||n.id==="lc79-in"||n.id==="lc202-cut")))return null;
     const st=path.find(n=>n&&n.id==="stage"&&n.querySelector);if(!st)return null;const cv=st.querySelector("#stage-cv");return cv?{st:st,cv:cv}:null}
   function ptOf(e,cv){const r=cv.getBoundingClientRect();if(!(r.width>2))return null;return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
   const inBR=pt=>!!(pt&&BR&&pt[0]>=BR.x&&pt[1]>=BR.y&&pt[0]<=BR.x+BR.w&&pt[1]<=BR.y+BR.h);
   function sqOf(pt){let f=Math.floor((pt[0]-BR.x)/BR.w*8),rk=Math.floor((pt[1]-BR.y)/BR.h*8);f=Math.max(0,Math.min(7,f));rk=Math.max(0,Math.min(7,rk));return BR.flip?"abcdefgh"[7-f]+(rk+1):"abcdefgh"[f]+(8-rk)}
   function onStudioBoard(pt){try{const b=LanckrietStudio.layout().layers.board;return!!(b&&b.on&&pt[0]>=b.x&&pt[0]<=b.x+b.w&&pt[1]>=b.y&&pt[1]<=b.y+b.h)}catch(e){return false}}
-  const contentBoard=()=>ON&&!appOn()&&B&&BR;
+  const web=()=>{try{return typeof LC202!=="undefined"&&LC202.on()}catch(e){return false}};   /* 9.136.0: a filmed browser stands on the stage: no content board under the mouse */
+  const contentBoard=()=>ON&&!web()&&!appOn()&&B&&BR;
   function swallow(e){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}
   function onPointer(e){
     if(route()!=="studio"||!canUse())return;
@@ -1064,7 +1065,7 @@ const LC150=(()=>{
 #lc150-strip .lab{font-size:.72rem;font-weight:800;color:#f87171;letter-spacing:.04em}#lc150-strip .lab.idle{color:#94a3b8}#lc150-strip .who{font-size:.8rem;color:#cbd5e1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #lc150-strip .sep{width:100%;height:1px;background:#334155;flex:none}#lc150-strip .full{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#lc150-strip .full>.sep{margin:2px 0}
 #lc150-strip .st{font-size:.7rem;color:#94a3b8}#lc150-strip .st.on{color:#86efac}#lc150-strip.idle{border-color:#334155}
-#lc150-strip.min{width:auto;max-height:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
+#lc150-strip.min{width:auto;max-height:none}html.lc202-on #lc150-strip.min{display:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
 #lc150-strip .lc150-b{justify-content:center}#lc150-strip .lc150-b:disabled{opacity:.4;cursor:not-allowed}#lc150-strip .lc150-sel{background:#0f172a;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:0 .4rem;width:100%}
 #lc150-strip .row2{display:flex;gap:6px;align-items:center}#lc150-strip .row2>*{flex:1}
 @media(max-width:760px){#lc150-strip{left:6px;right:6px;width:auto;top:auto;bottom:160px;transform:none;max-height:38vh}#lc150-strip.min{left:auto;right:8px}}`;
@@ -1107,6 +1108,7 @@ const LC150=(()=>{
   }
   /* 9.125.0: on a phone the strip starts folded and sits above the record bar: it used to cover the Record button */
   const minNow=()=>ls.get("lc150-strip-min",typeof window!=="undefined"&&window.innerWidth<=760);
+  const fold=()=>{if(!minNow()){ls.set("lc150-strip-min",true);paintStrip()}};   /* 9.136.0: LC202 needs the room for the browser */
   function paintStrip(){
     let el=Q("#lc150-strip");const show=route()==="studio"&&canUse()&&!filming();
     if(!show){if(el)el.remove();return}
@@ -1193,7 +1195,7 @@ const LC150=(()=>{
     try{paintStrip();if(route()==="studio"&&canUse()&&!afterRender._w){afterRender._w=1;busOn(onBus);busSend({t:"want",role:"rec"})}if(route()!=="studio")afterRender._w=0}catch(e){}
     if(PEND&&!busyNow()){const p=PEND;PEND=null;setTimeout(()=>ask(p.trig,p.o),1500)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,drawOver:drawOver,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
+  return{init:init,afterRender:afterRender,mount:mount,fold:fold,pen:{on:()=>!!ui().draw,set:v=>{ui().draw=!!v;saveUI();publish();paintStrip();paintAir()},undo:annUndo,clear:annClear,n:annCount},version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,drawOver:drawOver,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
     appOn:appOn,openApp:openApp,navApp:navApp,filmApp:filmApp,showApp:showApp,
     _t:{scoreSchedule:scoreSchedule,scoreProof:scoreProof,scoreFeedback:scoreFeedback,rank:rank,diffWps:diffWps,alias:alias,nameOf:nameOf,potential:potential,
       elo:elo,delta:delta,examples:examples,askDue:askDue,newBoard:newBoard,boardSq:boardSq,boardNav:boardNav,boardMove:boardMove,model:model,ui:ui,

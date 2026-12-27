@@ -92,42 +92,44 @@ const LC83=(()=>{
     const after=g.fen(),B0=parse(fenBefore),B1=parse(after),me=m.color,them=other(me),mine=pov?me===pov:true;
     const own=mine?"your":"their",opp=mine?"their":"your",pn=(w,t,s)=>w+" "+NAME[t]+" on "+s;
     const F=[];
-    if(m.captured)F.push({k:"capture",t:"It took "+pn(opp,m.captured,m.to)+"."});
+    if(m.captured)F.push({k:"capture",t:"It took "+pn(opp,m.captured,/e/.test(m.flags||"")?m.to[0]+m.from[1]:m.to)+(/e/.test(m.flags||"")?" in passing.":".")});
     if(g.in_checkmate())F.push({k:"mate",t:"It is checkmate."});
     else if(g.in_check())F.push({k:"check",t:"It gives check: the king has to be dealt with first."});
-    /* new real threats against the other side (by the moved piece, or through a line it opened) */
-    const was={};loose(B0,them).forEach(x=>{was[x.sq]=1});
+    /* new real threats against the other side. Four different things, each said only when it is so (9.136.0: "it opened a line" was also said of a piece that attacked
+       the square all along, after Bc4 and Qh5 for instance): the piece that moved attacks it, it joins an attack that was there, it opened a line, or it took the guard away */
+    const tail=x=>x.free?", and nothing can take back":VAL[x.byT]<VAL[x.t]?" with a piece worth less":", and the exchange there wins material",was={};loose(B0,them).forEach(x=>{was[x.sq]=1});
     loose(B1,them).filter(x=>!was[x.sq]).slice(0,2).forEach(x=>{
-      const why=x.free?"which has no guard":VAL[x.byT]<VAL[x.t]?"with a piece worth less":"which is attacked more often than it is guarded";
-      if(x.by===m.to)F.push({k:"threat",t:"It attacks "+pn(opp,x.t,x.sq)+", "+why+"."});
-      else F.push({k:"line",t:"It opened a line: "+pn(own,x.byT,x.by)+" now attacks "+pn(opp,x.t,x.sq)+", "+why+"."});
+      const v=pn(opp,x.t,x.sq),by=pn(own,x.byT,x.by);
+      if(x.by===m.to)F.push({k:"threat",t:"It attacks "+v+tail(x)+"."});
+      else if(attacksFrom(B1,m.to).indexOf(x.sq)>=0)F.push({k:"threat",t:"It joins the attack on "+v+": "+by+" can take it now"+(x.free?", and nothing can take back":"")+"."});
+      else if(B0[x.by]&&B0[x.by].t===x.byT&&attacksFrom(B0,x.by).indexOf(x.sq)<0&&(between(x.by,x.sq)||[]).indexOf(m.from)>=0)F.push({k:"line",t:"It opened a line: "+by+" now attacks "+v+tail(x)+"."});
+      else if(m.captured&&attacksFrom(B0,m.to).indexOf(x.sq)>=0)F.push({k:"threat",t:"It took a guard away: "+by+" can take "+v+" now"+(x.free?", and nothing can take back":"")+"."});
+      else F.push({k:"threat",t:"After it, "+by+" can take "+v+(x.free?", and nothing can take back":"")+"."});
     });
     /* defence it gave up / its own piece left hanging */
     const was2={};loose(B0,me).forEach(x=>{was2[x.sq]=1});
     loose(B1,me).filter(x=>!was2[x.sq]).slice(0,2).forEach(x=>{
       if(x.sq===m.to){if(m.captured&&VAL[m.captured]>=VAL[m.piece])return;   /* a capture that can be recaptured is a trade, not a loss */
         F.push({k:"hang",t:"The "+NAME[x.t]+" on "+x.sq+" now stands where "+pn(opp,x.byT,x.by)+" can win it."})}
-      else{
-        const gaveUp=attacksFrom(B0,m.from).indexOf(x.sq)>=0&&attacksFrom(B1,m.to).indexOf(x.sq)<0;
-        F.push({k:"undefend",t:(gaveUp?"It stopped defending ":"It left ")+pn(own,x.t,x.sq)+(gaveUp?": that piece is now loose.":" loose.")});
-      }
+      else F.push({k:"undefend",t:attacksFrom(B0,m.from).indexOf(x.sq)>=0&&attacksFrom(B1,m.to).indexOf(x.sq)<0?"It stopped guarding "+pn(own,x.t,x.sq)+", which can be taken now.":"After it, "+pn(own,x.t,x.sq)+" can be taken."});
     });
     /* pawn facts */
     if(m.piece==="p"){
       const ks=kingSq(B1,me),kf=FILES.indexOf(ks[0]),pf=FILES.indexOf(m.to[0]),homeR=me==="w"?1:8,fromR=+m.from[1];
-      if(ks&&+ks[1]===homeR&&Math.abs(kf-pf)<=1&&(me==="w"?fromR<=3:fromR>=6))F.push({k:"shield",t:"It pushed a pawn in front of "+own+" own king: the squares around that king are weaker now."});
+      /* only a king that has left the middle: 1.e4 is not a weakness */
+      if(ks&&+ks[1]===homeR&&(kf<=2||kf>=6)&&m.from[0]===m.to[0]&&Math.abs(kf-pf)<=1&&(me==="w"?fromR<=3:fromR>=6))F.push({k:"shield",t:"It pushed a pawn in front of "+own+" own king: the squares around that king are weaker now."});
       if(passed(B1,m.to)&&!passed(B0,m.from))F.push({k:"passed",t:"It is now a passed pawn: no enemy pawn can stop it."});
-      if(m.captured&&!Object.keys(B1).some(s=>s[0]===m.from[0]&&B1[s].t==="p"&&B1[s].c===me))F.push({k:"file",t:"It opened the "+m.from[0]+"-file."});
+      if(m.captured&&!Object.keys(B1).some(s=>s[0]===m.from[0]&&B1[s].t==="p"&&B1[s].c===me))F.push({k:"file",t:Object.keys(B1).some(s=>s[0]===m.from[0]&&B1[s].t==="p")?"There is no pawn of "+(mine?"yours":"theirs")+" on the "+m.from[0]+"-file any more.":"It opened the "+m.from[0]+"-file: no pawn stands on it any more."});
     }
     /* a line that opened for one of its own long-range pieces (no threat yet) */
     if(!F.some(x=>x.k==="line"))Object.keys(B1).forEach(s=>{
       const p=B1[s];if(F.some(x=>x.k==="opened")||p.c!==me||s===m.to||!/[bqr]/.test(p.t))return;
       const a0=B0[s]?attacksFrom(B0,s).length:0,a1=attacksFrom(B1,s).length;
-      if(a1-a0>=3&&attacksFrom(B1,s).indexOf(m.from)>=0)F.push({k:"opened",t:"It opened "+(p.t==="r"?(s[0]===m.from[0]?"the "+s[0]+"-file":"rank "+s[1]):p.t==="b"?"the diagonal":"the line")+" for "+pn(own,p.t,s)+"."});
+      if(a1-a0>=3&&attacksFrom(B1,s).indexOf(m.from)>=0)F.push({k:"opened",t:"It opened a line for "+pn(own,p.t,s)+"."});
     });
     /* pressure on the king */
     const z0=zoneHits(B0,me),z1=zoneHits(B1,me);
-    if(!g.in_check()&&z1-z0>=2)F.push({k:"king",t:"It aims at the king: "+(mine?"you":"they")+" now hit "+z1+" squares around "+opp+" king."});
+    if(!g.in_check()&&z1-z0>=2)F.push({k:"king",t:(mine?"You":"They")+" cover "+z1+" of the squares around "+opp+" king now."});
     /* development (opening only) */
     const full=+String(fenBefore).split(" ")[5]||1,back=me==="w"?"1":"8";
     if(full<=12&&/[nb]/.test(m.piece)&&m.from[1]===back&&!F.length)F.push({k:"develop",t:"It develops the "+NAME[m.piece]+"."});
@@ -143,16 +145,15 @@ const LC83=(()=>{
       const g=new Chess(fen),me=g.turn();pov=pov||me;
       const list=(Array.isArray(sol)?sol:[]).map(uciMove);if(!list.length)return null;
       const first=moveFacts(fen,list[0],pov);if(!first)return null;
-      const sans=[];let net=0,promo=false,mate=false;
-      for(const u of list){let m=null;try{m=g.move(u)}catch(e){m=null}if(!m)break;sans.push(m.san);
-        if(m.captured)net+=(m.color===me?1:-1)*VAL[m.captured];if(m.promotion&&m.color===me){promo=true;net+=VAL[m.promotion]-1}
-        if(g.in_checkmate())mate=true}
+      const sans=[];let promo=false,mate=false;
+      for(const u of list){let m=null;try{m=g.move(u)}catch(e){m=null}if(!m)break;sans.push(m.san);if(m.promotion&&m.color===me)promo=true;if(g.in_checkmate())mate=true}
+      const st=walk(fen,sol,40),net=st.length?settle(st[st.length-1],me)-bal(parse(fen),me):0;   /* 9.136.0: the exchange on the last square is finished before it is counted */
       const B1=parse(first.after),targets=attacksFrom(B1,first.to).filter(s=>B1[s]&&B1[s].c!==me&&(B1[s].t==="k"||(B1[s].t!=="p"&&!checked(put(B1,first.to,s),me)&&gainOf(B1,first.to,s)>=1)));
       const dbl=targets.length>=2,motif=mate?"mate":dbl?"double attack":promo?"promotion":first.captured?"capture":first.facts.some(x=>x.k==="check")?"check":first.facts.some(x=>x.k==="line")?"discovered attack":first.facts.some(x=>x.k==="threat")?"threat":"quiet move";
       const own=pov===me?"you":"they",tgt=dbl?targets.slice(0,3).map(s=>(B1[s].t==="k"?"the king":"the "+NAME[B1[s].t])+" on "+s).join(" and "):"";
-      let text=first.san+": "+(dbl?"one move, two targets: it hits "+tgt+" at the same time. ":"")+(factText(first,2,dbl?/capture|mate|check|line|passed|file/:null)||(first.quiet?"a quiet move that prepares the blow.":""));
+      let text=first.san+": "+(dbl?"one move, two targets: it hits "+tgt+" at the same time. ":"")+(factText(first,2,dbl?/capture|mate|check|line|passed|file/:null)||(first.quiet?mate||net>=2?"a quiet move that prepares the blow.":"a quiet move.":""));
       if(mate&&!first.facts.some(x=>x.k==="mate"))text+=" The line ends in checkmate.";
-      else if(net>=2)text+=" The whole line wins material: "+own+" come out "+net+" point"+(net===1?"":"s")+" up.";
+      else if(net>=2)text+=" The whole line wins "+(own==="you"?"":"them ")+net+" points of material.";
       else if(promo)text+=" The pawn promotes.";
       text=text.replace(/\s+/g," ").trim().replace(/^([^:]+: )([A-Z])(?=[a-z])/,(m0,a,b)=>a+b.toLowerCase());
       return{san:first.san,line:sans,motif:motif,mate:mate,net:net,text:text};
@@ -200,8 +201,6 @@ const LC83=(()=>{
   }
   const list=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
   const nm=(B,sq,own)=>(own?own+" ":"the ")+(B[sq]?NAME[B[sq].t]:"piece")+" on "+sq;
-  /* how a piece can be won, in words: "for free", "with a pawn", "attacked more often than guarded" */
-  const how=x=>x.free?"nothing guards it":VAL[x.byT]<VAL[x.t]?"a "+NAME[x.byT]+" is worth less":"it is attacked more often than it is guarded";
   /* what side `c` would win if it could move right now: mate, or the capture that wins most (`min` points or more, normally 2) */
   function threatOf(fen,c,min){
     const B=parse(fen);if(checked(B,other(c)))return null;                 /* the other king is in check already: no "free" move to imagine */
@@ -209,9 +208,9 @@ const LC83=(()=>{
     for(const m of g.moves({verbose:true})){if(!/#/.test(m.san))continue;return{uci:m.from+m.to,san:m.san,kind:"mate",text:m.san+" would be checkmate"}}
     const x=winnable(B,other(c)).filter(y=>y.gain>=(min||2)).sort((a,b)=>b.gain-a.gain)[0];if(!x)return null;
     const p=playOn(f2,x.by+x.sq+(lastRow(B[x.by],x.sq)?"q":""));if(!p)return null;
-    return{uci:x.by+x.sq,san:p.m.san,kind:"win",gain:x.gain,sq:x.sq,by:x.by,text:p.m.san+" would win the "+NAME[x.t]+" on "+x.sq+(x.free?", which has no guard":VAL[x.byT]>=VAL[x.t]?": it is attacked more often than it is guarded":" for a "+NAME[x.byT])};
+    return{uci:x.by+x.sq,san:p.m.san,kind:"win",gain:x.gain,sq:x.sq,by:x.by,text:p.m.san+" would win the "+NAME[x.t]+" on "+x.sq+(x.free?", and nothing can take back":VAL[x.byT]>=VAL[x.t]?": the exchange there wins material":" for a "+NAME[x.byT])};
   }
-  function kingRoom(fen,c){try{const g=new Chess();if(!g.load(withSide(fen,c)))return 0;return g.moves({verbose:true}).filter(m=>m.piece==="k").length}catch(e){return 0}}
+  function kingRoom(fen,c){try{const g=new Chess();if(!g.load(withSide(fen,c)))return 0;return g.moves({verbose:true}).filter(m=>m.piece==="k"&&!/[kq]/.test(m.flags)).length}catch(e){return 0}}   /* castling is not a square to run to */
   function mobility(fen,sq){try{const B=new Chess(fen),p=B.get(sq);if(!p)return 0;const g=new Chess();if(!g.load(withSide(fen,p.color)))return 0;return g.moves({square:sq,verbose:true}).length}catch(e){return 0}}
   const PV=(a,u)=>(Array.isArray(a)&&a.length?a:u?[u]:[]).filter(x=>/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(String(x)));
   function walk(fen,pv,max){
@@ -710,7 +709,7 @@ const LC83=(()=>{
           const fresh=opp&&opp.to===v,open=!fresh&&opp&&!(()=>{try{const Bp=parse(r.prevFen);return winnable(Bp,them).some(z=>z.sq===v)}catch(q){return true}})();
           const free=!takersOf(E.B1,v,them).length;
           c.text="You could win "+w+": "+bs+(free?" takes the "+NAME[V]+" on "+v+" and nothing takes back.":".")+(fresh?" "+opp.san+" had just put it there.":open?" Their last move, "+opp.san+", allowed it.":"");
-          c.label="A piece you can take";c.say="Their "+NAME[V]+" on "+v+(free?" has no guard":" can be won")+": "+bs+".";c.ask="what can I take? "+bs+" is on that list"}
+          c.label="A piece you can take";c.say="Their "+NAME[V]+" on "+v+(free?" can be taken for free":" can be won")+": "+bs+".";c.ask="what can I take? "+bs+" is on that list"}
         else if(E.m.promotion){c.text="You could get a new "+NAME[E.m.promotion]+": "+sanLine(best,e+1)+".";c.label="A pawn that gets through";c.say="Nothing stops your pawn.";c.ask="which of my pawns can run? "+bs}
         else if(mo){c.text="You had a winning chance: "+(mo.ply===0?"":sanLine(best,mo.ply+1)+". ")+mo.text+" It wins "+(w||"material")+".";c.label=mo.label+" for you";c.say=mo.text;c.ask="what are my checks, captures and attacks? "+bs+" is on that list"}
         else{c.text="You had a line that wins "+(w||"material")+", starting with "+bs+".";c.label="A winning line for you";c.say=sanLine(best,Math.min(best.length,e+1))+".";c.ask="what are my checks, captures and attacks? "+bs+" is on that list"}
@@ -925,6 +924,6 @@ const LC83=(()=>{
     ["pointerdown","keydown","touchstart"].forEach(n=>document.addEventListener(n,()=>{gestAt=Date.now()},true));
     setTimeout(iabBar,1500);
   }
-  return{init:init,afterRender:afterRender,moveFacts:moveFacts,factText:factText,solutionFacts:solutionFacts,diagnose:diagnose,item:item,allows:allows,threatOf:threatOf,walk:walk,motifsOf:motifsOf,swingOf:swingOf,sanLine:sanLine,lineTricks:lineTricks,winnable:winnable,swap:swap,gainOf:gainOf,attackers:attackers,kingRoom:kingRoom,passed:passed,playOn:playOn,withSide:withSide,kingSq:kingSq,remember:remember,patternOf:patternOf,explain:explain,cca:cca,threatsBy:threatsBy,loose:loose,parse:parse,attacksFrom:attacksFrom,
+  return{init:init,afterRender:afterRender,moveFacts:moveFacts,factText:factText,solutionFacts:solutionFacts,diagnose:diagnose,item:item,allows:allows,threatOf:threatOf,walk:walk,motifsOf:motifsOf,swingOf:swingOf,sanLine:sanLine,lineTricks:lineTricks,winnable:winnable,swap:swap,gainOf:gainOf,attackers:attackers,kingRoom:kingRoom,NAME:NAME,guarded:defended,deal:deal,names:names,passed:passed,playOn:playOn,withSide:withSide,kingSq:kingSq,remember:remember,patternOf:patternOf,explain:explain,cca:cca,threatsBy:threatsBy,loose:loose,parse:parse,attacksFrom:attacksFrom,
     NEXT:NEXT,inApp:inApp,intentUrl:intentUrl,allow:allow,keepBoard:keepBoard,_t:{held:()=>held,release:release,iabBar:iabBar,blocked:blocked,gap:()=>autoAt,touch:t=>{gestAt=t==null?Date.now():t},reset:()=>{autoAt=0;held=[];clearTimeout(relT)}},version:VERSION};
 })(); /*@@end lc83*/

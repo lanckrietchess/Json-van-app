@@ -14,7 +14,7 @@ const LC58=(()=>{
   const rd=(k,d)=>{try{const v=Store.get(k,d);return v==null?d:v}catch(e){return d}},wr=(k,v)=>{try{Store.set(k,v)}catch(e){}};
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const route=()=>String(location.hash||"").replace(/^#/,"").split(/[?&\/]/)[0];
-  const ENGINE=new Set(["think","mspc-rep","shuffle","themes","puzzles","vision","survival","bot","clinic","review-queue","ranked","brilliant","middlegame","endgame","openings"]);
+  const ENGINE=new Set(["think","mspc-rep","shuffle","themes","puzzles","vision","survival","bot","clinic","review-queue","ranked","brilliant","middlegame","endgame","openings","studio","content-studio","guess","steps"]);   /* 9.136.0: the Creator Studio too: recording and its own scans get the whole computer */
   const LETTERS={M:"Move",S:"Specifics",P:"Priorities",C:"Calculation"};
   let running=false,lastTouch=0,t=0;
   const state=()=>Object.assign({at:0,done:0,tot:0,pts:false,fin:false},rd(KS,{}));

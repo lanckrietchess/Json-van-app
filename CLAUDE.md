@@ -57,7 +57,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 - `tools/`: scripts (below). `tests/`: suites. `sources/`: his raw exports and the book, never public (`.vercelignore`, `build-site.mjs`).
 
 ### Modules
-Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC198** (191 to 197 wait in open branches).
+Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC203** (191 to 201 wait in the branch `coach`).
 
 *Older layers without markers (inline in `app.html`):* LC19 quests, local game log, Wrapped · LC25 auto-advance, `alt.check` (Stockfish judges another move) · LC26 levels and locks, sign-in (`sync`), `pop.came()` · LC27, LC28 live and creator pages (old) · LC29 the `?` help · LC31, LC32, LC33, LC33S captions, LC35S cloud library, LC54S scenes: the Creator Studio closure · LC79T coach tone and Sparring (`const LC79` is the Creator Studio: always write `LC79T.x` for the other) · LC80 first run, `scan.analyseGame` · LC81 "Train now", progress backup.
 
@@ -65,7 +65,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 - LC87 first script of both pages: in-app browsers (Instagram, TikTok), install state, `__lcSite` · LC177 errors on phones reach the owner · LC159 the very first screen (one question: the chess name)
 - LC94 funnel steps, source, the `?u=` deep link · LC136 onboarding links · LC185 their name in the link, `#review-link` · **LC186 the automatic road behind one link: name, review, short schedule, first month, paid without an account** · **LC187 the free lessons per struggle: `/learn/<kind>` (own light page `learn.html`), `#lesson-links`, the four messages after a review**
 - LC140 DM first (every new player starts in his DM) · LC129 the DM thread `#dm`, trigger words · LC126 personal invite, `#schedule`, `#progress`, Pre-Game Focus · LC135 review card in the DM, language · LC138 `#my-plan`, conversation script · LC141 permission for content, `#feedback` · LC145 every leak and its solution, the MSPC frame, support sheet · LC132 the tours · LC107 roadmap gift · LC139 the reasons why people stop
-- LC42 first review · LC158 play a mistake out on the board · LC162 the review under the board in Trim · LC161 own mistakes as puzzles `#my-mistakes` · LC118 free review, deep coaching for a token · LC119 import and analyse every game · LC58 background analysis
+- LC42 first review · LC158 play a mistake out on the board · LC162 the review under the board in Trim · LC161 own mistakes as puzzles `#my-mistakes` · LC118 free review, deep coaching for a token · LC119 import and analyse every game · LC58 background analysis (work in the background always asks the engine with `{low:true}`: it waits for what is on the screen)
 - LC88 one guide banner at a time · LC84 the rest of the road · LC110 core menu and Level 20 · LC165 short top bar on a phone · LC175 board first on a phone · LC160 one page, one decision (`#upgrades`, `#vip`, Home)
 
 *Money*
@@ -78,7 +78,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 
 *Community and content*
 - LC153 community, rights per plan, moderation · LC38, LC39, LC46, LC65, LC68 its older parts · LC72 coach chat, landing editor, Coach inbox · LC69 landing texts, books · LC86 Wall of Love · LC82 older giveaway, proof board · LC89 landing editor (only in `index.html`) · LC98 videos per Elo, lanes · LC70, LC75, LC77 library and books
-- LC79 Creator Studio 2.0 (editor, captions, export) · LC66 its sections · LC150 Content Studio and `/stage` · LC147 student games, framework video · LC179 one video, every channel · LC114 his own socials · LC121 readiness for the social APIs
+- LC79 Creator Studio 2.0 (editor, captions, export) · **LC202 film a browser: his live game cut out, moved, with its sound (scene `web`)** · LC66 its sections · LC150 Content Studio and `/stage` · LC147 student games, framework video · LC179 one video, every channel · LC114 his own socials · LC121 readiness for the social APIs
 
 *Owner and partners*
 - LC122 Social Media Manager `#smm` · LC123 Admin menu · LC137 Growth dashboard `#growth` · LC168 nightly copy `#backups` · LC176 own web address · LC30, LC49, LC53 admin and switcher · LC67 simulate a first login · LC59 verified rating, milestones · LC57 opt-in mail

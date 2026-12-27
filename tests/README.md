@@ -66,3 +66,10 @@ navigation, with at most two buttons; no fixed pop-up on screen; on #quests the 
 takes the banner and its cross gives it back; after the first game review the banner moves on to quest level 2; a level-up sheet hides the
 banner; after the quest levels the ritual road shows one step; the OG badge and a second celebration wait in the bell; the same sheet never
 opens twice; lc88.js equals the inline module.
+
+## By hand: filming a real tab (LC202)
+
+The suite `r9141` films a stand-in (`fixtures/fake_tab.js`). Chrome's real tab capture, with the Studio's tab in the background, is not in a suite: Playwright keeps every tab awake.
+How it was checked on 27 Dec 2026: Chromium with a window (Xvfb) driven over the DevTools protocol, `--auto-select-tab-capture-source-by-title=<title>`, the Studio in one tab and a page with
+a board and a tone in another; press Record, bring the game to the front for half a minute, come back and stop. `document.hidden` was true all that time, the take had 30 pictures a second and the tone,
+and the memory stayed flat. Do this again after a change in the recorder (`Rec`), the Studio's mixer (`Mic`) or `LC202.film`.
