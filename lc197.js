@@ -80,13 +80,16 @@ const LC197=(()=>{
     return'<div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-lc197="mon" data-m="'+prev+'">'+ic("arrow-left")+" "+prev+'</button><b class="lc197-m">'+x.month+'</b></div><div class="lc197-2"><p><b>'+eur(x.income)+"</b><small>earned</small></p><p><b>"+eur(x.costs)+"</b><small>costs</small></p><p><b>"+eur(x["left"])+"</b><small>left</small></p></div>"
       +'<p class="lc197-t">'+E(m.text)+'</p><h3>Your fixed costs</h3><ul class="lc197-p">'+(costs||[]).map(c=>"<li>"+E(c.name)+" <b>"+eur(c.cents)+" "+(c.every==="once"?"once":"a "+c.every)+'</b><button type="button" class="lc197-del" data-lc197="cstop" data-id="'+c.id+'" aria-label="'+E(c.name)+' stops">'+ic("xmark")+"</button></li>").join("")+'</ul><form data-lc197-cost class="lc197-f"><input name="name" maxlength="60" placeholder="What" aria-label="What"><input name="euro" inputmode="decimal" placeholder="€" aria-label="Euro"><select name="every" aria-label="How often"><option value="month">a month</option><option value="year">a year</option><option value="once">once</option></select><button class="btn btn-ghost btn-sm">Add</button></form>';
   }
-  async function loadMonth(m){const h=Q("[data-lc197-month]");if(!h)return;const r=await rpc("lc197_month",{p_month:m||""});if(!r||!r.ok){h.innerHTML='<p class="muted">Could not load the month.</p>';return}MONTH=r;h.innerHTML=monthHTML(r,O&&O.costs)}
+  async function loadMonth(m){if(!Q("[data-lc197-month]"))return;const r=await rpc("lc197_month",{p_month:m||""}),h=Q("[data-lc197-month]");if(r&&r.ok)MONTH=r;if(!h)return;if(!r||!r.ok){h.innerHTML='<p class="muted">Could not load the month.</p>';return}h.innerHTML=monthHTML(r,O&&O.costs)}
+  let OP=[];
+  function draw(v){v.innerHTML='<div class="lc197">'+bodyHTML(O)+"</div>";const h=Q("[data-lc197-month]",v);if(h&&MONTH)h.innerHTML=monthHTML(MONTH,O.costs);OP.forEach(k=>{const d=Q('[data-lc197-r="'+k+'"]',v);if(d)d.open=true})}
   async function load(){
     const v=Q("#view");if(!v||route()!==R)return;if(!owner()){v.innerHTML='<div class="empty">This page is for Kyenzo.</div>';return}
-    if(!O)v.innerHTML='<div class="lc197"><header class="page-head"><h1>Overview</h1></header><p class="muted">Loading…</p></div>';
+    /* the page can be drawn again while the numbers come in: then the last ones stand there at once, with the same rows open */
+    if(O){if(!Q(".lc197-top",v))draw(v)}else v.innerHTML='<div class="lc197"><header class="page-head"><h1>Overview</h1></header><p class="muted">Loading…</p></div>';
     const a=await Promise.all([rpc("lc197_overview"),WORLD||fetch("data/world.json?v=1").then(r=>r.ok?r.json():null).catch(()=>null)]);WORLD=a[1]||WORLD;if(route()!==R)return;
     if(!a[0]||!a[0].ok){v.innerHTML='<div class="lc197"><header class="page-head"><h1>Overview</h1></header><p class="muted">The numbers could not be loaded. Sign in as the owner and try again.</p></div>';return}
-    const op=QA("[data-lc197-r][open]",v).map(x=>x.getAttribute("data-lc197-r"));O=a[0];v.innerHTML='<div class="lc197">'+bodyHTML(O)+"</div>";op.forEach(k=>{const d=Q('[data-lc197-r="'+k+'"]',v);if(d)d.open=true});
+    O=a[0];draw(v);
   }
   async function click(e){
     const b=e.target&&e.target.closest&&e.target.closest("[data-lc197]");if(!b)return;const a=b.getAttribute("data-lc197");e.preventDefault();
@@ -120,7 +123,7 @@ const LC197=(()=>{
   let wired=false;
   function init(){
     if(wired||!D)return;wired=true;try{MOUNT[R]=v=>{if(v){v.innerHTML="";}load();return()=>{}}}catch(e){}const s=D.createElement("style");s.id="lc197-css";s.textContent=CSS;D.head.appendChild(s);D.addEventListener("click",click);D.addEventListener("submit",submit);D.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest(".lc153-tabs"))setTimeout(()=>{mates().catch(()=>{})},350)});
-    D.addEventListener("toggle",e=>{const d=e.target;if(d&&d.open&&d.matches&&d.matches('[data-lc197-r="month"]')&&!MONTH)loadMonth("")},true);
+    D.addEventListener("toggle",e=>{const d=e.target,k=d&&d.getAttribute&&d.getAttribute("data-lc197-r");if(!k||!d.isConnected)return;OP=OP.filter(x=>x!==k);if(d.open)OP.push(k);if(d.open&&k==="month"&&!MONTH)loadMonth("")},true);
     try{const o=LC26.levels.minLevel;if(o&&!o.__lc197){LC26.levels.minLevel=function(r){return r===R?1:o.apply(this,arguments)};Object.keys(o).forEach(k=>{LC26.levels.minLevel[k]=o[k]});LC26.levels.minLevel.__lc197=1}}catch(e){}
   }
   function afterRender(r){r=String(r||"").split("?")[0]||route();seen(route()||r);if(r==="friends"||r==="community")[900,3000].forEach(ms=>setTimeout(()=>{mates().catch(()=>{})},ms))}

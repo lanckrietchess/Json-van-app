@@ -14,7 +14,7 @@ EXPECT = {
   'release': [r"versions \[CONFIG\.version, assetVersion, sw, version\.json\]: \['9\.1[0-9][0-9]\.[0-9]+', '9\.1[0-9][0-9]\.[0-9]+', 'sw\.js\?v=9\.1[0-9][0-9]\.[0-9]+', '\{\"build\":\"9\.1[0-9][0-9]\.[0-9]+\"\}'\]",
               r"old address left in app/landing/stripe defaults: \[0, 0, 1\]", r"landing \[launch links, manifest link, install buttons\]: \[0, True, 8\]",
               r"manifest \[id, start_url, scope\]: \['/app\.html', '/app\.html\?source=pwa', '/'\]", r"reset target: \[True, True, True\]",
-              r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 10 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
+              r"assetlinks \[relation, package\]: \['delegate_permission/common\.handle_all_urls', 'com\.lanckrietchess\.app'\]", r"node tests/sw\.test\.js: 14 passed", r"node tests/sw\.test\.mjs: 15 passed, 0 failed", r"node tests/stripe\.test\.mjs: 12 passed, 0 failed",
               r"static \[leak question in the first-run steps, rating box is the fallback\]: \[0, True\]",
               r"connect \[username, rating fetched, email asked before review, save box on the first card\]: \['kyenzotest', 1234, False, False\]",
               r"library rows \[count, buttons\]: \[3, 'Review this game'\]", r"library phone \[overflow-x\]: 0",
@@ -1701,6 +1701,23 @@ EXPECT['r9113'] = [
     re.escape('ERRORS 0'),
 ]
 
+EXPECT['r9140'] = [re.escape(x) for x in (
+    "T1 the page [the steps, the test of the week]: See what they threaten,Say what is special, then the plan,Find every check, capture and attack,Calculate without moving,Say how long a move deserves,Test yourself",
+    "T2 a round: the first one wrong, four right [what it says, the score]: ", "T3 the test of the week asks your own mistakes too [which steps, how many]: ['MMSSPPCCTTOO', 12]",
+    "G1 a game of his near the rating of the player [moments, the question]: [12, True]", "G2 his own move counts three points: [3, 1]",
+    "L1 the lesson says its one goal first, the explanation waits until you tried: [True, True, True]",
+    "C1 the idea of an opening on one card [the row, a board, where the pieces go, the middlegame]: ['Colle-Koltanowski', True, True, True]",
+    "C2 the courses, his three first: Colle-Koltanowski,Caro-Kann,Semi-Slav,Vienna & 1.e4,London System,Bird's Opening,Dutch Defence,",
+    "H1 three hints: where to look, the piece, the square: [3, True, True, True]", "H2 no word in a hint that the board does not prove: True", "H3 the signs and the words [folded row, a small board per word]: ['DETAILS', True]",
+    "K1 how long they think, on the schedule: Your clock 10 of your last 10 big mistakes took you less than 5 seconds.", "O1 the first sentence: The Caro-Kann Defense, with Black, costs you the most: 38 % from 8 games, so far.",
+    "O2 the rows: ['Italian Game 83 %', 'Caro-Kann Defense 38 %']", "O3 where they leave my lines: 3... Bf5 in 8 games. In my Caro-Kann course I play c5 there.", "O4 Learn this move opens the line: ['#openings', True]",
+    "B1 its moves are legal, and a lower rating plays more different moves: [True, True,", "B2 a strong level stays with Stockfish: [True, False]",
+    "F1 the free coach sees the mate on f7, in all three answers: [True, True, True]", "F2 no loose word, nothing empty: True",
+    "R1 season 2 [its name, the prize, the last race]: [True, True, True]", "R2 in the race [asked the server, says it]: [True, True]",
+    "N1 one line on the start page, put away for good, the whole list [a sentence, gone, sentences on the page]: [True, True, True]", "N2 the help page [questions, no sideways]: [True, 0]",
+    "V1 the overview [people with three trainings, the rows]: ['7', 'nudge,map,groups,works,sales,asked,pages,month,db']",
+    "V2 open [the map has countries, the sale with what came before it, the month, nobody sees a mail address]: [[True, 3], True, True, True]",
+    "S1 no page wider than a phone of 320: []", "S2 nothing keeps moving on a page at rest: []")] + [r"ERRORS 0"]
 EXPECT['r9141'] = [re.escape(x) for x in (
     "A1 the card [Chess.com, Lichess, another address, pick what to film]: ['Chess.com', 'Lichess', True, True]",
     "A2 filming [asked for the sound too, the scene, the board with its clocks cut out to 3 pixels, the big stage, the camera on]: [True, 'web', True, True, True]",

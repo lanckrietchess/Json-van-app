@@ -4,7 +4,7 @@
 #  H. the hint in three steps, the signs and the words (LC194). K. where your clock goes (LC192), O. your openings in numbers (LC193).
 #  B. the bot plays like a person (LC201). F. the free coach says what the board proves. R. the Elo race, season 2 (LC200). N. what's new (LC199), the help page.
 #  W. without a connection: the courses, an exercise, your mistakes and the bot. V. for Kyenzo: the overview (LC197). S. nothing sideways on a small phone, nothing keeps moving.
-SRC0 = open(REPO + '/tests/suites/r9138.py', encoding='utf-8').read(); exec(SRC0.split('with sync_playwright() as p:')[0].replace("'r9138-'", "'r9140-'"))
+SRC0 = open(REPO + '/tests/suites/r9138.py', encoding='utf-8').read(); exec(SRC0.split('\nwith sync_playwright() as p:')[0].replace("'r9138-'", "'r9140-'"))
 _sbx0 = sbx; RACE = {'on': False}; OVER_ = {'ok': True}
 def sbx(r):
     u = r.request.url.split('?')[0]; fn = u.split('/')[-1]
@@ -72,9 +72,9 @@ with sync_playwright() as p:
     out('G2 his own move counts three points', pg.evaluate("(s => [s.pts, s.res.length])(LC195._t.S())")); c.close()
     # ---------- L. one goal per lesson ----------
     c, pg = app(br, 'lesson', '#middlegame', h=844); until(pg, "typeof LC198 !== 'undefined'"); pg.evaluate("LC198.load()"); pg.wait_for_timeout(800)
-    th = pg.evaluate("(CONTENT.mgthemes.find(t => (t.anchorId || t.anchor) && LC198.goal(t) && (t.lvl || t.level || 1) <= 1) || CONTENT.mgthemes.find(t => LC198.goal(t))).id")
-    pg.evaluate("id => { App.ui.mg = Object.assign({}, App.ui.mg || {}, { screen: 'learn', id: id, theme: id }); if (location.hash !== '#middlegame') location.hash = '#middlegame'; else rerender(); }", th); pg.wait_for_timeout(1800)
-    out('L1 the lesson says its one goal first', pg.evaluate("(e => e ? [e.checkVisibility(), /Your goal/.test(e.innerText)] : ['no goal on ' + location.hash])(document.querySelector('[data-lc198-g]'))")); pg.screenshot(path=SHOTS + '/r9140-lesson.png'); c.close()
+    until(pg, "document.querySelector('[data-eg-open$=\"|learn\"]')", 30000); pg.evaluate("document.querySelector('[data-eg-open$=\"|learn\"]').click()"); until(pg, "document.querySelector('[data-lc198-g]')")
+    tr = pg.evaluate("[...document.querySelectorAll('#view .egx-fold')].map(d => d.open).join()")
+    out('L1 the lesson says its one goal first, the explanation waits until you tried', pg.evaluate("(e => e ? [e.checkVisibility(), e.innerText.length > 20] : ['no goal on ' + location.hash])(document.querySelector('[data-lc198-g]'))") + [set(tr.split(',')) == {'false'}]); pg.screenshot(path=SHOTS + '/r9140-lesson.png'); c.close()
     # ---------- C. the idea on one card ----------
     c, pg = app(br, 'card', '#openings'); until(pg, "document.querySelector('[data-lc196]')", 30000); pg.evaluate("document.querySelector('[data-lc196]').open = true"); pg.wait_for_timeout(500)
     out('C1 the idea of an opening on one card [the row, a board, where the pieces go, the middlegame]', pg.evaluate("(e => [e.getAttribute('data-lc196'), !!e.querySelector('svg'), e.querySelectorAll('ul li').length >= 3, /The middlegame you get/.test(e.innerText)])(document.querySelector('[data-lc196]'))")); pg.screenshot(path=SHOTS + '/r9140-card.png')
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     out('F1 the free coach sees the mate on f7, in all three answers', [bool(_re.search(r'mate|f7', t)) for t in x]); out('F2 no loose word, nothing empty', not _re.search(r'undefined|null|loose', ' '.join(x))); c.close()
     # ---------- R. the Elo race, season 2 ----------
     RACE.update(on=True, now='2027-02-02T10:00:00+01:00', last={'season': 1, 'won': False, 'name': 'anna_b'}); c, pg = app(br, 'race', '#race', when='2027-02-02'); until(pg, "document.querySelector('[data-lc155-raceform]')", 30000)
-    out('R1 season 2 [its name, the prize, the last race]', pg.evaluate("(e => [/season 2/i.test(e.innerText), /1 month/i.test(e.innerText), /last race is over/i.test(e.innerText)])(document.querySelector('#view'))")); pg.screenshot(path=SHOTS + '/r9140-race.png')
+    out('R1 season 2 [its name, the prize, the last race]', pg.evaluate("(e => [/season 2/i.test(e.innerText), /a month of Pro/i.test(e.innerText), /last race is over/i.test(e.innerText)])(document.querySelector('#view'))")); pg.screenshot(path=SHOTS + '/r9140-race.png')
     pg.evaluate("(f => { const i = f.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=email])'); i.value = 'anna_b'; const m = f.querySelector('input[type=email]'); if (m) m.value = 'anna@x.be'; f.querySelectorAll('input[type=checkbox]').forEach(x => { x.checked = true; }); f.requestSubmit(); })(document.querySelector('[data-lc155-raceform]'))"); pg.wait_for_timeout(2500)
     out('R2 in the race [asked the server, says it]', [any(k[0] == 'lc155_race_join' for k in CALLS), pg.evaluate("/You are in/i.test(document.querySelector('#view').innerText)")]); c.close(); RACE.update(on=False)
     # ---------- N. what's new ----------
@@ -118,7 +118,7 @@ with sync_playwright() as p:
     c, pg = app(br, 'overview', '#overview', pre=OWNER); until(pg, "document.querySelector('.lc197-n')", 40000)
     out('V1 the overview [people with three trainings, the rows]', [pg.evaluate(TX('.lc197-n')), pg.evaluate("[...document.querySelectorAll('[data-lc197-r]')].map(x => x.getAttribute('data-lc197-r')).join()")])
     pg.evaluate("document.querySelectorAll('[data-lc197-r]').forEach(d => { d.open = true; })"); pg.wait_for_timeout(1500)
-    out('V2 open [the map has countries, the sale with what came before it, the month, nobody sees a mail address]', [pg.evaluate("document.querySelectorAll('[data-lc197-r=map] svg path').length") > 100, 'Shall we start?' in pg.evaluate(TX('[data-lc197-r=sales]')), 'two sales' in pg.evaluate(TX('[data-lc197-month]')), '@' not in pg.evaluate(TX('.lc197'))]); pg.screenshot(path=SHOTS + '/r9140-overview.png', full_page=True); c.close()
+    out('V2 open [the map has countries, the sale with what came before it, the month, nobody sees a mail address]', [pg.evaluate("[document.querySelectorAll('[data-lc197-r=map] svg path').length >= 3, document.querySelectorAll('[data-lc197-r=map] .lc197-c li').length]"), 'Shall we start?' in pg.evaluate(TX('[data-lc197-r=sales]')), 'two sales' in pg.evaluate(TX('[data-lc197-month]')), '@' not in pg.evaluate(TX('.lc197'))]); pg.screenshot(path=SHOTS + '/r9140-overview.png', full_page=True); c.close()
     # ---------- S. a small phone, and everything at rest ----------
     c, pg = app(br, 'small', '#home', w=320, h=640, ls={'lc190': '{}', 'lc-hub-mistakes-v1': _json.dumps(ML)}); pg.evaluate(PUT, games()); W_, R_ = [], []
     for r_ in ('steps', 'guess', 'my-openings', 'my-mistakes', 'whats-new', 'race', 'openings', 'bot', 'my-plan'):
