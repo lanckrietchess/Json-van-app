@@ -162,7 +162,7 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const s = document.querySelector('[data-lc122-onbv]'); s.value = 'b'; s.dispatchEvent(new Event('change', { bubbles: true })); })()"); pg.wait_for_timeout(600)
     out('V1 the general link with a variant', pg.evaluate("document.querySelector('[data-lc122-onburl]').value"))
     pg.evaluate("try { LC30 && LC30.top && LC30.top.paint && LC30.top.paint() } catch (e) {}"); pg.wait_for_timeout(300); click(pg, '.lc30-admin-pill', 400)
-    out('M1 the admin menu [Growth dashboard first, no old KPI-model row]', pg.evaluate("(() => { const l = document.querySelector('#lc123-menu'); if (!l) return ['no menu']; const g = [...l.querySelectorAll('.lc123-list [data-lc123-go]')].map(b => b.getAttribute('data-lc123-go')); return [g[0], /Monthly KPI model/.test(l.innerText), g.indexOf('fn:kpi')]; })()"))
+    out('M1 the admin menu [Overview first, no old KPI-model row]', pg.evaluate("(() => { const l = document.querySelector('#lc123-menu'); if (!l) return ['no menu']; const g = [...l.querySelectorAll('.lc123-list [data-lc123-go]')].map(b => b.getAttribute('data-lc123-go')); return [g[0], /Monthly KPI model/.test(l.innerText), g.indexOf('fn:kpi')]; })()"))
     c.close()
     # ---------- the Data Briefing ----------
     CALLS.clear()

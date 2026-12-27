@@ -908,7 +908,7 @@ EXPECT['lc113'] = [
   r"ERRORS\ 0"]
 EXPECT['r2987'] = [
   r"turkish nav \[html lang, Antrenman in the menu, address cleaned\]: \['tr', True, ''\]",
-  r"turkish toast: True", r"notation stays \[Nxf7 in the move list\]: True", r"language page \[two choices, Türkçe on\]: \[19, True\]",
+  r"turkish toast: True", r"notation stays \[Nxf7 in the move list\]: True", r"language page \[two choices, Türkçe on\]: \[20, True\]",
   r"back to English without a reload \[lang, Train, no Antrenman, saved\]: \['en', True, True, 'en'\]", r"account menu row: True",
   r"turkish browser offer \[shown once, Türkçe applies\]: \[True, 'tr', True\]",
   r"review with 0 tokens \[ran, no token wall, classification table, Brilliant row, deep coaching card\]: \[True, True, True, True, True\]",
@@ -1179,7 +1179,7 @@ EXPECT['r993'] = [
     re.escape('A3 search "kids" [items]: [\'#give-access\', \'#kids-admin\', \'url:/kids\', \'cms:funnel51\', \'cms:dayfunnel\', \'cms:pophub\']'),
     'A4\\ Esc\\ closes:\\ True',
     "A5\\ a\\ link\\ opens\\ its\\ page\\ \\[hash,\\ menu\\ closed\\]:\\ \\['\\#smm',\\ True\\]",
-    "F1\\ free\\ chapters\\ \\[groups,\\ 3\\ each,\\ from\\ the\\ data\\ file\\]:\\ \\[\\['Caro\\-Kann',\\ 'Colle\\-Koltanowski',\\ 'Semi\\-Slav',\\ 'Vienna\\ \\&\\ 1\\.e4'\\],\\ True,\\ True,\\ True\\]",
+    re.escape('F1 free chapters [groups, 3 each, from the data file]: [["Bird\'s Opening", \'Caro-Kann\', \'Colle-Koltanowski\', \'Dutch Defence\', \'London System\', \'Semi-Slav\', \'Vienna & 1.e4\'], True, True, True]'),
     'F2\\ Levels\\.open\\ for\\ a\\ free\\ player\\ \\[free\\ chapter\\ Advanced,\\ free\\ chapter\\ Master,\\ other\\ chapter\\ Beginner\\+,\\ other\\ chapter\\ Level\\ 1\\]:\\ \\[True,\\ False,\\ False,\\ True\\]',
     'F3\\ line\\ of\\ the\\ day\\ \\[exists,\\ not\\ a\\ free\\ chapter,\\ Beginner\\.\\.Advanced,\\ 6\\.\\.24\\ half\\-moves,\\ same\\ all\\ day,\\ Levels\\.open\\]:\\ \\[True,\\ True,\\ True,\\ True,\\ True,\\ True\\]',
     'F4\\ dailyPick\\ pure\\ \\[changes\\ by\\ day,\\ never\\ a\\ free\\ tree,\\ never\\ Master\\]:\\ \\[True,\\ 0\\]',
@@ -1283,7 +1283,7 @@ EXPECT['r998'] = [
   r"E1\ embedded\ copy\ of\ lc122\ \+\ build:\ \[True,\ '9\.10[35]\.0'\]",
   r"ERRORS 0"]
 EXPECT['r999'] = [
-  'L1\\ language\\ bar\\ at\\ the\\ top\\ of\\ the\\ DM\\ \\[select,\\ label,\\ 19\\ languages,\\ not\\ translated\\]:\\ \\[True,\\ True,\\ 19,\\ True\\]',
+  'L1\\ language\\ bar\\ at\\ the\\ top\\ of\\ the\\ DM\\ \\[select,\\ label,\\ 19\\ languages,\\ not\\ translated\\]:\\ \\[True,\\ True,\\ 20,\\ True\\]',
   'L2\\ only\\ bot\\ messages\\ are\\ translated\\ \\[welcome,\\ their\\ own,\\ Kyenzo\\ himself\\]:\\ \\[False,\\ True,\\ True\\]',
   "R1\\ review\\ card\\ \\[card,\\ 3\\ mistakes,\\ biggest\\ open\\ first,\\ nothing\\ locked,\\ Mistake\\ 1\\ of\\ 3\\]:\\ \\[True,\\ 3,\\ True,\\ 0,\\ 'Mistake\\ 1\\ of\\ 3'\\]",
   "R2\\ the\\ four\\ parts\\ \\[headings,\\ M\\ S\\ P\\ C,\\ alarm\\ \\+\\ active\\ thought,\\ the\\ better\\ move\\ named\\]:\\ \\[\\['What\\ happened',\\ 'What\\ you\\ should\\ have\\ thought',\\ 'Working\\ Point'\\],\\ 'MSPC',\\ True,\\ True\\]",
@@ -1388,7 +1388,7 @@ EXPECT['r9101'] = [
   "I1\\ Update\\ \\&\\ Sync\\ All\\ Channels\\ writes\\ the\\ log\\ \\[label,\\ rows,\\ new\\ leads,\\ duplicates,\\ failed,\\ steps\\]:\\ \\['Update\\ \\&\\ Sync\\ All\\ Channels',\\ 45,\\ 3,\\ 300,\\ 0,\\ \\['Instagram:\\ profile\\ and\\ posts',\\ 'Instagram:\\ comments',\\ 'Instagram:\\ DMs'\\]\\]",
   "I2\\ the\\ queue\\ import\\ sends\\ its\\ label\\ and\\ shows\\ new\\ leads:\\ \\['Pasted\\ list',\\ 2,\\ '2\\ new\\ leads\\ ·\\ 2\\ rows\\ added,\\ 0\\ already\\ known,\\ 0\\ already\\ in\\ your\\ DMs\\ \\(left\\ out\\),\\ 1\\ not\\ reachable\\ \\(taken\\ out,\\ 1\\ private\\)\\.'\\]",
   'V1\\ the\\ general\\ link\\ with\\ a\\ variant:\\ https://lanckrietchess\\.com/\\?start=dm\\-onboarding\\&source=tiktok\\&v=b',
-  "M1\\ the\\ admin\\ menu\\ \\[Growth\\ dashboard\\ first,\\ no\\ old\\ KPI\\-model\\ row\\]:\\ \\['\\#growth',\\ False,\\ \\-1\\]",
+  "M1\\ the\\ admin\\ menu\\ \\[Overview\\ first,\\ no\\ old\\ KPI\\-model\\ row\\]:\\ \\['\\#overview',\\ False,\\ \\-1\\]",
   'B1\\ data\\ briefing\\ \\[compact\\ growth:\\ cards,\\ funnel,\\ link;\\ no\\ old\\ DM\\ Sales\\ card\\]:\\ \\[True,\\ 6,\\ 6,\\ True,\\ False,\\ False,\\ True\\]',
   "V2\\ the\\ link's\\ variant\\ reaches\\ the\\ session\\ \\[lc137_variant,\\ B,\\ address\\ bar\\ clean\\]:\\ \\['tokGENERAL01',\\ 'b',\\ True\\]",
   'P1\\ phone\\ \\[cards,\\ funnel,\\ no\\ sideways\\ scroll\\]:\\ \\[6,\\ 6,\\ 0\\]',
@@ -1414,7 +1414,7 @@ EXPECT['r995'] = [
   r"S4 movement break after the game \[card, 2 minutes, seated version, recommended = Not now\]: \[True, True, True, False\]", r"S5 the break counted: 1",
   r"S6 two players \[Black to move after e4, no computer\]: True", r"S7 required break \[Done waits for the timer, no Not now\]: \[True, True\]",
   r"S8 family update text: Rita's chess week in Calm mode: 0 lessons, 0 games, 0 movement breaks\. The computer is at level 200\. Fancy a game together\?", r"S9 phone \[overflow-x\]: 0",
-  r"L1 Dutch \[html lang, Trainen in the menu\]: \['nl', True\]", r"L2 language page \[19 choices, Nederlands on\]: \[19, True\]",
+  r"L1 Dutch \[html lang, Trainen in the menu\]: \['nl', True\]", r"L2 language page \[19 choices, Nederlands on\]: \[20, True\]",
   r"L3 Hebrew \[lang, right to left\]: \['he', 'rtl'\]", r"L4 back to English \[lang, left to right\]: \['en', 'ltr'\]", r"L5 every dictionary \[17 core files load, PRO-free placeholders\]: 17",
   r"P1 seniors\.html \[science cards, 5 sources, the no-claims card, the 4 steps, the language picker, font >= 20px\]: \[5, True, 4, True, True\]",
   r"P2 seniors\.html in Dutch \[hero, the science heading\]: \[True, 'Wat het onderzoek zegt, eerlijk'\]", r"P3 seniors phone \[overflow-x\]: 0",

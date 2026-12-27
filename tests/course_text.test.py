@@ -1,6 +1,6 @@
 """9.125.0: the truth check of the course drills. tools/course_truth.mjs writes the texts of ~500 middlegame and endgame drills; every sentence it
 writes (explanation, notes on the moves, M / S / P / C) is checked on the board with python-chess, by the rule book of tests/coach_truth.test.py
-plus the rules below. A sentence that no rule recognises counts as an error. The sentences of the lesson itself (the rule, the reason) are skipped:
+plus the rules below (a sentence about one move goes through its `fact`). A sentence that no rule recognises counts as an error. The sentences of the lesson itself (the rule, the reason) are skipped:
 tools/course_examples.py tests those on the board when it picks the example.
 python3 tests/course_text.test.py [content.json]   (needs python-chess)"""
 import importlib.util, json, os, re, sys, collections, math
@@ -58,48 +58,30 @@ def f(R, m, ctx):
             a = R.b0.copy(stack=False); a.push(k); w = 'would be stalemate' if a.is_stalemate() else 'also mates' if a.is_checkmate() else 'would only give check' if a.is_check() else 'would not even give check'; return w == m[2]
     return False
 # --- notes on the moves
-@rule('(' + S + ') threatens (' + S + ')(, mate| to be checkmate| to win the ' + P + ' on ' + Q + '(?:, which has no guard|: it is attacked more often than it is guarded| for an? ' + P + ')?)?')
+@rule('(' + S + ') threatens (' + S + ')(, mate| to be checkmate| to win the ' + P + ' on ' + Q + '(, and nothing can take back| with a piece worth less|: the exchange there wins material| for an? ' + P + ')?)?')
 def f(R, m, ctx):
     for z in R.cands(m[1]):
         n = T.flip(z[2]) if z[2].turn != z[0].turn else z[2]
         try: k = n.parse_san(m[2])
         except Exception: continue
-        a = n.copy(stack=False); a.push(k)
-        if m[3] and 'mate' in m[3]:
+        a = n.copy(stack=False); a.push(k); w = m[6] or ''
+        if m[3] in (', mate', ' to be checkmate'):
             if a.is_checkmate(): return True
-        elif a.is_checkmate() or n.is_capture(k) and T.gain(n, k) >= 1 and (not m[5] or T.at(z[2], z[2].turn, m[4], m[5]) and k.to_square == sq(m[5])): return True
+            continue
+        if 'take back' in w and T.caps(a, k.to_square): continue
+        if 'worth less' in w and not V[n.piece_type_at(k.from_square)] < V[n.piece_type_at(k.to_square)]: continue
+        if a.is_checkmate() or n.is_capture(k) and T.gain(n, k) >= 1 and (not m[5] or T.at(z[2], z[2].turn, m[4], m[5]) and k.to_square == sq(m[5])): return True
     return False
 @rule('(' + S + ') is quiet, but it threatens (' + S + ')(, mate)?')
 def f(R, m, ctx): z = R.ours[0]; return z[3] == m[1] and not z[2].is_check() and not z[0].is_capture(z[1]) and T.check(R, m[1] + ' threatens ' + m[2] + (m[3] or ''), ctx)
-FACT = r"(takes their " + P + " on " + Q + r"|gives check: the king has to be dealt with first|attacks .*|opened .*|stopped defending .*|left .*|pushed a pawn .*|is now a passed pawn.*|aims at the king.*|develops the .*|is checkmate)"
-@rule('(' + S + ') ' + FACT)
+VERBS = '(?:takes|gives check|attacks|joins the attack|opened|took a guard away|stopped guarding|pushed a pawn|is now a passed pawn|develops|is checkmate)'
+@rule('(' + S + ') (' + VERBS + '.*)')
 def f(R, m, ctx):
-    """a fact about one of my own moves (LC83.moveFacts with 'your' for the mover)"""
-    for z in R.cands(m[1], R.me):
-        if fact(z, m[2]): return True
-    return False
-def fact(z, t):
-    b, k, a, s = z; me = b.turn; them = not me; PRE = r"(?:, which has no guard|, with a piece worth less|, which is attacked more often than it is guarded)?"
-    m = re.fullmatch('takes their ' + P + ' on ' + Q, t)
-    if m: return b.is_capture(k) and k.to_square == sq(m[2]) and b.piece_type_at(k.to_square) in (TYPE[m[1]], None)
-    if t.startswith('gives check'): return a.is_check()
-    if t == 'is checkmate': return a.is_checkmate()
-    m = re.fullmatch('attacks their ' + P + ' on ' + Q + '(' + PRE + ')', t)
-    if m: return T.at(a, them, m[1], m[2]) and sq(m[2]) in a.attacks(k.to_square) and T.is_winnable(a, them, m[2]) and T.why(a, k.to_square, m)
-    m = re.fullmatch('opened a line: your ' + P + ' on ' + Q + ' now attacks their ' + P + ' on ' + Q + '(' + PRE + ')', t)
-    if m: return T.at(a, me, m[1], m[2]) and T.at(a, them, m[3], m[4]) and sq(m[4]) in a.attacks(sq(m[2])) and T.is_winnable(a, them, m[4])
-    m = re.fullmatch('(?:stopped defending|left) your ' + P + ' on ' + Q + '(?:: that piece is now loose| loose)', t)
-    if m: return T.at(a, me, m[1], m[2]) and T.is_winnable(a, me, m[2])
-    if t.startswith('pushed a pawn in front of your own king'): return b.piece_type_at(k.from_square) == 1 and abs(chess.square_file(a.king(me)) - chess.square_file(k.to_square)) <= 1
-    if t.startswith('is now a passed pawn'): return T.passed(a, k.to_square)
-    m = re.fullmatch('opened the ([a-h])-file', t)
-    if m: return not any(chess.square_file(x) == 'abcdefgh'.index(m[1]) for x in a.pieces(1, me))
-    m = re.fullmatch('opened (?:the ([a-h])-file|rank (\\d)|the diagonal|the line) for your ' + P + ' on ' + Q, t)
-    if m: x = sq(m[4]); return T.at(a, me, m[3], m[4]) and len(a.attacks(x)) > len(b.attacks(x)) and k.from_square in a.attacks(x)
-    if t.startswith('aims at the king'): n = int(re.findall('\\d+', t)[0]); return n >= 2 and sum(1 for q in list(chess.SquareSet(chess.BB_KING_ATTACKS[a.king(them)])) + [a.king(them)] if a.is_attacked_by(me, q)) >= 1
-    m = re.fullmatch('develops the ' + P, t)
-    if m: return b.piece_type_at(k.from_square) == TYPE[m[1]] and chess.square_rank(k.from_square) == (0 if me else 7)
-    return False
+    """a sentence about one of my own moves: the same strict rule as the coach's own (coach_truth.test.py, fact)"""
+    t = 'It ' + re.sub('^takes', 'took', m[2])
+    return any(T.fact(R, t, z, R.me) for z in R.cands(m[1], R.me))
+@rule('(?:You cover \\d+ of the squares around their king now|After it, your .* can (?:take|be taken).*|There is no pawn of yours on the [a-h]-file any more)')
+def f(R, m, ctx): return any(T.fact(R, m[0], z, R.me) for z in R.ours if z[0].turn == R.me)
 @rule('The ' + P + ' on ' + Q + ' now stands where their ' + P + ' on ' + Q + ' can win it')
 def f(R, m, ctx): return any(z[0].turn == R.me and T.at(z[2], R.me, m[1], m[2]) and T.at(z[2], not R.me, m[3], m[4]) and T.is_winnable(z[2], R.me, m[2]) for z in R.ours)
 @rule('The pawn promotes with (' + S + ')')
@@ -113,10 +95,8 @@ def f(R, m, ctx): return bool(R.prev) and R.prev[3] == m[2] and (R.prev[0].turn 
 def f(R, m, ctx): return ev(R) >= 9000 or R.ours[-1][2].is_checkmate() if 'mate' in m[1] else True   # the trick itself is a sentence of the explanation and checked there
 @rule('After it a quiet move with a threat works|Ask what it gave up before you look at your own moves|Ask first whether you are fighting to win or to hold|No last move to read here: the position itself is the question')
 def f(R, m, ctx): return True
-@rule("It (?:gives check: the king has to be dealt with first|took your " + P + " on " + Q + "|attacks your .*|opened .*|stopped defending .*|left .*|pushed a pawn in front of their .*|is now a passed pawn.*|aims at the king.*|develops the .*)")
-def f(R, m, ctx): return bool(R.prev) and T.fact(R, m[0][3:], R.prev[2], R.prev[0], R.prev[1])
-@rule('The ' + P + ' on ' + Q + ' now stands where your ' + P + ' on ' + Q + ' can win it')
-def f(R, m, ctx): return bool(R.prev) and T.fact(R, m[0], R.prev[2], R.prev[0], R.prev[1])
+@rule('(?:It (?:took|gives|attacks|joins|opened|stopped|pushed|is|develops) .*|The .* now stands where .*|After it, their .* can .*|They cover \\d+ .*|There is no pawn of theirs on .*|One move, two targets: .*)')
+def f(R, m, ctx): return bool(R.prev) and bool(T.fact(R, m[0], R.prev, not R.me))
 # --- S
 def kinds(b, c): return collections.Counter(p.piece_type for p in b.piece_map().values() if p.color == c and p.piece_type != 6)
 def said(t):
