@@ -125552,9 +125552,9 @@
                            "m": "Bd6",
                            "c": [
                             {
-                             "m": "Bd3",
+                             "m": "Bg3",
                              "n": [
-                              "It develops the bishop and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]
@@ -125582,21 +125582,22 @@
                        "m": "Bd6",
                        "c": [
                         {
-                         "m": "Nbd2",
+                         "m": "Bg3",
                          "n": [
-                          "It develops the knight and keeps an eye on e4."
+                          "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
                          ],
                          "c": [
                           {
-                           "m": "Bxf4",
+                           "m": "Bxg3",
                            "c": [
                             {
-                             "m": "exf4",
+                             "m": "hxg3",
                              "n": [
-                              "It takes back on f4. Stockfish says: you are a little better (+0.6). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It takes back on g3, toward the centre. Stockfish says: equal (+0.5). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
-                           ]
+                           ],
+                           "l": 5
                           }
                          ]
                         }
@@ -125634,21 +125635,22 @@
                        "m": "Bd6",
                        "c": [
                         {
-                         "m": "Nbd2",
+                         "m": "Bg3",
                          "n": [
-                          "It develops the knight and keeps an eye on e4."
+                          "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
                          ],
                          "c": [
                           {
-                           "m": "Bxf4",
+                           "m": "Nf6",
                            "c": [
                             {
-                             "m": "exf4",
+                             "m": "Nbd2",
                              "n": [
-                              "It takes back on f4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
-                           ]
+                           ],
+                           "l": 5
                           }
                          ]
                         }
@@ -125690,27 +125692,28 @@
                    "m": "Bd6",
                    "c": [
                     {
-                     "m": "c3",
+                     "m": "Bg3",
+                     "n": [
+                      "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
+                     ],
                      "c": [
                       {
-                       "m": "Bxf4",
+                       "m": "O-O",
                        "c": [
                         {
-                         "m": "exf4",
-                         "n": [
-                          "It takes back on f4."
-                         ],
+                         "m": "c3",
                          "c": [
                           {
-                           "m": "O-O",
+                           "m": "c5",
                            "c": [
                             {
                              "m": "Nbd2",
                              "n": [
-                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
-                           ]
+                           ],
+                           "l": 5
                           }
                          ]
                         }
@@ -125746,7 +125749,7 @@
                             {
                              "m": "Bg3",
                              "n": [
-                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ],
@@ -125784,21 +125787,22 @@
                        "m": "Bd6",
                        "c": [
                         {
-                         "m": "Nbd2",
+                         "m": "Bg3",
                          "n": [
-                          "It develops the knight and keeps an eye on e4."
+                          "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
                          ],
                          "c": [
                           {
-                           "m": "Bxf4",
+                           "m": "O-O",
                            "c": [
                             {
-                             "m": "exf4",
+                             "m": "Nbd2",
                              "n": [
-                              "It takes back on f4. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
-                           ]
+                           ],
+                           "l": 5
                           }
                          ]
                         }
@@ -125831,41 +125835,81 @@
                "m": "Bd6",
                "c": [
                 {
-                 "m": "Nf3",
+                 "m": "Bg3",
                  "n": [
-                  "It develops the knight and keeps an eye on d4 and e5."
+                  "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
                  ],
                  "c": [
                   {
-                   "m": "Bxf4",
+                   "m": "Bxg3",
                    "c": [
                     {
-                     "m": "exf4",
+                     "m": "hxg3",
                      "n": [
-                      "It takes back on f4."
+                      "It takes back on g3, toward the centre."
                      ],
                      "c": [
                       {
                        "m": "Nf6",
                        "c": [
                         {
-                         "m": "c3",
+                         "m": "Nf3",
+                         "n": [
+                          "It develops the knight and keeps an eye on d4 and e5."
+                         ],
                          "c": [
                           {
-                           "m": "O-O",
+                           "m": "Nc6",
                            "c": [
                             {
                              "m": "Nbd2",
                              "n": [
-                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: you are a little better (+0.8). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ],
-                           "l": 4
+                           "l": 5
                           }
                          ]
                         }
-                       ]
+                       ],
+                       "l": 4
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "m": "Nf6",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It develops the knight and keeps an eye on d4 and e5."
+                     ],
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "c5",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 4
                       }
                      ]
                     }
@@ -125889,32 +125933,32 @@
                    "m": "Bd6",
                    "c": [
                     {
-                     "m": "c3",
+                     "m": "Bg3",
+                     "n": [
+                      "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
+                     ],
                      "c": [
                       {
-                       "m": "Bxf4",
+                       "m": "O-O",
                        "c": [
                         {
-                         "m": "exf4",
-                         "n": [
-                          "It takes back on f4."
-                         ],
+                         "m": "c3",
                          "c": [
                           {
-                           "m": "O-O",
+                           "m": "c5",
                            "c": [
                             {
                              "m": "Nbd2",
                              "n": [
-                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
-                           ],
-                           "l": 5
+                           ]
                           }
                          ]
                         }
-                       ]
+                       ],
+                       "l": 5
                       }
                      ]
                     }
@@ -125945,7 +125989,7 @@
                             {
                              "m": "Bg3",
                              "n": [
-                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]
@@ -126052,7 +126096,20 @@
                          "n": [
                           "It develops the knight and keeps an eye on e4."
                          ],
-                         "c": []
+                         "c": [
+                          {
+                           "m": "Nbd7",
+                           "c": [
+                            {
+                             "m": "h3",
+                             "n": [
+                              "It takes g4 away from their pieces. Stockfish says: equal (+0.0). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ],
+                           "l": 4
+                          }
+                         ]
                         }
                        ]
                       }
@@ -126075,7 +126132,20 @@
                          "n": [
                           "It develops the knight and keeps an eye on e4."
                          ],
-                         "c": []
+                         "c": [
+                          {
+                           "m": "Nbd7",
+                           "c": [
+                            {
+                             "m": "h3",
+                             "n": [
+                              "It takes g4 away from their pieces. Stockfish says: equal (+0.1). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ],
+                           "l": 5
+                          }
+                         ]
                         }
                        ],
                        "l": 4
@@ -126115,24 +126185,24 @@
                    "m": "Bd6",
                    "c": [
                     {
-                     "m": "c3",
+                     "m": "Bg3",
+                     "n": [
+                      "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
+                     ],
                      "c": [
                       {
-                       "m": "Bxf4",
+                       "m": "O-O",
                        "c": [
                         {
-                         "m": "exf4",
-                         "n": [
-                          "It takes back on f4."
-                         ],
+                         "m": "c3",
                          "c": [
                           {
-                           "m": "O-O",
+                           "m": "c5",
                            "c": [
                             {
                              "m": "Nbd2",
                              "n": [
-                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]
@@ -126171,7 +126241,7 @@
                             {
                              "m": "Bg3",
                              "n": [
-                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]
@@ -126209,18 +126279,18 @@
                        "m": "Bd6",
                        "c": [
                         {
-                         "m": "Nbd2",
+                         "m": "Bg3",
                          "n": [
-                          "It develops the knight and keeps an eye on e4."
+                          "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
                          ],
                          "c": [
                           {
-                           "m": "Bxf4",
+                           "m": "O-O",
                            "c": [
                             {
-                             "m": "exf4",
+                             "m": "Nbd2",
                              "n": [
-                              "It takes back on f4. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (-0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]
@@ -126265,32 +126335,32 @@
                    "m": "Bd6",
                    "c": [
                     {
-                     "m": "c3",
+                     "m": "Bg3",
+                     "n": [
+                      "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
+                     ],
                      "c": [
                       {
-                       "m": "Bxf4",
+                       "m": "O-O",
                        "c": [
                         {
-                         "m": "exf4",
-                         "n": [
-                          "It takes back on f4."
-                         ],
+                         "m": "c3",
                          "c": [
                           {
-                           "m": "O-O",
+                           "m": "c5",
                            "c": [
                             {
                              "m": "Nbd2",
                              "n": [
-                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
-                           ],
-                           "l": 5
+                           ]
                           }
                          ]
                         }
-                       ]
+                       ],
+                       "l": 5
                       }
                      ]
                     }
@@ -126321,7 +126391,7 @@
                             {
                              "m": "Bg3",
                              "n": [
-                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]
@@ -126356,10 +126426,10 @@
   },
   {
    "id": "london-e5-dxe5",
-   "title": "Englund Gambit: 1...e5",
+   "title": "1.d4 e5 2.dxe5",
    "group": "London System",
    "side": "w",
-   "path": "1.d4 e5",
+   "path": "1.d4 e5 2.dxe5",
    "levels": [
     {
      "k": 1,
@@ -126386,31 +126456,42 @@
    "tree": [
     {
      "m": "d4",
-     "l": 2,
      "c": [
       {
        "m": "e5",
        "c": [
         {
          "m": "dxe5",
+         "n": [
+          "The set-up is the same in almost every game: bishop to f4, pawns on e3 and c3, knights on f3 and d2, the other bishop on d3, and castle. It takes the pawn on e5."
+         ],
          "c": [
           {
            "m": "Nc6",
            "c": [
             {
              "m": "Nf3",
+             "n": [
+              "It protects the pawn on e5."
+             ],
              "c": [
               {
                "m": "Qe7",
                "c": [
                 {
                  "m": "Bf4",
+                 "n": [
+                  "The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.5)."
+                 ],
                  "c": [
                   {
                    "m": "Qb4+",
                    "c": [
                     {
                      "m": "Bd2",
+                     "n": [
+                      "The bishop was attacked, and here it is safe. It blocks the check. Stockfish says: you are clearly better (+1.7)."
+                     ],
                      "c": [
                       {
                        "m": "Qxb2",
@@ -126418,53 +126499,39 @@
                         {
                          "m": "Nc3",
                          "n": [
-                          "6.Nc3! develops and is Stockfish's choice (White is winning (+2.7)). Never 6.Bc3?? Bb4! 7.Qd2 Bxc3 8.Qxc3 Qc1#: that mate is the trap the Englund Gambit is famous for. MSPC, M: before every bishop move here, ask what their queen on b2 can reach next."
+                          "It takes care of the rook on a1. Stockfish says: you are clearly better (+2.2)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bb4",
+                           "c": [
+                            {
+                             "m": "Rb1",
+                             "n": [
+                              "It attacks the queen on b2. The rook looks down the half-open b-file. Stockfish says: you are clearly better (+2.2)."
+                             ],
+                             "c": [
+                              {
+                               "m": "Qa3",
+                               "c": [
+                                {
+                                 "m": "Nd5",
+                                 "n": [
+                                  "It attacks the pawn on c7, which has no guard. Stockfish says: you are clearly better (+2.0)."
+                                 ]
+                                }
+                               ]
+                              }
+                             ]
+                            }
+                           ],
+                           "l": 4
+                          }
                          ]
                         }
                        ]
                       }
-                     ],
-                     "n": [
-                      "5.Bd2 blocks the check with a piece that is already out (White is better (+1.8)). MSPC, M: 4...Qb4+ checks and attacks b2 at the same time; 5...Qxb2 next is the point of Black's play."
                      ]
-                    }
-                   ],
-                   "l": 3
-                  },
-                  {
-                   "m": "d6",
-                   "c": [
-                    {
-                     "m": "exd6"
-                    }
-                   ],
-                   "l": 5
-                  }
-                 ]
-                }
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "m": "d6",
-           "c": [
-            {
-             "m": "exd6",
-             "c": [
-              {
-               "m": "Bxd6",
-               "c": [
-                {
-                 "m": "Nc3",
-                 "c": [
-                  {
-                   "m": "Nc6",
-                   "c": [
-                    {
-                     "m": "Nf3"
                     }
                    ]
                   }
@@ -126474,34 +126541,187 @@
               }
              ]
             }
-           ]
+           ],
+           "l": 3
           },
           {
-           "m": "Bc5",
-           "l": 3,
+           "m": "d6",
            "c": [
             {
              "m": "Nf3",
              "n": [
-              "It develops the knight and keeps an eye on d4 and e5."
+              "It protects the pawn on e5."
              ],
              "c": [
               {
-               "m": "d6",
+               "m": "Nc6",
                "c": [
                 {
-                 "m": "Bf4",
+                 "m": "Bg5",
                  "n": [
-                  "The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.8)."
+                  "It attacks the queen on d8. The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.7)."
                  ],
                  "c": [
                   {
-                   "m": "Ne7",
+                   "m": "f6",
                    "c": [
                     {
-                     "m": "exd6",
+                     "m": "exf6",
                      "n": [
-                      "It takes the pawn on d6. The pawn kicks the knight on e7. Stockfish says: you are clearly better (+1.9)."
+                      "It takes the pawn on f6. It takes care of the bishop on g5. Stockfish says: you are clearly better (+1.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nxf6",
+                       "c": [
+                        {
+                         "m": "e3",
+                         "n": [
+                          "It opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+1.5)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bg4",
+                           "c": [
+                            {
+                             "m": "Bd3",
+                             "n": [
+                              "It develops the bishop and keeps an eye on e4. Stockfish says: you are clearly better (+1.5). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "m": "Be7",
+                   "c": [
+                    {
+                     "m": "Bxe7",
+                     "n": [
+                      "It trades the bishops on e7. Stockfish says: you are clearly better (+1.8)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qxe7",
+                       "c": [
+                        {
+                         "m": "exd6",
+                         "n": [
+                          "It takes the pawn on d6. The pawn kicks the queen on e7. Stockfish says: you are clearly better (+1.6)."
+                         ],
+                         "c": [
+                          {
+                           "m": "cxd6",
+                           "c": [
+                            {
+                             "m": "e3",
+                             "n": [
+                              "It opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+1.6)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Bg4",
+               "c": [
+                {
+                 "m": "Bg5",
+                 "n": [
+                  "It attacks the queen on d8. The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.8)."
+                 ],
+                 "c": [
+                  {
+                   "m": "Qd7",
+                   "c": [
+                    {
+                     "m": "Nc3",
+                     "n": [
+                      "It develops the knight and keeps an eye on e4 and d5. Stockfish says: you are clearly better (+1.8)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nc6",
+                       "c": [
+                        {
+                         "m": "exd6",
+                         "n": [
+                          "It takes the pawn on d6. Stockfish says: you are clearly better (+1.7)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Bxd6",
+                           "c": [
+                            {
+                             "m": "Nb5",
+                             "n": [
+                              "Stockfish says: you are clearly better (+1.7). Your plan: a knight on e5. The pawn on f4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "m": "f6",
+                   "c": [
+                    {
+                     "m": "exf6",
+                     "n": [
+                      "It takes the pawn on f6. It takes care of the bishop on g5. Stockfish says: you are clearly better (+1.9)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nxf6",
+                       "c": [
+                        {
+                         "m": "e3",
+                         "n": [
+                          "It opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+1.7)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Be7",
+                           "c": [
+                            {
+                             "m": "Bf4",
+                             "n": [
+                              "Stockfish says: you are clearly better (+1.6)."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
                      ]
                     }
                    ]
@@ -126509,49 +126729,192 @@
                  ]
                 }
                ],
-               "l": 4
+               "l": 5
               }
              ]
             }
-           ]
+           ],
+           "l": 3
           },
           {
-           "m": "f6",
-           "l": 4,
+           "m": "Bc5",
            "c": [
             {
-             "m": "e4",
+             "m": "Bf4",
              "n": [
-              "It takes its share of the centre. It also opens the diagonal for the bishop on f1."
+              "The bishop is out before the pawn chain closes behind it. Stockfish says: you are clearly better (+1.6)."
              ],
              "c": [
               {
-               "m": "fxe5",
+               "m": "d6",
                "c": [
                 {
-                 "m": "Qh5+",
+                 "m": "e3",
                  "n": [
-                  "It gives check, so Black has to answer first. Stockfish says: you are winning (+5.4)."
+                  "It opens the diagonal for the bishop on f1. Stockfish says: you are clearly better (+1.9)."
                  ],
                  "c": [
                   {
-                   "m": "g6",
+                   "m": "Ne7",
                    "c": [
                     {
-                     "m": "Qxe5+",
+                     "m": "Nf3",
                      "n": [
-                      "It takes the pawn on e5, with check. Stockfish says: you are winning (+5.7)."
+                      "It develops the knight and keeps an eye on d4 and e5. Stockfish says: you are clearly better (+1.9)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Nbc6",
+                       "c": [
+                        {
+                         "m": "exd6",
+                         "n": [
+                          "It takes the pawn on d6. The pawn kicks the knight on e7. Stockfish says: you are clearly better (+1.9)."
+                         ],
+                         "c": [
+                          {
+                           "m": "cxd6",
+                           "c": [
+                            {
+                             "m": "c3",
+                             "n": [
+                              "Stockfish says: you are clearly better (+2.0). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Nc6",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It develops the knight and keeps an eye on d4 and e5. Stockfish says: you are clearly better (+2.0)."
+                     ],
+                     "c": [
+                      {
+                       "m": "dxe5",
+                       "c": [
+                        {
+                         "m": "Qxd8+",
+                         "n": [
+                          "It takes the queen on d8, with check. Stockfish says: you are clearly better (+2.3)."
+                         ],
+                         "c": [
+                          {
+                           "m": "Nxd8",
+                           "c": [
+                            {
+                             "m": "Bxe5",
+                             "n": [
+                              "It takes the pawn on e5. It attacks the pawn on g7, which has no guard. Stockfish says: you are clearly better (+2.3). Your plan: finish your development, and then the pawn to e4. It opens the centre while your pieces stand ready."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  }
+                 ]
+                }
+               ],
+               "l": 4
+              },
+              {
+               "m": "Qh4",
+               "c": [
+                {
+                 "m": "e3",
+                 "n": [
+                  "3...Qh4 is a mistake, but 6 in 100 players play it here. It protects the bishop on f4. Stockfish says: you are clearly better (+2.9)."
+                 ],
+                 "c": [
+                  {
+                   "m": "g5",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It attacks the queen on h4. Stockfish says: you are winning (+4.1)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qg4",
+                       "c": [
+                        {
+                         "m": "h3",
+                         "n": [
+                          "The pawn kicks the queen on g4. Stockfish says: you are winning (+4.3)."
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 5
+                  },
+                  {
+                   "m": "Ne7",
+                   "c": [
+                    {
+                     "m": "g3",
+                     "n": [
+                      "4...Ne7 is a mistake, but 8 in 100 players play it here. The pawn kicks the queen on h4. Stockfish says: you are winning (+5.6)."
+                     ],
+                     "c": [
+                      {
+                       "m": "g5",
+                       "c": [
+                        {
+                         "m": "gxh4",
+                         "n": [
+                          "It takes the queen on h4. Stockfish says: you are winning (+5.5)."
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
                      ]
                     }
                    ]
                   },
                   {
-                   "m": "Ke7",
+                   "m": "f6",
                    "c": [
                     {
-                     "m": "Qxe5+",
+                     "m": "g3",
                      "n": [
-                      "4...Ke7 is a mistake, but 32 in 100 players play it here. It takes the pawn on e5, with check. Stockfish says: you are winning (+7.6)."
+                      "4...f6 is a mistake, but 7 in 100 players play it here. The pawn kicks the queen on h4. Stockfish says: you are winning (+5.8)."
+                     ],
+                     "c": [
+                      {
+                       "m": "Qxf4",
+                       "c": [
+                        {
+                         "m": "gxf4",
+                         "n": [
+                          "It takes back on f4, toward the centre. It protects the pawn on e5. Stockfish says: you are winning (+5.9)."
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
                      ]
                     }
                    ]
@@ -126562,18 +126925,15 @@
               }
              ]
             }
-           ]
+           ],
+           "l": 3
           }
-         ],
-         "n": [
-          "MSPC. M: 1...e5 attacks nothing; it offers a pawn so that Black's pieces get open lines. S: nothing is developed yet, so a free pawn counts as long as it costs no time. P: my only forcing move is the capture. C: after 2.dxe5 Stockfish says White is better (+1.2); I keep the pawn while I develop with Nf3, Bf4 (or Bg5) and e3.",
-          "I had this position 26 times in my own games, and this is what I play. It takes the pawn on e5.\n\nStockfish says: you are better (+1.2)."
          ]
         }
-       ],
-       "l": 3
+       ]
       }
-     ]
+     ],
+     "l": 2
     }
    ]
   },
@@ -126632,46 +126992,85 @@
                "m": "Bd6",
                "c": [
                 {
-                 "m": "Nf3",
+                 "m": "Bg3",
                  "n": [
-                  "It develops the knight and keeps an eye on d4 and e5."
+                  "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
                  ],
                  "c": [
                   {
-                   "m": "Bxf4",
+                   "m": "Bxg3",
                    "c": [
                     {
-                     "m": "exf4",
+                     "m": "hxg3",
                      "n": [
-                      "It takes back on f4."
+                      "It takes back on g3, toward the centre."
                      ],
                      "c": [
                       {
                        "m": "Nf6",
                        "c": [
                         {
-                         "m": "c3",
+                         "m": "Nf3",
+                         "n": [
+                          "It develops the knight and keeps an eye on d4 and e5."
+                         ],
                          "c": [
                           {
-                           "m": "O-O",
+                           "m": "Nc6",
                            "c": [
                             {
                              "m": "Nbd2",
                              "n": [
-                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: you are a little better (+0.8). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
-                           ],
-                           "l": 5
+                           ]
                           }
                          ]
                         }
                        ],
-                       "l": 4
+                       "l": 5
                       }
                      ]
                     }
-                   ]
+                   ],
+                   "l": 4
+                  },
+                  {
+                   "m": "Nf6",
+                   "c": [
+                    {
+                     "m": "Nf3",
+                     "n": [
+                      "It develops the knight and keeps an eye on d4 and e5."
+                     ],
+                     "c": [
+                      {
+                       "m": "O-O",
+                       "c": [
+                        {
+                         "m": "c3",
+                         "c": [
+                          {
+                           "m": "c5",
+                           "c": [
+                            {
+                             "m": "Nbd2",
+                             "n": [
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ],
+                       "l": 5
+                      }
+                     ]
+                    }
+                   ],
+                   "l": 4
                   }
                  ]
                 }
@@ -126691,24 +127090,24 @@
                    "m": "Bd6",
                    "c": [
                     {
-                     "m": "c3",
+                     "m": "Bg3",
+                     "n": [
+                      "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file."
+                     ],
                      "c": [
                       {
-                       "m": "Bxf4",
+                       "m": "O-O",
                        "c": [
                         {
-                         "m": "exf4",
-                         "n": [
-                          "It takes back on f4."
-                         ],
+                         "m": "c3",
                          "c": [
                           {
-                           "m": "O-O",
+                           "m": "c5",
                            "c": [
                             {
                              "m": "Nbd2",
                              "n": [
-                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "It develops the knight and keeps an eye on e4. Stockfish says: equal (+0.1). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]
@@ -126747,7 +127146,7 @@
                             {
                              "m": "Bg3",
                              "n": [
-                              "Stockfish says: equal (+0.2). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
+                              "When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file. Stockfish says: equal (+0.3). Your plan: a knight on e5. The pawn on d4 supports it, and it is hard to chase away."
                              ]
                             }
                            ]

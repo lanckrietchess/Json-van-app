@@ -148,7 +148,7 @@
     "Bishop to d3, then castle short"
    ],
    "mid": "Your knight goes to e5, the pawn on d4 supports it. With the bishop on d3 you look at his king.",
-   "ask": "What if he takes on f4? My e-pawn takes back, and I hold e5."
+   "ask": "And ...Bd6? Always back to g3. If he takes, my rook gets the open h-file."
   },
   {
    "group": "Bird's Opening",

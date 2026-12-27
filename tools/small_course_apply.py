@@ -34,6 +34,9 @@ def grown(L, b, side, cid, out_ply, lead=None, path=()):
             v = b.parse_san(a['m']); F = N.facts(b, v, took == v.to_square); x = {'m': b.san(v)}; T = []
             if n.get('bad'): T.append('%s is a mistake, but %d in 100 players play it here.' % (lab(ply, q['m']), round(n['p'])))
             elif lead: T.append(lead(n, ply, q['m']))
+            # the one answer of the London: said every time, because it is the same every time (the board is asked whether it is true: his bishop on d6, my rook still behind the h-pawn)
+            if cid == 'london' and q['m'] == 'Bd6' and x['m'] == 'Bg3' and b.piece_at(chess.H1) == chess.Piece(4, True) and b.piece_at(chess.H2) == chess.Piece(1, True):
+                T.append('When the bishop comes to d6, always go back to g3. If they take, take with the h-pawn: your rook then looks down the open h-file.')
             b.push(v); T += F
             if n.get('bad') or not kids(a) or a.get('e', 0) >= 150: T.append(says(a.get('e'), side))
             if not kids(a) and a.get('e', 0) < 300: T.append(plan(b, side, cid))
