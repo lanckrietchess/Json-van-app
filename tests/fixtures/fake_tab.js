@@ -1,0 +1,13 @@
+/* LC202, suite r9141: a stand-in for the tab with his live game: a page like Chess.com drawn on a canvas, 1440 x 820, with a game that goes on and a clock that runs. getDisplayMedia gives its picture and a tone of 880 Hz. (Chrome's real tab capture, with the Studio in the background, was checked by hand: tests/README.md) */
+(() => {
+  const S = 640, X = 120, Y = 90, c = document.createElement('canvas'); c.width = 1440; c.height = 820; const g = c.getContext('2d'); window.__tab = { x: X, y: Y, s: S, n: 0, w: 1440, h: 820, off: [0, 0] };
+  const IMG = {}; const load = () => { try { Object.keys(PIECE_SVG).forEach(k => { const i = new Image(); i.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(PIECE_SVG[k]); IMG[k] = i; }); } catch (e) { setTimeout(load, 500); } }; setTimeout(load, 0);
+  const G = 'e4 c6 d4 d5 e5 c5 dxc5 e6 Nf3 Bxc5 Bd3 Nc6 O-O Nge7 Bf4 Ng6 Bg3 O-O'.split(' '); let ch = null, k = 0, t0 = performance.now();
+  const draw = () => { const T = window.__tab, x0 = X + T.off[0], y0 = Y + T.off[1], q = S / 8; T.n++; if (!ch) { try { ch = new Chess(); } catch (e) { return; } } if (T.n % 25 === 0) { if (k >= G.length) { ch = new Chess(); k = 0; } ch.move(G[k++]); }
+    g.fillStyle = '#312e2b'; g.fillRect(0, 0, 1440, 820); g.fillStyle = '#262421'; g.fillRect(900, 20, 520, 780); g.fillStyle = '#ddd'; g.font = '600 18px sans-serif'; g.fillText('Opponent (1480)', x0, y0 - 18); g.fillText('Kyenzo (1512)', x0, y0 + S + 32);
+    const s = Math.max(0, 600 - Math.floor((performance.now() - t0) / 1000)); g.fillStyle = '#fff'; g.fillRect(x0 + S - 90, y0 + S + 8, 90, 34); g.fillStyle = '#111'; g.fillText(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), x0 + S - 72, y0 + S + 32);
+    const B = ch.board(); for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { g.fillStyle = (r + f) % 2 ? '#739552' : '#ebecd0'; g.fillRect(x0 + f * q, y0 + r * q, q, q); const p = B[r][f], i = p && IMG[p.color + p.type.toUpperCase()]; if (i && i.complete && i.naturalWidth) g.drawImage(i, x0 + f * q, y0 + r * q, q, q); }
+    g.fillStyle = '#bbb'; ch.history().forEach((m, i) => g.fillText(m, 930 + (i % 2) * 120, 70 + (i >> 1) * 28)); };
+  setInterval(draw, 66); window.__tabDraw = draw;
+  navigator.mediaDevices.getDisplayMedia = async o => { window.__asked = o; const st = c.captureStream(15); if (o && o.audio) { const a = new AudioContext(), w = a.createOscillator(), v = a.createGain(), d = a.createMediaStreamDestination(); w.frequency.value = 880; v.gain.value = .3; w.connect(v); v.connect(d); w.start(); st.addTrack(d.stream.getAudioTracks()[0]); } window.__st = st; return st; };
+})();
