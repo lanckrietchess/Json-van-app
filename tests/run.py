@@ -519,8 +519,8 @@ EXPECT = {
 EXPECT['studio954'] = [r"truth fork \[board alarms, alarms the line uses, motif, action step\]: \[\['opposite'\], \[\], 'double attack', 'Before every move, look for one move that hits two things at once",
   r"truth storm \[pawn push at their king keeps the alarm\]: \['opposite'\]", r"truth move facts \[correct move text\]: It gives check.*It attacks their queen on c6",
   r"instant train endgame \[buttons, opens\]: \[True, True\]", r"instant train openings \[one per chapter, opens a drill\]: \[True, True\]",
-  r"studio954 phone top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 18, 'none'\]",
-  r"studio954 desktop top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 18, 'none'\]",
+  r"studio954 phone top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 19, 'none'\]",
+  r"studio954 desktop top bar below the app bar \[studio header visible, menu buttons, corner dropdown hidden\]: \[True, 19, 'none'\]",
   r"studio954 devices \[mic options, saved label, mic on\]: \[4, 'Fake Audio Input 1', True\]", r"studio954 live engine \[last move verdict\]: Ba6: Blunder",
   r"studio954 take review \[pop-up, sent to project\]: \[\['Keep this take\?', '✓ Send to project', '🗑 Delete this take'\], \[\['Reel 1', 1\]\]\]",
   r"studio954 take review delete \[takes before, after\]: \[2, 1\]",
@@ -1022,7 +1022,7 @@ EXPECT['smm988'] = [
   "embedded\\ \\[lc122\\ equals\\ its\\ file,\\ init\\ \\+\\ afterRender\\ wired,\\ build\\]:\\ \\[True,\\ True,\\ True,\\ '9\\.1[0-9][0-9]\\.[0-9]+'\\]",
   'ERRORS\\ 0',
 ]
-ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132', 'r9133', 'r9134', 'r9135', 'r9136']
+ORDER = ['unit', 'mspc', 'arena', 'formats', 'server', 'ai', 'members', 'community', 'touch', 'lc56', 'lc57', 'lc58', 'lc59', 'lc59land', 'lc60', 'lc85', 'lc86', 'lc87', 'lc88', 'lc89', 'lc90', 'lc94', 'lc95', 'lc96', 'lc97', 'lc98', 'lc99', 'lc100', 'lc101', 'lc103', 'lc104', 'lc105', 'lc106', 'lc107', 'lc108', 'lc109', 'shortfill', 'lc110', 'ai982', 'lc111', 'books984', 'lc113', 'fix986', 'r2987', 'hub', 'trim', 'studio954', 'studio955', 'captions978', 'coach956', 'course957', 'release', 'smm988', 'r993', 'r994', 'r995', 'r996', 'r997', 'r998', 'r999', 'r9100', 'r9101', 'r9102', 'r9103', 'studio104', 'r9105', 'r9106', 'r9109', 'r9110', 'r9111', 'r9112', 'r9113', 'r9114', 'r9115', 'r9116', 'r9117', 'r9118', 'r9122', 'r9125', 'r9126', 'r9127', 'r9128', 'r9129', 'r9130', 'r9131', 'r9132', 'r9133', 'r9134', 'r9135', 'r9136', 'r9141']
 EXPECT['lc106'] = [
   r"pure \[targets, week peak, nothing old counts\]: \[\[100, 75, 75, 50, 30\], 1215, None\]",
   r"what changed \[only true improvements, strongest first\]: \['rating: \+35 rating since your Sprint started \(1180 → 1215\)\.', 'blunders: Blunders per game: 2\.7 → 0\.7 \(75 % fewer\)\.', 'accuracy: Average accuracy: 70\.3 % → 78 %\.'\]",
@@ -1701,6 +1701,23 @@ EXPECT['r9113'] = [
     re.escape('ERRORS 0'),
 ]
 
+EXPECT['r9141'] = [re.escape(x) for x in (
+    "A1 the card [Chess.com, Lichess, another address, pick what to film]: ['Chess.com', 'Lichess', True, True]",
+    "A2 filming [asked for the sound too, the scene, the board with its clocks cut out to 3 pixels, the big stage, the camera on]: [True, 'web', True, True, True]",
+    "A3 beside each other, inside the video, the tools in one row: [True, True, True, True, True]",
+    "A4 his board is in the picture [a8 light, b8 green, a1 green, h1 light]: [True, True, True, True]",
+    "A5 drag: it moves, same width: [True, True, True]", "A6 a corner: smaller, the other corner stays, the page keeps its proportions: [True, True, True]",
+    "A7 a side: that side is cut off, the board is not squeezed: [True, True, 'own', True, True]",
+    "A8 ✂ Cut out [the whole page to choose from, a sentence says what to do, the cut is what he dragged]: [True, True, True]", "A9 Esc leaves it as it was: True",
+    "A10 ✏️ Draw [an arrow, the browser stays where it is, cleared]: [1, True, 0, False]",
+    "A11 only the board, Full [the whole board, as high as the video, the camera beside it]: [True, True, True]",
+    "A12 9:16 [the format, the board as wide as the video, the camera under it]: ['9:16', True, True]", "A13 the camera off and on: [None, True]",
+    "A14 the page moves its board: the cut goes with it: True", "B1 the take [16:9, the scene, the format is locked while recording]: [True, ['web'], ['recording', '16:9']]",
+    "B2 in the file [the board (light and green squares), the camera, the sound of the browser]: [True, True, True]",
+    "C1 the browser window closes [not filming, the last picture stays]: [False, True]", "C2 a device that cannot share its screen: True",
+    "D1 the preview [the first time, after leaving the Studio and coming back]: [True, True]",
+    "E1 a student moment with the engine busy in the background [the background ran, found, its class stored, nothing put away]: [True, True, True, False]",
+    "E2 the engine fails [said in plain words, no moment put away, not the next one and the next one]: [True, 0, True]")] + [r"ERRORS 0"]
 EXPECT['r9114'] = [
     re.escape("A5a Student moment asks first [open, not searching, student games, the two choices, no request yet]: [[True, False, 'students'], ['Find a good move', 'Find a mistake'], True]"),
     re.escape("A1 the Studio menu [Student game, Student moment, no Student review]: [True, True, False, '🎓 Student game', '🎓 Student moment']"),
@@ -1939,7 +1956,7 @@ EXPECT['r9122'] = [
     re.escape("A3 the status of this account [trial not used, the dates: 0 today, 9.99, 39]: [True, ['€0', '€9.99', '€39']]"),
     re.escape('A4 the box is not ticked, the button is off: [False, True]'),
     re.escape('A5 the counts come from the app [opening, middlegame, endgame chapters, games; extra card]: [True, True, True, 6208, True]'),
-    re.escape("A0 build [inline equal, wired, version]: [True, True, '9.135.1']"),
+    re.escape("A0 build [inline equal, wired, version]: [True, True, '9.138.0']"),
     re.escape('A6 every system is named: True'),
     re.escape('A7 a changed price is said, no checkout: [True, True]'),
     re.escape('A8 the checkout [consent, prices shown, free days, Stripe]: [True, 999, 3900, 7, True, True]'),
@@ -2079,7 +2096,7 @@ EXPECT['r9118'] = [
     re.escape('F5 the admin menu has the Mod Queue: True'),
     re.escape('G1 signed out [the four channels explained, the numbers, the sign-in]: [True, True, True]'),
     re.escape("I1 phone 390 [no sideways scroll, the channel row scrolls on its own, Social first in the top bar, buttons 44 px]: [0, True, 'social', True]"),
-    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.135.1']"),
+    re.escape("J1 build [lc153 inline equal, init + afterRender wired, version]: [True, True, '9.138.0']"),
     re.escape("J2 rights [post reply like poll: free / free+switch / free+switch elsewhere / book / book in a closed channel / pro / vip]: ['0000', '0100', '0000', '1110', '0010', '1111', '1110']"),
     re.escape('J3 startOk [bare open, #home given, ?u=, the DM road, start = home, pwa source]: [True, False, False, False, False, True]'),
     re.escape("J4 the numbers worth showing [small numbers stay hidden]: [0, ['7 questions answered by Kyenzo this week', 'Answered in about under an hour (median)', '30 Pro and VIP members']]"),
