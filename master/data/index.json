@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": 1798103132,
+ "built": 1798451554,
  "files": [
   {
    "name": "games-2023-2.json",
@@ -28,7 +28,7 @@
   },
   {
    "name": "games-2026-2.json",
-   "rows": 1725
+   "rows": 1749
   },
   {
    "name": "puzzles-2023-2.json",
@@ -56,7 +56,7 @@
   },
   {
    "name": "puzzles-2026-2.json",
-   "rows": 6507
+   "rows": 6627
   }
  ]
 }
