@@ -179,10 +179,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lanckrietchess.com/">
 <meta name="robots" content="index,follow">
-<link rel="icon" href="/icons/icon-192.png?v=9.136.0" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.136.0">
+<link rel="icon" href="/icons/icon-192.png?v=9.138.0" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.138.0">
 <!-- 9.33.0: the app's manifest, so Chrome, Edge and Samsung Internet can offer their own one-click install prompt on this page (start_url and scope: /app.html) -->
-<link rel="manifest" href="/manifest.webmanifest?v=9.136.0">
+<link rel="manifest" href="/manifest.webmanifest?v=9.138.0">
 <!-- the three public connections of this page: the Stripe function, and the Supabase project (the URL and anon key are public: the app has them too) -->
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <meta name="lc-arena" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/arena">
@@ -713,7 +713,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <h2 data-cms="faq.1" id="h-faq">Questions</h2>
     <details data-cms-box="faq.q1"><summary data-cms="faq.2">Which devices does it work on?</summary><p data-cms="faq.3">Android, iPhone and iPad, Windows and Mac. Any modern browser (Chrome, Edge, Safari, Firefox) can run it. Installing is available in Chrome, Edge, Safari and most Android browsers.</p></details>
     <details open data-cms-box="faq.q6"><summary data-cms="faq.13">How does the review know what went wrong?</summary><p data-cms="faq.14">Stockfish, the strongest chess engine, finds the best move and the best reply. Then my coach reads the board and only writes what it can prove there: which piece lost its guard, what was forked, what their last move threatened. No guessing and no made-up advice. You play both lines on the board and see it for yourself.</p></details>
-    <details data-cms-box="faq.q2"><summary data-cms="faq.4">What is the difference between Pro and VIP?</summary><p data-cms="faq.5"><b>Pro</b> gives you the whole library (every repertoire, the Masterclass and the Opening Vault), the MSPC drills and the full Trim report of every game. You get <b>10 tokens a day</b> for deep coaching, about 300 a month. Tokens refresh every day, so unused ones are lost.</p><p data-cms="faq.6"><b>VIP</b> is everything in Pro, with your tokens credited upfront: <b>500 tokens at once each month</b> on the monthly plan, or <b>7,000 tokens at once</b> on the yearly plan, so you can have 20 games deeply coached one day and 5 the next. VIP also gives you a blue profile banner, the <b>Lanckriet Chess Student</b> title, and priority in live streams and the community.</p></details>
+    <details data-cms-box="faq.q2"><summary data-cms="faq.4">What is the difference between Pro and VIP?</summary><p data-cms="faq.5"><b>Pro</b> gives you the whole library (every repertoire, the Masterclass and the Opening Vault), the MSPC drills and the full review of every game. You get <b>10 tokens a day</b> for deep coaching, about 300 a month. Tokens refresh every day, so unused ones are lost.</p><p data-cms="faq.6"><b>VIP</b> is everything in Pro, with your tokens credited upfront: <b>500 tokens at once each month</b> on the monthly plan, or <b>7,000 tokens at once</b> on the yearly plan, so you can have 20 games deeply coached one day and 5 the next. VIP also gives you a blue profile banner, the <b>Lanckriet Chess Student</b> title, and priority in live streams and the community.</p></details>
     <details data-cms-box="faq.q3"><summary data-cms="faq.7">How do I upgrade or cancel?</summary><p data-cms="faq.8">Everything happens inside the app: open <b>Account → Membership &amp; upgrades</b> to upgrade, buy tokens, gift a friend or manage and cancel your subscription. A subscription stays active until the end of the period you paid for. Not happy with Pro or VIP in the first 14 days? You get all your money back.</p></details>
     <details data-cms-box="faq.q4"><summary data-cms="faq.9">Do I need to pay to start?</summary><p data-cms="faq.10">No. Install the app and start free: no card, no account needed for your first game review. If you want Pro or VIP later, you upgrade in the app and it switches on right away.</p></details>
     <details data-cms-box="faq.q5"><summary data-cms="faq.11">What happens to my data?</summary><p data-cms="faq.12">You can delete your account and the data linked to it any time: in the app under Account, or on the <a href="/delete-account.html">account deletion page</a>.</p></details>
@@ -730,7 +730,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <!-- 9.84.0: the legal links outside the CMS too, so they are always visible on the website (Meta / TikTok app review ask for that) -->
     <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a> · <a href="/gift">Give Pro as a gift</a></p>
   </div>
-<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.136.0</p></footer>
+<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.138.0</p></footer>
 <button type="button" class="lc72-edit" id="lc89-edit" hidden>✎ Edit this page</button>
 <script>
 /* 9.125.0: the example review: both lines play on the board, one plain sentence per move (texts and moves: tools/landing_example.mjs) */
@@ -766,8 +766,8 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     fetch(u+"/rest/v1/rpc/lc155_state",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:k,Authorization:"Bearer "+k},body:"{}"}).then(function(r){return r.ok?r.json():null}).then(function(s){
       var o=s&&s.ok&&s.offer,w=s&&s.ok&&s.gw,t=[];if(!o)return;month(o);
       if(o.newyear===true&&(o.why==="sign_in"||o.why==="ok"||o.why==="used"||o.why==="already_member")&&+o.first_cents>0&&o.ends_at)t.push("<span>🎉 <b>New Year sale until "+day(o.ends_at)+":</b> first month of Pro "+eur(+o.first_cents)+", then "+eur(+o.std_cents)+" a month until you cancel. <u>See it →</u></span>");
-      if(w&&w.on===true&&w.ends_at)t.push('<span'+(t.length?' class="ny-gw"':"")+">🏆 <b>Giveaway:</b> the most Elo gained until "+day(w.ends_at)+" wins 3 extra months of Pro."+(t.length?"":" <u>See it →</u>")+"</span>");
-      if(!t.length)return;bar.innerHTML='<a href="/app.html?src=landing#new-year">'+t.join("")+"</a>";bar.className="ny"}).catch(function(){})
+      if(w&&w.on===true&&w.ends_at)t.push('<span'+(t.length?' class="ny-gw"':"")+">🏆 <b>Elo race:</b> the most Elo gained until "+day(w.ends_at)+" wins "+(+w.months===1?"a month":(+w.months||3)+" extra months")+" of Pro."+(t.length?"":" <u>See it →</u>")+"</span>");
+      if(!t.length)return;bar.innerHTML='<a href="/app.html?src=landing#'+(o.newyear===true?"new-year":"race")+'">'+t.join("")+"</a>";bar.className="ny"}).catch(function(){})
   })();
   /* "I lost N rated games": the tab follows the rating picked for the videos, and the other way round */
   function lost(id){if(!document.getElementById("lost-p-"+id))return;all("[data-lost]").forEach(function(t){var on=t.getAttribute("data-lost")===id;t.setAttribute("aria-selected",on?"true":"false");t.tabIndex=on?0:-1});all(".lost-p").forEach(function(p){p.hidden=p.id!=="lost-p-"+id})}
@@ -1391,7 +1391,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   syncLabels();
 
   /* the same service worker as the app (same address, so one registration): Chrome's install prompt wants one on the page */
-  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.136.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.138.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
 
   /* 3. prices and checkout */
   function post0(path,body,hdr){

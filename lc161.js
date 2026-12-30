@@ -127,6 +127,12 @@ const LC161=(()=>{
     }catch(e){return null}})();
   }
   const within=(p,ms)=>Promise.race([p,wait(ms).then(()=>null)]);
+  /* the weekly test (LC190): a few of your most expensive mistakes, and whether a move is as good as Stockfish's first choice */
+  function pick(n){const L=list().slice().sort((a,b)=>cost(b)-cost(a)).slice(0,12).sort(()=>Math.random()-.5),o=[];for(const x of L){if(o.length>=n)break;if(legal(x))o.push(x)}return o}
+  async function good(x,u){
+    const same=(a,b)=>!!a&&!!b&&a.slice(0,4)===b.slice(0,4);if(same(x.best,u))return true;const g=new Chess(x.fen);if(!g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}))return false;if(g.in_checkmate())return true;if(g.game_over())return false;
+    const L=await within(lines(x),6000);if(!L)return false;if(same(L.first,u))return true;const r=await within(run(g.fen()),4000),l=r&&r.lines&&r.lines[0];return!!l&&tier(L.before,Engine.toCp(l)*(x.color==="b"?-1:1))==="full";
+  }
   async function judge(mv){
     const me=S,x=S.q[S.i].x,u=mv.from+mv.to+(mv.promotion||""),same=(a,b)=>a&&b&&(a===b||a.slice(0,4)===b.slice(0,4)&&!mv.promotion);if(S.busy)return;S.busy=true;
     if(same(x.best,u))return solved(mv.san);
@@ -151,7 +157,7 @@ const LC161=(()=>{
     const r=c.r,head=S.shown?"<b>The better move: "+E(label(x,san))+".</b> You see it again at the end.":"<b>Yes: "+E(label(x,san))+".</b> "+(also?"That is just as good as "+E(x.bestSan)+". ":"")+(c.again?"Tomorrow it comes back once.":r&&r.ok>=2?"Fixed for good.":clean?"It comes back in 3 days.":"You see it again at the end.");
     S.shown=false;say(head+'<div data-lc161-why class="lc161-why"></div>',"good");btn("hint",false);btn("show",false);btn("next",true);const nb=Q('[data-lc161="next"]',S.box);if(nb){nb.textContent=S.i+1<S.q.length?"Next mistake":"Finish";try{nb.focus({preventScroll:true})}catch(e){}}
     const L=await within(lines(x),9000),w=Q("[data-lc161-why]",me.box);if(S!==me||!w||!L)return;
-    try{const k=LC145.concrete(L.x);if(k){w.innerHTML=LC145.concreteHTML(k,{})+(typeof LC158!=="undefined"?LC158.bar(k.diag,{fen:x.fen,flip:x.color==="b",played:L.x.played}):"");if(typeof LC158!=="undefined")LC158.attach(w,{set:(f,m)=>{if(S===me)S.B.set(f,m?[m.from,m.to]:[])}})}}catch(e){}
+    try{const k=LC145.concrete(L.x);if(k&&k.diag&&k.diag.train&&!c.again)(S.like=S.like||[]).push(k.diag.train.theme);if(k){w.innerHTML=LC145.concreteHTML(k,{})+(typeof LC158!=="undefined"?LC158.bar(k.diag,{fen:x.fen,flip:x.color==="b",played:L.x.played}):"");if(typeof LC158!=="undefined")LC158.attach(w,{set:(f,m)=>{if(S===me)S.B.set(f,m?[m.from,m.to]:[])}})}}catch(e){}
   }
   function reveal(){
     const x=S.q[S.i].x;S.shown=true;S.busy=true;try{S.B.set(x.fen);S.B.move({from:x.best.slice(0,2),to:x.best.slice(2,4),promotion:x.best[4]||"q"})}catch(e){}solved(x.bestSan);
@@ -159,7 +165,8 @@ const LC161=(()=>{
   function finish(){
     const s=S,left=count();S.done=true;
     S.box.innerHTML='<p class="lc161-k">Done</p><h2>'+s.right+" of "+s.n+" right at the first try</h2><p>"+(s.fixed?plural(s.fixed,"mistake")+" fixed for good. ":"")+(s.right<s.n?"The ones you missed come back tomorrow, the others in 3 days.":"They come back in 3 days, to see if it sticks.")+" The real test is your next game.</p>"
-      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc161="play">'+ic("chess-knight")+" I’m going to play a game</button>"+(left.due?'<button type="button" class="btn btn-ghost" data-lc161="more">Fix '+Math.min(SET,left.due)+" more</button>":"")+'<a class="btn btn-ghost" href="#system">My training schedule</a></div>';
+      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc161="play">'+ic("chess-knight")+" I’m going to play a game</button>"+(left.due?'<button type="button" class="btn btn-ghost" data-lc161="more">Fix '+Math.min(SET,left.due)+" more</button>":"")+'<a class="btn btn-ghost" href="#system">My training schedule</a></div>'
+      +(typeof LC198!=="undefined"?LC198.likeHTML(LC198.like(s.like,x=>{try{return!!ThemePuzzles.theme(x)}catch(e){return false}})):"");   /* LC198: the same ideas from other games */
     const v=Q("#view");if(v)v.classList.remove("lc161-on");S=null;try{s.box.scrollIntoView({block:"start"})}catch(e){}
     try{D.dispatchEvent(new CustomEvent("lc-part"))}catch(e){}   /* today's session (LC188): this part is done */
   }
@@ -188,7 +195,7 @@ const LC161=(()=>{
     if(act==="stop"){stop();paint();return}
     if(act==="next"){S.i++;show();try{S.box.scrollIntoView({block:"nearest"})}catch(x){}return}
     if(act==="show"){reveal();return}
-    if(act==="hint"){const x=S.q[S.i].x;S.hint++;const q=Q('[data-sq="'+(S.hint>1?x.best.slice(2,4):x.best.slice(0,2))+'"]',S.box);if(q)q.classList.add("is-hint");say(S.hint>1?"It goes to the glowing square.":"The glowing piece makes the better move."+(ASK[x.k]?" "+ASK[x.k]:""));btn("show",true)}
+    if(act==="hint"){const x=S.q[S.i].x;S.hint=Math.min(3,S.hint+1);const h=LC194.hint(x.fen,x.best,S.hint);if(h){if(h.sq){const q=Q('[data-sq="'+h.sq+'"]',S.box);if(q)q.classList.add("is-hint")}say((h.k?"<b>"+h.k+" first.</b> ":"")+E(h.t));const b=Q('[data-lc161="hint"]',S.box);if(b){b.lastChild.textContent=" "+LC194.hintLabel(S.hint);b.hidden=S.hint>=3}}btn("show",S.hint>=2)}
   }
   function css(){
     if(!D||Q("#lc161-css"))return;const s=D.createElement("style");s.id="lc161-css";
@@ -202,7 +209,7 @@ const LC161=(()=>{
   }
   function init(){try{css();hook();D.addEventListener("click",onClick,true)}catch(e){console.error("lc161",e)}}
   function afterRender(){try{hook();paint()}catch(e){console.error("lc161",e)}}
-  return{init:init,afterRender:afterRender,version:VERSION,count:count,go:goto,list:list,_t:{status:status,grade:grade,uniq:uniq,split:split,next:next,cost:cost,tier:tier,recOf:recOf,trimHTML:trimHTML,panelHTML:panelHTML,state:()=>S,DAY:DAY,mid:mid}};
+  return{init:init,afterRender:afterRender,version:VERSION,count:count,go:goto,list:list,pick:pick,good:good,_t:{status:status,grade:grade,uniq:uniq,split:split,next:next,cost:cost,tier:tier,recOf:recOf,trimHTML:trimHTML,panelHTML:panelHTML,state:()=>S,DAY:DAY,mid:mid}};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=LC161;
 /*@@end lc161*/

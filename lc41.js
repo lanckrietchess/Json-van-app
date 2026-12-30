@@ -4,7 +4,7 @@ const LC41=(()=>{
   /* LC41: the upgrade page answers "What do I get with Pro / VIP?" with fixed text and the questions people ask before they join. No bot, no AI cost. */
   const Q=(s,r)=>(r||document).querySelector(s);
   const PRO=[
-    "The whole library: every repertoire (Colle-Koltanowski, Vienna & 1.e4, Caro-Kann, Semi-Slav), the Middlegame Foundations and Masterclass, the Opening Vault and the endgames",
+    "The whole library: every repertoire (Colle-Koltanowski, Caro-Kann, Semi-Slav, Vienna & 1.e4, and small courses on the London, the Bird and the Dutch), the Middlegame Foundations and Masterclass, the Opening Vault and the endgames",
     "The MSPC trainer on Kyenzo’s own games without a daily limit, the Labs, Ranked MSPC and the Blunder Bootcamp",
     "10 tokens a day (about 300 a month): deep coaching on 10 of your own games. They refresh every day: use them or lose them",
     "Your questions about your own games in the community, answered by Kyenzo",

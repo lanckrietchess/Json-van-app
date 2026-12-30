@@ -1,0 +1,40 @@
+# Gap lines (9.137.0): answers for the replies that came on the board in Kyenzo's and Mathijs' games and that no chapter had. tools/gap_lines.py build asks the Lichess
+# opening explorer and Stockfish, and commits tools/gaps.json to the same branch. Needs LICHESS_TOKEN, as "Course popularity (Lichess)" does.
+name: Gap lines
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, master-data]
+    paths: [tools/gap_candidates.json, tools/gap_lines.py, .github/workflows/gap-lines.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gap-lines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q python-chess && sudo apt-get install -y -q stockfish
+      - name: Build the trees
+        env:
+          LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN || vars.LICHESS_TOKEN }}
+        run: timeout 320m python3 tools/gap_lines.py build
+      - name: Commit the files to this branch
+        run: |
+          git config user.name "gap-lines[bot]"
+          git config user.email "gap-lines@users.noreply.github.com"
+          git add tools/gaps.json
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "Gap lines: the answers [skip ci]"
+          git stash -q -u || true
+          git pull --rebase -q -X theirs origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

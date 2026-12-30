@@ -23,8 +23,8 @@ def PG(sql, uid=None, mail='', admin=False, role=None, fail=False):
 
 # the newest file that makes the function again has the full list; later versions only add rows to lc164_list
 NEWF = [f for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))) if 'create or replace function public._lc164_wipe' in open(f, encoding='utf8').read()][-1]; NEW = open(NEWF, encoding='utf8').read()
-ROW = r"\('([a-z0-9_]+)','([a-z_]+)','([uedt])','([a-z_]*)'\)"
-LIST = [m for m in re.findall(ROW, NEW)]
+ROW = r"\('([a-z0-9_]+)',\s*'([a-z_]+)',\s*'([uedt])',\s*'([a-z_]*)'\)"
+LIST = [m for m in re.findall(ROW, re.sub(r'check \(k in [^)]*\)', '', NEW))]
 for f in sorted(glob.glob(os.path.join(ROOT, 'sql', '*.sql'))):
     for x in re.findall(r"insert into public\.lc164_list[^;]*;", open(f, encoding='utf8').read()): LIST += re.findall(ROW, x)
 SPECIAL = set(re.findall(r'public\.([a-z0-9_]+)', NEW[NEW.index('things that point at'):NEW.index('-- the list:')]))
@@ -41,7 +41,7 @@ for x in {t for t, *_ in LIST}:
 KEEP = set('''lc_ops_tokens lc_purchase_events lc_subscription_audit lc14_keys lc14_orders lc45_payment_events lc34_pro_sales lc36_token_credits lc36_deletion_requests lc70_orders lc70_grants lc70_items lc73_customers
  lc73_disc_used lc73_ref_rewards lc73_sub_events lc73_trials lc78_vault_owners lc97_downsell lc99_consents lc100_withdrawals lc155_claims licenses license_devices skool_purchases kids_subs rv_access rv_orders
  lc151_ledger lc151_partners lc73_links lc73_partners lc73_views lc98_lanes lc143_testers lc94_excluded lc94_funnel_archive admin_users lc71_items smm_members social_member_links smm_accounts smm_tokens social_tokens smm_interactions
- smm_messages smm_sync token_spend token_ledger token_grant_log token_bonus sync_accounts sync_games lc19_golden_tickets lc106_ref_pending lc111_none'''.split())
+ smm_messages smm_sync token_spend token_ledger token_grant_log token_bonus sync_accounts sync_games lc19_golden_tickets lc106_ref_pending lc191_refunds lc111_none'''.split())
 # these clean themselves when the account goes: a trigger on auth.users, or a reference to it with on delete cascade (looked up in the SQL below)
 OWN = {'lc166_subs': 'lc166_user_gone', 'lc170_mail': 'references auth.users on delete cascade', 'lc171_gifts': 'lc171_user_gone', 'lc170_out': 'delete from public.lc170_out where to_email', 'lc172_given': 'create or replace function public._lc172_tidy()',
        'lc174_months': 'delete from public.lc174_months x where not exists (select 1 from auth.users', 'lc177_errors': "delete from public.lc177_errors where at < now() - interval '60 days'"}   # lc172_given: every night the address of an account that is gone is emptied. The other two: sql/20261228100000_lc178_tidy.sql

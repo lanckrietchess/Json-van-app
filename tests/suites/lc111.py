@@ -9,7 +9,7 @@ APP = 'http://127.0.0.1:8765/app.html'
 SB = 'https://wllljllajadiwjdsageu.supabase.co'
 OVER = "Math.max(0, document.documentElement.scrollWidth - innerWidth)"
 OLD = "localStorage.setItem('lc90-seen', JSON.stringify(Date.now())); localStorage.setItem('lc34-first', JSON.stringify(Date.now() - 20 * 864e5)); localStorage.setItem('lc19-sw', JSON.stringify({ on: false, level: 3, done: Date.now() }))"
-CH = 'caro-advance-4-nf3'
+CH = 'caro-panov-4-c4'
 STATE = {'moves': None}
 def sb(r):
     if 'mg_game_moves' in r.request.url and STATE['moves']:

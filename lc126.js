@@ -106,7 +106,7 @@ const LC126=(()=>{
     return{v:1,at:Date.now(),k:k,wp:wp&&wp.text||LET[k],days:d,ch:ch||null,done:{},
       s:[{id:"A",title:"Think: "+(LET[k]||k),min:20,steps:["10 positions in the MSPC trainer, saying "+k+" out loud on every move","5 of your own mistakes (My Mistakes)"],href:"#think"},
          {id:"B",title:"Theory: "+(ch&&ch.title||"your opening"),min:25,steps:[ch?"The lesson "+ch.title+": learn, then train":"One chapter of your opening course","Your opening line where your last game left the course"],href:ch&&ch.href||"#openings"},
-         {id:"C",title:"Play and Trim",min:30,steps:["Pre-Game Focus, then one rapid game (10+ minutes)","Trim that game and fix its worst moment"],href:"#trim"}]};
+         {id:"C",title:"Play and review",min:30,steps:["Pre-Game Focus, then one rapid game (10+ minutes)","Trim that game and fix its worst moment"],href:"#trim"}]};
   }
   function sessionOn(plan,date){if(!plan||!plan.days)return null;const d=new Date(date||Date.now()).getDay(),i=plan.days.indexOf(d);return i<0?null:plan.s[i]}
   function planLine(plan){return plan&&plan.days?plan.days.map((d,i)=>DAYN[d]+" "+plan.s[i].title.split(":")[0]).join(", "):""}
@@ -147,6 +147,11 @@ const LC126=(()=>{
       return'<line x1="'+ax.toFixed(1)+'" y1="'+ay.toFixed(1)+'" x2="'+(ex-ux*hd*.4).toFixed(1)+'" y2="'+(ey-uy*hd*.4).toFixed(1)+'" stroke="'+c+'" stroke-width="'+(s*.14).toFixed(1)+'" stroke-linecap="round" opacity="0.85"/><polygon points="'+t.map(z=>z[0].toFixed(1)+","+z[1].toFixed(1)).join(" ")+'" fill="'+c+'" opacity="0.9"/>'};
     if(ok(o.from)&&ok(o.to))h+=arrow(o.from,o.to,"#ef4444");
     if(o.showBest!==false&&ok(o.bfrom)&&ok(o.bto))h+=arrow(o.bfrom,o.bto,"#22c55e");
+    /* 9.138.0: a shape next to the colour, for who does not see red and green apart: a cross on the move from the game, a tick on the better one */
+    const mark=(q,c,d)=>{const p=xy(q),r=s*.19,x=p[0]+s-r*1.02,y=p[1]+r*1.02;return'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+c+'"/><path d="'+d.map((l,i)=>l.map((z,j)=>(j?"L":"M")+(x+z[0]*r).toFixed(1)+" "+(y+z[1]*r).toFixed(1)).join("")).join("")+'" fill="none" stroke="#fff" stroke-width="'+(r*.26).toFixed(1)+'" stroke-linecap="round" stroke-linejoin="round"/>'},
+      best=o.showBest!==false&&ok(o.bfrom)&&ok(o.bto);
+    if(ok(o.from)&&ok(o.to)&&!(best&&o.bto===o.to))h+=mark(o.to,"#dc2626",[[[-.36,-.36],[.36,.36]],[[.36,-.36],[-.36,.36]]]);
+    if(best)h+=mark(o.bto,"#15803d",[[[-.42,.02],[-.1,.34],[.44,-.32]]]);
     /* 9.117.0: drawn marks and arrows ({ann: [{f, t, c}] arrows, [{s, c}] rings}, colour = a hex) */
     const col=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#22c55e";
     (Array.isArray(o.ann)?o.ann:[]).slice(0,40).forEach(a=>{if(!a)return;
@@ -264,7 +269,7 @@ const LC126=(()=>{
     if(!card){v.innerHTML='<section class="panel pad"><h1>Your moment</h1><p class="muted">Review a game first: then your biggest mistake waits here for you.</p><a class="btn btn-primary" href="#trim">Review my last game</a></section>';return null}
     const before=(()=>{try{const c=new Chess();c.load(card.fen);return c.fen()}catch(e){return card.fen}})();
     v.innerHTML='<section class="lc126-page"><h1>'+ic("chess-board")+" Find the better move</h1><p>"+E(card.title||"")+(card.text?"<br><span class=\"muted small\">"+E(card.text)+"</span>":"")+'</p><p class="small">You are '+(card.side==="w"?"White":"Black")+". You played <b>"+E(card.san||"")+'</b>. What is better?</p><div class="lc126-bw" data-lc126-fixb></div><p class="lc126-fb" data-lc126-fb></p><div class="btn-row" data-lc126-fixrow><button type="button" class="btn btn-ghost btn-sm" data-lc126="fix-hint">'+ic("lightbulb")+' Hint</button><button type="button" class="btn btn-quiet btn-sm" data-lc126="fix-show">Show me</button></div></section>';
-    let tries=0;const fb=Q("[data-lc126-fb]",v);
+    let tries=0,hints=0;const fb=Q("[data-lc126-fb]",v);
     const done=async(solved)=>{
       const hb=habit(await profile()),k=topLetter();const tendency=hb?hb.text:(LET[k]?LET[k]+(topWp()&&topWp().text?": "+topWp().text:""):"one move, one lesson");
       fb.className="lc126-fb is-good";fb.innerHTML=(solved?"<b>Yes: "+E(card.best)+".</b> ":"<b>The better move: "+E(card.best)+".</b> ")+(hb?"This is not bad luck: "+E(hb.text)+".":"Your training schedule checks if this mistake keeps coming back in your other games.");
@@ -277,7 +282,7 @@ const LC126=(()=>{
       tries++;fb.className="lc126-fb is-bad";fb.textContent=m.from===card.from&&m.to===card.to?"That is the move from the game. Look again: what does it allow?":"Not this one. Check, captures, attacks: try again.";
       setTimeout(()=>B.set(before),700);return true}});
     v.addEventListener("click",e=>{const b=e.target.closest("[data-lc126]");if(!b)return;const a=b.getAttribute("data-lc126");
-      if(a==="fix-hint"){const el=Q('[data-sq="'+card.bfrom+'"]',v);if(el)el.classList.add("is-hint");fb.textContent="The glowing piece makes the better move."}
+      if(a==="fix-hint"){hints=Math.min(3,hints+1);const h=LC194.hint(before,card.bfrom+card.bto,hints);if(h){if(h.sq){const el=Q('[data-sq="'+h.sq+'"]',v);if(el)el.classList.add("is-hint")}fb.className="lc126-fb";fb.textContent=h.t;b.lastChild.textContent=" "+LC194.hintLabel(hints);if(hints>=3)b.hidden=true}}
       if(a==="fix-show"){B.move({from:card.bfrom,to:card.bto,promotion:"q"});done(false)}});
     return null;
   }
@@ -333,7 +338,8 @@ const LC126=(()=>{
       if(site==="lichess")got=await T.lichess(user,max,()=>{});
       else got=await T.chesscom(user,0,()=>{},max);
       got.sort((a,b)=>(b.t||0)-(a.t||0));
-      const n=await T.addGames(got.slice(0,max));
+      const pick=typeof LC192!=="undefined"?LC192.keep(got,max):got.slice(0,max);   /* 9.138.0: under 2000 the newest slower games, no blitz when there are ten of them */
+      const n=await T.addGames(pick);
       try{LC119.run()}catch(e){}
       ls.set("lc126-mf",{at:Date.now(),n:Math.min(max,got.length),added:n,user:user,site:site});
       return{ok:true,games:Math.min(max,got.length),added:n};
@@ -445,7 +451,7 @@ const LC126=(()=>{
   function preGame(){
     const f=focusOf(),L=linked(),play=L.li&&!L.cc?"https://lichess.org/":"https://www.chess.com/play/online";
     try{openSheet({title:"Pre-Game Focus",cls:"lc126-sheet",noFocus:true,html:'<div class="lc126-pg1"><p class="lc126-k">'+ic("bullseye")+" One Working Point for this game</p><p><b>"+E(LET[f.k])+" ("+f.k+")</b>: "+E(f.wp)+'</p><p class="lc126-k">'+ic("bell")+" Your alarm signal</p><p>"+E(f.alarm)+'</p><p class="lc126-k">'+ic("brain")+" Your active thought, on every move</p><p class=\"lc126-q\">“"+E(f.thought)+"”</p>"
-      +'<div class="btn-row"><a class="btn btn-primary" href="'+play+'" target="_blank" rel="noopener" data-lc126="played">'+ic("chess-knight")+' Got it, play</a><button type="button" class="btn btn-ghost" data-close>Close</button></div><p class="small muted">After the game: Trim it here and check this one point first.</p></div>',
+      +'<div class="btn-row"><a class="btn btn-primary" href="'+play+'" target="_blank" rel="noopener" data-lc126="played">'+ic("chess-knight")+' Got it, play</a><button type="button" class="btn btn-ghost" data-close>Close</button></div><p class="small muted">After the game: Review it here and check this one point first.</p></div>',
       onMount(sh){sh.el.addEventListener("click",e=>{if(e.target.closest('[data-lc126="played"]'))ls.set("lc126-played",{at:Date.now(),k:f.k})})}})}catch(e){}
   }
   function homeHTML(){

@@ -63,15 +63,24 @@ def all_pieces():
 _g = open(os.path.join(ROOT, "g.html"), encoding="utf8").read()         # LC171: the wrapped box of the gift page
 box = '<div style="width:470px;margin:0 auto">' + re.sub(r'<circle id="glow".*?/>', "", re.search(r"<svg viewBox=\"0 0 260 250\".*?</svg>", _g, re.S).group(0)).replace("<svg ", '<svg style="display:block;width:100%;height:auto;overflow:visible" ', 1) + "</div>"
 
+# 9.138.0 (LC200): the Elo race: four ratings that climb, one of them the most
+race = ('<svg viewBox="0 0 500 500" style="display:block;width:500px;height:500px;border-radius:18px;background:#0b1220;box-shadow:0 30px 80px rgba(0,0,0,.6);outline:6px solid rgba(251,191,36,.45)">'
+        + "".join('<path d="M40 %d H460" stroke="#1e293b" stroke-width="3"/>' % y for y in (110, 200, 290, 380))
+        + '<path d="M40 420 L110 405 L170 412 L240 385 L310 392 L380 366 L455 352" fill="none" stroke="#475569" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>'
+        + '<path d="M40 398 L110 408 L180 372 L250 380 L320 338 L390 330 L455 296" fill="none" stroke="#64748b" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>'
+        + '<path d="M40 412 L105 390 L170 398 L235 330 L300 336 L365 240 L420 170" fill="none" stroke="#fbbf24" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/><circle cx="420" cy="170" r="17" fill="#fbbf24"/>'
+        + '<g transform="translate(367,38)" fill="#fbbf24"><path d="M22 0h62v36c0 19-13 33-31 33S22 55 22 36z"/><path d="M22 9H4c0 24 7 36 23 38M84 9h18c0 24-7 36-23 38" fill="none" stroke="#fbbf24" stroke-width="8"/><path d="M47 66h12v18H47zM33 84h40v11H33z"/></g></svg>')
 CARDS = {
     "gift": dict(k="Pro as a gift", t="For the chess player in your life.", s="You pay once and get a card with a secret link. Their time only starts when they unwrap it.", b=box, gold=1),
     "g": dict(k="Lanckriet Chess", t="There is a gift for you.", s="Tap to unwrap it.", b=box, gold=1),
     "review": dict(k="Free game review", t="The move that lost your last game, explained.", s="Type your Chess.com or Lichess name. My coach shows you what went wrong and how to see it next time.", b=both),
     "newyear": dict(k="New Year sale · until 10 January", t="Full Pro: first month €9.99", s="Then €39 a month until you cancel. Not happy in 14 days? All your money back.", b=both, gold=1),
+    "race": dict(k="The Elo race", t="Who gains the most Elo wins free Pro.", s="Join with your Chess.com or Lichess name and play your rated games. Free, and there is always a next race.", b=race, gold=1),
     "pro": dict(k="Lanckriet Chess Pro", t="Start with one month.", s="Every course, every level, and coaching on the games you play. Not happy in 14 days? All your money back.", b=both, gold=1),
     "kids": dict(k="Lanckriet Chess Kids", t="Screen time that teaches them to think.", s="The rules, the basics, puzzles and a friendly bot. You see how it goes.", b=from_fen("8/8/2k5/8/3Q4/8/4K3/8")),
     "seniors": dict(k="Calm mode", t="Chess for later life.", s="Big pieces, slow steps, and a movement break between games.", b=from_fen(START)),
     "clubs": dict(k="For clubs and coaches", t="Every student trains on their own mistakes.", s="The thinking system, the courses and a review of every game. One link per club.", b=both),
+    "compare": dict(k="Next to Chess.com", t="Which one do you need?", s="Play there. Find out here why you lose. Also: when you should not pay me.", b=both),
     "creators": dict(k="For coaches and creators", t="Film one chess lesson. Post it everywhere.", s="Instagram, YouTube and TikTok, now or at the time you choose. Your players wait in one inbox.", b=both),
 }
 

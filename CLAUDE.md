@@ -1,6 +1,6 @@
 # Lanckrietchess Training Hub
 
-Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchess.com, and the older address https://lanckrietchesstrainerhub.vercel.app keeps working (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.133.0 (26 Dec 2026); the live version is in `version.json`.
+Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchess.com, and the older address https://lanckrietchesstrainerhub.vercel.app keeps working (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.138.0 (30 Dec 2026); the live version is in `version.json`.
 
 **Three files, three jobs**
 - `CLAUDE.md` (this one): the rules, the map and the recipes. It is loaded in every session, so keep it under 45 KB: a release adds one line to the map here, never its story.
@@ -21,7 +21,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 ## Rules that never break
 
 **What people see**
-1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; his best friend Mathijs +630 Elo in 2 months (Chess.com rapid: 525 on 13 September 2024, 1175 on 10 November 2024). "Free" and "cheap" are not the pitch.
+1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; his best friend Mathijs +650 Elo in 2 months (Chess.com rapid: 525 on 13 September 2024, 1175 on 10 November 2024; checked in his games on 30 Dec 2026, before that the texts said 630). "Free" and "cheap" are not the pitch.
 2. Every sentence of the coach about a move is a fact read off the board (`LC83`). A new sentence needs a rule in `tests/coach_truth.test.py`.
 3. Value first: no e-mail and no sign-in before a person's first finished review. One step at a time: every screen of the road has one clear next step.
 4. **The first month of Pro is what we sell, everywhere** (`LC173.open`). The year only after somebody had a month (`LC155` / `LC174`).
@@ -36,7 +36,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 
 **What it is made of**
 1. The app is one file, `app.html`: vanilla JavaScript, Tailwind from its CDN, chess.js and chessboard.js from cdnjs. No framework, no bundler, no npm packages for the site.
-2. Course content comes only from `content.json` and stays exactly as in Kyenzo's ChessTempo exports: never change a move, chapter, order or level in code or data. What was allowed so far (generated drill texts, the merged export, popularity order, the Labs, Kids and Calm content, cleaned notes) is written out under "The rules as they stood" in `docs/HISTORY.md`. Changing a MOVE (`STRONGER` in `tools/notes_clean.py`) is Kyenzo's decision.
+2. Course content comes only from `content.json`. It started as Kyenzo's ChessTempo exports; on 26 Dec 2026 he allowed changes to the moves themselves: one move of his own per position (`tools/one_line.py`), weak moves replaced by what Stockfish plays (`tools/stronger.py`, report in `tools/stronger.md`), answers to replies that were missing (`tools/gap_lines.py`, `tools/first_moves.py`), and small courses made from games (London, Bird, Dutch: `tools/small_course_apply.py`). Colle, Caro-Kann and Semi-Slav always stand first. Never change a move, chapter, order or level by hand: use the tools, then run `python3 tests/course_moves.test.py`, `python3 tests/notes.test.py` and `python3 tools/bridge_lines.py --write`. What was allowed so far (generated drill texts, the merged export, popularity order, the Labs, Kids and Calm content, cleaned notes) is written out under "The rules as they stood" in `docs/HISTORY.md`. Every other change to a course is Kyenzo's decision.
 3. Admin settings live in the `v5` section of `content.json` (Publish in the app) or in `lc89_cfg` / `lc129_cfg` in the database. Do not hardcode them.
 4. Stockfish runs in the player's browser (`engine/`), one job at a time: a new job ends the running one (`superseded`), so wait and retry.
 5. Rights are decided by the server (`public.is_admin()`, `admin_users`), never by an e-mail in localStorage.
@@ -57,7 +57,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 - `tools/`: scripts (below). `tests/`: suites. `sources/`: his raw exports and the book, never public (`.vercelignore`, `build-site.mjs`).
 
 ### Modules
-Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC203** (191 to 201 wait in the branch `coach`).
+Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC203**.
 
 *Older layers without markers (inline in `app.html`):* LC19 quests, local game log, Wrapped · LC25 auto-advance, `alt.check` (Stockfish judges another move) · LC26 levels and locks, sign-in (`sync`), `pop.came()` · LC27, LC28 live and creator pages (old) · LC29 the `?` help · LC31, LC32, LC33, LC33S captions, LC35S cloud library, LC54S scenes: the Creator Studio closure · LC79T coach tone and Sparring (`const LC79` is the Creator Studio: always write `LC79T.x` for the other) · LC80 first run, `scan.analyseGame` · LC81 "Train now", progress backup.
 
@@ -69,19 +69,19 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 - LC88 one guide banner at a time · LC84 the rest of the road · LC110 core menu and Level 20 · LC165 short top bar on a phone · LC175 board first on a phone · LC160 one page, one decision (`#upgrades`, `#vip`, Home)
 
 *Money*
-- LC173 one offer everywhere, own currency (`/pro`) · LC155 the first month, `#new-year`, giveaway, manage and cancel, All Links & Checkout Hub · LC174 `#my-month`, then the year · LC171 gifts · LC172 `#give-access` · LC113 `#dm-sales`, "Did they pay?" · LC34 launch prices, licence · LC44 Payment Links · LC73 trial, referrals, short links · LC76 older gifts · LC85 upgrade sheet · LC90 Day-7 pop-up, layered access · LC97 after the trial · LC99 consent, `#withdraw` · LC106 2-week Sprint · LC124 free openings · LC111 model games, trial hold · LC128 price per week, Review Vault · LC151 business partners, split and ledger
+- LC173 one offer everywhere, own currency (`/pro`) · LC155 the first month, `#new-year`, the Elo race in seasons (`#race`; LC200 = its SQL), manage, pause and cancel, All Links & Checkout Hub · **LC191 (SQL + parts of LC155 and `stripe`) a fair price per country, pause, money back in one tap, a month for a month, Stripe as the seller (switch, off)** · LC174 `#my-month`, then the year · LC171 gifts · LC172 `#give-access` · LC113 `#dm-sales`, "Did they pay?" · LC34 launch prices, licence · LC44 Payment Links · LC73 trial, referrals, short links · LC76 older gifts · LC85 upgrade sheet · LC90 Day-7 pop-up, layered access · LC97 after the trial · LC99 consent, `#withdraw` · LC106 2-week Sprint · LC124 free openings · LC111 model games, trial hold · LC128 price per week, Review Vault · LC151 business partners, split and ledger
 
 *Training*
-- **LC188 today’s session on the start page: Think, Theory, Trim in 15 minutes, three times a week, the three questions on Sunday, what holds a person back, the messages for members** · **LC190 `#steps`: only M, S, P or C, five positions a round (`data/steps/`)** · **LC189 the calm layer over every page, letter size, boards to earn (`?lc189=0` = off)**
-- LC83 the honest coach (`diagnose`) · LC92 AI on the player's own key, `#ai-keys` · LC146 free AI in two taps, translations · LC93 "from the board" · LC95 `#think` MSPC trainer on his games · LC96 `#learn-mspc` · LC120 Ranked MSPC · LC104 White repertoire · LC105 `#opening-path` · LC108 the Labs · LC109 `#blueprint30` · LC100 his games everywhere · LC103 Moment Finder · LC127 `#premove` · LC61, LC62, LC63 bots, LC64 puzzles · LC55, LC56 board on a phone, photo scan · LC60, LC74 the coach's voice
-- LC148 daily puzzle, streak, proof · LC149 Move of the day, friends · LC166 web push · LC167 the chess week · LC117 19 languages · LC125 Kids · LC131 Calm mode
+- **LC188 today’s session on the start page: Think, Theory, Trim in 15 minutes, three times a week, the three questions on Sunday, what holds a person back, the messages for members** · **LC190 `#steps`: only M, S, P, C or T (how much time is this move worth), five positions a round, the test of the week (`data/steps/`)** · **LC189 the calm layer over every page, letter size, boards to earn (`?lc189=0` = off)**
+- LC83 the honest coach (`diagnose`) · LC92 AI on the player's own key, `#ai-keys` · LC146 free AI in two taps, translations · LC93 "from the board" · LC95 `#think` MSPC trainer on his games · LC96 `#learn-mspc` · LC120 Ranked MSPC · LC104 White repertoire · LC105 `#opening-path` · LC108 the Labs · LC109 `#blueprint30` · LC100 his games everywhere · LC103 Moment Finder · LC127 `#premove` · LC61, LC62, LC63 bots, LC64 puzzles · LC55, LC56 board on a phone, photo scan · LC60, LC74 the coach's voice · **LC192 how long they thought · LC193 `#my-openings` · LC194 hints in three steps, words for numbers, chess words · LC195 `#guess` my move · LC196 a card per opening, five real positions after a level · LC198 one goal per lesson, try first**
+- **LC201 the bot plays like a person of its rating up to 1900 (Maia, `maia/`), the Weakness Challenger asks your question** · LC148 daily puzzle, streak, proof · LC149 Move of the day, friends · LC166 web push · LC167 the chess week · LC117 20 languages (a member's language: `lc117_prefs.code`) · LC199 what's new (`data/news.json`: one sentence per release) · LC125 Kids · LC131 Calm mode
 
 *Community and content*
 - LC153 community, rights per plan, moderation · LC38, LC39, LC46, LC65, LC68 its older parts · LC72 coach chat, landing editor, Coach inbox · LC69 landing texts, books · LC86 Wall of Love · LC82 older giveaway, proof board · LC89 landing editor (only in `index.html`) · LC98 videos per Elo, lanes · LC70, LC75, LC77 library and books
 - LC79 Creator Studio 2.0 (editor, captions, export) · **LC202 film a browser: his live game cut out, moved, with its sound (scene `web`)** · LC66 its sections · LC150 Content Studio and `/stage` · LC147 student games, framework video · LC179 one video, every channel · LC114 his own socials · LC121 readiness for the social APIs
 
 *Owner and partners*
-- LC122 Social Media Manager `#smm` · LC123 Admin menu · LC137 Growth dashboard `#growth` · LC168 nightly copy `#backups` · LC176 own web address · LC30, LC49, LC53 admin and switcher · LC67 simulate a first login · LC59 verified rating, milestones · LC57 opt-in mail
+- LC122 Social Media Manager `#smm` · LC123 Admin menu · **LC197 `#overview`: who trained, who needs a nudge, map, groups, sales, the month** · LC137 Growth dashboard `#growth` · LC168 nightly copy `#backups` · LC176 own web address · LC30, LC49, LC53 admin and switcher · LC67 simulate a first login · LC59 verified rating, milestones · LC57 opt-in mail
 
 *Small older helpers:* LC36, LC37, LC40, LC41, LC43, LC45, LC47, LC48, LC50, LC51, LC52, LC71: each says what it does in its first comment. LC102 stands only in `index.html` and does nothing any more.
 

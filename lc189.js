@@ -40,7 +40,7 @@ const LC189=(()=>{
     if(r==="openings"){
       const body=Q("#op-body",root),chips=body&&body.previousElementSibling;if(!body)return;
       const pick=group(root,"white","",null);if(chips&&pick.nextElementSibling!==chips&&chips.parentNode)chips.parentNode.insertBefore(pick,chips);
-      rows(root,pick,[["[data-lc104]","Your White repertoire",()=>{try{const c=LC104.choice();return c==="e4"?"1.e4, the Vienna":c==="both"?"1.d4 and 1.e4":"1.d4, the Colle"}catch(e){return""}},"white"]]);
+      rows(root,pick,[["[data-lc104]","Your openings",()=>{try{const c=LC104.choice();return(c==="both"?"Colle and Vienna":LC104.label(c).replace(/^.*· /,""))+", Caro-Kann, "+LC104.label(LC104.black())}catch(e){return""}},"white"]]);
       const g=group(root,"more","More",body);
       rows(root,g,[["[data-lc124]","Free line of the day","A new one every day, up to Advanced","free"],["#lc67-mspc","MSPC in your openings","What to ask yourself on every move of a line","mspc"],[".v9-hero","About this course","","hero"],["#metrics-openings","My numbers","Accuracy, streak and rank","nums"]]);
       QA(".ch37.lv39-card",body).forEach(c=>chapter(c,Q(".ch37-h",c),c.getAttribute("data-lv-card")));
@@ -87,6 +87,8 @@ const LC189=(()=>{
     const g=group(v,"acc","",null);
     L.forEach((x,i)=>{const h=Q("h2,h3",x);if(!h||h.closest("details"))return;const t=h.cloneNode(true);QA("button,.lc29-q,.lc85-fb,small,i",t).forEach(y=>y.remove());const n=String(t.textContent||"").replace(/\s+/g," ").trim();if(!n||n.length>44)return;
       const w=Q("[data-lc59=open]",x),d=fold(x,n,w?String(w.textContent||"").replace(/\s+/g," ").trim()+", it is waiting for you":"","acc:"+n);if(d){h.classList.add("lc189-hid");g.appendChild(d)}});
+    if(typeof LC199!=="undefined"&&!Q("[data-lc199-row]",g)){const n=D.createElement("a");n.className="lc189-row";n.href="#whats-new";n.setAttribute("data-lc199-row","");n.innerHTML='<span><b>What’s new</b><small>One sentence per update</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>';g.appendChild(n)}
+    if(!Q("[data-lc189-help]",g)){const h=D.createElement("a");h.className="lc189-row";h.href="/help";h.target="_blank";h.rel="noopener";h.setAttribute("data-lc189-help","");h.innerHTML='<span><b>Help</b><small>Installing, paying, cancelling, and nine other short answers</small></span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>';g.appendChild(h)}
     const del=Q('[data-lc189-f="acc:Delete my account"]',g);if(del&&g.lastElementChild!==del)g.appendChild(del);
   }
 
@@ -177,6 +179,7 @@ html.lc189 [data-lc189-ch] .rm-instant{grid-column:3;grid-row:1/3;width:44px;min
 html.lc189 [data-lc189-ch]:not(.lc189-open) .lv39-card-body,html.lc189 [data-lc189-ch]:not(.lc189-open)>.rm-phase,html.lc189 [data-lc189-ch]:not(.lc189-open)>.rm-foot{display:none}
 html.lc189 .rm-chap .rm-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;min-height:66px;margin:0;padding:11px 0;border:0;cursor:pointer}html.lc189 .rm-chap .rm-head .rm-instant{grid-column:2;grid-row:1}html.lc189 .rm-chap .rm-head h3{margin:0;font-size:16.5px;font-weight:600}html.lc189 .rm-chap .rm-head .st-kicker{margin:0;color:var(--fog);font-weight:400;font-size:13.5px;letter-spacing:0;text-transform:none}html.lc189 .rm-chap .rm-head .rm-prog{grid-column:1/-1}html.lc189 [data-lc189-ch]:not(.lc189-open) .rm-prog{display:none}
 html.lc189 [data-lc189-ch].lc189-open{padding-bottom:20px!important}
+html.lc189 #view .lc100-card[data-lc100-phase]{display:none}html.lc189 #view .lc189-fb>.lc100-card[data-lc100-phase]{display:flex}
 html.lc189 .lc56-instant-wrap{margin:4px 0 22px}html.lc189 .lc56-instant{width:100%;min-height:54px;font-size:17px}
 html.lc189 .lc189-quiet{display:flex;flex-wrap:wrap;gap:6px 18px}html.lc189 .lc189-quiet .btn{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-weight:500}
 html.lc189:not(.lc189-in) #view>#lc25-bar{display:none}

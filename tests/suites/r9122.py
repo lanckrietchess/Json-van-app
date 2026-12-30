@@ -1,4 +1,5 @@
 # r9122 (9.122.0): real Chromium, Supabase and Stripe stubbed. LC155: the New Year / entry offer (#new-year: prices, countdown, status
+import re
 # per account, dates, unticked box, checkout), the giveaway, "Everything included" with real counts, the small cards, and the All
 # Links & Checkout Hub in the Social Media Manager.
 import json as _json, os as _os, datetime as _dt
@@ -122,7 +123,7 @@ with sync_playwright() as p:
     out('E2 the month after 31 January', _js(pg, "new Date(LC155._t.addMonth(Date.UTC(2027, 0, 31, 12))).toISOString().slice(0, 10)")); c.close()
     # the DM texts
     c, pg = pageX('dm', '#new-year', FREE); T = _js(pg, "LC155._t.dmText(0)"); print('DM\n' + T)
-    out('F1 the DM text [prices, real counts, the free days, what comes after, the link, no word that is not true]', ['€9.99 instead of €39' in T, '4 openings, 96 chapters, 1,239 lines' in T, 'pay €0 today' in T, '€39 a month' in T, T.count('/newyear') == 1, 'lifetime' not in T.lower()])
+    out('F1 the DM text [prices, real counts, the free days, what comes after, the link, no word that is not true]', ['€9.99 instead of €39' in T, re.search(r'7 openings, 1\d\d chapters, 1,[56]\d\d lines', T) is not None, 'pay €0 today' in T, '€39 a month' in T, T.count('/newyear') == 1, 'lifetime' not in T.lower()])
     out('F3 the giveaway in the DM text only while it is on', _js(pg, "[/most Elo/.test(LC155._t.dmText(0)), LC155._t.gwHTML({ gw: { on: false } })]"))
     out('F2 a Pro button opens the one offer [the sheet, the New Year price]', _js(pg, "(async () => { location.hash = '#home'; LC90.open({ from: 'review' }); await new Promise(r => setTimeout(r, 1500)); return [!!document.querySelector('.lc173-sheet'), (document.querySelector('.lc173-now b') || {}).textContent]; })()")); c.close()
     # after the first month

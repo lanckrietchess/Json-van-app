@@ -15,9 +15,11 @@
              (lc-coach-*: paid voice clips, lc-notes-*: saved MSPC notes), then clients.claim().
              app.html reloads once when the new worker takes over (see the registration code in app.html).
    static    /icons/* and the manifest: cache-first, the ?v= in the URL is the cache key.
-   libs      version-pinned third-party files (cdnjs, jsDelivr @x.y.z, /engine/*): cache-first in a cache that survives releases,
+   libs      version-pinned third-party files (cdnjs, jsDelivr @x.y.z, /engine/*, /maia/*): cache-first in a cache that survives releases,
              so a release never re-downloads jQuery, chess.js or the 7 MB Stockfish engine.
    assets    /assets/*: coach photos, help.json, help audio: opens from cache, refreshed in the background every time.
+   data      /data/*.json (kids, labs, exercises, cards, news): the newest when the network answers within 4 seconds, else the copy of last time, so you can
+             train without a connection (9.138.0). The courses themselves are kept by the page (localStorage).
    push      server-sent Web Push: shows the coach's message (title, body, same-site link) and opens the app on tap.
    never     content.json, /json, version.json, sw.js, reset.html, GitHub, Supabase, the Arena server, Lichess, fonts. */
 'use strict';
@@ -26,11 +28,13 @@ const GEN = 'nf1';                                    /* network-first generatio
 const SHELL_CACHE = 'lc-shell-' + GEN + '-' + V;
 const LIB_CACHE = 'lc-lib-v1';
 const ASSET_CACHE = 'lc-assets-v1';
-const KEEP = new Set([SHELL_CACHE, LIB_CACHE, ASSET_CACHE]);
+const DATA_CACHE = 'lc-data-v1';
+const KEEP = new Set([SHELL_CACHE, LIB_CACHE, ASSET_CACHE, DATA_CACHE]);
 const KEEP_PREFIX = ['lc-coach-', 'lc-notes-'];       /* written by the page, not by this worker: user data, never thrown away */
 const SCOPE = new URL(self.registration.scope).pathname;               // "/" in production
 const APP = SCOPE + 'app.html';
 const NET_TIMEOUT_MS = 8000;
+const DATA_TIMEOUT_MS = 4000;
 const SHELL = ['app.html', 'manifest.webmanifest?v=' + V, 'icons/icon-192.png?v=' + V, 'icons/icon-512.png?v=' + V, 'icons/icon-maskable-512.png?v=' + V, 'icons/apple-touch-icon.png?v=' + V];
 
 self.addEventListener('install', (event) => {
@@ -100,6 +104,23 @@ async function assetSwr(event, request) {
   return res || new Response('', { status: 504 });
 }
 
+/* a data file: the newest first, the copy of last time when there is no (quick) answer. One copy per file: the ?v= in the address does not count */
+async function dataFirst(event, request, path) {
+  const cache = await caches.open(DATA_CACHE), hit = await cache.match(path);
+  const net = fetch(request).then(async (res) => {
+    const tag = res.headers.get('etag');
+    if (cacheable(res) && !(hit && tag && tag === hit.headers.get('etag'))) await cache.put(path, res.clone()).catch(() => {});
+    return res;
+  }).catch(() => null);
+  event.waitUntil(net.then(() => {}));
+  if (!hit) return (await net) || new Response('', { status: 504 });
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), DATA_TIMEOUT_MS); });
+  const first = await Promise.race([net, late]);
+  clearTimeout(timer);
+  return first && first.ok ? first : hit;
+}
+
 const pinnedLib = (u) =>
   u.hostname === 'cdnjs.cloudflare.com' ||
   (u.hostname === 'cdn.jsdelivr.net' && /@\d+\.\d+\.\d+/.test(u.pathname));
@@ -112,7 +133,8 @@ self.addEventListener('fetch', (event) => {
     const p = url.pathname;
     if (request.mode === 'navigate' && p === APP) { event.respondWith(page(event)); return; }   // the APP. "/" is the landing page and always comes from the network
     if (p.startsWith(SCOPE + 'assets/')) { event.respondWith(assetSwr(event, request)); return; }
-    if (p.startsWith(SCOPE + 'engine/')) { event.respondWith(cacheFirst(request, LIB_CACHE)); return; }
+    if (p.startsWith(SCOPE + 'data/') && p.endsWith('.json')) { event.respondWith(dataFirst(event, request, p)); return; }
+    if (p.startsWith(SCOPE + 'engine/') || p.startsWith(SCOPE + 'maia/')) { event.respondWith(cacheFirst(request, LIB_CACHE)); return; }
     if (p.startsWith(SCOPE + 'icons/') || p === SCOPE + 'manifest.webmanifest') { event.respondWith(cacheFirst(request, SHELL_CACHE)); return; }
     return;                                                                   // content.json, /json, sw.js, version.json, reset.html, anything else: network
   }

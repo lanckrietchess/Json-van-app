@@ -157,6 +157,8 @@ with sync_playwright() as p:
     q = pg.evaluate(TXT('.lc146-sheet'))
     out('R3 no key yet: the 2-tap sheet [Google AI Studio link, Paste my key, other providers]', ['Open Google AI Studio' in q, pg.evaluate(HAS('.lc146-sheet [data-lc146-paste]')), 'Other providers' in q])
     pg.evaluate("window.__t = []; LC92.test = async function (c) { window.__t.push(c); return { model: 'gemini-flash-latest' }; }; navigator.clipboard.readText = async () => 'AIzaSyTESTKEY1234567890abcdefgh';")
+    # with the key saved the explanation is asked for at once: the provider answers here, so nothing leaves the machine
+    pg.route('https://generativelanguage.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='application/json', body=_json.dumps({'candidates': [{'content': {'parts': [{'text': '{"headline":"One look back first","what_happened":"Their last move came first.","action_step":"Ask what their last move did."}'}]}}]})))
     click(pg, '.lc146-sheet [data-lc146-paste]', 1600)
     out('R4 Paste my key [provider read from the key, tested, saved on this device]', [pg.evaluate("window.__t.length && window.__t[0].prov"), pg.evaluate("JSON.parse(localStorage.getItem('lc92-ai') || '{}').prov"), pg.evaluate("LC92.on()")])
     out('R5 phone [overflow]', pg.evaluate(OVER))

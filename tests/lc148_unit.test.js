@@ -89,7 +89,7 @@ t("estimate: nothing analysed = no line (never a number out of nothing)", ctx.LC
 
 /* fixed translations of the automatic messages */
 const files = fs.readdirSync(path.join(ROOT, "data/i18n/auto")).filter((f) => /\.json$/.test(f));
-t("translations: 18 languages", files.length === 18, files);
+t("translations: 19 languages", files.length === 19, files);
 let phOk = true, cnt = new Set();
 files.forEach((f) => { const j = JSON.parse(fs.readFileSync(path.join(ROOT, "data/i18n/auto", f), "utf8")); cnt.add(j.lines.length);
   j.lines.forEach(([en, tr]) => { const a = (en.match(/\{\w+\}/g) || []).sort().join(), b = (tr.match(/\{\w+\}/g) || []).sort().join(); if (a !== b || !tr.trim() || tr === en) phOk = false; }); });

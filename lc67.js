@@ -401,10 +401,12 @@
         clickNext();return;
       }
       const queue=ids.filter(q=>w[q]);
-      if(!queue.length){if(nx)clickNext();return}           /* other unproven lines first; a clean level: the next level / chapter button stays manual */
+      if(!queue.length){if(nx)clickNext();else flow.level(c);return}           /* other unproven lines first; a clean level: the next level / chapter button stays manual */
       flow.phase={key:ids.join(","),queue:queue,tries:{},now:""};
       flow.nextWeak(c,flow.phase);
     },
+    /* 9.137.0: the level is learned: five positions from my own games in this opening (LC196) */
+    level(c){try{if(typeof LC196==="undefined")return;const g=c.line.group;LC196.after(g).then(h=>{if(h&&c.panel.isConnected&&flow.cur&&flow.cur.line&&flow.cur.line.id===c.line.id)flow.note(c,h)}).catch(()=>{})}catch(e){}},
     /* the chapter learn queue: every line of the level once (pass 1), every line once more (pass 2, never the line just seen first),
        then the drill starts on the first line and the drill flow below takes over. Kept per chapter level in lc67-lq, so leaving and
        coming back carries on where the player was. */
@@ -429,7 +431,7 @@
       if(!ph.queue.length){
         flow.phase=null;const w=flow.weak(),left=c.set.filter(x=>w[x.id]).length;
         if(left){flow.note(c,"<b>Weak lines trained twice.</b> "+left+(left===1?" line stays on your list and comes":" lines stay on your list and come")+" back first next time.")}
-        else{flow.note(c,"<b>Weak lines done.</b> This level is clean now.");say("Weak lines re-learned. This level is clean.","good")}
+        else{flow.note(c,"<b>Weak lines done.</b> This level is clean now.");say("Weak lines re-learned. This level is clean.","good");flow.level(c)}
         return}
       const id=ph.queue[0],l=c.set.filter(x=>x.id===id)[0];
       if(!l){ph.queue.shift();return flow.nextWeak(c,ph)}

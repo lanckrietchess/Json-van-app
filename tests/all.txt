@@ -10,7 +10,8 @@ suites lc94 lc95 lc96 lc97 lc98 lc99 lc100 lc101 lc103 lc104 lc105 lc106 lc107 l
 suites lc109 shortfill lc110 ai982 lc111 books984 lc113 fix986 r2987 smm988 hub trim studio954 studio955
 suites captions978 coach956 course957 r993 r994 r995 r996 r997 r998 r999 r9100 r9101 r9102 r9103
 suites studio104 r9105 r9106 r9109 r9110 r9111 r9112 r9113 r9114 r9115 r9116 r9117 r9118 r9122
-suites r9125 r9126 r9127 r9128 r9129 r9130 r9131 r9132 r9133 r9134 r9135 r9136 r9137 r9138 r9141
+suites r9125 r9126 r9127 r9128 r9129 r9130 r9131 r9132 r9133 r9134 r9135 r9136 r9137 r9138
+suites r9139 r9140 r9141
 
 # 2. Node, no database (npm install in tests/ first)
 node tests/content_hub.test.js
@@ -52,6 +53,15 @@ node tests/lc161_unit.test.js
 node tests/lc162_unit.test.js
 node tests/lc185_unit.test.js
 node tests/lc188_unit.test.js
+node tests/lc81_unit.test.js
+node tests/lc192_unit.test.js
+node tests/lc193_unit.test.js
+node tests/lc194_unit.test.js
+node tests/lc195_unit.test.js
+node tests/lc197_unit.test.js
+node tests/lc198_unit.test.js
+node tests/lc199_unit.test.js
+node tests/lc201_unit.test.js
 node tests/lc186_unit.test.js
 node tests/lc167_unit.test.js
 node tests/lc173_unit.test.js
@@ -60,6 +70,7 @@ node tests/lc176_unit.test.js
 node tests/lc177_unit.test.js
 node tests/notes_view.test.js
 node tests/lc173_stripe.test.mjs
+node tests/lc191_stripe.test.mjs
 node tests/site_build.test.mjs
 node tests/translate.test.mjs
 node tests/board.test.mjs
@@ -100,7 +111,9 @@ node tests/arena_lc35.test.mjs
 
 # 4. Python, no database
 python3 tests/notes.test.py
+python3 tests/course_moves.test.py
 python3 tests/coach_truth.test.py
+python3 tests/coach_board.test.py
 python3 tests/course_text.test.py
 python3 tests/lc190_truth.test.py
 python3 tests/audio_script.test.py
@@ -162,5 +175,8 @@ python3 tests/lc185_sql.test.py
 python3 tests/lc186_sql.test.py
 python3 tests/lc187_sql.test.py
 python3 tests/lc188_sql.test.py
+python3 tests/lc191_sql.test.py
+python3 tests/lc197_sql.test.py
+python3 tests/lc200_sql.test.py
 node tests/lc202_unit.test.js
 python3 tests/lc202_sql.test.py

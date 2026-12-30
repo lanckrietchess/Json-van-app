@@ -43,8 +43,8 @@ try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (!e.
 INIT_OLD="try { localStorage.setItem('lc189-off', '1'); localStorage.setItem('lc188-off', '1'); } catch (e) {}\n"
 def unfold(pg, sel='#view'): pg.evaluate("s => { document.querySelectorAll(s + ' details.lc189-f').forEach((d) => { d.open = true; }); }", sel); pg.wait_for_timeout(120)
 errs=[]
-def mkctx(browser, w, h, mobile=False):
-    c=browser.new_context(viewport={'width':w,'height':h}, is_mobile=mobile, has_touch=mobile, device_scale_factor=1)
+def mkctx(browser, w, h, mobile=False, **kw):   # service_workers='block' for a suite that answers /data/ files itself: the app's offline copy (9.138.0) fetches them past pg.route
+    c=browser.new_context(viewport={'width':w,'height':h}, is_mobile=mobile, has_touch=mobile, device_scale_factor=1, **kw)
     c.route('**/*', route); c.add_init_script(script=INIT); return c
 def watch(page, tag):
     page.on('console', lambda m: errs.append(tag+' console: '+m.text) if m.type=='error' else None)

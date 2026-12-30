@@ -45,7 +45,8 @@ const LC173=(()=>{
   const offer=()=>{try{const s=LC155.state();return s&&s.offer||null}catch(e){return null}};
   const normal=()=>{const m=ls.get("lc155-month",null);return m&&+m.c>0?+m.c:3900};
   /* pure: which offer this account sees. first = the first month (once per account), back = had it before, member = has Pro, off = the first month is switched off */
-  function kindOf(o,paying){if(paying||o&&o.why==="already_member")return"member";if(!o)return"wait";if(o.why==="used")return"back";return o.why==="ok"||o.why==="sign_in"?"first":"off"}
+  function kindOf(o,paying){if(paying||o&&o.why==="already_member")return"member";try{if(LC155.paused&&LC155.paused())return"member"}catch(e){}   /* LC191: a pause is not a moment to sell */
+    if(!o)return"wait";if(o.why==="used")return"back";return o.why==="ok"||o.why==="sign_in"?"first":"off"}
   function plan(o){try{return LC155._t.plan(o.why==="sign_in"?Object.assign({},o,{trial_ok:true}):o,Date.now())}catch(e){return null}}
   /* one line for a chat, a card or a tour: always the month, never a number that is not the server's */
   function line(){const o=offer(),k=kindOf(o,false);if(k==="first"){const p=plan(o);if(p)return"Your first month of Pro: "+eur(p.first)+(p.cut?", then "+eur(p.std)+" a month":" a month")+". Cancel any time."}return"Pro: "+eur(normal())+" a month. Cancel any time."}

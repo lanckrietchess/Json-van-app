@@ -46,15 +46,24 @@ const LC155=(()=>{
       const m=ls.get("lc155-month",null);if(!m||Date.now()-m.at>216e5){const p=await post("pricing",{});if(p&&+p.monthly>0){const t=+p.tranche||4,y=Array.isArray(p.yearly)?+p.yearly[t-1]||0:0;ls.set("lc155-month",{at:Date.now(),c:+p.monthly,y:y,t:t,base:+p.base||0,fx:p.fx||null})}}
       try{if(typeof LC173!=="undefined")LC173.repaint()}catch(e){}   /* a price that was drawn before this answer came gets the real one */
       if(S&&S.offer&&S.offer.why==="used")put({claimed:true});
-      if(S&&S.gw){ls.set("lc155-gw",{on:S.gw.on===true,ends_at:S.gw.ends_at||null});raceMenu()}
+      if(S&&S.gw){ls.set("lc155-gw",{on:S.gw.on===true,ends_at:S.gw.ends_at||null,months:+S.gw.months||3,season:+S.gw.season||1});raceMenu()}
       return S})();
     try{return await SP}finally{SP=null}
   }
   /* 9.125.0: the giveaway that runs now (the Social menu, the script prompts of LC79 / LC64 and the old giveaway page ask this) */
+  /* 9.138.0 (LC200): the race goes on in seasons: until 1 February (3 months of Pro), until 1 April, then every three months (one month of Pro). The server says which one runs */
+  const monthsOf=g=>+(g&&g.months)||3,prize=g=>monthsOf(g)===1?"a month of Pro":monthsOf(g)+" extra months of Pro",seasonOf=g=>+(g&&g.season)||1,raceName=g=>seasonOf(g)>1?"Elo race, season "+seasonOf(g):"New Year Elo race";
   function race(){const g=S&&S.gw||ls.get("lc155-gw",null),e=g&&g.ends_at?new Date(g.ends_at).getTime():0,on=!!(g&&g.on===true&&e>nowMs());
-    return{on:on,last:e?lastDay(g.ends_at):"",line:on?"New Year Elo race in the Lanckriet Chess app: whoever gains the most Elo in rated rapid or blitz games until "+lastDay(g.ends_at)+" wins 3 extra months of Pro. Free to join, on the New Year page ("+PROD.replace("https://","")+"/newyear).":""}}
-  function raceMenu(){try{const r=race();Nav5._t.GROUPS.forEach(g=>g.sections.forEach(s=>s.items.forEach(i=>{if(i.race&&r.last)i.note="The most Elo gained until "+r.last+" wins. Free to join"})))}catch(e){}}
-  const monthly=()=>{const m=ls.get("lc155-month",null);return m&&+m.c>0?+m.c:3900};
+    return{on:on,last:e?lastDay(g.ends_at):"",prize:prize(g),line:on?raceName(g)+" in the Lanckriet Chess app: whoever gains the most Elo in rated rapid or blitz games until "+lastDay(g.ends_at)+" wins "+prize(g)+". Free to join: "+PROD.replace("https://","")+"/race.":""}}
+  function raceMenu(){try{const r=race();Nav5._t.GROUPS.forEach(g=>g.sections.forEach(s=>s.items.forEach(i=>{if(i.race&&r.last)i.note="The most Elo gained until "+r.last+" wins "+r.prize+". Free to join"})))}catch(e){}}
+  /* LC191 (9.137.0): the price follows the country of the visitor. The server names the country and the factor (S.offer.fair, signed); the same sum as public._lc191_price */
+  const fairOf=()=>S&&S.offer&&S.offer.fair||null;
+  function fairPrice(c,f){if(!(f>0&&f<1)||!(c>0))return c;const t=c*f,b=Math.floor(t/100)*100;return Math.max(149,[b-1,b+49,b+99].sort((x,y)=>Math.abs(x-t)-Math.abs(y-t)||x-y)[0])}
+  const fair=c=>{const f=fairOf();return f?fairPrice(c,+f.f):c};
+  const landOf=c=>{try{return new Intl.DisplayNames(["en"],{type:"region"}).of(c)||""}catch(e){return""}};
+  const fairHTML=()=>{const f=fairOf();return f?'<p class="lc155-fair">'+ic("earth-africa")+" <b>Your price in "+E(landOf(f.c)||"your country")+".</b> What Pro costs follows what things cost where you live.</p>":""};
+  const fairSend=()=>{const f=fairOf();return f?{c:f.c,sig:f.sig}:undefined};
+  const monthly=()=>{const m=ls.get("lc155-month",null);return fair(m&&+m.c>0?+m.c:3900)};
   const nowMs=()=>Date.now()+SKEW;
   function addMonth(ms){const d=new Date(ms),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return d.getTime()}
   /* pure: what this account pays and when. 9.126.0 (asked by Kyenzo on 24 Dec 2026): ONE test month per account (month_cents, EUR 9.99 in the
@@ -106,7 +115,7 @@ const LC155=(()=>{
   function priceHTML(o,p){const m=monthly();
     return'<div class="lc155-price">'+(m>p.first?'<span class="lc155-was"><s>'+E(eur(m))+"</s><small>normal price a month</small></span>":"")
       +(p.ny&&p.month>p.first&&p.month<p.std?'<span class="lc155-std"><b>'+E(eur(p.month))+"</b><small>first month from "+E(NYD())+"</small></span>":"")
-      +'<span class="lc155-now"><b>'+E(eur(p.first))+"</b><small>"+(p.cut?"your first month":"a month, entry price")+fx(p.first)+"</small></span></div>"}
+      +'<span class="lc155-now"><b>'+E(eur(p.first))+"</b><small>"+(p.cut?"your first month":"a month, entry price")+fx(p.first)+"</small></span></div>"+fairHTML()}
   const byHTML=()=>{try{return LC173.byHTML()}catch(e){return""}};   /* 9.134.0: the proof next to the price */
   /* the day after the sale: "11 January" */
   function NYD(){try{return new Date(Date.parse(S.offer.ends_at)+36e5).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"})}catch(e){return"11 January"}}
@@ -133,7 +142,7 @@ const LC155=(()=>{
     if(!Q("[data-lc155-ok]",box).checked)return;const g=box.hasAttribute("data-guest"),mi=g&&Q("[data-lc155-mail]",box),mail=mi?mi.value.trim():"",p=g?guestPlan(S.offer):plan(S.offer,nowMs());
     if(g&&!MAILRE.test(mail)){if(err)err.textContent=mail?"That does not look like an e-mail address.":"Type your e-mail address first: your Pro is linked to it.";try{mi.focus()}catch(e){}return}
     b.disabled=true;if(err)err.textContent="";put({from:route()});if(g)put({mail:mail});
-    const r=await post("newyear",{guest_email:g?mail:undefined,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99._t&&LC99._t.CONSENT_V)||"w3-2026-12-24",consent_text:Q("[data-lc155-words]",box).textContent,first_cents:p.first,std_cents:p.std,trial_days:p.days});
+    const r=await post("newyear",{guest_email:g?mail:undefined,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99._t&&LC99._t.CONSENT_V)||"w3-2026-12-24",consent_text:Q("[data-lc155-words]",box).textContent,first_cents:p.first,std_cents:p.std,trial_days:p.days,fair:fairSend()});
     if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){try{LC94.step("checkout_started")}catch(e){}
       /* LC34 opens Pro on this phone with this session, also when the tab was closed after paying */
       if(g&&/^cs_/.test(r.session||""))ls.set("lc34-pending",{session:r.session,at:Date.now(),plan:"monthly",guest:1});location.href=r.url;return}
@@ -145,7 +154,7 @@ const LC155=(()=>{
   /* 9.124.1: nobody is pulled off the offer page. Someone whose DM road is not finished was sent to #dm on every start and after signing in,
      right before paying. While #new-year is open, or the sign-in that started there comes back, the DM opens only from their own tap
      outside the page (the Kyenzo chip, a note, the menu). Asked by LC129.openSheet, LC140.openDm and LC140.afterSign. */
-  let TAP=0,GO=0;const own=()=>["new-year","my-gift"].indexOf(route())>=0;W.__lcOwnPage=own;   /* 9.128.0: nothing opens by itself in front of these two pages */
+  let TAP=0,GO=0;const own=()=>["new-year","race","my-gift"].indexOf(route())>=0;W.__lcOwnPage=own;   /* 9.128.0: nothing opens by itself in front of these pages */
   D.addEventListener("click",e=>{const t=e.target;if(e.isTrusted!==false&&t&&t.closest&&!t.closest("#view,.sheet-wrap"))TAP=Date.now()},true);
   const onCame=()=>{try{const c=LC26.pop.came();return !!c&&c===route()}catch(e){return false}};   /* 9.126.0: a link to a page shows that page, not the DM */
   W.__lcHoldDm=()=>(own()||onCame()||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
@@ -178,7 +187,7 @@ const LC155=(()=>{
   const best=()=>{const o=S&&S.offer;return !!(o&&o.newyear&&(o.why==="ok"||o.why==="sign_in"))&&!owner()};
 
   /* ---------------- 5. after the first month: feedback, then the yearly launch price ---------------- */
-  const yr=()=>{const m=ls.get("lc155-month",null);return m&&+m.y>0?m:{y:19950,t:1,base:39900}};
+  const yr=()=>{const m=ls.get("lc155-month",null),y=m&&+m.y>0?m:{y:19950,t:1,base:39900};return fairOf()?Object.assign({},y,{y:fair(+y.y),base:fair(+y.base)}):y};
   const RATE={1:"Founding Member",2:"Early Adopter",3:"Launch",4:"Pro"};
   function yearWords(y){return"I ask for my Pro year to start right away. I pay "+eur(y.y)+" today for one year, then the same each year until I cancel. My monthly plan stops, and the days I already paid for are added to my year. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back."}
   function fbHTML(){return'<div class="lc155-af"><p><b>Your first month of Pro is almost done.</b> Two short questions, so I can make it better for you. Kyenzo</p><form data-lc155-fb><fieldset class="lc155-stars"><legend>How was it?</legend>'+[1,2,3,4,5].map(n=>'<label><input type="radio" name="rating" value="'+n+'"><span>'+n+"</span></label>").join("")+'</fieldset><label>What helped you most?<textarea name="praise" rows="2" maxlength="1000"></textarea></label><label>What should I make better?<textarea name="improve" rows="2" maxlength="1000"></textarea></label><button type="submit" class="btn btn-primary lc155-go">Send</button><button type="button" class="lc155-quiet" data-lc155-af="skip">Skip</button><p class="lc155-err" data-lc155-err role="alert"></p></form></div>'}
@@ -218,7 +227,7 @@ const LC155=(()=>{
       if(a==="report")return paint(fbHTML());if(a==="skip"||a==="back")return paint(yearHTML());if(a==="year")return paint(yearPayHTML());
       if(a==="month"){picked=true;if(!pv)rpc("lc155_follow",{p_event:"month"});AF.close();say("Fine. You stay on the monthly plan.");return}
       if(a!=="pay")return;const er=Q("[data-lc155-err]",AF.el);if(!Q("[data-lc155-yok]",AF.el).checked)return;if(pv){er.textContent="Preview: this opens the Stripe page.";return}
-      b.disabled=true;er.textContent="";const r=await post("newyear-year",{consent:true,consent_v:cv(),consent_text:Q("[data-lc155-ywords]",AF.el).textContent,yearly_cents:yr().y});
+      b.disabled=true;er.textContent="";const r=await post("newyear-year",{consent:true,consent_v:cv(),consent_text:Q("[data-lc155-ywords]",AF.el).textContent,yearly_cents:yr().y,fair:fairSend()});
       if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){picked=true;rpc("lc155_follow",{p_event:"year"});location.href=r.url;return}
       if(r&&r.reason==="changed"){try{localStorage.removeItem("lc155-month")}catch(x){}await load(true);paint(yearHTML());say("The price changed while this was open. Here is the new one.","bad");return}
       b.disabled=false;er.textContent=r&&r.reason==="already_member"?"You already have a yearly plan.":WHY[r&&r.reason]||"That did not work. Nothing was charged. Try again."});
@@ -231,31 +240,41 @@ const LC155=(()=>{
   const dday=ms=>new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Brussels"});
   function subHTML(x){const per=x.every==="year"?"a year":"a month";
     return'<div class="lc155-sub" data-lc155-sub="'+E(x.id)+'">'+(x.stopping?"<p><b>Cancelled.</b> "+(x.trial?"Your free days run until ":"You keep everything until ")+"<b>"+E(dday(x.end))+"</b>. After that nothing is charged.</p>"
+      :x.paused?"<p><b>Paused until "+E(dday(x.paused))+".</b> Nothing is charged. You still have the days you paid for after that: your next payment is on <b>"+E(dday(x.end))+"</b>.</p>"
       :"<p>"+(x.trial?"<b>Free trial until "+E(dday(x.end))+".</b> Then "+E(eur(x.next_cents))+(x.next_cents!==x.cents?" for your first month, then "+E(eur(x.cents))+" "+per:" "+per)+".":"<b>"+E(eur(x.cents))+" "+per+".</b> Next payment on <b>"+E(dday(x.end))+"</b>.")+"</p>")
-      +'<div class="btn-row">'+(x.stopping?'<button type="button" class="btn btn-primary" data-lc155-ms="resume">Keep my subscription</button>':'<button type="button" class="btn btn-ghost" data-lc155-ms="ask">Cancel subscription</button>')+'<button type="button" class="btn btn-ghost" data-lc155-ms="portal">Card and invoices</button></div>'
-      +'<div class="lc155-sure" data-lc155-sure hidden><p>'+(x.trial?"Cancel now and you pay nothing. You keep Pro until "+E(dday(x.end))+".":"You keep Pro until "+E(dday(x.end))+". After that nothing is charged.")+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc155-ms="cancel">Yes, cancel</button><button type="button" class="btn btn-ghost" data-lc155-ms="no">Go back</button></div></div></div>'}
+      +'<div class="btn-row">'+(x.stopping?'<button type="button" class="btn btn-primary" data-lc155-ms="resume">Keep my subscription</button>':x.paused?'<button type="button" class="btn btn-primary" data-lc155-ms="unpause">Continue now</button>':'<button type="button" class="btn btn-ghost" data-lc155-ms="ask">Cancel subscription</button>')
+      +(+x.can_pause>0?'<button type="button" class="btn btn-ghost" data-lc155-ms="askpause">Pause</button>':"")+(+x.refund_until>Date.now()?'<button type="button" class="btn btn-ghost" data-lc155-ms="askmoney">Get my money back</button>':"")+'<button type="button" class="btn btn-ghost" data-lc155-ms="portal">Card and invoices</button></div>'
+      +(+x.can_pause>0?'<div class="lc155-sure" data-lc155-pause hidden><p><b>Exams, a holiday, no time?</b> Pro closes and nothing is charged. The days you paid for stay yours, and your next payment moves. Every review stays free.</p><div class="btn-row" role="group" aria-label="How long">'+[[2,"2 weeks"],[4,"4 weeks"],[8,"8 weeks"],[13,"3 months"]].filter(z=>z[0]*7<=+x.can_pause).map(z=>'<button type="button" class="btn btn-ghost" data-lc155-ms="pause" data-w="'+z[0]+'">'+z[1]+"</button>").join("")+'</div><p class="small muted">You can continue earlier whenever you want.</p></div>':"")
+      +(+x.refund_until>Date.now()?'<div class="lc155-sure" data-lc155-money hidden><p><b>You get '+E(eur(+x.refund_cents))+' back,</b> all of it, to the card you paid with. Pro stops now. This works until '+E(dday(+x.refund_until-432e5))+', once.</p><label class="lc155-why"><span>What did you miss? (you may leave this empty)</span><textarea rows="2" maxlength="300" data-lc155-why></textarea></label><div class="btn-row"><button type="button" class="btn btn-primary" data-lc155-ms="refund">Yes, send my money back</button><button type="button" class="btn btn-ghost" data-lc155-ms="no">Go back</button></div></div>':"")
+      +'<div class="lc155-sure" data-lc155-sure hidden><p>'+(x.trial?"Cancel now and you pay nothing. You keep Pro until "+E(dday(x.end))+".":"You keep Pro until "+E(dday(x.end))+". After that nothing is charged.")+'</p><div class="btn-row"><button type="button" class="btn btn-primary" data-lc155-ms="cancel">Yes, cancel</button><button type="button" class="btn btn-ghost" data-lc155-ms="no">Go back</button></div>'+(+x.can_pause>0?'<p class="small muted">Only no time right now? <button type="button" class="lc155-link" data-lc155-ms="askpause">Pause it</button>, and keep the days you paid for.</p>':"")+'</div></div>'}
+  /* the licence on this phone follows at once: closed after a pause or a refund, open again after it */
+  async function relic(){try{await License.check()}catch(e){}try{const x=await LC30.authed("lc36_claim_my_licence",{p_device:deviceId()});if(x&&x.ok&&x.key)License.apply(x,x.key,"email")}catch(e){}}
   async function manage(){
     if(!signed())return signIn();
     const old=Q(".lc155-sheet");if(AF){AF.close()}else if(old)return;
-    const sh=openSheet({title:"Manage subscription",cls:"lc155-msheet",noFocus:true,html:'<div data-lc155-mbox><p class="muted">Loading…</p></div><p class="lc155-err" data-lc155-err role="alert"></p><p class="small muted">Bought it less than 14 days ago? Then you can also <a href="#withdraw">withdraw from the contract</a> and get all your money back.</p>'}),box=Q("[data-lc155-mbox]",sh.el),err=Q("[data-lc155-err]",sh.el);
+    const sh=openSheet({title:"Manage subscription",cls:"lc155-msheet",noFocus:true,html:'<div data-lc155-mbox><p class="muted">Loading…</p></div><p class="lc155-err" data-lc155-err role="alert"></p><p class="small muted">Bought it less than 14 days ago with a link in a chat? <a href="#withdraw">Withdraw from the contract</a> and get all your money back.</p>'}),box=Q("[data-lc155-mbox]",sh.el),err=Q("[data-lc155-err]",sh.el);
     if(!box)return sh; /* this sheet is already open (LC88 never stacks two with the same title) */
     const draw=async()=>{const r=await post("mysub",{op:"get"});if(!r||!r.ok){box.innerHTML='<p>I could not load your subscription. Try again in a minute, or message me in the <a href="#coach-chat">coach chat</a> and I stop it for you.</p>';return}
       box.innerHTML=r.subs.length?r.subs.map(subHTML).join(""):'<p>There is no running subscription on this account. Paid with another e-mail? Sign in with that one, or message me in the <a href="#coach-chat">coach chat</a>.</p>'};
     sh.el.addEventListener("click",async e=>{const b=e.target.closest("[data-lc155-ms]");if(!b)return;const w=b.closest("[data-lc155-sub]"),a=b.getAttribute("data-lc155-ms"),sure=Q("[data-lc155-sure]",w);err.textContent="";
-      if(a==="ask"){sure.hidden=false;return}if(a==="no"){sure.hidden=true;return}
-      b.disabled=true;const r=await post("mysub",{op:a,id:w.getAttribute("data-lc155-sub")});b.disabled=false;
+      const only=q=>QA(".lc155-sure",w).forEach(z=>{z.hidden=!q||!z.matches(q)||!z.hidden});
+      if(a==="ask"){only("[data-lc155-sure]");return}if(a==="askpause"){only("[data-lc155-pause]");return}if(a==="askmoney"){only("[data-lc155-money]");return}if(a==="no"){only("");return}
+      const why=Q("[data-lc155-why]",w);b.disabled=true;const r=await post("mysub",{op:a,id:w.getAttribute("data-lc155-sub"),weeks:+b.getAttribute("data-w")||undefined,confirm:a==="refund"||undefined,reason:a==="refund"&&why?why.value.trim():undefined});b.disabled=false;
+      if(a==="refund"){if(r&&r.ok){box.innerHTML='<p class="lc155-ok">'+ic("circle-check")+" <b>"+E(eur(+r.refunded_cents))+" is on its way back to your card.</b></p><p>Most banks show it within 5 to 10 days. Pro is closed; every review stays free. Thank you for trying it.</p>";relic().then(()=>load(true)).then(paintAll)}else err.textContent=r&&r.reason==="too_late"?"The 14 days are over. Message me in the coach chat if something went wrong.":"That did not work yet. Message me in the coach chat and I send your money back myself.";return}
+      if(a==="pause"||a==="unpause"){if(r&&r.ok){await draw();say(a==="pause"?"Paused. Good luck, and see you soon.":"Welcome back. Your Pro is open again.");await relic();await load(true);paintAll();try{LC97.refresh&&LC97.refresh()}catch(x){}}else err.textContent=r&&r.reason==="paused_enough"?"You paused 120 days this year already. Message me in the coach chat if you need more.":"That did not work. Try again, or message me in the coach chat.";return}
       if(a==="portal"){if(r&&r.ok&&/^https:\/\/billing\.stripe\.com\//.test(r.url||"")){location.href=r.url;return}err.textContent="Stripe's page is not available right now. Message me in the coach chat for an invoice or a new card.";return}
       if(!r||!r.ok){err.textContent="That did not work. Try again, or message me in the coach chat and I stop it for you.";return}
       w.outerHTML=subHTML(r.sub);say(a==="cancel"?"Cancelled. Nothing more is charged.":"Good. Your subscription goes on.");try{LC97.refresh&&LC97.refresh()}catch(x){}});
     await draw();return sh}
-  const payer=()=>{try{if(App.isPro())return true}catch(e){}return !!(S&&S.after)};   /* 9.126.0: the tier is a word ("vault"), so a yearly member never saw this card */
+  const paused=()=>S&&S.paused&&Date.parse(S.paused.until)>nowMs()?S.paused:null;
+  const payer=()=>{try{if(App.isPro())return true}catch(e){}return !!(S&&(S.after||S.paused))};   /* 9.126.0: the tier is a word ("vault"), so a yearly member never saw this card */
   function paintManage(){const v=Q("#view"),r=route();if(!v)return;const old=Q("[data-lc155-mcard]",v),want=(r==="account"||r==="upgrades")&&signed()&&!owner()&&payer();if(!want){if(old)old.remove();return}if(old)return;
     const a=S&&S.after,d=D.createElement("section");d.className="panel pad lc155-mcard";d.setAttribute("data-lc155-mcard","");
-    d.innerHTML="<b>Your subscription</b><span class=\"small muted\">See your next payment, cancel, or change your card.</span><div class=\"btn-row\"><button type=\"button\" class=\"btn btn-ghost\" data-lc155-manage>Manage subscription</button>"+(a&&a.can_year?'<button type="button" class="btn btn-primary" data-lc155-toyear>Switch to the yearly price</button>':"")+"</div>";
+    const z=paused();d.innerHTML="<b>"+(z?"Paused until "+E(dday(Date.parse(z.until))):"Your subscription")+"</b><span class=\"small muted\">"+(z?"You still have "+E(z.left_days)+" days of Pro after that. Nothing is charged now.":"See your next payment, pause, cancel, or change your card.")+"</span><div class=\"btn-row\"><button type=\"button\" class=\"btn btn-ghost\" data-lc155-manage>"+(z?"Continue earlier":"Manage subscription")+"</button>"+(a&&a.can_year&&!z?'<button type="button" class="btn btn-primary" data-lc155-toyear>Switch to the yearly price</button>':"")+"</div>";
     const g=Q(":scope>[data-lc188-card]",v)||Q("[data-lc88]",v)||Q(".lc88",v);if(g&&g.parentNode===v)g.after(d);else v.prepend(d)}
 
   /* ---------------- 2. the giveaway ---------------- */
-  const GE={closed:"The giveaway is closed.",bad_email:"That e-mail does not look right.",bad_url:"Use a link that starts with https://",empty:"Tick the box or add your promo first.",slow_down:"That is enough for today. Try again tomorrow.",taken:"This chess account is already in the giveaway. Not you? Message me.",bad_name:"That username does not look right.",sign_in:"This e-mail is already in. Sign in with it to change your entry."};
+  const GE={closed:"The giveaway is closed.",bad_email:"That e-mail does not look right.",bad_url:"Use a link that starts with https://",empty:"Tick the box or add your promo first.",slow_down:"That is enough for today. Try again tomorrow.",taken:"This chess account is already in the race. Not you? Message me.",bad_name:"That username does not look right.",sign_in:"This e-mail is already in. Sign in with it to change your entry."};
   function mailHTML(s){
     const g=s&&s.gw;if(!g||!g.on||!g.mail_on)return"";const loc=st().gw||{},mail=g.mail||(!s.signed_in&&loc.mail),viaL=!!st().mailLink,pr=g.promo||(!s.signed_in&&loc.promo)||"",pu=g.promo_url||(!s.signed_in&&loc.url)||"";
     return'<section class="lc155-card lc155-gw" data-lc155-gw><p class="lc155-k">'+ic("gift")+' Giveaway</p><h2>Two more prizes: 3 free months each</h2>'
@@ -288,22 +307,25 @@ const LC155=(()=>{
   const sgn=n=>(n>0?"+":"")+n,siteName=s=>s==="lichess"?"Lichess":"Chess.com";
   function myName(){const L=st().race||{};if(L.name)return{site:L.site,name:L.name};for(const x of["chesscom","lichess"]){try{const a=Elo.acct(x);if(a&&a.user)return{site:x,name:String(a.user)}}catch(e){}}
     try{const p=App.profile||{};if(p.chess_com_username)return{site:"chesscom",name:p.chess_com_username};if(p.lichess_username)return{site:"lichess",name:p.lichess_username}}catch(e){}return{site:"chesscom",name:""}}
-  const racer=s=>{const g=s&&s.gw||{},L=st().race;return g.race||(s&&!s.signed_in&&L&&L.at?L:null)};
+  const racer=s=>{const g=s&&s.gw||{},L=st().race;return g.race||(s&&!s.signed_in&&L&&L.at&&!(g.from&&new Date(L.at)<new Date(g.from))?L:null)};
+  const lastRace=s=>{const g=s&&s.gw||{},L=st().race;return g.last||(s&&!s.signed_in&&L&&L.at&&g.from&&new Date(L.at)<new Date(g.from)?L:null)};   /* who raced before joins again with one tap */
   let RG=null;   /* my gain so far, checked at most every 10 minutes */
   function gainText(){return!RG||RG.busy?"Checking your gain…":RG.err?"Your gain could not be read right now. Your entry is safe.":RG.o?sgn(RG.o.gain)+" Elo so far in "+RG.o.tc+" ("+RG.o.start+" → "+RG.o.now+")":"No rated rapid or blitz game since you joined yet. Play one and it counts."}
   function checkGain(r,end){const k=r.site+r.name+r.at;if(RG&&RG.k===k&&(RG.busy||Date.now()-RG.t<6e5))return;RG={k:k,busy:true,t:Date.now()};
     raceGain(r.site,r.name,r.at,end).then(o=>{RG={k:k,t:Date.now(),o:o}},()=>{RG={k:k,t:Date.now(),err:1}}).then(()=>{const p=Q("[data-lc155-gain]");if(p)p.textContent=gainText()})}
   function gwHTML(s){
-    const g=s&&s.gw;if(!g||!g.on)return"";const r=racer(s),m=r||myName();if(r)setTimeout(()=>checkGain(r,g.ends_at),0);
-    return'<section class="lc155-card lc155-gw" data-lc155-race><p class="lc155-k">'+ic("trophy")+' New Year giveaway</p><h2>Most Elo gained wins 3 extra months of Pro</h2>'
-      +'<ol class="lc155-rules"><li><b>Join</b> with your Chess.com or Lichess name. Your rating now is your start.</li><li><b>Play and train.</b> Rated rapid or blitz, whichever you gain the most in.</li><li><b>The biggest gain</b> when it closes wins 3 extra months of Pro, for free.</li></ol>'
+    const g=s&&s.gw;if(!g||!g.on)return"";const r=racer(s),old=r?null:lastRace(s),m=r||old||myName(),W1=prize(g);if(r)setTimeout(()=>checkGain(r,g.ends_at),0);
+    const mail=s.signed_in?"":'<label>Your e-mail<input name="email" type="email" required maxlength="190" autocomplete="email" value="'+E((st().race||{}).email||(st().gw||{}).email||"")+'"></label>';
+    return'<section class="lc155-card lc155-gw" data-lc155-race><p class="lc155-k">'+ic("trophy")+" "+raceName(g)+"</p><h2>Most Elo gained wins "+W1+"</h2>"
+      +'<ol class="lc155-rules"><li><b>Join</b> with your Chess.com or Lichess name. Your rating now is your start.</li><li><b>Play and train.</b> Rated rapid or blitz, whichever you gain the most in.</li><li><b>The biggest gain</b> when it closes wins '+W1+", for free."+(g.goes_on!==false?" Then the next race starts.":"")+"</li></ol>"
       +cdHTML(g.ends_at,"Closes "+lastDay(g.ends_at)+" at midnight:")
       +(r?'<p class="lc155-status is-ok">'+ic("circle-check")+" You are in: "+E(r.name)+" on "+siteName(r.site)+", since "+date(r.at)+'.<br><b data-lc155-gain>'+E(gainText())+"</b></p>":"")
-      +(r?'<details class="lc122-det"><summary class="small">Use another chess account</summary>':"")
-      +'<form data-lc155-raceform>'+(s.signed_in?"":'<label>Your e-mail<input name="email" type="email" required maxlength="190" autocomplete="email" value="'+E((st().race||{}).email||(st().gw||{}).email||"")+'"></label>')
+      +(old?'<p class="lc155-status">'+(old.won?ic("trophy")+" You won the last race. Great work, "+E(old.name)+"!":"The last race is over"+(old.season?". I check the games and message the winner":"")+". You raced as "+E(old.name)+".")+'</p><form data-lc155-raceform>'+mail+'<input type="hidden" name="site" value="'+E(old.site)+'"><input type="hidden" name="name" value="'+E(old.name)+'"><button class="btn btn-primary" type="submit">Race again as '+E(old.name)+'</button><p class="lc155-err" data-lc155-err role="alert"></p></form>':"")
+      +(r||old?'<details class="lc122-det"><summary class="small">Use another chess account</summary>':"")
+      +"<form data-lc155-raceform>"+mail
       +'<label>Where do you play?<select name="site"><option value="chesscom">Chess.com</option><option value="lichess"'+(m.site==="lichess"?" selected":"")+'>Lichess</option></select></label><label>Your username<input name="name" required maxlength="120" autocapitalize="none" autocomplete="off" spellcheck="false" value="'+E(m.name)+'"></label>'
-      +'<button class="btn btn-primary" type="submit">'+(r?"Start again with this account":"Join the giveaway")+'</button><p class="lc155-err" data-lc155-err role="alert"></p></form>'+(r?"</details>":"")
-      +'<p class="small muted">Free, no purchase needed. One entry per person, with your own account and at least 20 rated games in that time control before you join. The earlier you join, the more games count. On a tie, the one who joined first wins. I check the games myself; an account closed for fair play is out. I message the winner after it closes. I use your e-mail only for this giveaway.</p></section>'+mailHTML(s)}
+      +'<button class="btn '+(old?"btn-ghost":"btn-primary")+'" type="submit">'+(r?"Start again with this account":"Join the race")+'</button><p class="lc155-err" data-lc155-err role="alert"></p></form>'+(r||old?"</details>":"")
+      +'<p class="small muted">Free, no purchase needed. One entry per person, with your own account and at least 20 rated games in that time control before you join. The earlier you join, the more games count. On a tie, the one who joined first wins. I check the games myself; an account closed for fair play is out. I message the winner after it closes. I use your e-mail only for this race.</p></section>'+mailHTML(s)}
   async function joinRace(f){
     const v=n=>String((f.elements[n]&&f.elements[n].value)||"").trim(),err=Q("[data-lc155-err]",f),b=Q("button[type=submit]",f);let site=v("site"),name=v("name");
     const l=name.match(/(?:chess\.com\/(?:member|stats\/[^/]+\/[^/]+|stats)|lichess\.org\/@)\/([^\/?#\s]+)/i);if(l){site=/lichess/i.test(name)?"lichess":"chesscom";name=l[1]}name=name.replace(/^@/,"");
@@ -313,17 +335,21 @@ const LC155=(()=>{
     const mail=v("email"),r=await rpc("lc155_race_join",{p_email:mail,p_site:site,p_name:name,p_device:dev()});if(!r||!r.ok)return stop(GE[r&&r.reason]||"That did not work. Try again.");
     b.disabled=false;RG=null;put({race:{email:mail,site:site,name:name,at:r.at}});try{D.activeElement.blur()}catch(e){}say("You are in. Good luck!");await load(true);paintAll();
   }
-  /* owner: every entry's gain, one after the other */
-  let RC=null;
-  async function raceCheck(){
-    if(RC&&RC.busy)return;const c=(H&&H.offer)||{},L=((H&&H.entries)||[]).filter(x=>!x.team&&x.race_at);RC={busy:true,n:0,of:L.length,by:{}};const p=()=>{const b=Q("[data-lc155-racelist]");if(b)b.innerHTML=raceList()};p();
-    for(const x of L){try{RC.by[x.email]={o:await raceGain(x.site,x.name,x.race_at,c.gw_ends)}}catch(e){RC.by[x.email]={err:e.message==="not_found"?"account not found":"could not be read"}}RC.n++;p()}
-    RC.busy=false;p()}
-  function raceList(){
-    const L=((H&&H.entries)||[]).filter(x=>!x.team&&x.race_at),g=x=>{const r=RC&&RC.by[x.email];return r&&r.o?r.o.gain:-9999};if(!L.length)return'<p class="small muted">Nobody yet.</p>';
-    return'<button type="button" class="btn btn-ghost btn-sm" data-lc155-racecheck'+(RC&&RC.busy?" disabled":"")+">"+ic("rotate")+(RC&&RC.busy?" Checking "+RC.n+" of "+RC.of+"…":" Check who gained the most")+'</button><ul class="lc155-en">'
-      +L.slice().sort((a,b)=>g(b)-g(a)||new Date(a.race_at)-new Date(b.race_at)).map(x=>{const r=RC&&RC.by[x.email],o=r&&r.o,low=o&&o.total!=null&&o.total-(o.games||0)<20;
-        return"<li><b>"+(o?sgn(o.gain)+" Elo · ":"")+'<a href="'+(x.site==="lichess"?"https://lichess.org/@/":"https://www.chess.com/member/")+encodeURIComponent(x.name)+'" target="_blank" rel="noopener noreferrer">'+E(x.name)+"</a></b> "+E(siteName(x.site))+" · "+E(x.email)+"<br><small>Joined "+date(x.race_at)+(o?" · "+o.tc+" "+o.start+" → "+o.now+(o.games?" in "+o.games+" games":""):r?" · "+E(r.err||"no rated game since joining"):"")+(low?" · fewer than 20 rated games before: not eligible":"")+'</small><br><button type="button" class="btn btn-ghost btn-sm" data-lc172-for="'+E(x.email)+'" data-lc172-m="3" data-lc172-n="Elo race">'+ic("gift")+" Give 3 months of Pro</button></li>"}).join("")+"</ul>"}
+  /* owner: every entry's gain, one after the other: "now" = the race that runs, a number = a season that closed (LC200) */
+  const RC={},closed=()=>((H&&H.seasons)||[]).filter(x=>(x.entries||[]).some(e=>!e.team));
+  function racers(k){if(k==="now"){const c=(H&&H.offer)||{};return{L:((H&&H.entries)||[]).filter(x=>!x.team&&x.race_at),end:c.gw_ends,months:+c.gw_months||3}}
+    const x=closed().find(q=>String(q.season)===String(k))||{};return{L:(x.entries||[]).filter(e=>!e.team),end:x.ends_at,months:+x.months||1}}
+  async function raceCheck(k){
+    if(RC[k]&&RC[k].busy)return;const R=racers(k),C=RC[k]={busy:true,n:0,of:R.L.length,by:{}};const p=()=>{const b=Q('[data-lc155-racelist="'+k+'"]');if(b)b.innerHTML=raceList(k)};p();
+    for(const x of R.L){try{C.by[x.email]={o:await raceGain(x.site,x.name,x.race_at,R.end)}}catch(e){C.by[x.email]={err:e.message==="not_found"?"account not found":"could not be read"}}C.n++;p()}
+    C.busy=false;p()}
+  function raceList(k){
+    const R=racers(k),L=R.L,C=RC[k],over=k!=="now",g=x=>{const r=C&&C.by[x.email];return r&&r.o?r.o.gain:-9999};if(!L.length)return'<p class="small muted">Nobody yet.</p>';
+    return'<button type="button" class="btn btn-ghost btn-sm" data-lc155-racecheck="'+k+'"'+(C&&C.busy?" disabled":"")+">"+ic("rotate")+(C&&C.busy?" Checking "+C.n+" of "+C.of+"…":" Check who gained the most")+'</button><ul class="lc155-en">'
+      +L.slice().sort((a,b)=>g(b)-g(a)||new Date(a.race_at)-new Date(b.race_at)).map(x=>{const r=C&&C.by[x.email],o=r&&r.o,low=o&&o.total!=null&&o.total-(o.games||0)<20;
+        return"<li><b>"+(o?sgn(o.gain)+" Elo · ":"")+'<a href="'+(x.site==="lichess"?"https://lichess.org/@/":"https://www.chess.com/member/")+encodeURIComponent(x.name)+'" target="_blank" rel="noopener noreferrer">'+E(x.name)+"</a></b> "+E(siteName(x.site))+" · "+E(x.email)+(x.won?" "+badge("Winner","ok"):"")+"<br><small>Joined "+date(x.race_at)+(o?" · "+o.tc+" "+o.start+" → "+o.now+(o.games?" in "+o.games+" games":""):r?" · "+E(r.err||"no rated game since joining"):"")+(low?" · fewer than 20 rated games before: not eligible":"")+"</small>"
+          +(over?'<br><button type="button" class="btn btn-ghost btn-sm" data-lc155-won="'+E(x.email)+'" data-season="'+k+'">'+ic("trophy")+" This is the winner</button>":"")+(!over||x.won?'<br><button type="button" class="btn btn-ghost btn-sm" data-lc172-for="'+E(x.email)+'" data-lc172-m="'+R.months+'" data-lc172-n="Elo race">'+ic("gift")+" Give "+R.months+(R.months===1?" month":" months")+" of Pro</button>":"")+"</li>"}).join("")+"</ul>"}
+  function closedHTML(){return closed().map(x=>{const won=x.entries.find(e=>e.won);return'<details class="lc122-det"'+(won?"":" open")+'><summary class="small">Season '+x.season+", closed on "+lastDay(x.ends_at)+": "+(won?"won by "+E(won.name):"<b>pick the winner</b>")+'</summary><div data-lc155-racelist="'+x.season+'">'+raceList(x.season)+"</div></details>"}).join("")}
   async function join(f){
     const v=n=>String((f.elements[n]&&f.elements[n].value)||"").trim(),mail=!!f.elements.mail.checked,err=Q("[data-lc155-err]",f),b=Q("button[type=submit]",f);b.disabled=true;err.textContent="";
     const r=await rpc("lc155_gw_join",{p_email:v("email"),p_mail:mail,p_via:st().mailLink?"link":"self",p_promo:v("promo"),p_url:v("url"),p_device:dev()});b.disabled=false;
@@ -353,17 +379,21 @@ const LC155=(()=>{
 
   /* ---------------- the page and the small cards ---------------- */
   function pageHTML(s){return'<div class="lc155-page">'+offerHTML(s)+valueHTML()+gwHTML(s)+'<a class="lc155-mini" href="/gift"><b>'+ic("gift")+' For somebody else?</b><small>Give Pro as a surprise: you get a card with a secret link, and their time only starts when they unwrap it.</small></a>'+'<p class="small muted"><a href="#upgrades">All plans and prices</a> · <a href="/terms.html">Terms</a> · <a href="#withdraw">Withdraw from contract here</a></p></div>'}
-  function paintPage(){const v=Q("#view");if(!v||route()!=="new-year")return;const f=Q("[data-lc155-gwform]",v);if(f&&f.contains(D.activeElement))return;v.innerHTML=pageHTML(S)}
-  function mount(v){v.innerHTML='<p class="muted">Loading…</p>';load().then(()=>{if(route()==="new-year")v.innerHTML=pageHTML(S)})}
+  /* 9.138.0: the race has a page of its own (#race, /race): it also runs when no offer is on */
+  function racePage(s){const g=s&&s.gw;return'<div class="lc155-page">'+(g&&g.on?gwHTML(s):'<section class="lc155-card"><p class="lc155-k">'+ic("trophy")+" Elo race</p><h2>No race right now</h2><p>"+(g?"The next one starts soon. Come back in an hour.":"The race could not be loaded. Check your connection and open this page again.")+"</p></section>")
+    +'<a class="lc155-mini" href="#home"><b>'+ic("play")+' How do you gain the most?</b><small>Play slow games, and train the mistake that costs you the most. Today’s session is ready for you.</small></a></div>'}
+  const PAGES={"new-year":pageHTML,race:racePage};
+  function paintPage(){const v=Q("#view"),f0=PAGES[route()];if(!v||!f0)return;const f=Q("[data-lc155-gwform],[data-lc155-raceform]",v);if(f&&f.contains(D.activeElement))return;v.innerHTML=f0(S)}
+  function mount(v,k){v.innerHTML='<p class="muted">Loading…</p>';load().then(()=>{if(route()===k)v.innerHTML=PAGES[k](S)})}
   function quiet(){try{if(window.__lcSim||sessionStorage.getItem("lc150-film"))return true}catch(e){}
     try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmFirst())return true}catch(e){}return false}
   function cardHTML(){
     const o=S&&S.offer,g=S&&S.gw,off=o&&(o.why==="ok"||o.why==="sign_in"),gw=g&&g.on;if(!off&&!gw)return"";const p=off?plan(o,nowMs()):null;
     /* 9.135.0 (LC189): on the start page two short lines with the last day, no clock that ticks */
     if(route()!=="upgrades"&&D.documentElement.classList.contains("lc189"))return(off&&(p.ny||p.cut)?'<a class="lc155-mini" href="#new-year"><b>'+(p.ny?"New Year: your":"Your")+" first month of Pro for "+E(eur(p.first))+"</b><small>"+(p.ny&&o.ends_at?"Until "+E(lastDay(o.ends_at))+", then "+E(eur(p.std))+" a month until you cancel":"Then "+E(eur(p.std))+" a month until you cancel")+"</small></a>":"")
-      +(gw?'<a class="lc155-mini is-gw" href="#new-year"><b>Giveaway: the most Elo gained wins 3 months of Pro</b><small>'+(racer(S)?"You are in. See your gain so far":"Free to join")+(g.ends_at?", until "+E(lastDay(g.ends_at)):"")+"</small></a>":"");
+      +(gw?'<a class="lc155-mini is-gw" href="#race"><b>'+raceName(g)+": the most Elo gained wins "+prize(g)+"</b><small>"+(racer(S)?"You are in. See your gain so far":lastRace(S)?"Race again with one tap":"Free to join")+(g.ends_at?", until "+E(lastDay(g.ends_at)):"")+"</small></a>":"");
     return(off?'<a class="lc155-mini" href="#new-year"><b>'+ic(p.ny?"champagne-glasses":"bolt")+(p.ny?" New Year: Pro for "+E(eur(p.first))+" your first month":p.cut?" One month of full Pro for "+E(eur(p.first)):" Pro from "+E(eur(p.std))+" a month")+"</b><small>"+(p.cut?"Then "+E(eur(p.std))+" a month until you cancel. Once per account. ":"Entry price, once per account. ")+(p.days?p.days+" free days first. ":"")+"</small>"+(p.ny?cdHTML(o.ends_at,"Ends in"):"")+"</a>":"")
-      +(gw?'<a class="lc155-mini is-gw" href="#new-year"><b>'+ic("gift")+" Giveaway: most Elo gained wins 3 extra months of Pro</b><small>"+(racer(S)?"You are in. See your gain so far. ":"Free to join with your Chess.com or Lichess name. ")+"</small>"+cdHTML(g.ends_at,"Closes in")+"</a>":"")}
+      +(gw?'<a class="lc155-mini is-gw" href="#race"><b>'+ic("trophy")+" "+raceName(g)+": the most Elo gained wins "+prize(g)+"</b><small>"+(racer(S)?"You are in. See your gain so far. ":"Free to join with your Chess.com or Lichess name. ")+"</small>"+cdHTML(g.ends_at,"Closes in")+"</a>":"")}
   function paintCards(){
     const r=route(),v=Q("#view");if(!v)return;const old=Q("[data-lc155-cards]",v);
     if(["upgrades","home","community"].indexOf(r)<0||quiet()||!(S&&S.ok)){if(old)old.remove();return}
@@ -380,7 +410,7 @@ const LC155=(()=>{
   const DMS=[["The New Year sale, for who asks what it costs"],["Start with this: a question, no price and no link"],["Last day: 10 January"],["After 10 January, for who asks what it costs"],["To a member whose first month is almost over: the year"]],DMO=[1,0,2,3,4];   /* 9.134.0: his own numbers of 26 Dec 2026: 108 messages with a price or a link got 2 answers, 20 times "What ELO are you?" got 14 */
   function dmText(i){
     const c=counts()||{},o=(H&&H.offer)||{},ny=eur(+o.ny_cents||999),std=eur(+o.renew_cents||+o.std_cents||3900),m=eur(monthly()),yy=yr(),last=o.ny_ends?lastDay(o.ny_ends):"10 January",L=PROD+"/newyear",gwOn=o.gw_on===true&&(!o.gw_ends||Date.now()<new Date(o.gw_ends).getTime()),gwL=o.gw_ends?lastDay(o.gw_ends):"31 January";
-    const GWT=gwOn?"\n\n🏆 And there's a giveaway: whoever gains the most Elo until "+gwL+" wins 3 extra months of Pro. Free to join on the same page.":"";
+    const GWT=gwOn?"\n\n🏆 And there's a giveaway: whoever gains the most Elo until "+gwL+" wins "+prize({months:o.gw_months})+". Free to join on the same page.":"";
     if(i===1)return"Hey, quick question: what costs you the most games right now? Openings, no plan in the middlegame, endgames, or just blunders?";
     if(i===2)return"Hey, last day for the New Year sale. Tonight at midnight the "+ny+" price for your first month of Pro is gone.\n\n"+L+GWT+"\n\nAfter that month it's "+std+" a month, and you can cancel any time. Not happy in the first 14 days? You get all your money back.";
     if(i===3)return"Hey! What costs you the most games right now: openings, middlegame or endgames?\n\nI ask because you can try everything I have for one month: "+eur(+o.std_cents||1999)+" instead of "+m+" for your first month of Pro.\n\n♟️ All my openings, "+nf(c.op)+" chapters, and a plan for every middlegame and endgame I teach\n♟️ A training schedule made from YOUR games\n♟️ Coaching on every game you play\n\nAt the end of the month you see your own numbers, before and after. Not happy in the first 14 days? You get all your money back.\n\n👉 "+PROD+"/pro\n\nAfter that month it's "+std+" a month, and you can cancel any time in the app.";
@@ -398,6 +428,7 @@ const LC155=(()=>{
     const rows=items.length?items.slice():[{label:"Christmas offer",url:"",group:"campaign"}];while(rows.length<Math.max(3,items.length+1))rows.push({label:"",url:"",group:"campaign"});
     const ex=(c.extra||[]).slice();while(ex.length<3)ex.push({label:"",value:""});const en=(H.entries||[]).filter(x=>!x.team);
     return'<h4>Checkout: New Year and entry price</h4><div class="btn-row"><button type="button" class="btn '+(on?"btn-ghost":"btn-primary")+' btn-sm" data-lc155-set="on" data-v="'+!on+'">'+(on?"Switch the offer off":"Switch the offer on")+'</button><button type="button" class="btn '+(c.gw_on?"btn-ghost":"btn-primary")+' btn-sm" data-lc155-set="gw_on" data-v="'+!c.gw_on+'">'+(c.gw_on?"Switch the giveaway off":"Switch the giveaway on")+'</button><button type="button" class="btn btn-ghost btn-sm" data-lc155-set="gw_mail" data-v="'+!c.gw_mail+'">'+(c.gw_mail?"E-mail and promo prizes: on":"E-mail and promo prizes: off")+"</button></div>"
+      +'<p class="small"><b>VAT outside Belgium.</b> '+(c.managed===true?"Stripe is the seller: it takes the VAT out of the price and pays it in more than 80 countries (3.5 % extra per sale).":"You are the seller. Ask your accountant first: a small business in Belgium under the VAT limit often charges no VAT in the EU, and then this costs you money. With it, Stripe is the seller and takes the VAT out of every price in more than 80 countries (3.5 % extra per sale). It also has to be on at Stripe: Settings, Managed Payments. If Stripe refuses a sale, the normal checkout is used.")+' <button type="button" class="btn btn-ghost btn-sm" data-lc191-mp="'+(c.managed!==true)+'">'+(c.managed===true?"Switch it off":"Let Stripe do it")+"</button></p>"
       +linkRow("New Year Pro · "+eur(+c.ny_cents)+" first month, then "+eur(+c.renew_cents||+c.std_cents),PROD+"/newyear",!on?badge("Off","bad"):ny?badge("Live until "+lastDay(c.ny_ends),"ok"):badge("Ended","bad"))
       +linkRow("Pro, always the price of today (your bio, after the sale) · "+eur(+c.std_cents)+" first month, then "+eur(+c.renew_cents||+c.std_cents),PROD+"/pro",!on?badge("Off","bad"):ny?badge("Shows "+eur(+c.ny_cents)+" first until "+lastDay(c.ny_ends),"mid"):badge("Live","ok"))
       +'<p class="small muted">Counted in your own chats: a message with a price or a link gets 2 answers out of 100, a short question about their chess 30 to 70. So ask first, send the free lesson that fits their answer, and talk about the month after that.</p>'+DMO.map((i,n)=>[DMS[i],i,n]).map(([m,i,n])=>'<details class="lc122-det" data-lc155-m="'+i+'"'+(n?"":" open")+'><summary class="small">'+ic("comment")+" "+E(m[0])+'</summary><textarea readonly rows="'+(i===1?3:i?6:12)+'" class="lc155-dm" aria-label="'+E(m[0])+'">'+E(dmText(i))+'</textarea><button type="button" class="btn btn-primary btn-sm" data-lc155-copy="'+E(dmText(i))+'">'+ic("copy")+" Copy message</button>"+(i<2?' <button type="button" class="btn btn-ghost btn-sm" data-lc155-bulk="'+i+'">'+ic("users")+" Get it ready for everyone who replied</button>":"")+"</details>").join("")
@@ -405,8 +436,8 @@ const LC155=(()=>{
       +'<p class="small muted">Claimed: '+nf(H.claims.paid)+" ("+nf(H.claims.newyear)+" at the New Year price). Checkouts open now: "+nf(H.claims.open)+".</p>"
       +"<h4>Checkout: fixed links</h4>"+dmRow("pro","The founding year, only after the first month").replace(/\/buy\/pro"/g,'/buy/pro?plan=year"')+dmRow("vip","VIP year")+dmRow("ebook","Book: The 2000+ Blueprint")
       +(typeof LC174!=="undefined"?LC174.ownerHTML():"")+(typeof LC171!=="undefined"?LC171.hubHTML():"")
-      +"<h4>Giveaway: the most Elo gained wins 3 extra months</h4>"+linkRow("Giveaway",PROD+"/newyear",gw?badge("Open until "+lastDay(c.gw_ends),"ok"):badge("Closed","bad"))
-      +'<details class="lc122-det"><summary class="small">Players in the race: '+nf(en.filter(x=>x.race_at).length)+"</summary><div data-lc155-racelist>"+raceList()+"</div></details>"
+      +"<h4>"+raceName({season:c.gw_season})+": the most Elo gained wins "+prize({months:c.gw_months})+"</h4>"+linkRow("Elo race",PROD+"/race",gw?badge("Open until "+lastDay(c.gw_ends),"ok"):badge("Closed","bad"))
+      +'<details class="lc122-det"><summary class="small">Players in the race: '+nf(en.filter(x=>x.race_at).length)+"</summary><div data-lc155-racelist=\"now\">"+raceList("now")+"</div></details>"+closedHTML()
       +"<h4>Giveaway: e-mail and promo prizes</h4>"+linkRow("Link for your e-mail (marks it as read)",PROD+"/app.html?src=mail&gw=mail#new-year",gw&&c.gw_mail?badge("Open until "+lastDay(c.gw_ends),"ok"):badge("Closed","bad"))
       +'<details class="lc122-det"><summary class="small">Entries: '+nf(en.length)+" · read the e-mail: "+nf(en.filter(x=>x.mail).length)+" · promos: "+nf(en.filter(x=>x.promo||x.url).length)+"</summary>"+(en.length?'<ul class="lc155-en">'+en.map(x=>"<li><b>"+E(x.email)+"</b> "+(x.mail?badge(x.via==="link"?"Read, via the link":"Read","ok"):"")+(x.promo?"<br>"+E(x.promo):"")+(x.url?'<br><a href="'+E(x.url)+'" target="_blank" rel="noopener noreferrer">'+E(x.url)+"</a>":"")+"</li>").join("")+'</ul><button type="button" class="btn btn-ghost btn-sm" data-lc155-csv>'+ic("download")+" Export CSV</button>":'<p class="small muted">Nobody yet.</p>')+"</details>"
       +"<h4>Christmas and campaign links</h4>"+(list("campaign")||'<p class="small muted">None yet. Fill them in below.</p>')
@@ -416,7 +447,7 @@ const LC155=(()=>{
   function hubHTML(){setTimeout(()=>loadHub(false),0);return'<div class="lc155-hub" data-lc155-hub>'+hubInner()+"</div>"}
   let HP=false,HAT=0;
   async function loadHub(force){if(HP||(!force&&H&&Date.now()-HAT<6e4))return;HP=true;try{if(!(S&&S.counts))await load(true);   /* 9.132.2: the counts stand in the messages: never "0 of my own games" because the app was quicker */
-    const r=await rpc("lc155_admin",{});if(r&&r.ok){H=r;HAT=Date.now();HE=""}else HE="The links could not be loaded. Is sql/20261223100000_lc155 live, and are you signed in as the owner?"}finally{HP=false}
+    const r=await rpc("lc155_admin",{});if(r&&r.ok){H=r;HAT=Date.now();HE="";const z=await rpc("lc200_seasons",{});H.seasons=z&&z.ok?z.seasons:[]}else HE="The links could not be loaded. Is sql/20261223100000_lc155 live, and are you signed in as the owner?"}finally{HP=false}
     const b=Q("[data-lc155-hub]");if(b&&!b.contains(D.activeElement)||force&&b)b.innerHTML=hubInner()}
   async function save(p,err){const r=await rpc("lc155_save",{p:p});if(r&&r.ok){say("Saved");await loadHub(true);load(true);return true}const m=r&&r.reason==="bad_url"?"“"+(r.label||"A link")+"”: use an address that starts with https://":"Not saved. Try again.";if(err)err.textContent=m;else say(m,"bad");return false}
   function csv(){const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},R=[["email","read","via","promo","url","joined","site","username","race_start"]].concat((H.entries||[]).filter(x=>!x.team).map(x=>[x.email,x.mail?"yes":"no",x.via||"",x.promo,x.url,x.at,x.site||"",x.name||"",x.race_at||""]));
@@ -441,9 +472,11 @@ const LC155=(()=>{
     if(t.closest("[data-lc155-afpv]")){e.preventDefault();return void openAfter({preview:true})}
     if(t.closest("[data-lc155-hide]")){e.preventDefault();put({hide:Date.now()});return paintCards()}
     if((b=t.closest("[data-lc155-copy]")))return void copy(b.getAttribute("data-lc155-copy"));
+    if((b=t.closest("[data-lc191-mp]"))){b.disabled=true;return void rpc("lc191_managed",{p_on:b.getAttribute("data-lc191-mp")==="true"}).then(async r=>{b.disabled=false;if(!r||!r.ok)return say("That did not save. Try again.");await loadHub(true);say(r.on?"Stripe is the seller of every new sale of Pro, tokens, gifts and Kids.":"You are the seller again.")})}
     if((b=t.closest("[data-lc155-set]"))){b.disabled=true;return void save({[b.getAttribute("data-lc155-set")]:b.getAttribute("data-v")==="true"}).then(()=>{b.disabled=false})}
     if(t.closest("[data-lc155-csv]"))return csv();
-    if(t.closest("[data-lc155-racecheck]"))return void raceCheck();
+    if((b=t.closest("[data-lc155-racecheck]")))return void raceCheck(b.getAttribute("data-lc155-racecheck"));
+    if((b=t.closest("[data-lc155-won]"))){const se=+b.getAttribute("data-season"),em=b.getAttribute("data-lc155-won");b.disabled=true;return void rpc("lc200_won",{p_season:se,p_email:em}).then(r=>{if(!r||!r.ok){b.disabled=false;return say("That did not work. Try again.")}const x=closed().find(q=>q.season===se);if(x)x.entries.forEach(e=>{e.won=e.email===em});const h=Q('[data-lc155-racelist="'+se+'"]');if(h)h.innerHTML=raceList(se)})}
   }
   function onInput(e){const i=e.target;if(!i||!i.matches||!i.matches("[data-lc155-mail]"))return;const b=Q("[data-lc155-typo]",i.closest("[data-lc155-offer]")),s=slip(i.value);if(b){b.hidden=!s;b.innerHTML=s?'Did you mean <button type="button" class="lc155-link" data-lc155-slip="'+E(s)+'">'+E(s)+"</button>?":""}const er=Q("[data-lc155-err]",i.closest("[data-lc155-offer]"));if(er)er.textContent=""}
   /* 9.132.0: a tap on the button that is still off says what is missing (a dead button on a phone says nothing). It lets the tap through (CSS), so the place decides */
@@ -468,11 +501,12 @@ const LC155=(()=>{
       +".lc155-gw form{display:grid;gap:10px;margin-top:12px}.lc155-gw form label:not(.lc99-ok){display:grid;gap:4px;font-size:14px}.lc155-gw input:not([type=checkbox]),.lc155-gw select,.lc155-gw textarea,.lc155-f input,.lc155-f select,.lc155-l input{width:100%;min-width:0;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:10px;font-size:16px}"
       +".lc155-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}.lc155-stats div{background:#0f172a;border-radius:12px;padding:12px}.lc155-stats b{display:block;font-size:26px;line-height:1.1;color:#38bdf8}.lc155-stats small{color:#94a3b8}.lc155-inc{list-style:none;margin:0;padding:0}.lc155-inc a{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #334155;color:inherit;text-decoration:none}.lc155-inc i{color:#38bdf8;margin-top:3px;width:20px;text-align:center}.lc155-inc small{display:block;color:#94a3b8}.lc155-num{font-style:normal;color:#38bdf8;font-weight:700}"
       +".lc155-cards{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 14px}.lc155-mini{display:grid;gap:4px;padding:12px 40px 12px 14px;border-radius:14px;background:#1e293b;border:1px solid #38bdf8;color:inherit;text-decoration:none}.lc155-mini.is-gw{border-color:#fbbf24}.lc155-mini small{color:#94a3b8}.lc155-x{position:absolute;right:0;top:0;width:44px;height:44px;background:none;border:0;color:#94a3b8;font-size:20px}"
+      +".lc155-fair{margin:2px 0 10px;font-size:14px;color:#cbd5e1}.lc155-fair i{color:#38bdf8;margin-right:4px}.lc155-why{display:grid;gap:6px;margin:8px 0}.lc155-why textarea{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:10px;padding:10px;font-size:16px}"
       +".lc155-dm{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:10px;font-size:14px;margin:8px 0}.lc155-af{display:grid;gap:12px}.lc155-af form{display:grid;gap:12px}.lc155-af label:not(.lc99-ok){display:grid;gap:4px}.lc155-af textarea{background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:10px;font-size:16px}.lc155-stars{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.lc155-stars legend{margin-bottom:6px}.lc155-stars label{display:block!important}.lc155-stars input{position:absolute;opacity:0}.lc155-stars span{display:grid;place-items:center;width:46px;height:46px;border-radius:10px;border:1px solid #475569;background:#0f172a;font-weight:700;cursor:pointer}.lc155-stars input:checked+span{background:#38bdf8;color:#0f172a}.lc155-stars input:focus-visible+span{outline:2px solid #fff}.lc155-quiet,.lc155-link{background:none;border:0;color:#94a3b8;text-decoration:underline;min-height:44px;cursor:pointer}.lc155-link{min-height:0;padding:0;color:#38bdf8}.lc155-sub{padding:12px 0;border-top:1px solid #334155}.lc155-sure{background:#0f172a;border-radius:10px;padding:12px;margin-top:10px}.lc155-mcard{display:grid;gap:6px;margin:0 0 14px}.lc155-hub h4{margin:16px 0 6px}.lc155-l{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:8px 0;border-top:1px solid #334155}.lc155-l>div{flex:1 1 260px;min-width:0}.lc155-l input{margin-top:4px;font-size:13px;padding:8px}.lc155-b{font-style:normal;font-size:12px;border-radius:999px;padding:1px 8px;background:#334155}.lc155-b.is-ok{background:#14532d;color:#bbf7d0}.lc155-b.is-bad{background:#7f1d1d;color:#fecaca}.lc155-b.is-mid{background:#713f12;color:#fde68a}.lc155-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.lc155-f>*{flex:1 1 140px}.lc155-en{margin:8px 0;padding-left:18px;overflow-wrap:anywhere}";
     D.head.appendChild(s)}
   function init(){
-    try{css();if(typeof MOUNT!=="undefined")MOUNT["new-year"]=v=>{mount(v);return()=>{}};if(typeof DOC_TITLES!=="undefined")DOC_TITLES["new-year"]="New Year offer";
-      try{const lv=LC26.levels,o=lv.minLevel;lv.minLevel=r=>r==="new-year"?1:o(r)}catch(e){}
+    try{css();if(typeof MOUNT!=="undefined")Object.keys(PAGES).forEach(k=>{MOUNT[k]=v=>{mount(v,k);return()=>{}}});if(typeof DOC_TITLES!=="undefined"){DOC_TITLES["new-year"]="New Year offer";DOC_TITLES.race="Elo race"}
+      try{const lv=LC26.levels,o=lv.minLevel;lv.minLevel=r=>PAGES[r]?1:o(r)}catch(e){}
       /* every Pro feature opens during this offer's free days too (LC111 holds the deepest levels back in the plain trial) */
       try{const A=window.__lcAccess,h=A&&A.trialHold;if(h)A.trialHold=function(){return st().claimed||(S&&S.after)?false:h.apply(A,arguments)}}catch(e){}
       /* 9.124.1: someone new who came for the offer (or comes back from Stripe) gets that page: the first-run questions and the DM start wait for their next visit */
@@ -489,6 +523,6 @@ const LC155=(()=>{
   function watch(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(MT||["upgrades","home","community","account"].indexOf(route())<0||(Q("[data-lc155-cards]",v)&&Q("[data-lc155-mcard]",v)))return;MT=setTimeout(()=>{MT=0;try{if(S){paintCards();paintManage()}}catch(e){}},250)});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){watch();try{if(["upgrades","home","community","account"].indexOf(route())>=0)setTimeout(()=>load().then(()=>{paintCards();paintManage()}).catch(()=>{}),500);if(CALM.test(route()))setTimeout(checkAfter,6000)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,savedHTML:savedHTML,paidNow:paidNow,cancelTo:cancelTo,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
+  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,savedHTML:savedHTML,paidNow:paidNow,cancelTo:cancelTo,paused:paused,fairPrice:fairPrice,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
 })();
 /*@@end lc155*/

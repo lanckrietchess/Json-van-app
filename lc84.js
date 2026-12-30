@@ -44,7 +44,7 @@ const LC84=(()=>{
     {id:"bot",label:"Test your framework against a bot",grp:"learn",href:"#bot",routes:["bot"],help:["bot"],ex:true,note:"Play Stockfish at your level and think before you move."},
     {id:"community",label:"Community",grp:"social",href:"#community",routes:["community"],help:["community"],note:"Posts, wins and questions."},
     {id:"friends",label:"Friends",grp:"social",href:"#friends",routes:["friends"],help:["friends","account"],note:"Follow each other’s progress."},
-    {id:"giveaway",label:"Win 3 months of Pro",grp:"social",href:"#new-year",routes:["new-year","giveaway"],help:["giveaway"],when:()=>{try{return LC155.race().on}catch(e){return false}},note:"The most Elo gained wins the giveaway. Free to join."},
+    {id:"giveaway",label:"Elo race",grp:"social",href:"#race",routes:["race","giveaway"],help:["giveaway"],when:()=>{try{return LC155.race().on}catch(e){return false}},note:"The most Elo gained wins Pro. Free to join."},
     {id:"coach-chat",label:"Coach Kyenzo",grp:"social",href:"#coach-chat",routes:["coach-chat"],help:["coach-chat"],when:()=>has("coach-chat"),note:"Direct messages with Kyenzo."}
   ];
   const tour=()=>TOUR.filter(t=>!t.when||t.when());
@@ -145,7 +145,7 @@ const LC84=(()=>{
   function graduate(){
     put({step:"done",doneAt:Date.now()});
     const x=Q("#lc84-strip");if(x)x.remove();clearPulse();
-    levelSheet("Student road","You finished the Lanckriet Student road","Every part of the app is yours now. From here it is simple: Trim your games, train the leak it finds, and repeat. Your normal quests continue on the quest board.",'<a class="btn btn-primary" href="#quests" data-lc84-close>Open my quests</a>');
+    levelSheet("Student road","You finished the Lanckriet Student road","Every part of the app is yours now. From here it is simple: Review your games, train the leak it finds, and repeat. Your normal quests continue on the quest board.",'<a class="btn btn-primary" href="#quests" data-lc84-close>Open my quests</a>');
   }
 
   /* ---------- the one strip ---------- */

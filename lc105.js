@@ -25,10 +25,11 @@ const LC105=(()=>{
   const course=name=>(DATA&&DATA.courses||[]).find(c=>c.group===name)||null;
   const title=id=>{const t=DATA&&DATA.titles&&DATA.titles[id];if(t)return t;try{const all=(CONTENT.courses.middlegame||[]).concat(CONTENT.courses.endgame||[]);const x=all.find(l=>l.id===id);return x?x.title:id}catch(e){return id}};
   const lvlOf=id=>{try{const all=(CONTENT.courses.middlegame||[]).concat(CONTENT.courses.endgame||[]);const x=all.find(l=>l.id===id);return x?Levels.of(x):0}catch(e){return 0}};
-  /* the player's openings: their White choice (LC104) and both Black courses */
+  /* the player's openings: what LC104 says they play */
   function mine(){
     let w=["Colle-Koltanowski"];try{if(typeof LC104!=="undefined")w=LC104.groups().filter(g=>COURSES.indexOf(g)>=0)}catch(e){}
-    return w.concat(["Caro-Kann","Semi-Slav"]);
+    let b=["Caro-Kann","Semi-Slav"];try{if(typeof LC104!=="undefined")b=LC104.blackGroups().filter(g=>COURSES.indexOf(g)>=0)}catch(e){}   /* the small courses have no plan of their own yet */
+    return w.concat(b);
   }
   function rowHTML(x,kind){
     const lv=lvlOf(x.id);
@@ -93,6 +94,7 @@ const LC105=(()=>{
     const find=()=>QA("#view button, #view a, #view h3, #view h4, #view .card, #view li").filter(el=>(el.textContent||"").trim().indexOf(f.title)===0)[0];
     for(let i=0;i<25;i++){
       let el=find();
+      if(!el&&i===1){const b=Q("#theory-root .back-bar button");if(b)b.click()}   /* 9.138.0: another exercise was still open on this page: the link to a lesson showed that one */
       if(!el&&i===2&&f.lvl){const t=Q('#view [data-eg-tab="'+f.lvl+'"], #view [data-mg-tab="'+f.lvl+'"], #view [data-tab="'+f.lvl+'"]');if(t)t.click()}
       if(el){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--accent)";el.style.outlineOffset="3px";setTimeout(()=>{el.style.outline=""},4000);return}
       await new Promise(r=>setTimeout(r,160));

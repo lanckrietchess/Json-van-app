@@ -40,15 +40,18 @@ def reach(path, pos, tree=None, side='w'):
             try: b.push_san(k['m'])
             except Exception: break
             node = k; continue
-        p *= min(1.0, sum(share(b, k['m'], pos) for k in kids))
+        if (pos.get(key(b), {}).get('l') or {}).get('n'): p *= min(1.0, sum(share(b, k['m'], pos) for k in kids))   # a position nobody asked Lichess about (the small courses): the path decides
         break
     return p
+
+# 1.f4 was never asked in the explorer: the share of each answer in the 208 games the course was made from (d5 84, e6 / c5 / d6 50, Nc6 17, Nf6 14, e5 12)
+GAMES = {'bird-d5-nf3': .404, 'bird-other': .24, 'bird-nc6-nf3': .082, 'bird-nf6-nf3': .067, 'bird-e5-fxe5': .058}
 
 def choose(content, pop, top=3):
     pos = pop.get('pos', {}); out = {}
     groups = [g['name'] for g in content.get('lists', {}).get('groups', []) if 'model games' not in g['name'].lower()]
     for g in groups:
-        rows = [(t['id'], reach(t.get('path', ''), pos, t.get('tree'), t.get('side', 'w')), i) for i, t in enumerate(content.get('trees', [])) if t.get('group') == g and any(l.get('k', 0) >= 2 for l in t.get('levels', []))]
+        rows = [(t['id'], GAMES.get(t['id']) or reach(t.get('path', ''), pos, t.get('tree'), t.get('side', 'w')), i) for i, t in enumerate(content.get('trees', [])) if t.get('group') == g and any(l.get('k', 0) >= 2 for l in t.get('levels', []))]
         if not rows: continue
         rows.sort(key=lambda r: (-r[1], r[2]))
         out[g] = [{'id': r[0], 'reach': round(r[1], 6)} for r in rows[:top]]

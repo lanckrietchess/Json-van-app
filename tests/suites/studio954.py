@@ -6,7 +6,7 @@ OWNER = "localStorage.setItem('lc26-auth', JSON.stringify({ access_token: 'x', r
 _SR = "(() => { const h = [...document.querySelectorAll('*')].find(e => e.shadowRoot && e.shadowRoot.getElementById('stage')); return h ? h.shadowRoot : null; })()"
 def st(pg, js): return pg.evaluate("(async () => { const R = " + _SR + "; if (!R) return 'no studio'; " + js + " })()")
 HIDE = "(k, n) => { const el = document.querySelectorAll('#lc79-ed ' + k)[n]; const r = el.getBoundingClientRect(), o = {bubbles: true, clientX: r.left + 4, clientY: r.top + 4, pointerId: 1}; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); document.querySelector('#lc79-ed [data-a=hideit]').click(); }"
-FORK = 'r5k1/pp3ppp/2q5/3N4/8/8/PPP2PPP/2KR3R w - - 0 1'
+FORK = 'r5k1/pp3ppp/2q5/3N4/8/6Q1/PPP2PPP/2KR3R w - - 0 1'   # queens on both sides: without them opposite castling is no alarm (9.138.0)
 with sync_playwright() as p:
     br = p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
     # 1. puzzle truth and Instant Train
@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:8765/version.json'); pg.evaluate(OWNER)
     pg.goto(APP + '#endgame'); pg.wait_for_timeout(4500); pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())")
     out('truth fork [board alarms, alarms the line uses, motif, action step]', pg.evaluate("(() => { const P = {fen: '%s', solution: ['d5e7','g8f8','e7c6'], side: 'w', themes: ['fork']}; const t = LC64.truth(P); return [LC61.detect(P.fen, 'w').map(a => a.id), t.al.map(a => a.id), t.sf.motif, t.step]; })()" % FORK))
-    out('truth storm [pawn push at their king keeps the alarm]', pg.evaluate("LC61.relevant('2kr3r/ppp2ppp/8/8/8/8/PPP2PPP/R4RK1 b - - 0 1', 'b', ['g7g5'], []).map(a => a.id)"))
+    out('truth storm [pawn push at their king keeps the alarm]', pg.evaluate("LC61.relevant('2kr3r/pppq1ppp/8/8/8/8/PPPQ1PPP/R4RK1 b - - 0 1', 'b', ['g7g5'], []).map(a => a.id)"))
     out('truth move facts [correct move text]', pg.evaluate("truthLine('%s', {from: 'd5', to: 'e7'}, 'w')" % FORK))
     out('instant train endgame [buttons, opens]', pg.evaluate("(() => { const b = document.querySelector('.rm-chap .rm-instant'); const n = document.querySelectorAll('.rm-chap .rm-instant').length; b.click(); return new Promise(r => setTimeout(() => r([n > 0, !!document.querySelector('#egp-panel, .st-title')]), 1200)); })()"))
     pg.goto(APP + '#openings'); pg.wait_for_timeout(3500)

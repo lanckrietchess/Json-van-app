@@ -90,7 +90,7 @@ const LC82=(()=>{
   }
   async function mountPage(view){
     /* 9.125.0: an old link to the ended giveaway shows the one that runs now first */
-    if(over()){const n=()=>{const r=race();return r?'<div class="panel pad"><p class="lc82-step">Running now</p><h2>Most Elo gained wins 3 extra months of Pro</h2><p>The New Year Elo race runs until '+esc(r.last)+'. Your rated rapid or blitz games count from the moment you join. Free.</p><div class="btn-row"><a class="btn btn-primary" href="#new-year">Join the Elo race</a></div></div>':""};
+    if(over()){const n=()=>{const r=race();return r?'<div class="panel pad"><p class="lc82-step">Running now</p><h2>Most Elo gained wins '+esc(r.prize||"Pro")+'</h2><p>The Elo race runs until '+esc(r.last)+'. Your rated rapid or blitz games count from the moment you join. Free.</p><div class="btn-row"><a class="btn btn-primary" href="#race">Join the Elo race</a></div></div>':""};
       view.innerHTML='<div class="lc82 lc82-page"><h1>The Release Giveaway has ended</h1><p class="lead">It ran until '+esc(until())+'. Thank you to everyone who joined.</p><div data-lc82-race>'+n()+'</div><div data-lc82-body><p class="small muted">Loading…</p></div></div>';
       try{LC155.load().then(()=>{const h=Q("[data-lc82-race]");if(h)h.innerHTML=n()}).catch(()=>{})}catch(e){}
       await load();paint();return}
@@ -125,7 +125,7 @@ const LC82=(()=>{
       +'<p class="small muted">'+esc(SITE[e.site]||"")+' · '+esc(e.uname)+' · last read '+esc(when(e.last_at))+'</p>'
       +'<label class="lc82-sw"><input type="checkbox" data-lc82-pub'+(e.show_public?" checked":"")+'><span><b>Show my first name and gain on the public board</b><small>App and website. Never your e-mail or username.</small></span></label>'
       +'<label class="field lc82-fn"'+(e.show_public?"":" hidden")+'><span class="field-label">First name on the board</span><input class="input" data-lc82-first maxlength="24" value="'+esc(ST.first_name||"")+'" autocomplete="given-name"></label>'
-      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc82="refresh"'+(g.running?"":" disabled")+'>Refresh my rating</button><button type="button" class="btn btn-ghost" data-lc82="savepub">Save</button><a class="btn btn-ghost" href="#trim">Trim a game</a></div>';
+      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc82="refresh"'+(g.running?"":" disabled")+'>Refresh my rating</button><button type="button" class="btn btn-ghost" data-lc82="savepub">Save</button><a class="btn btn-ghost" href="#trim">Review a game</a></div>';
     if(!ST.linked)return'<p class="lc82-step">Step 2 of 3</p><h3>Link your chess account</h3><p>We read your public Rapid rating. Pick the site you play Rapid on most.</p>'
       +'<form class="lc82-link" data-lc82-link><label class="field"><span class="field-label">Site</span><select class="input" name="site"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option></select></label>'
       +'<label class="field"><span class="field-label">Username</span><input class="input" name="u" maxlength="30" autocomplete="username" required></label><button type="submit" class="btn btn-primary">Link and read my rating</button></form><p class="small" data-lc82-msg role="status" aria-live="polite"></p>';

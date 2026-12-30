@@ -26,7 +26,8 @@ def _open(br, route_='endgame', with_audio=True):
 with sync_playwright() as p:
     br = p.chromium.launch()
     c, pg, hits = _open(br)
-    pg.evaluate("document.querySelector('[data-eg-open$=\"|learn\"]').click()"); pg.wait_for_selector('.lc60-say', timeout=10000); pg.wait_for_timeout(600)
+    pg.evaluate("document.querySelector('[data-eg-open$=\"|learn\"]').click()"); pg.wait_for_timeout(500); pg.evaluate("document.querySelectorAll('.egx-fold').forEach(d => { d.open = true; })")   # 9.138.0: in a new lesson the explanation opens after your own try
+    pg.wait_for_selector('.lc60-say', timeout=10000); pg.wait_for_timeout(600)
     n = pg.evaluate("document.querySelectorAll('.lc60-say').length"); bar = pg.evaluate("[!!document.querySelector('.lc60-bar .lc60-all'), document.querySelector('.lc60-stop').hidden]")
     out('endgame lesson [speaker buttons on the voiced paragraphs, "Listen to this lesson" bar, Stop hidden, index read once]', [n >= 3, bar, hits['index']])
     big = pg.evaluate("(() => { const b = document.querySelector('.lc60-say'); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [Math.round(r.width) >= 28, e === b || b.contains(e)]; })()")

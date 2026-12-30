@@ -161,13 +161,12 @@ with sync_playwright() as p:
 
     # ---------- R: the tour ring ----------
     c, pg = fresh(br, 'ring', APP + '#home', '', 1280, 900, 3500)
-    pg.evaluate("(() => { try { LC132.start('dm', 'manual', 'app') } catch (e) {} })()"); pg.wait_for_timeout(1200)
-    # the first stop can be shorter than the window: something under it, so that the page can scroll
-    pg.evaluate("(() => { const d = document.createElement('div'); d.id = 't-target'; d.style.cssText = 'height:200px;margin:900px 0;background:#334'; document.querySelector('#view').appendChild(d); })()")
-    r1 = pg.evaluate("(() => { const r = document.querySelector('.lc132-ring'); return r ? r.style.cssText : '' })()")
-    pg.evaluate("scrollBy(0, 120)"); pg.wait_for_timeout(250)
-    r2 = pg.evaluate("(() => { const r = document.querySelector('.lc132-ring'); return r ? r.style.cssText : '' })()")
-    out('R1 the tour ring [follows the page without a lag]', [bool(r1), 'transition: none' in r1, r1 != r2 or not r1])
+    pg.evaluate("(() => { try { LC132.start('dm', 'manual', 'app') } catch (e) {} })()"); pg.wait_for_timeout(1600)
+    # room to scroll (the first stop's page fits on one screen), then the ring must stand on its element before and after
+    pg.evaluate("(() => { const d = document.createElement('div'); d.style.cssText = 'height:1400px'; document.body.appendChild(d); })()"); pg.wait_for_timeout(150)
+    ON = "(() => { const r = document.querySelector('.lc132-ring'), t = document.querySelector('[data-lc96-intro]') || document.querySelector('.lc96'); if (!r || !t) return null; const b = t.getBoundingClientRect(); return [r.style.cssText, Math.abs(parseFloat(r.style.top) + 6 - Math.max(b.top, 6)) <= 1, parseFloat(r.style.height) > 200] })()"
+    r1 = pg.evaluate(ON); pg.evaluate("scrollBy(0, 60)"); pg.wait_for_timeout(250); r2 = pg.evaluate(ON)
+    out('R1 the tour ring [follows the page without a lag]', [bool(r1), 'transition: none' in (r1 or [''])[0], bool(r1 and r2) and r1[0] != r2[0] and r1[1:] == [True, True] and r2[1:] == [True, True]])
     c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]

@@ -92,6 +92,7 @@ const LC162=(()=>{
     const v=T&&T.view;if(!v)return;const a=D.createElement("button");a.type="button";a.hidden=true;a.setAttribute("data-act","goto");a.setAttribute("data-i",String(i));v.appendChild(a);a.click();a.remove();
   }
   function arrows(it){try{T.board.setArrows([{from:it.from,to:it.to,kind:"bad"}].concat(it.best?[{from:it.best.slice(0,2),to:it.best.slice(2,4),kind:"good"}]:[]))}catch(e){}}
+  const clockLine=(A,i)=>{try{return LC192.lineHTML(A.raw,A.fens[i])}catch(e){return""}};   /* 9.138.0: how long they thought (the game text as it was loaded) */
   function walk(i){
     const A=T&&T.A;if(!A||!A.review||owns())return;const it=A.review.items[i],L=mistakes(A.review.items,A.user),k=L.findIndex(x=>x.i===i);
     if(!it||it.color!==A.user||!it.best)return;
@@ -100,7 +101,7 @@ const LC162=(()=>{
     b.innerHTML='<div class="lc162-top"><p class="lc162-k">'+(k>=0?(n>1?"Mistake "+(k+1)+" of "+n:"Your mistake"):"A small inaccuracy")+(it.phase?" · "+E(it.phase):"")+"</p>"
       +(n>1&&k>=0?'<span class="lc162-nav"><button type="button" data-lc162="go" data-n="'+(k>0?L[k-1].i:"")+'"'+(k>0?"":" disabled")+' aria-label="Previous mistake">‹</button><button type="button" data-lc162="go" data-n="'+(last?"":L[k+1].i)+'"'+(last?" disabled":"")+' aria-label="Next mistake">›</button></span>':"")+"</div>"
       +(c&&typeof LC158!=="undefined"?LC158.bar(c.diag,{fen:A.fens[i],flip:A.user==="b",played:{from:it.from,to:it.to,promotion:(A.moves[i]||{}).promotion||""}}):"")   /* right under the board: the lines play on it */
-      +(c?LC145.concreteHTML(c,{}):"<p>"+E(it.text||"")+"</p>")
+      +(c?LC145.concreteHTML(c,{}):"<p>"+E(it.text||"")+"</p>")+clockLine(A,i)
       +(c&&c.rule?'<p class="lc162-rule"><b>For your next game:</b> '+E(c.rule)+"</p>":"")
       +'<div class="btn-row">'+(k>=0&&!last?'<button type="button" class="btn btn-primary" data-lc162="go" data-n="'+L[k+1].i+'">Next mistake</button>':k>=0?'<button type="button" class="btn btn-primary" data-lc162="fix" data-ids="'+ids+'">'+(n>1?"Now fix them on the board":"Now fix it on the board")+"</button>":"")
       +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>'+(last?nowHTML(it):"");

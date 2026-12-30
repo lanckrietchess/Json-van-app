@@ -19,12 +19,13 @@
     try{const map=Store.get("lc61-al",{})||{};if(p&&map[p.id]&&A[map[p.id]])id=map[p.id]}catch(e){}
     if(!id&&p){id=Object.keys(A).filter(k=>k!=="loose"&&A[k].letter===p.cat)[0]||""}
     if(!id)id="tension";
-    return{id:id,label:A[id].label,point:p?String(p.text||""):""};
+    const pt=p?String(p.text||""):"";return{id:id,label:A[id].label,point:pt,letter:/endgame/i.test(pt)?"E":p&&/^[MSPCT]$/.test(p.cat)?p.cat:"P"};
   }
+  const why=t=>{try{return LC201.why(t.letter)}catch(e){return""}};
   /* called by the bot before every bot move: {solid:true} = no random slips, {err:true} = play the subtle slip now */
   function sparTurn(fen,studentSide,plies){
     if(mode!=="spar"||!target)return null;
-    const out={solid:true};
+    const out={solid:true,letter:target.letter};                      /* 9.138.0: LC201 picks human moves that ask this question */
     if(errAt)return out;
     if(plies<8)return out;                                           /* never in the first moves: the game must be solid and equal first */
     let al=[];try{al=LC61.detect(fen,studentSide)}catch(e){}
@@ -53,7 +54,7 @@
       return true;
     }
     const ok=await LC118.gate("wc"+Date.now().toString(36),{kind:"bot",title:"Weakness Challenger",
-      what:"A full game against a bot that targets your weakness"+(t.point?" “"+t.point+"”":"")+": it plays solid chess until your alarm “"+t.label+"” is on the board, then gives you exactly one chance. Do you punish it?",
+      what:"A full game against a bot that plays like a person and looks for your weak spot"+(t.point?", “"+t.point+"”":"")+". "+why(t)+" And when your alarm “"+t.label+"” is on the board, it gives you one chance.",
       cost:"One Weakness Challenger game costs 1 token.",yes:"Start the Challenger · 1 token",alt:"Play a normal bot game (free)",ok:"The Weakness Challenger is on."});
     if(ok==="alt"){start("plain");return false}
     return ok===true;
@@ -72,7 +73,7 @@
     let c=Q("[data-lc63-modes]");
     const t=topAlarm();
     const html='<div class="lc63-row"><button type="button" class="btn btn-primary" data-lc63="plain">Normal bot game · Free</button><button type="button" class="btn btn-gold" data-lc63="spar">Weakness Challenger · 1 token</button></div>'
-      +'<details class="lc63-why"'+(window.innerWidth>=960?" open":"")+'><summary>What is the Weakness Challenger?</summary><p class="small muted">A normal game against the bot is free and unlimited. The Weakness Challenger targets '+(t.point?'your top Working Point “'+esc(t.point)+'”':'your detected weaknesses')+': a solid game until “'+esc(t.label)+'” is on the board, then one chance to punish it. 1 token per game, checked before it starts.'+(mode==="spar"?' <b>Active now.</b>':'')+'</p></details>';
+      +'<details class="lc63-why"'+(window.innerWidth>=960?" open":"")+'><summary>How does this bot play?</summary><p class="small muted">Up to 1900 it plays like a person of the rating you pick: it learned from millions of games between real players of that level, so it also makes their mistakes. A normal game is free and unlimited. The Weakness Challenger targets '+(t.point?'your top Working Point “'+esc(t.point)+'”':'your detected weaknesses')+'. '+esc(why(t))+' When “'+esc(t.label)+'” is on the board, you get one chance to punish it. 1 token per game, checked before it starts.'+(mode==="spar"?' <b>Active now.</b>':'')+'</p></details>';
     if(c&&c.parentNode!==bt){c.remove();c=null}
     if(!c){c=document.createElement("section");c.className="panel pad lc63-modes";c.setAttribute("data-lc63-modes","");const ref=bt.firstElementChild;if(ref)ref.insertAdjacentElement("afterend",c);else bt.appendChild(c)}
     if(c.__h!==html){c.__h=html;c.innerHTML=html}   /* compared as text: an opened explanation stays open, and no repaint loop */
@@ -86,7 +87,7 @@
     document.head.appendChild(s);
   }
   let timer=0;
-  function afterRender(){clearTimeout(timer);timer=setTimeout(()=>{try{paint()}catch(e){}},500)}
+  function afterRender(){clearTimeout(timer);timer=setTimeout(()=>{try{paint();if(route()==="bot"&&typeof LC201!=="undefined"){const L=Q("[data-bt-sel=level]");LC201.warm(LC201.levelOf(L&&L.selectedOptions[0]?{label:L.selectedOptions[0].textContent}:null))}}catch(e){}},500)}
   function init(){
     css();
     let deb=0;new MutationObserver(()=>{clearTimeout(deb);deb=setTimeout(()=>{try{paint()}catch(e){}},300)}).observe(document.body,{childList:true,subtree:true});

@@ -100,7 +100,7 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'free', APP + '#openings')
     pg.wait_for_timeout(1500)
     out('F1 free chapters [groups, 3 each, from the data file]', pg.evaluate("""(async () => { const d = await (await fetch('/data/freemium.json')).json(); const f = LC124._t.freeTrees(d, Trees.all());
-      const have = new Set(Trees.all().map(t => t.id)); return [Object.keys(f).sort(), Object.values(f).every(x => x.length === 3), Object.keys(d.groups).every(g => JSON.stringify(f[g]) === JSON.stringify(d.groups[g].filter(id => have.has(id)).slice(0, 3))), Object.values(f).flat().every(id => have.has(id))]; })()"""))
+      const have = new Set(Trees.all().map(t => t.id)); return [Object.keys(f).sort(), Object.keys(f).every(g => f[g].length === Math.min(3, d.groups[g].length)), Object.keys(d.groups).every(g => JSON.stringify(f[g]) === JSON.stringify(d.groups[g].filter(id => have.has(id)).slice(0, 3))), Object.values(f).flat().every(id => have.has(id))]; })()"""))
     out('F2 Levels.open for a free player [free chapter Advanced, free chapter Master, other chapter Beginner+, other chapter Level 1]', pg.evaluate("""(() => { const f = LC124._t.freeTrees(LC124._t.data(), Trees.all()); const free = new Set(Object.values(f).flat());
       const ls = Trees.lines().filter(l => !/model games/i.test(l.group || '')); const a = ls.find(l => free.has(l.tree) && +l.lvl === 4), m = ls.find(l => free.has(l.tree) && +l.lvl === 5), o = ls.find(l => !free.has(l.tree) && +l.lvl === 3 && l.id !== LC124.today()?.id), o1 = ls.find(l => !free.has(l.tree) && +l.lvl === 1);
       return [!!a && Levels.open(a), !!m && Levels.open(m), !!o && Levels.open(o), !!o1 && Levels.open(o1)]; })()"""))
