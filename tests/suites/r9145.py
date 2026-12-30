@@ -10,6 +10,7 @@ ADMIN9 = {'ok': True, 'days': 30, 'rows': [{'src': 'all', 'opened': 40, 'score':
   'why': {'think': 12, 'time': 9, 'other': 3}, 'words': [{'id': 17, 'token': 'TOKwords0001', 'who': 'Bob', 'handle': 'bob.chess', 'reach': '', 'src': 'ig', 'words': 'I tilt after a loss', 'at': '2026-12-30T10:00:00Z', 'score': 3, 'answered': False}],
   'last': [{'id': 18, 'token': 'TOKlast00001', 'who': 'Priya', 'handle': '', 'src': 'ig', 'at': '2026-12-30T11:00:00Z', 'score': 4, 'goal': 7, 'struggle': 'think', 'kind': 'think', 'done': True, 'result': '3 of 3, first try', 'answer': 'yes', 'offer': True, 'pay': True, 'back': False, 'review': False, 'paid': True}]}
 ago9 = lambda d: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - d * 86400))
+MO9 = {'span': {'kind': 'month', 'start': ago9(21), 'end': ago9(-9), 'first': True}, 'goal': 'blunder', 'done': {'1a': '2026-12-10'}, 'base': None, 'cur': None}; AF9 = {'v': None}
 def sbx(r):
     u = r.request.url.split('?')[0]; fn = u.split('/')[-1]
     if r.request.method != 'OPTIONS':
@@ -18,12 +19,14 @@ def sbx(r):
         if fn.startswith('lc203_') or fn in ('lc129_say', 'lc129_owner_say') or (fn == 'lc129_thread' and ST['thread']): CALLS.append([fn, a])
         if fn == 'lc203_put': b = a.get('p') or {}; ST['tok'] = ST.get('tok') or bool(b.get('struggle')); return Q(r, {'ok': True, 'id': 'st-1', 'token': ST['token'] if ST['tok'] else None, 'name': '', 'kind': ST['kind'] if b.get('words') else ''})
         if fn == 'lc73_link_open': return Q(r, {'ok': True, 'dest': '/', 'fill': 'any', 'fill_dest': 'review', 'platform': 'instagram'})
-        if fn == 'lc174_get': return Q(r, {'ok': True, 'span': {'kind': 'month', 'start': ago9(21), 'end': ago9(-9), 'first': True}, 'goal': 'blunder', 'done': {'1a': '2026-12-10'}, 'base': None, 'cur': None})
+        if fn == 'lc174_get': return Q(r, dict(MO9, ok=True))
+        if fn == 'lc155_follow': return Q(r, {'ok': True})
         if fn == 'lc203_admin': return Q(r, ADMIN9)
         if fn == 'lc129_owner_say': return Q(r, {'ok': True, 'to': 'guest'})
         if fn == 'lc203_mine': return Q(r, {'ok': True, 'first': ST['mine'], 'marks': ST['marks']})
         if fn == 'lc203_mark': ST['marks'] = [{'day': '2027-01-20', 'score': a.get('p_score')}]; return Q(r, {'ok': True, 'first': ST['mine'], 'marks': ST['marks']})
         if fn == 'lc129_thread' and ST['thread']: return Q(r, {'ok': True, 'claimed': False, 'messages': ST['thread']})
+        if fn == 'lc155_state' and AF9['v']: return Q(r, {'ok': True, 'now': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'signed_in': True, 'after': AF9['v'], 'founding_left': 97, 'offer': dict(offer(), why='used'), 'counts': {'games': 6208, 'positions': 24998, 'mg_games': 5078, 'eg_games': 575, 'op_games': 2992}, 'extra': [], 'gw': {'on': False}})
         if fn == 'lc155_state' and '/rpc/' in u and (not ST['ny'] or ST['fair']):
             o = dict(offer()); f = ST['fair']
             if not ST['ny']: o.update(newyear=False, first_cents=1999)
@@ -136,6 +139,16 @@ with sync_playwright() as p:
     out('M2b as much room on the right as on the left', pg.evaluate("(r => [Math.round(r.left), Math.round(innerWidth - r.right)])(document.querySelector('[data-lc203-month]').getBoundingClientRect())")); pg.screenshot(path=SHOTS + '/r9145-month.png'); out('M3 and in the step to the year', pg.evaluate("[/a <b>4<\/b> on .*, and a <b>6<\/b> now/.test(LC203.line()), /Your own goal is a 7/.test(LC203.line())]")); c.close()
     ST['mine'] = {'score': 6, 'goal': 8, 'struggle': 'think', 'at': ago9(21)}; ST['marks'] = [{'day': ago9(1)[:10], 'score': 5}]; c, pg = page(br, 'M4', ls=ME9); pg.goto(APP + '?lc140=0#my-month', wait_until='commit'); pg.wait_for_selector('[data-lc203-month]:not([hidden])', timeout=40000); pg.wait_for_timeout(400); a = pg.inner_text('[data-lc203-month]')
     out('M4 a number that went down is met with a question, and never used to sell [the words, no year]', ["What's missing" in a.replace('\u2019', "'"), pg.locator('[data-lc203-month] [data-lc174-year]').count(), pg.evaluate("LC203.line()")]); c.close()
+    # ================= Y. from the month to the year, on a phone that came through his link =================
+    ST['mine'] = {'score': 4, 'goal': 7, 'struggle': 'openings', 'at': ago9(28)}; ST['marks'] = [{'day': ago9(3)[:10], 'score': 6}]; MO9.update(span={'kind': 'month', 'start': ago9(28), 'end': ago9(-2), 'first': True}, goal='opening', done={'1a': 'x', '1b': 'x'}, base={'n': 20, 'err': 4.1, 'acc': 71, 'elo': 1040}, cur={'n': 19, 'err': 3.2, 'acc': 75, 'elo': 1068}); FLIP.update(signed=True, offer='used', paid=True)
+    AF9['v'] = {'can_year': True, 'in_trial': False, 'due': True, 'month_ends': ago9(-2), 'choice': None}; ROAD9 = dict(ME9, **{'lc126-inv': _json.dumps({'t': 'TOKstart0001', 'at': int(time.time() * 1000) - 28 * 86400000, 'done': 1, 'result': 'ok'}), 'lc19-sw': _json.dumps({'on': False, 'level': 5, 'done': True}), 'lc90-seen': '1'})
+    c, pg = page(br, 'Y', ls=ROAD9); pg.goto(APP + '#home', wait_until='commit'); pg.wait_for_selector('.lc155-sheet [data-lc174-rep]', timeout=30000); pg.wait_for_timeout(500); a = pg.inner_text('.lc155-sheet'); pg.click('.lc155-sheet [data-lc155-af=report]'); pg.wait_for_selector('.lc155-sheet [data-lc155-fb]'); pg.click('.lc155-sheet [data-lc155-af=skip]'); pg.wait_for_timeout(500); b = pg.inner_text('.lc155-sheet').replace('\u2019', "'")
+    out('Y1 two days before the month ends it opens by itself [what the month did, her own number, what a year costs, sideways scroll]', ['Look what one month did' in a and '3.2' in a, "You gave your chess a 4 on" in b and "and a 6 now. Your own goal is a 7: that's what the year is for" in b, 'A year costs about as much as 5 months. You get twelve, and you save €268.50' in b, pg.evaluate(OVER)]); c.close()
+    AF9['v']['due'] = False; c, pg = page(br, 'Y2', ls=ROAD9); pg.goto(APP + '#my-month', wait_until='commit'); pg.wait_for_selector('[data-lc203-month] [data-lc174-year]', timeout=30000); pg.wait_for_timeout(400)
+    out('Y2 and on the page of the month, also when it is the first page of the day [her number with the way to the year, the end of the month too]', [pg.inner_text('[data-lc203-month] h2'), pg.locator('[data-lc174-end] [data-lc174-year]').count()]); c.close()
+    MO9.update(span={'kind': 'month', 'start': ago9(.01), 'end': ago9(-31), 'first': True}, goal='', done={}, cur=None); ST['mine'] = None; ST['marks'] = []; AF9['v'] = None
+    c, pg = page(br, 'Y3', ls=dict(ROAD9, lc187=_json.dumps({'v': 1, 'r': {}, 'st': {'at': int(time.time() * 1000), 'score': 4, 'goal': 7, 'struggle': 'openings', 'dm': 'TOKstart0001'}}))); pg.goto(APP + '#my-month', wait_until='commit'); pg.wait_for_selector('[data-lc174-goal]', timeout=30000); pg.wait_for_timeout(1200)
+    out('Y3 day 1: her own words come first, and nothing is asked twice [the first goal, no question about the number, no empty box]', [pg.inner_text('[data-lc174-goal]').replace('\n', ' | '), pg.locator('[data-lc203-n]').count(), pg.evaluate("(b => !b || b.getBoundingClientRect().height)(document.querySelector('[data-lc203-month]'))")]); c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]
 print('ERRORS', len(errs))

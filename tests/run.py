@@ -2434,6 +2434,9 @@ EXPECT['r9145'] = [re.escape(x) for x in [
   'M2b as much room on the right as on the left: [20, 20]',
   'M3 and in the step to the year: [True, True]',
   "M4 a number that went down is met with a question, and never used to sell [the words, no year]: [True, 0, '']",
+  'Y1 two days before the month ends it opens by itself [what the month did, her own number, what a year costs, sideways scroll]: [True, True, True, 0]',
+  "Y2 and on the page of the month, also when it is the first page of the day [her number with the way to the year, the end of the month too]: ['From a 4 to a 6.', 1]",
+  "Y3 day 1: her own words come first, and nothing is asked twice [the first goal, no question about the number, no empty box]: ['An opening I trust | You said: “I forget my openings”', 0, 0]",
 ]]
 EXPECT['r9137'] = [re.escape(x) for x in [
   "L1 think [the result, the question, a no, and then the username; the result is kept and sent once, how far, no sideways scroll]: [True, True, True, 0]",

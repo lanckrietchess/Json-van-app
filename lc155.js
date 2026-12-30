@@ -203,7 +203,7 @@ const LC155=(()=>{
     return'<div class="lc155-af"><p class="lc155-k">'+ic("crown")+" "+E(n)+(y.t===1?" · for the first 100 members":"")+"</p><h3>Keep everything for a full year</h3>"+(typeof LC174!=="undefined"?LC174.yearLine():"")
       +'<div class="lc155-price"><span class="lc155-now"><b>'+E(eur(y.y))+"</b><small>a year = "+E(eur(Math.round(y.y/12)))+" a month</small></span><span class=\"lc155-std\"><b>"+E(eur(std*12))+"</b><small>12 months at "+E(eur(std))+"</small></span></div>"
       +(bonus13()?'<p class="lc155-ok">'+ic("gift")+" <b>Your Sprint bonus is in it:</b> 13 months for the price of 12.</p>":"")
-      +'<ul class="lc155-rules">'+(save>0?"<li><b>You save "+E(eur(save))+" a year</b> compared with staying monthly.</li>":"")
+      +'<ul class="lc155-rules">'+(save>0?"<li><b>A year costs about as much as "+Math.max(1,Math.round(y.y/std))+" months.</b> You get twelve, and you save "+E(eur(save))+".</li>":"")
       +(y.t<4?"<li><b>Your price stays "+E(eur(y.y))+"</b> every year, for as long as you keep your subscription."+(y.base>y.y?" When the launch places are gone, a year costs "+E(eur(y.base))+".":"")+"</li>":"")
       +(c.op?"<li>All "+nf(c.op)+" opening, "+nf(c.mg)+" middlegame and "+nf(c.eg)+" endgame chapters stay open, with your games and your training schedule.</li>":"")
       +"<li>One hour with a private coach costs about €80. This is less than "+Math.ceil(y.y/8000)+" of those hours, for a whole year.</li></ul>"
@@ -391,7 +391,7 @@ const LC155=(()=>{
   function paintPage(){const v=Q("#view"),f0=PAGES[route()];if(!v||!f0)return;const f=Q("[data-lc155-gwform],[data-lc155-raceform]",v);if(f&&f.contains(D.activeElement))return;v.innerHTML=f0(S)}
   function mount(v,k){v.innerHTML='<p class="muted">Loading…</p>';load().then(()=>{if(route()===k)v.innerHTML=PAGES[k](S)})}
   function quiet(){try{if(window.__lcSim||sessionStorage.getItem("lc150-film"))return true}catch(e){}
-    try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmFirst())return true}catch(e){}return false}
+    try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmRoad())return true}catch(e){}return false}
   function cardHTML(){
     const o=S&&S.offer,g=S&&S.gw,off=o&&(o.why==="ok"||o.why==="sign_in"),gw=g&&g.on;if(!off&&!gw)return"";const p=off?plan(o,nowMs()):null;
     /* 9.135.0 (LC189): on the start page two short lines with the last day, no clock that ticks */

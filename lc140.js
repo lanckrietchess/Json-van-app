@@ -648,6 +648,9 @@ const LC140=(()=>{
   /* ================= 9.109.0: the DM road, checked end to end ================= */
   /* the old two-step questionnaire (LC30's level-0 "Step 2 of 2 · Connect") never shows on the DM road: the DM asks for the account */
   const dmFirst=()=>on()&&!owner()&&(!!flowState()||!!inv()||newPerson());
+  /* 9.139.0: still on the road of a DM link? It ends with Pro, and otherwise on the second day after the review. Before, a phone that once opened his link stayed on it
+     for good: no step to the year at the end of the month (LC155), no question of the week (LC188), no week in review (LC167), for exactly his own customers */
+  const dmRoad=()=>dmFirst()&&!roadDone()&&!(()=>{try{return LC145.paying()}catch(e){return false}})();
   function noLevel0(){
     try{
       const L=typeof LC30!=="undefined"&&LC30.level0;if(!L||L.__lc140)return;L.__lc140=1;
@@ -884,7 +887,7 @@ const LC140=(()=>{
       setInterval(watch,1000);
     }catch(e){console.error("lc140",e)}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,source:source,roadDone:roadDone,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
+  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,dmRoad:dmRoad,source:source,roadDone:roadDone,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
       afterUnlock:afterUnlock,toSchedule:toSchedule,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester,waiting:waiting,claimFromChat:claimFromChat,waitUi:waitUi,whichSite:whichSite,bothAsk:bothAsk,claimWith:claimWith}};

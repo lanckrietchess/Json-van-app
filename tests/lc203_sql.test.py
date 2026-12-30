@@ -99,6 +99,17 @@ PG("update public.lc187_notes set at = now() - interval '1 minute' where ref lik
 m = [y for y in PG("select json_agg(row_to_json(x)) from public._lc187_msgs(20) x") or [] if y['owner']]
 ok(m and m[0]['title'].endswith(' said yes to the first month') and m[0]['url'] == '/app.html?src=push#lesson-links' and m[0]['body'].startswith('Not paid yet'), 'what his phone says, and the page it opens ' + str([(y['title'], y['url']) for y in m]))
 put(C, answer='yes', src='ig'); PG("update public.lc203_starts set answer_at = now() - interval '11 minutes' where device = '%s'" % C); tick(); ok(any('Write to @priya.chess on Instagram now' in y['b'] for y in note()), 'somebody whose Instagram we know: write there')
+apply('pay', """create table if not exists public.lc65_members (user_id uuid primary key, name text); create or replace function public._lc139_admin_email(p_email text) returns boolean language sql immutable as $x$ select lower(p_email) = 'kyenzo@example.com' $x$; create table if not exists public.t_pay (ref text, email text, device text, product text, cents int, at timestamptz, status text);
+create or replace function public._lc151_payments() returns table(ref text, email text, device text, product text, cents int, at timestamptz, status text) language sql stable as $x$ select * from public.t_pay $x$;
+create table if not exists public.lc73_trials (session_id text, email text, started_at timestamptz, cancelled boolean not null default false);
+insert into public.t_pay values ('app:cs_1', 'priya@example.com', '%s', 'pro', 999, now() - interval '3 minutes', 'paid'), ('sub:renewal:9', 'tom@example.com', '', 'pro', 3900, now() - interval '1 hour', 'paid'), ('link:cs_2', 'old@example.com', '', 'book', 999, now() - interval '3 days', 'paid'), ('app:cs_3', 'x@example.com', '', 'pro', 999, now(), 'refunded'), ('app:cs_4', 'kyenzo@example.com', '', 'pro', 999, now(), 'paid');
+insert into public.lc73_trials (session_id, email, started_at) values ('cs_t1', 'lena@example.com', now() - interval '2 minutes');""" % A)
+r = PG('select public.lc203_tick()'); m = PG("select json_object_agg(ref, body) from public.lc187_notes where ref like 'sale-%'")
+ok(r.get('sales') == 3 and m['sale-app:cs_1'].startswith('Priya bought a month of Pro\n€9.99. Say hello now') and m['sale-sub:renewal:9'].startswith('tom… stays another month of Pro') and m['sale-trial:cs_t1'].startswith('len… started the free days of Pro\nSay hello'), 'a sale, a renewal and somebody who starts the free days: his phone, by name when we know it; not a refund, not an old one, not his own test ' + str(m or r))
+PG("update public.lc187_notes set at = now() - interval '30 seconds' where ref = 'sale-app:cs_1'"); PG("update public.lc187_notes set at = now() - interval '20 minutes' where ref <> 'sale-app:cs_1'")
+m = [y for y in PG("select json_agg(row_to_json(x)) from public._lc187_msgs(20) x") or [] if y['owner']]
+ok(m and m[0]['title'] == 'Priya bought a month of Pro' and m[0]['body'] == '€9.99. Say hello now, and ask what this month should do for them.' and m[0]['url'].endswith('#coach-chat'), 'what it says, and where it leads ' + str([(y['title'], y['body'], y['url']) for y in m]))
+ok(PG('select public.lc203_tick()')['sales'] == 0, 'once per payment')
 g['apply']('asleep', "create or replace function public._lc187_awake() returns boolean language sql stable as $x$ select false $x$;")
 put(D, answer='yes'); PG("update public.lc203_starts set answer_at = now() - interval '11 minutes' where device = '%s'" % D); ok(tick() == 0, 'not at night')
 

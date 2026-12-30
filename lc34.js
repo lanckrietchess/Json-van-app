@@ -233,6 +233,7 @@ const LC34=(()=>{
       const h2=Q(".sheet-head h2",sheet.el);if(h2)h2.textContent=r.founding?"Welcome, Founding Member":r.early?"Welcome, Early Adopter":"Welcome to Pro";
       done('<p class="lc34-lead"><b>'+(acc&&acc.ok?"Everything is open now.":"Your payment came through.")+"</b></p>"+
         (r.founding||r.early?'<p class="lc34-pills">'+(r.founding?'<span class="lc34-pill is-founding">'+ic("crown")+" Founding Member</span> ":"")+'<span class="lc34-pill is-early">'+ic("rocket")+" Early Adopter</span></p>":"")+
+        (()=>{try{return LC203.paidHTML()}catch(e){return""}})()+   /* 9.139.0: their own number of /start, and where they want to be */
         (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
         save
         /* 9.129.0 (LC174): one clear first step after paying: one goal for this month. It takes ten seconds, and at the end of the month they see what it did */

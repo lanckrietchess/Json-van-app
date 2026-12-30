@@ -15333,6 +15333,7 @@ const LC34=(()=>{
       const h2=Q(".sheet-head h2",sheet.el);if(h2)h2.textContent=r.founding?"Welcome, Founding Member":r.early?"Welcome, Early Adopter":"Welcome to Pro";
       done('<p class="lc34-lead"><b>'+(acc&&acc.ok?"Everything is open now.":"Your payment came through.")+"</b></p>"+
         (r.founding||r.early?'<p class="lc34-pills">'+(r.founding?'<span class="lc34-pill is-founding">'+ic("crown")+" Founding Member</span> ":"")+'<span class="lc34-pill is-early">'+ic("rocket")+" Early Adopter</span></p>":"")+
+        (()=>{try{return LC203.paidHTML()}catch(e){return""}})()+   /* 9.139.0: their own number of /start, and where they want to be */
         (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
         save
         /* 9.129.0 (LC174): one clear first step after paying: one goal for this month. It takes ten seconds, and at the end of the month they see what it did */
@@ -44539,6 +44540,9 @@ const LC140=(()=>{
   /* ================= 9.109.0: the DM road, checked end to end ================= */
   /* the old two-step questionnaire (LC30's level-0 "Step 2 of 2 · Connect") never shows on the DM road: the DM asks for the account */
   const dmFirst=()=>on()&&!owner()&&(!!flowState()||!!inv()||newPerson());
+  /* 9.139.0: still on the road of a DM link? It ends with Pro, and otherwise on the second day after the review. Before, a phone that once opened his link stayed on it
+     for good: no step to the year at the end of the month (LC155), no question of the week (LC188), no week in review (LC167), for exactly his own customers */
+  const dmRoad=()=>dmFirst()&&!roadDone()&&!(()=>{try{return LC145.paying()}catch(e){return false}})();
   function noLevel0(){
     try{
       const L=typeof LC30!=="undefined"&&LC30.level0;if(!L||L.__lc140)return;L.__lc140=1;
@@ -44775,7 +44779,7 @@ const LC140=(()=>{
       setInterval(watch,1000);
     }catch(e){console.error("lc140",e)}
   }
-  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,source:source,roadDone:roadDone,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
+  return{init:init,afterRender:afterRender,version:VERSION,oneStep:oneStep,framework:framework,dmFirst:dmFirst,dmRoad:dmRoad,source:source,roadDone:roadDone,planLocked:planLocked,dmBottom:dmBottom,dmName:dmName,holdDm:holdDm,gate:gate,funnel:funnel,ownerHTML:ownerHTML,cfg:cfg,
     _t:{parseName:parseName,pickClaim:pickClaim,platformOf:platformOf,gateState:gateState,errText:errText,newPerson:newPerson,startDm:startDm,claim:claim,
       st:st,put:put,loadCfg:loadCfg,schedHTML:schedHTML,paintSystem:paintSystem,googleAsk:googleAsk,resumeUrl:resumeUrl,markInstalled:markInstalled,skip:skip,
       afterUnlock:afterUnlock,toSchedule:toSchedule,watch:watch,claimPurchase:claimPurchase,steps:steps,install:install,schedGate:schedGate,goSchedule:goSchedule,needApp:needApp,ownerLoad:ownerLoad,installed:installed,on:on,fbState:fbState,planLock:planLock,countFirst:countFirst,puzzleSheet:puzzleSheet,tester:tester,waiting:waiting,claimFromChat:claimFromChat,waitUi:waitUi,whichSite:whichSite,bothAsk:bothAsk,claimWith:claimWith}};
@@ -48578,7 +48582,7 @@ const LC155=(()=>{
     return'<div class="lc155-af"><p class="lc155-k">'+ic("crown")+" "+E(n)+(y.t===1?" · for the first 100 members":"")+"</p><h3>Keep everything for a full year</h3>"+(typeof LC174!=="undefined"?LC174.yearLine():"")
       +'<div class="lc155-price"><span class="lc155-now"><b>'+E(eur(y.y))+"</b><small>a year = "+E(eur(Math.round(y.y/12)))+" a month</small></span><span class=\"lc155-std\"><b>"+E(eur(std*12))+"</b><small>12 months at "+E(eur(std))+"</small></span></div>"
       +(bonus13()?'<p class="lc155-ok">'+ic("gift")+" <b>Your Sprint bonus is in it:</b> 13 months for the price of 12.</p>":"")
-      +'<ul class="lc155-rules">'+(save>0?"<li><b>You save "+E(eur(save))+" a year</b> compared with staying monthly.</li>":"")
+      +'<ul class="lc155-rules">'+(save>0?"<li><b>A year costs about as much as "+Math.max(1,Math.round(y.y/std))+" months.</b> You get twelve, and you save "+E(eur(save))+".</li>":"")
       +(y.t<4?"<li><b>Your price stays "+E(eur(y.y))+"</b> every year, for as long as you keep your subscription."+(y.base>y.y?" When the launch places are gone, a year costs "+E(eur(y.base))+".":"")+"</li>":"")
       +(c.op?"<li>All "+nf(c.op)+" opening, "+nf(c.mg)+" middlegame and "+nf(c.eg)+" endgame chapters stay open, with your games and your training schedule.</li>":"")
       +"<li>One hour with a private coach costs about €80. This is less than "+Math.ceil(y.y/8000)+" of those hours, for a whole year.</li></ul>"
@@ -48766,7 +48770,7 @@ const LC155=(()=>{
   function paintPage(){const v=Q("#view"),f0=PAGES[route()];if(!v||!f0)return;const f=Q("[data-lc155-gwform],[data-lc155-raceform]",v);if(f&&f.contains(D.activeElement))return;v.innerHTML=f0(S)}
   function mount(v,k){v.innerHTML='<p class="muted">Loading…</p>';load().then(()=>{if(route()===k)v.innerHTML=PAGES[k](S)})}
   function quiet(){try{if(window.__lcSim||sessionStorage.getItem("lc150-film"))return true}catch(e){}
-    try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmFirst())return true}catch(e){}return false}
+    try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmRoad())return true}catch(e){}return false}
   function cardHTML(){
     const o=S&&S.offer,g=S&&S.gw,off=o&&(o.why==="ok"||o.why==="sign_in"),gw=g&&g.on;if(!off&&!gw)return"";const p=off?plan(o,nowMs()):null;
     /* 9.135.0 (LC189): on the start page two short lines with the last day, no clock that ticks */
@@ -49922,7 +49926,7 @@ const LC167=(()=>{
   const host=()=>{const r=route();if(r==="home")return Q("#view");if(r==="community"){try{return W.__lcDailyHost?W.__lcDailyHost():null}catch(e){return null}}return null};
   async function card(){
     const v=host(),n=Date.now(),d=(new Date(n).getDay()+6)%7;if(!v||d>3||Q("[data-lc167-card]",v))return;const r=range(n,1);if(st().seen>=r.from||st().no>=r.from)return;
-    try{if(typeof LC140!=="undefined"&&LC140.dmFirst&&LC140.dmFirst())return}catch(e){}
+    try{if(typeof LC140!=="undefined"&&LC140.dmRoad&&LC140.dmRoad())return}catch(e){}
     const w=week(await load(),n,1),h=host();if(w.n<MIN||!h||Q("[data-lc167-card]",h))return;css();
     const x=D.createElement("section");x.className="lc167-card";x.setAttribute("data-lc167-card","");
     x.innerHTML='<div><p class="lc167-k">Your chess week</p><h2>'+w.n+" games"+(w.rating&&w.rating.d>0?", "+sign(w.rating.d)+" rating":"")+'</h2><p>'+(w.best?"Your best move, the one that hurt, and one thing for this week.":"What went well, and one thing for this week.")+'</p><button type="button" class="btn btn-primary" data-lc167="open">See my week</button></div><button type="button" class="lc167-x" data-lc167="no" aria-label="Not now">×</button>';
@@ -50559,6 +50563,8 @@ const LC174=(()=>{
     const base=s.base&&s.base.n>=MIN?s.base:x.base,cur=x.cur&&(!s.cur||x.cur.n>=(s.cur.n||0)||x.cur.n>=20)?x.cur:s.cur||x.cur;
     if(base&&(!s.base||JSON.stringify(cur)!==JSON.stringify(s.cur)))send({base:base,cur:cur});
     let to=null;try{to=LC203.told();if(!to&&!owner()){await Promise.race([LC203.mine(),new Promise(r=>setTimeout(r,1200))]);to=LC203.told()}}catch(e){}
+    /* 9.139.0: the page can be the first one of the day (a link in a message): without the offer it did not know that the year is open */
+    if(s.span.kind!=="year"&&!owner())try{await Promise.race([LC155.load(),new Promise(r=>setTimeout(r,1500))])}catch(e){}
     let yr=false;try{const a=LC155.state();yr=!!(a&&a.after&&a.after.can_year)}catch(e){}
     return MODEL={span:s.span,now:Date.now(),goal:s.goal,done:s.done||{},base:base,cur:cur,sug:suggest(G),told:to,week:WEEK,seen:st().seen||{},year:yr,n:G.length}}
   function send(p){clearTimeout(sendT);sendT=setTimeout(()=>{const o=Object.assign({},p);if(S1){o.goal=S1.goal;o.done=S1.done}rpc("lc174_put",{p:o}).then(r=>{if(r&&r.ok&&S1){S1.base=r.base;S1.cur=r.cur}})},700)}
@@ -50640,7 +50646,7 @@ const LC174=(()=>{
       +".lc174-goalnow{color:#7dd3fc;font-weight:600}.lc174-lnk{min-height:32px;padding:0 4px;border:0;background:none;color:#94a3b8;font:inherit;font-weight:400;font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.lc174-weeks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.lc174-weeks button{min-height:44px;border:0;border-radius:10px;background:#1b2740;color:#94a3b8;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}.lc174-weeks button[aria-current]{background:#38bdf8;color:#06263a;font-weight:700}"
       +".lc174-steps{list-style:none;padding:0;display:grid;gap:4px}.lc174-steps li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(148,163,184,.14)}.lc174-steps label{display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;min-height:44px;align-items:center;cursor:pointer;color:#e2e8f0}.lc174-steps input{width:24px;height:24px;flex:none;accent-color:#38bdf8}.lc174-steps .is-done span{color:#94a3b8;text-decoration:line-through;text-decoration-color:rgba(148,163,184,.5)}.lc174-steps .btn{flex:none;min-height:44px}.lc174-won{color:#86efac}.lc174-won .lc174-lnk{color:#7dd3fc}"
       +".lc174-nums{display:grid;gap:10px}@media(min-width:640px){.lc174-nums{grid-template-columns:repeat(3,1fr)}}.lc174-num{display:grid;gap:4px;padding:14px 16px;border-radius:14px;background:#1b2740}.lc174-num span{color:#94a3b8;font-size:15px}.lc174-num p{display:flex;gap:10px;align-items:baseline;font-variant-numeric:tabular-nums}.lc174-num small{font-size:20px;color:#94a3b8}.lc174-num p i{font-size:13px;color:#64748b}.lc174-num b{font-size:32px;line-height:1.1;color:#f8fafc}.lc174-num em{font-style:normal;font-size:14px;color:#94a3b8}.lc174-num.is-up b,.lc174-num.is-up em{color:#4ade80}"
-      +".lc174-new{list-style:none;padding:0}.lc174-new a{display:flex;gap:14px;align-items:center;min-height:64px;padding:8px 0;border-top:1px solid rgba(148,163,184,.14);color:#e2e8f0;text-decoration:none}.lc174-new li:first-child a{border-top:0}.lc174-new i:first-child{width:26px;text-align:center;color:#38bdf8}.lc174-new i:last-child{color:#64748b;font-size:13px}.lc174-new span{flex:1;display:grid}.lc174-new small{color:#94a3b8;font-size:14px}.lc174-me .btn,.lc174-end .btn{min-height:52px;white-space:normal}.lc174-end{background:linear-gradient(160deg,#0c2a40,#131d31 70%);box-shadow:inset 0 0 0 1px rgba(56,189,248,.45)}"
+      +".lc174-new{list-style:none;padding:0}.lc174-new a{display:flex;gap:14px;align-items:center;min-height:64px;padding:8px 0;border-top:1px solid rgba(148,163,184,.14);color:#e2e8f0;text-decoration:none}.lc174-new li:first-child a{border-top:0}.lc174-new i:first-child{width:26px;text-align:center;color:#38bdf8}.lc174-new i:last-child{color:#64748b;font-size:13px}.lc174-new span{flex:1;display:grid}.lc174-new small{color:#94a3b8;font-size:14px}.lc174-me .btn,.lc174-end .btn{min-height:52px;white-space:normal;line-height:1.35}.lc174-end{background:linear-gradient(160deg,#0c2a40,#131d31 70%);box-shadow:inset 0 0 0 1px rgba(56,189,248,.45)}"
       +".lc174-rep h3{margin:0;font-size:26px;line-height:1.15;color:#f8fafc}.lc174-next{padding-left:14px;border-left:3px solid #38bdf8;color:#cbd5e1}.lc174-home{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:0 0 12px;padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,#0c2a40,#131d31 70%);box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}.lc174-home div{min-width:0;display:grid;gap:2px}.lc174-home small{color:#7dd3fc;font-size:14px}.lc174-home b{color:#f8fafc}.lc174-home .btn{flex:none;min-height:44px}"
       +".lc174-own{list-style:none;margin:0;padding:0;display:grid;gap:12px}.lc174-own li{display:grid;gap:6px;padding:14px 16px;border-radius:14px;background:#1b2740}.lc174-own p{margin:0}.lc174-own small{color:#94a3b8}.lc174-due{color:#fde68a}@media(max-width:520px){.lc174-box{padding:18px 16px}.lc174-me .btn,.lc174-end .btn{width:100%}}@media(prefers-reduced-motion:reduce){.lc174-goal{transition:none}}";
     D.head.appendChild(s)}
@@ -51649,7 +51655,7 @@ const LC188=(()=>{
   const nameOf=()=>{try{return String(App.profile&&App.profile.name||"").trim().split(/\s+/)[0].slice(0,20)}catch(e){return""}};
   const linked=()=>{try{const a=typeof Elo!=="undefined"&&Elo.acct||{};return !!(a.chesscom||a.lichess||App.profile&&(App.profile.chesscom||App.profile.lichess))}catch(e){return false}};
   const owner=()=>{try{return !!((typeof LC49!=="undefined"&&LC49.owner())||Admin.active)}catch(e){return false}};
-  const calm=()=>{try{return !!(W.__lcSim||(typeof LC132!=="undefined"&&LC132.running&&LC132.running())||(typeof LC140!=="undefined"&&LC140.dmFirst&&LC140.dmFirst()))}catch(e){return false}};
+  const calm=()=>{try{return !!(W.__lcSim||(typeof LC132!=="undefined"&&LC132.running&&LC132.running())||(typeof LC140!=="undefined"&&LC140.dmRoad&&LC140.dmRoad()))}catch(e){return false}};
   const off=()=>{try{return /[?&]lc188=0/.test(location.search)||ls.get("lc188-off",0)===1}catch(e){return false}};
   const within=(p,ms,d)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(d),ms))]);
   const OPEN=()=>{try{return[LC104.groups()[0]].concat(LC104.blackGroups())}catch(e){return["Colle-Koltanowski","Caro-Kann","Semi-Slav"]}};
@@ -53370,7 +53376,9 @@ const LC203=(()=>{
 
   /* ================= the number of the first day, and the number of today ================= */
   let ME=null,MP=null,OPEN=false;
-  async function mine(force){if(!signed())return null;if(ME&&!force)return ME;if(MP)return MP;MP=(async()=>{const r=await rpc("lc203_mine",{});MP=null;if(r&&r.ok)ME=r;return ME})();return MP}
+  async function mine(force){if(!signed())return null;if(ME&&!force)return ME;if(MP)return MP;MP=(async()=>{const r=await rpc("lc203_mine",{});MP=null;if(r&&r.ok){
+    /* just paid and signed in: the server links the answers of /start to the account a moment later; this device knows them already */
+    const s=(rd("lc187")||{}).st;if(!r.first&&s&&+s.score)r.first={score:+s.score,goal:+s.goal||0,struggle:s.struggle||"",at:new Date(+s.at||Date.now()).toISOString()};ME=r}return ME})();return MP}
   /* pure: a 4, but an 8 */
   const an=h=>String(h).replace(/\b([Aa]) (<b>)?8(?!\d)/g,(m,a,b)=>a+"n "+(b||"")+"8");
   /* pure: [first {score, goal, at}, last {score, at}] out of the server's row */
@@ -53399,6 +53407,7 @@ const LC203=(()=>{
   /* the short schedule (LC186) starts with what they said on /start, on the same device */
   function said(){const s=rd("lc187"),c=s&&s.st;return c&&+c.score?{score:+c.score,goal:+c.goal>+c.score?+c.goal:0}:null}
 
+  function paidHTML(){const s=said();return s?an("<p>You gave your chess a <b>"+s.score+"</b>"+(s.goal?", and you want a <b>"+s.goal+"</b>":""))+". That’s what we work on now.</p>":""}
   /* the goal of the month that fits what they said on /start (LC174 puts it first); null = nothing said, or nothing that fits a goal */
   const SAID={think:["blunder","I blunder and miss things"],openings:["opening","I forget my openings"],plans:["plan","After the opening I have no plan"],endgames:["endgame","I throw away winning games"]};
   function told(){const s=(rd("lc187")||{}).st||{},k=(ME&&ME.first&&ME.first.struggle)||s.struggle||"";return SAID[k]?{goal:SAID[k][0],t:SAID[k][1]}:null}
@@ -53422,11 +53431,11 @@ const LC203=(()=>{
   function css(){if(Q("#lc203-css"))return;const s=D.createElement("style");s.id="lc203-css";
     s.textContent=".lc203-l,.lc203-w,.lc203-src{list-style:none;margin:0;padding:0;display:grid;gap:12px}.lc203-l li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border-top:1px solid #334155;padding-top:12px}.lc203-l div{min-width:0;display:grid;gap:3px}.lc203-l code{font-size:.86rem;color:#7dd3fc;overflow-wrap:anywhere;white-space:normal}.lc203-l small{color:#94a3b8}.lc203-l .btn{flex:none;min-height:44px}.lc203-own h3{margin:18px 0 6px}"
       +".lc203-road{list-style:none;margin:0;padding:0;display:grid;gap:9px}.lc203-road li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;color:#cbd5e1}.lc203-road b{color:#f8fafc;font-variant-numeric:tabular-nums}.lc203-road i{grid-column:1/-1;height:6px;border-radius:6px;background:#38bdf8}.lc203-road em{grid-column:1/-1;font-style:normal;color:#fda4af;font-size:.9rem}.lc203-road .is-low i{background:#fb7185}.lc203-why{color:#cbd5e1}.lc203-w li{border-top:1px solid #334155;padding-top:12px;display:grid;gap:8px}.lc203-w p{margin:0}.lc203-w blockquote{margin:0;padding-left:12px;border-left:3px solid #38bdf8;color:#f1f5f9;overflow-wrap:anywhere}.lc203-ok{color:#86efac}.lc203-w form{display:grid;gap:8px}"
-      +".lc203-r{display:grid;gap:10px;margin-top:14px}.lc203-r .btn{min-height:52px;white-space:normal}.lc203-sheet h3{margin:0 0 8px;font-size:1.35rem}.lc203-n{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(min-width:640px){.lc203-n{grid-template-columns:repeat(10,1fr)}}.lc203-n button{min-height:52px;border:0;border-radius:12px;background:#1b2740;color:#f8fafc;font:inherit;font-weight:700;font-size:19px;cursor:pointer}.lc203-n button:hover{background:#22314f}.lc203-n button:disabled{opacity:.5}.lc203-lh{display:flex;justify-content:space-between;color:#94a3b8;font-size:14px}.lc186-said{color:#cbd5e1}.lc186-no2{margin:4px 0 0;text-align:center}.lc186-no2 .lc173-lnk{min-height:44px}";
+      +".lc203-r{display:grid;gap:10px;margin-top:14px}.lc203-r .btn{min-height:52px;white-space:normal}.lc203-sheet h3{margin:0 0 8px;font-size:1.35rem}.lc203-m[hidden]{display:none}.lc203-n{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(min-width:640px){.lc203-n{grid-template-columns:repeat(10,1fr)}}.lc203-n button{min-height:52px;border:0;border-radius:12px;background:#1b2740;color:#f8fafc;font:inherit;font-weight:700;font-size:19px;cursor:pointer}.lc203-n button:hover{background:#22314f}.lc203-n button:disabled{opacity:.5}.lc203-lh{display:flex;justify-content:space-between;color:#94a3b8;font-size:14px}.lc186-said{color:#cbd5e1}.lc186-no2{margin:4px 0 0;text-align:center}.lc186-no2 .lc173-lnk{min-height:44px}";
     D.head.appendChild(s)}
   function init(){try{css();D.addEventListener("click",onClick);D.addEventListener("submit",onSubmit);W.addEventListener("lc39-signed-in",()=>{ME=null})}catch(e){console.error("lc203",e)}}
   function afterRender(){const r=route();if(r==="lesson-links"&&owner()&&AD)setTimeout(()=>{load().catch(()=>{})},400);if(r==="my-month"&&signed()&&!owner())mine().catch(()=>{})}
-  return{init:init,afterRender:afterRender,version:VERSION,ownerHTML:ownerHTML,hubHTML:hubHTML,noHTML:noHTML,monthHTML:monthHTML,line:line,said:said,told:told,an:an,mine:mine,
+  return{init:init,afterRender:afterRender,version:VERSION,ownerHTML:ownerHTML,hubHTML:hubHTML,noHTML:noHTML,monthHTML:monthHTML,line:line,said:said,told:told,paidHTML:paidHTML,an:an,mine:mine,
     _t:{steps:steps,ends:ends,turn:turn,fits:fits,linkOf:linkOf,textOf:textOf,PLACES:PLACES,saidHTML:saidHTML,set:x=>{ME=x}}};
 })();
 if(typeof module!=="undefined")module.exports=LC203;

@@ -8,7 +8,7 @@
 --   2. lc203_put        what the page sends (anon, device-bound, every value checked here)
 --   3. _lc203_recap     the first message of the DM in the app says what they told him, so the talk goes on where the page stopped
 --   4. lc203_admin      the owner's numbers per source, their own words, the latest people
---   5. lc203_tick       a yes without a payment after 10 minutes: one message on his phone
+--   5. lc203_tick       a yes without a payment after 10 minutes, and every sale: one message on his phone
 --   6. lc203_mine       "On day 1 you gave your chess a 4. And now?": the first number of a signed-in member, and lc203_mark for the new one
 
 create table if not exists public.lc203_starts (
@@ -198,7 +198,26 @@ begin
     if public._lc203_paid(r) then insert into public.lc187_notes (k, ref, at) values ('road', 'start-' || r.id, now() - interval '1 day') on conflict do nothing; continue; end if;
     if public._lc187_note('road', 'start-' || r.id, r.token, r.lead_id, 0, 'Not paid yet. ' || case when r.handle <> '' then 'Write to @' || r.handle || ' on Instagram now, that helps the most.' else 'Write in the chat now, that helps the most.' end) then n := n + 1; end if;
   end loop;
-  return jsonb_build_object('ok', true, 'told', n);
+  return jsonb_build_object('ok', true, 'told', n, 'sales', public._lc203_sales_note());
+end $$;
+-- somebody paid, or started the free days: Kyenzo's phone, so he can say hello the same hour (a renewal too). Once per payment, never at night (then in the morning)
+create or replace function public._lc203_sales_note() returns int language plpgsql security definer set search_path = public as $$
+declare p record; n int := 0; what text;
+begin
+  if to_regprocedure('public._lc151_payments()') is null or not public._lc187_awake() then return 0; end if;
+  for p in select x.*, s.token as tok, s.lead_id as ld, coalesce(nullif(nullif(split_part(btrim(coalesce(mb.name, '')), ' ', 1), 'Member'), ''), nullif(s.name, ''), nullif(left(split_part(x.email, '@', 1), 3), '') || '…', 'Somebody') as who
+      from (select ref, email, device, product, cents, at from public._lc151_payments() where status = 'paid' and at > now() - interval '24 hours'
+        union all select 'trial:' || tr.session_id, lower(coalesce(tr.email, '')), '', 'trial', 0, tr.started_at from public.lc73_trials tr where tr.started_at > now() - interval '24 hours' and not tr.cancelled) x
+      left join auth.users u on lower(u.email) = x.email and x.email <> '' left join public.lc65_members mb on mb.user_id = u.id
+      left join lateral (select y.name, y.token, y.lead_id from public.lc203_starts y where y.device = x.device and x.device <> '' order by y.opened_at desc limit 1) s on true
+      where not public._lc139_admin_email(x.email) and not exists (select 1 from public.lc187_notes z where z.k = 'road' and z.ref = 'sale-' || x.ref) order by x.at limit 20 loop
+    what := case p.product when 'trial' then ' started the free days of Pro' when 'pro' then case when p.ref like 'sub:renewal%' then ' stays another ' else ' bought a ' end || case when p.cents >= 15000 then 'year' else 'month' end || ' of Pro'
+      when 'vip' then ' bought VIP' when 'book' then ' bought your book' when 'vault' then ' bought the Review Vault' when 'tokens' then ' bought tokens' when 'kids' then ' started Kids' else ' bought something' end;
+    if public._lc187_note('road', 'sale-' || p.ref, coalesce(p.tok, ''), p.ld, p.cents, p.who || what || chr(10) || case when p.cents > 0 then '€' || to_char(p.cents / 100.0, 'FM999990.00') || '. ' else '' end
+      || case when p.product in ('pro', 'vip', 'trial') then 'Say hello now, and ask what this month should do for them.' else 'Say thank you now, and ask what they want to get better at.' end) then n := n + 1; end if;
+  end loop;
+  return n;
+exception when undefined_table or undefined_column or undefined_function then raise notice 'lc203 sales: %', sqlerrm; return n;
 end $$;
 create or replace function public._lc187_msgs(p_limit int)
 returns table(id bigint, endpoint text, p256dh text, auth text, tz text, owner boolean, at timestamptz, body text, who text, member boolean, title text, url text)
@@ -223,11 +242,12 @@ language sql stable security definer set search_path = public as $$
           select c.created_at, c.body, coalesce(nullif(t.name, ''), 'A member'), true from public.lc72_msgs c left join public.lc72_threads t on t.user_id = c.user_id
             where c.from_owner is false and c.kind = 'chat' and c.created_at > s.last_msg_at) o having count(*) > 0) z where s.owner
       union all
-      select n.at, case n.kk when 'drafts' then 'Written for you today. Read them, change what you want, and send.' when 'road' then 'Nothing bought yet. A message from you helps the most now.' else n.body end, '', false,
+      select n.at, case n.kk when 'drafts' then 'Written for you today. Read them, change what you want, and send.' when 'road' then 'Nothing bought yet. A message from you helps the most now.' when 'sale' then split_part(n.body, chr(10), 2) else n.body end, '', false,
           case n.kk when 'drafts' then n.n || case when n.n = 1 then ' message is' else ' messages are' end || ' ready to send' when 'road' then public._lc187_who(n.token, n.lead_id) || ' saw the schedule and the first month'
             when 'start' then public._lc187_who(n.token, n.lead_id) || ' said yes to the first month'
-            else public._lc187_who(n.token, n.lead_id) || ' finished your lesson' end, case n.kk when 'road' then '/app.html?src=push#dm-funnel' when 'start' then '/app.html?src=push#lesson-links' else '/app.html?src=push#smm' end
-        from (select z.*, case when z.k = 'road' and z.ref like 'start-%' then 'start' else z.k end as kk from public.lc187_notes z) n where s.owner and n.at > s.last_msg_at and n.at > now() - interval '12 hours'
+            when 'sale' then split_part(n.body, chr(10), 1)
+            else public._lc187_who(n.token, n.lead_id) || ' finished your lesson' end, case n.kk when 'road' then '/app.html?src=push#dm-funnel' when 'start' then '/app.html?src=push#lesson-links' when 'sale' then '/app.html?src=push#coach-chat' else '/app.html?src=push#smm' end
+        from (select z.*, case when z.k = 'road' and z.ref like 'start-%' then 'start' when z.k = 'road' and z.ref like 'sale-%' then 'sale' else z.k end as kk from public.lc187_notes z) n where s.owner and n.at > s.last_msg_at and n.at > now() - interval '12 hours'
     ) x(at, body, who, member, title, url) where x.at < now() - interval '20 seconds' order by x.at desc limit 1) m
   where s.messages order by m.at limit greatest(1, least(coalesce(p_limit, 50), 200)) $$;
 
@@ -250,7 +270,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['public._lc203_txt(text, int)', 'public._lc203_platform(text)', 'public._lc203_said(text)', 'public._lc203_recap(uuid)', 'public._lc203_paid(public.lc203_starts)', 'public.lc203_tick()', 'public._lc187_msgs(int)'] loop execute 'revoke all on function ' || f || ' from public, anon, authenticated'; end loop;
+  foreach f in array array['public._lc203_txt(text, int)', 'public._lc203_platform(text)', 'public._lc203_said(text)', 'public._lc203_recap(uuid)', 'public._lc203_paid(public.lc203_starts)', 'public.lc203_tick()', 'public._lc203_sales_note()', 'public._lc187_msgs(int)'] loop execute 'revoke all on function ' || f || ' from public, anon, authenticated'; end loop;
   foreach f in array array['public.lc203_put(text, jsonb)'] loop execute 'revoke all on function ' || f || ' from public'; execute 'grant execute on function ' || f || ' to anon, authenticated'; end loop;
   foreach f in array array['public.lc203_admin(int)', 'public.lc203_mine()', 'public.lc203_mark(int)'] loop execute 'revoke all on function ' || f || ' from public, anon'; execute 'grant execute on function ' || f || ' to authenticated'; end loop;
 end $$;

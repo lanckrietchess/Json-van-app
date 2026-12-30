@@ -87,7 +87,9 @@ const LC203=(()=>{
 
   /* ================= the number of the first day, and the number of today ================= */
   let ME=null,MP=null,OPEN=false;
-  async function mine(force){if(!signed())return null;if(ME&&!force)return ME;if(MP)return MP;MP=(async()=>{const r=await rpc("lc203_mine",{});MP=null;if(r&&r.ok)ME=r;return ME})();return MP}
+  async function mine(force){if(!signed())return null;if(ME&&!force)return ME;if(MP)return MP;MP=(async()=>{const r=await rpc("lc203_mine",{});MP=null;if(r&&r.ok){
+    /* just paid and signed in: the server links the answers of /start to the account a moment later; this device knows them already */
+    const s=(rd("lc187")||{}).st;if(!r.first&&s&&+s.score)r.first={score:+s.score,goal:+s.goal||0,struggle:s.struggle||"",at:new Date(+s.at||Date.now()).toISOString()};ME=r}return ME})();return MP}
   /* pure: a 4, but an 8 */
   const an=h=>String(h).replace(/\b([Aa]) (<b>)?8(?!\d)/g,(m,a,b)=>a+"n "+(b||"")+"8");
   /* pure: [first {score, goal, at}, last {score, at}] out of the server's row */
@@ -116,6 +118,7 @@ const LC203=(()=>{
   /* the short schedule (LC186) starts with what they said on /start, on the same device */
   function said(){const s=rd("lc187"),c=s&&s.st;return c&&+c.score?{score:+c.score,goal:+c.goal>+c.score?+c.goal:0}:null}
 
+  function paidHTML(){const s=said();return s?an("<p>You gave your chess a <b>"+s.score+"</b>"+(s.goal?", and you want a <b>"+s.goal+"</b>":""))+". That’s what we work on now.</p>":""}
   /* the goal of the month that fits what they said on /start (LC174 puts it first); null = nothing said, or nothing that fits a goal */
   const SAID={think:["blunder","I blunder and miss things"],openings:["opening","I forget my openings"],plans:["plan","After the opening I have no plan"],endgames:["endgame","I throw away winning games"]};
   function told(){const s=(rd("lc187")||{}).st||{},k=(ME&&ME.first&&ME.first.struggle)||s.struggle||"";return SAID[k]?{goal:SAID[k][0],t:SAID[k][1]}:null}
@@ -139,11 +142,11 @@ const LC203=(()=>{
   function css(){if(Q("#lc203-css"))return;const s=D.createElement("style");s.id="lc203-css";
     s.textContent=".lc203-l,.lc203-w,.lc203-src{list-style:none;margin:0;padding:0;display:grid;gap:12px}.lc203-l li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border-top:1px solid #334155;padding-top:12px}.lc203-l div{min-width:0;display:grid;gap:3px}.lc203-l code{font-size:.86rem;color:#7dd3fc;overflow-wrap:anywhere;white-space:normal}.lc203-l small{color:#94a3b8}.lc203-l .btn{flex:none;min-height:44px}.lc203-own h3{margin:18px 0 6px}"
       +".lc203-road{list-style:none;margin:0;padding:0;display:grid;gap:9px}.lc203-road li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;color:#cbd5e1}.lc203-road b{color:#f8fafc;font-variant-numeric:tabular-nums}.lc203-road i{grid-column:1/-1;height:6px;border-radius:6px;background:#38bdf8}.lc203-road em{grid-column:1/-1;font-style:normal;color:#fda4af;font-size:.9rem}.lc203-road .is-low i{background:#fb7185}.lc203-why{color:#cbd5e1}.lc203-w li{border-top:1px solid #334155;padding-top:12px;display:grid;gap:8px}.lc203-w p{margin:0}.lc203-w blockquote{margin:0;padding-left:12px;border-left:3px solid #38bdf8;color:#f1f5f9;overflow-wrap:anywhere}.lc203-ok{color:#86efac}.lc203-w form{display:grid;gap:8px}"
-      +".lc203-r{display:grid;gap:10px;margin-top:14px}.lc203-r .btn{min-height:52px;white-space:normal}.lc203-sheet h3{margin:0 0 8px;font-size:1.35rem}.lc203-n{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(min-width:640px){.lc203-n{grid-template-columns:repeat(10,1fr)}}.lc203-n button{min-height:52px;border:0;border-radius:12px;background:#1b2740;color:#f8fafc;font:inherit;font-weight:700;font-size:19px;cursor:pointer}.lc203-n button:hover{background:#22314f}.lc203-n button:disabled{opacity:.5}.lc203-lh{display:flex;justify-content:space-between;color:#94a3b8;font-size:14px}.lc186-said{color:#cbd5e1}.lc186-no2{margin:4px 0 0;text-align:center}.lc186-no2 .lc173-lnk{min-height:44px}";
+      +".lc203-r{display:grid;gap:10px;margin-top:14px}.lc203-r .btn{min-height:52px;white-space:normal}.lc203-sheet h3{margin:0 0 8px;font-size:1.35rem}.lc203-m[hidden]{display:none}.lc203-n{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(min-width:640px){.lc203-n{grid-template-columns:repeat(10,1fr)}}.lc203-n button{min-height:52px;border:0;border-radius:12px;background:#1b2740;color:#f8fafc;font:inherit;font-weight:700;font-size:19px;cursor:pointer}.lc203-n button:hover{background:#22314f}.lc203-n button:disabled{opacity:.5}.lc203-lh{display:flex;justify-content:space-between;color:#94a3b8;font-size:14px}.lc186-said{color:#cbd5e1}.lc186-no2{margin:4px 0 0;text-align:center}.lc186-no2 .lc173-lnk{min-height:44px}";
     D.head.appendChild(s)}
   function init(){try{css();D.addEventListener("click",onClick);D.addEventListener("submit",onSubmit);W.addEventListener("lc39-signed-in",()=>{ME=null})}catch(e){console.error("lc203",e)}}
   function afterRender(){const r=route();if(r==="lesson-links"&&owner()&&AD)setTimeout(()=>{load().catch(()=>{})},400);if(r==="my-month"&&signed()&&!owner())mine().catch(()=>{})}
-  return{init:init,afterRender:afterRender,version:VERSION,ownerHTML:ownerHTML,hubHTML:hubHTML,noHTML:noHTML,monthHTML:monthHTML,line:line,said:said,told:told,an:an,mine:mine,
+  return{init:init,afterRender:afterRender,version:VERSION,ownerHTML:ownerHTML,hubHTML:hubHTML,noHTML:noHTML,monthHTML:monthHTML,line:line,said:said,told:told,paidHTML:paidHTML,an:an,mine:mine,
     _t:{steps:steps,ends:ends,turn:turn,fits:fits,linkOf:linkOf,textOf:textOf,PLACES:PLACES,saidHTML:saidHTML,set:x=>{ME=x}}};
 })();
 if(typeof module!=="undefined")module.exports=LC203;
