@@ -51,7 +51,7 @@ module.exports=async(w,errs)=>{
  n=0; cards[0].querySelector('[data-lc64="similar"]').click(); await new Promise(r=>setTimeout(r,800));
  chk('similar position is fetched',/Lichess puzzle/.test(cards[0].textContent),cards[0].querySelector('[data-lc64-sim]').textContent.slice(0,80));
  const pr=ev('(()=>{const c=LC64.caseOf({fens:Array(40).fill("r1bq1rk1/pp2bppp/2n1pn2/2pp4/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1 w - - 0 8")},{i:10,color:"w",san:"Be2",bestSan:"cxd5",loss:34,cls:"blunder"});c.sim={id:"p1",rating:2000,themes:["fork"]};return LC64.buildPrompt(c,{opp:"rival",oppR:1500})})()');
- chk('prompt has the 5 parts, timings and facts',[1,2,3,4,5].every(k=>pr.includes('\n'+k+'. [')) && /0-9s/.test(pr)&&/75-90s/.test(pr)&&/2105/.test(pr)&&/\+630/.test(pr)&&/80 an hour/.test(pr)&&/Lichess puzzle p1/.test(pr));
+ chk('prompt has the 5 parts, timings and facts',[1,2,3,4,5].every(k=>pr.includes('\n'+k+'. [')) && /0-9s/.test(pr)&&/75-90s/.test(pr)&&/2105/.test(pr)&&/\+650/.test(pr)&&/80 an hour/.test(pr)&&/Lichess puzzle p1/.test(pr));
  chk('prompt keeps the wording rules (no "lifetime"/"free"/"cheap" as claims)',!/lifetime 50|is free|very cheap/i.test(pr));
  // lesson-complete action step
  d.querySelector('#view').insertAdjacentHTML('beforeend','<div class="st-kicker">Lesson complete</div><div class="st-actions"><button data-act="back">Back</button></div>');

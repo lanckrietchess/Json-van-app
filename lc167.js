@@ -166,7 +166,7 @@ const LC167=(()=>{
   const host=()=>{const r=route();if(r==="home")return Q("#view");if(r==="community"){try{return W.__lcDailyHost?W.__lcDailyHost():null}catch(e){return null}}return null};
   async function card(){
     const v=host(),n=Date.now(),d=(new Date(n).getDay()+6)%7;if(!v||d>3||Q("[data-lc167-card]",v))return;const r=range(n,1);if(st().seen>=r.from||st().no>=r.from)return;
-    try{if(typeof LC140!=="undefined"&&LC140.dmFirst&&LC140.dmFirst())return}catch(e){}
+    try{if(typeof LC140!=="undefined"&&LC140.dmRoad&&LC140.dmRoad())return}catch(e){}
     const w=week(await load(),n,1),h=host();if(w.n<MIN||!h||Q("[data-lc167-card]",h))return;css();
     const x=D.createElement("section");x.className="lc167-card";x.setAttribute("data-lc167-card","");
     x.innerHTML='<div><p class="lc167-k">Your chess week</p><h2>'+w.n+" games"+(w.rating&&w.rating.d>0?", "+sign(w.rating.d)+" rating":"")+'</h2><p>'+(w.best?"Your best move, the one that hurt, and one thing for this week.":"What went well, and one thing for this week.")+'</p><button type="button" class="btn btn-primary" data-lc167="open">See my week</button></div><button type="button" class="lc167-x" data-lc167="no" aria-label="Not now">×</button>';

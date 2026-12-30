@@ -54,7 +54,7 @@ with sync_playwright() as p:
     a = follow(pg, box, '/l/plain/c/hikaru')
     c.close(); c, pg, calls, box = lpage(br, REVIEW)
     b = follow(pg, box, '/l/igm/c/%7B%7Busername%7D%7D')
-    out('5. normal link with a name / unfilled field [opens; the landing address passes a link on to the app]', [a, b])
+    out('5. normal link with a name / unfilled field [with a name into the app; without one the chat of /start]', [a, b])
     c.close()
     # 6. the owner's Analytics page
     box = {'links': [{'code': 'igb', 'platform': 'instagram', 'label': 'Instagram bio', 'active': True, 'clicks': 4, 'visits': 3, 'installs': 1, 'signups': 0, 'paying': 0},

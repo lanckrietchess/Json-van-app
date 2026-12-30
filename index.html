@@ -41,6 +41,7 @@
   var off=false;try{if(/[?&]lc_iab=0(&|$)/.test(location.search))sessionStorage.setItem("lc87-off","1");off=sessionStorage.getItem("lc87-off")==="1"}catch(e){}
   /* the address to open outside: this same page, marked as coming from the in-app browser */
   function target(x){var u;try{u=new URL(x||location.href,location.href);u.searchParams.delete("lc_iab");u.searchParams.set("source","iab");return u.href}catch(e){return x||location.href}}
+  var FIRST=location.href;   /* 9.139.0: with everything that stood in the link; the app takes u, inv and src out of the address while it starts */
   function intentUrl(x){var t=target(x),u;try{u=new URL(t)}catch(e){return t}
     return"intent://"+u.host+u.pathname+u.search+u.hash+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(u.href)+";end"}
   function safariUrl(x){return"x-safari-"+target(x)}
@@ -133,7 +134,7 @@
   if(landing)D.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-install]");if(!a)return;e.preventDefault();e.stopImmediatePropagation();gate({here:true})},true);
   /* Android, Instagram and Facebook: try Chrome once by itself (they hand intent links to Chrome); when nothing happens, the page works here */
   try{if(android&&/Instagram|FBAN|FBAV|FB_IAB|FB4A/i.test(UA)&&!sessionStorage.getItem("lc87-auto")){sessionStorage.setItem("lc87-auto","1");
-    setTimeout(function(){nav(intentUrl())},600)}}catch(e){}
+    setTimeout(function(){nav(intentUrl(FIRST))},600)}}catch(e){}
 })(); /*@@end lc87*/</script>
 <script>/* 9.105.0 LC140 (first 9.100.0 LC136): a link (?src=, ?ref=, ?utm_source=, ?start=dm-onboarding, ?lead=, ?inv=, ?u=, ?partner=) opens
    Kyenzo's DM in the app at once, with no landing page in between, unless his setting (lc140_cfg: entry 'landing' or 'split') says
@@ -147,7 +148,10 @@
   var force=/[?&]start=(dm-onboarding|dm)(&|$)/i.test(q),D=document.documentElement,done=false;
   function arm(e){if(force)return"app";if(e==="split"){var a="";try{a=localStorage.getItem("lc140-split")||"";if(a!=="app"&&a!=="landing"){a=Math.random()<.5?"app":"landing";localStorage.setItem("lc140-split",a)}}catch(x){a="app"}return a}return e==="landing"?"landing":"app"}
   function go(e){if(done)return;done=true;var a=arm(e);try{localStorage.setItem("lc140-arm",a)}catch(x){}
-    if(a==="app")location.replace("/app.html"+location.search+location.hash);else D.classList.remove("lc140-wait")}
+    /* 9.139.0 (LC203): a link that only says where it stood (?src=ig) opens the chat of /start: one question, one tap, in a second. A name, a friend's code or a DM goes to the app */
+    var s=/^\?(?:(?:src|utm_[a-z]+|fbclid|igsh|igshid|gclid|ttclid|gad_[a-z]+)=[^&]*(?:&|$))+$/i.test(location.search)?(/[?&](?:src|utm_source)=([^&]*)/i.exec(location.search)||[])[1]:"";
+    s=String(s||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24);
+    if(a==="app")location.replace(s.length>1?"/start/"+s:"/app.html"+location.search+location.hash);else D.classList.remove("lc140-wait")}
   var c=null;try{c=JSON.parse(localStorage.getItem("lc140-cfg")||"null")}catch(x){}
   if(force||(c&&c.v&&Date.now()-(+c.at||0)<36e5)){go(c&&c.v?(c.v.on!==false?c.v.entry:"landing"):"app");return}   /* DM first switched off: links show the landing page, as before */
   D.classList.add("lc140-wait");
@@ -179,10 +183,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lanckrietchess.com/">
 <meta name="robots" content="index,follow">
-<link rel="icon" href="/icons/icon-192.png?v=9.138.0" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.138.0">
+<link rel="icon" href="/icons/icon-192.png?v=9.139.0" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=9.139.0">
 <!-- 9.33.0: the app's manifest, so Chrome, Edge and Samsung Internet can offer their own one-click install prompt on this page (start_url and scope: /app.html) -->
-<link rel="manifest" href="/manifest.webmanifest?v=9.138.0">
+<link rel="manifest" href="/manifest.webmanifest?v=9.139.0">
 <!-- the three public connections of this page: the Stripe function, and the Supabase project (the URL and anon key are public: the app has them too) -->
 <meta name="lc-api" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/stripe">
 <meta name="lc-arena" content="https://wllljllajadiwjdsageu.supabase.co/functions/v1/arena">
@@ -316,6 +320,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
 /* 9.59.0 LC94 quick start: the name in, straight to the first mistake (no install, no account, no question first) */
 .qs{grid-column:1/-1;margin:2px 0 0;padding:14px;border-radius:16px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.45);max-width:620px}
 .qs .qs-h{margin:0 0 8px;font-weight:800;font-size:1.06rem;color:#fff}
+.st-num{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin:12px 0 4px}.st-num a{display:grid;place-items:center;min-height:54px;border-radius:13px;border:1px solid rgba(148,163,184,.5);background:#0b1222;color:#fff;font-weight:800;font-size:1.25rem;text-decoration:none}.st-num a:hover,.st-num a:active,.st-num a:focus-visible{border-color:var(--blue);background:#10233b}.st-app{color:var(--blue);font-weight:700}@media(max-width:560px){.st-num{grid-template-columns:repeat(5,1fr)}}
 .qs .qs-row{display:flex;gap:8px;align-items:stretch}
 .qs .qs-row input{flex:1;min-width:0;margin:0;min-height:52px;font-size:max(16px,1em)}
 .qs .qs-row .btn{min-height:52px;margin:0;white-space:nowrap}
@@ -429,9 +434,11 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <h1 data-cms="hero.2" id="h-hero" class="mission">Find the move that <span style="color:var(--blue)">keeps losing you games</span>.</h1>
     <p data-cms="hero.3" class="hero-sub">Your last lost game, reviewed in seconds: the move that lost it, the better move, and one rule for your next game. Free.</p></div>
     <div class="qs lc140-dl" id="lc140-dl" data-cms-box="dl">
-      <p data-cms="dl.1" class="qs-h">Your free game review and your personal training schedule are waiting for you in my DM, inside the app.</p>
-      <div class="qs-row lc140-row"><a data-cms="dl.2" class="btn primary big" data-app data-install href="/app.html?install=1">Download the app</a></div>
-      <p data-cms="dl.3" class="qs-f">Free to install. No store and no account needed: about 20 seconds on Android, iPhone, Windows and Mac.</p>
+      <!-- LC203 (9.139.0): the same first question as /start (ManyChat, TikTok, YouTube). One tap, and the chat goes on there -->
+      <p data-cms="st.1" class="qs-h">How is your chess improvement going, on a scale of 1 to 10?</p>
+      <div class="st-num" role="group" aria-label="Give your chess a number"><a href="/start/site?s=1" aria-label="1 out of 10">1</a><a href="/start/site?s=2" aria-label="2 out of 10">2</a><a href="/start/site?s=3" aria-label="3 out of 10">3</a><a href="/start/site?s=4" aria-label="4 out of 10">4</a><a href="/start/site?s=5" aria-label="5 out of 10">5</a><a href="/start/site?s=6" aria-label="6 out of 10">6</a><a href="/start/site?s=7" aria-label="7 out of 10">7</a><a href="/start/site?s=8" aria-label="8 out of 10">8</a><a href="/start/site?s=9" aria-label="9 out of 10">9</a><a href="/start/site?s=10" aria-label="10 out of 10">10</a></div>
+      <p data-cms="st.2" class="qs-f">Then I ask what holds you back, and in five minutes you can do something you could not do before. Free, no account needed.</p>
+      <p class="qs-f lc140-row"><a data-cms="dl.2" class="st-app" data-app data-install href="/app.html?install=1">Or download the app</a></p>
     </div>
   </div>
 </section>
@@ -477,7 +484,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   <div class="wrap said-g">
     <figure class="said" data-cms-box="said.a"><blockquote data-cms="said.1">“There are lots of mistakes I did and didn't notice until now.”</blockquote><figcaption data-cms="said.2">A player on TikTok, after trying the app</figcaption></figure>
     <figure class="said" data-cms-box="said.b"><blockquote data-cms="said.3">“I actually think your MSPC is more advanced, and in my opinion works better than CCA.”</blockquote><figcaption data-cms="said.4">A player on TikTok. CCA is what most coaches teach: checks, captures, attacks</figcaption></figure>
-    <figure class="said" data-cms-box="said.c"><blockquote data-cms="said.5"><b>+630 Elo</b> in 2 months</blockquote><figcaption data-cms="said.6">Mathijs, my first student who used the whole system</figcaption></figure>
+    <figure class="said" data-cms-box="said.c"><blockquote data-cms="said.5"><b>+650 Elo</b> in 2 months</blockquote><figcaption data-cms="said.6">Mathijs, my first student who used the whole system</figcaption></figure>
   </div>
 </section>
 <section data-cms-sec="story" class="hero" aria-labelledby="h-story">
@@ -499,7 +506,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
       <div class="chips" aria-label="Credentials">
         <span data-cms="story.5" class="chip"><b>304 → 2105</b> Rapid on Chess.com in 2 years and 10 months</span>
         <span data-cms="story.6" class="chip">Top <b>0.1%</b> worldwide (99.9th percentile)</span>
-        <span data-cms="story.7" class="chip"><b>+630</b> ELO in 2 months, proof-of-concept student</span>
+        <span data-cms="story.7" class="chip"><b>+650</b> ELO in 2 months, proof-of-concept student</span>
       </div>
     </div>
     <div id="hero-side"><figure class="shot hide" id="shot-hero"></figure>
@@ -571,7 +578,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <p data-cms="love.3" class="mute small">Every card is a real member who agreed to share it. Tap a card to see the chat and the screenshots behind it. Results differ per person; nothing here is a promise of a rating.</p>
     <div class="wl-admin hide" id="wl-admin" role="region" aria-label="Admin mode"><b>Admin mode</b><span class="small">Only you see this bar.</span><a class="btn gold" href="/app.html?lc86=new#wall-cms">+ Add a person</a><a class="btn bw" href="/app.html#wall-cms">Manage the Wall in the app</a><a class="btn gold" href="/?edit=1#love">✎ Edit on this page</a><a class="btn bw" href="/#love" id="wl-leave">Leave admin mode</a></div>
     <div class="wl-grid" id="wl-grid" role="list">
-      <button type="button" class="card wl-card" role="listitem" data-wl="seed-mathijs"><span class="wl-av" aria-hidden="true">M</span><span class="wl-who"><b class="wl-name">Mathijs</b><span class="wl-tag">+630 Elo in 2 months</span></span><span class="wl-cta">See the proof →</span></button>
+      <button type="button" class="card wl-card" role="listitem" data-wl="seed-mathijs"><span class="wl-av" aria-hidden="true">M</span><span class="wl-who"><b class="wl-name">Mathijs</b><span class="wl-tag">+650 Elo in 2 months</span></span><span class="wl-cta">See the proof →</span></button>
       <button type="button" class="card wl-card" role="listitem" data-wl="seed-igor"><span class="wl-av" aria-hidden="true">IP</span><span class="wl-who"><b class="wl-name">Igor P.</b><span class="wl-tag">Hit 1500 Elo</span></span><span class="wl-cta">See the proof →</span></button>
     </div>
     <div class="love" id="love-list" aria-live="polite"></div>
@@ -586,7 +593,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <p data-cms="proof.3" class="lead">Ranked by proof: members with a verified result <b>and</b> a message come first, then verified results, then messages. The number shown is the <b>Peak Gain</b>: the highest rise since the member joined, read from their public Chess.com or Lichess rating by our server. A card only appears because the member allowed it, and Kyenzo checks it first. Tap a card to open the rating chart.</p>
     <div class="proof" id="proof-list" aria-live="polite">
       <article class="pcard" data-cms-box="proof.founder"><span data-cms="proof.4" class="tag pro">Founder</span><p data-cms="proof.5" class="gain">304 → 2105 <small>Rapid rating</small></p><p data-cms="proof.6" class="mute small">Kyenzo started on Chess.com on 15 Nov 2023, sat at 304 the next day and reached 2105 in 2 years and 10 months. 3,616 rapid games, 99.9th percentile.</p></article>
-      <article class="pcard" data-cms-box="proof.poc"><span data-cms="proof.7" class="tag pro">Proof of concept</span><p data-cms="proof.8" class="gain">+630 <small>ELO in 2 months</small></p><p data-cms="proof.9" class="mute small">The first student to run the full MSPC system. More verified graphs appear here as members allow it.</p></article>
+      <article class="pcard" data-cms-box="proof.poc"><span data-cms="proof.7" class="tag pro">Proof of concept</span><p data-cms="proof.8" class="gain">+650 <small>ELO in 2 months</small></p><p data-cms="proof.9" class="mute small">The first student to run the full MSPC system. More verified graphs appear here as members allow it.</p></article>
     </div>
     <p class="small mute" id="proof-note">Verified results load from the app's own data.</p>
     <div class="sp-stats hide" id="sp-stats" aria-live="polite"></div>
@@ -730,7 +737,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
     <!-- 9.84.0: the legal links outside the CMS too, so they are always visible on the website (Meta / TikTok app review ask for that) -->
     <p class="lc-legal"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/delete-account.html">Delete my data</a> · <a href="/gift">Give Pro as a gift</a></p>
   </div>
-<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.138.0</p></footer>
+<p class="small mute" style="text-align:center;margin:.6rem 0 0">Site build 9.139.0</p></footer>
 <button type="button" class="lc72-edit" id="lc89-edit" hidden>✎ Edit this page</button>
 <script>
 /* 9.125.0: the example review: both lines play on the board, one plain sentence per move (texts and moves: tools/landing_example.mjs) */
@@ -1391,7 +1398,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   syncLabels();
 
   /* the same service worker as the app (same address, so one registration): Chrome's install prompt wants one on the page */
-  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.138.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/[?&]preview=/.test(location.search))navigator.serviceWorker.register("/sw.js?v=9.139.0",{updateViaCache:"none"}).catch(function(){})}catch(e){}
 
   /* 3. prices and checkout */
   function post0(path,body,hdr){
@@ -1595,7 +1602,7 @@ h1.mission{font-size:clamp(1.85rem,5.4vw,3.1rem);line-height:1.12}
   document.addEventListener("keydown",function(e){if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.classList&&e.target.classList.contains("pr")){e.preventDefault();e.target.click()}});
   /* 9.46.0 LC86: the person-by-person Wall of Love. One card per person (from the app's #wall-cms, lc86_wall_public); a tap opens that person's
      screenshots and chat. The two starter cards in the HTML stay until the first person is saved. ?admin=1 (owner signed in) shows Add / Edit. */
-  var WL={"seed-mathijs":{name:"Mathijs",tag:"+630 Elo in 2 months",avatar:"",items:[{t:"msg",from:"coach",text:"525 → 1175 Elo in 2 months (autumn 2024, Chess.com rapid). The first student to run the full MSPC system, move by move."}]},
+  var WL={"seed-mathijs":{name:"Mathijs",tag:"+650 Elo in 2 months",avatar:"",items:[{t:"msg",from:"coach",text:"525 → 1175 Elo in 2 months (autumn 2024, Chess.com rapid). The first student to run the full MSPC system, move by move."}]},
           "seed-igor":{name:"Igor P.",tag:"Hit 1500 Elo",avatar:"",items:[]}};
   /* 9.52.0 LC89: admin mode no longer trusts the e-mail in localStorage. ?admin=1 only asks for it; LC89 turns it on after the SERVER
      confirmed an admin session (lc89_whoami), through window.__lcWall.admin(true). */

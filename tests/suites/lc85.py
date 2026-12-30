@@ -60,6 +60,7 @@ with sync_playwright() as p:
     for r in ['think','trim','openings','system']:
         pg.evaluate("location.hash='#"+r+"'");pg.wait_for_timeout(1300)
         print('fb button on #'+r+' [💬 present, next to ?]:',str(pg.evaluate("(()=>{const b=document.querySelector('#view .lc85-fb');return [!!b, !!(b&&b.previousElementSibling&&b.previousElementSibling.classList.contains('lc29-q'))]})()")))
+    pg.wait_for_timeout(1500);pg.evaluate("document.querySelectorAll('.sheet-wrap .sheet-backdrop').forEach(b => b.click())");pg.wait_for_timeout(500)   # the schedule asks a guest once to keep the progress (LC140)
     pg.evaluate("document.querySelector('#view .lc85-fb').click()");pg.wait_for_timeout(500)
     print('fb sheet [open, title, consent unticked, 5 stars]:',pg.evaluate("(()=>{const s=document.querySelector('.lc85-fbsheet');return [!!s, s&&s.getAttribute('aria-label'), s&&!s.querySelector('input[name=ok]').checked, s&&s.querySelectorAll('[data-lc85-star]').length]})()"))
     pg.evaluate("window.__sub=[];const o=Feedback.submit;Feedback.submit=async x=>{window.__sub.push(x);return {ok:true}};const s=document.querySelector('.lc85-fbsheet');s.querySelector('[data-lc85-star=\"5\"]').click();s.querySelector('textarea[name=msg]').value='The MSPC drills finally made it click';s.querySelector('input[name=ok]').click();s.querySelector('input[name=who]').value='Anna';s.querySelector('form').requestSubmit()");pg.wait_for_timeout(800)

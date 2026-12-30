@@ -57,7 +57,7 @@ const LC173=(()=>{
 
   /* true words only. The two TikTok quotes: from DMs to Kyenzo, December 2026, without a name because their yes for a name was not asked */
   const PROOF=[{t:"I actually think your MSPC is more advanced, and in my opinion works better than CCA.",by:"A player on TikTok. CCA: checks, captures, attacks",on:"think"},{t:"There are lots of mistakes I did and didn't notice until now.",by:"A player on TikTok, after trying the app",on:"trim"},
-    {n:"+630 Elo",t:"in 2 months, with the same system.",by:"Mathijs, my first student who used all of it",on:"theory"}];
+    {n:"+650 Elo",t:"in 2 months, with the same system.",by:"Mathijs, my first student who used all of it",on:"theory"}];
   function proof(ttt){return PROOF.find(x=>x.on===ttt)||PROOF[1]}
   const quoteHTML=q=>'<figure class="lc173-q"><blockquote>'+(q.n?"<b>"+E(q.n)+"</b> "+E(q.t):"“"+E(q.t)+"”")+"</blockquote><figcaption>"+E(q.by)+"</figcaption></figure>";
   const cat=c=>{try{const C=LC145._t.CATS;return C[c]||null}catch(e){return null}};
@@ -74,7 +74,7 @@ const LC173=(()=>{
     return'<ul class="lc173-get">'+getsOf(c&&c.promise?c:c?cat(c):null,x).map(t=>"<li>"+ic("check")+" <span>"+E(t)+"</span></li>").join("")+"</ul>"}
   /* 9.134.0 (asked by Kyenzo on 26 Dec 2026): the proof stands next to the price. His own climb and his best friend's, both on Chess.com (docs/HISTORY.md has the dates) */
   const goalHTML=()=>'<p class="lc173-goal">What you get out of it: fewer big mistakes, and less chaos on every move.</p>';
-  const byHTML=()=>'<p class="lc173-by"><img src="assets/images/coach/small/happy/10.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><span><b>304 → 2105.</b> That is my own climb. Then I taught my best friend: <b>+630 Elo in 2 months.</b> It is all in this app.</span></p>';
+  const byHTML=()=>'<p class="lc173-by"><img src="assets/images/coach/small/happy/10.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><span><b>304 → 2105.</b> That is my own climb. Then I taught my best friend: <b>+650 Elo in 2 months.</b> It is all in this app.</span></p>';
   function priceHTML(o,p){
     return'<div class="lc173-price"><p class="lc173-k">'+(p.ny?"New Year price · until "+E(day(new Date(Date.parse(o.ends_at)-1000))):"Your first month")+'</p><p class="lc173-now"><b>'+E(eur(p.first))+"</b>"+(p.cut?" <s>"+E(eur(p.std))+"</s>":"")+localHTML(p.first)+"</p>"+goalHTML()+'<p class="lc173-then">'+(p.days?"<b>"+p.days+" free days first</b>, then "+(p.cut?"your first month for "+E(eur(p.first))+". After that "+E(eur(p.std)):E(eur(p.std)))+" a month, until you cancel.":"<b>One month of full Pro.</b> "+(p.cut?"Then "+E(eur(p.std))+" a month, until you cancel.":"A month, until you cancel."))+"</p>"+(p.first<8000?'<p class="lc173-anchor">One hour with a private coach costs about €80. This is a whole month of everything.</p>':"")+byHTML()+"</div>"}
   const priceNow=()=>{const o=offer(),p=o&&plan(o);return p?priceHTML(o,p):""};   /* the price block for the page of LC186 */

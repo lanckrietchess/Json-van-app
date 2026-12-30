@@ -88,7 +88,9 @@ const LC129=(()=>{
     if(v.done&&v.result==="ok")return;            /* signed in: the coach chat has it all */
     const r=await anon("lc129_arrive",{p_token:v.t,p_device:dev()});
     if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}
-    if(r&&r.ok){TH=r;v.arrived=v.arrived||Date.now();ls.set(K_INV,v);chip();if(r.first)setTimeout(()=>{if(!(typeof LC132!=="undefined"&&LC132.running())&&!(typeof LC140!=="undefined"&&LC140.holdDm()))openSheet()},1400)}
+    if(r&&r.ok){TH=r;v.arrived=v.arrived||Date.now();ls.set(K_INV,v);chip();if(r.first)setTimeout(()=>{
+      /* 9.139.0: never off the schedule, or any page they opened in the meantime (a quick reader of the first review was pulled back into the chat) */
+      if(/^(|home|dm|trim|quests)$/.test(route())&&!(typeof LC132!=="undefined"&&LC132.running())&&!(typeof LC140!=="undefined"&&LC140.holdDm()))openSheet()},1400)}
   }
   /* 9.125.1: this device still holds the code of a conversation that is gone on the server (a tester's thread is wiped after 6 hours, somebody
      had his data deleted). Before, the DM then stayed empty for good: no welcome, no answer. Forget the code and start a new one, once per visit. */

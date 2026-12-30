@@ -51,7 +51,7 @@ with sync_playwright() as p:
     out('results copy (9.35.0) [habits, Working Points, openings, endgames, no rating promise]', [k in ft for k in ('habit', 'Working Point', 'openings', 'endgames', 'nothing here is a promise of a rating')])
     out('First month, not the year [no answer from the server: words, no price; the page never names the yearly price]', pg.evaluate("[/^One month/.test(document.getElementById('vs-price').innerText), /before you pay/.test(document.getElementById('vs-micro').innerText), !/199|16\\.63|Founding/.test(document.body.innerText)]"))
     txt = pg.evaluate("document.body.innerText")
-    out('copy [hero: 304 to 2105 and +630 in 2 months, never 6 weeks; method line; no lifetime / forever; no promise of a rating]', ['304 to 2105' in txt or '304 → 2105' in txt, '+630' in txt and '2 months' in txt, '6 weeks' not in txt, 'Think the same way every time' in txt, 'lifetime' not in txt.lower() and 'forever' not in txt.lower(), 'impossible' not in txt.lower(), 'Nothing here is a promise of a rating' in txt]); c.close()
+    out('copy [hero: 304 to 2105 and +650 in 2 months, never 6 weeks; method line; no lifetime / forever; no promise of a rating]', ['304 to 2105' in txt or '304 → 2105' in txt, '+650' in txt and '2 months' in txt, '6 weeks' not in txt, 'Think the same way every time' in txt, 'lifetime' not in txt.lower() and 'forever' not in txt.lower(), 'impossible' not in txt.lower(), 'Nothing here is a promise of a rating' in txt]); c.close()
     br.close()
 bad = [e for e in errs if 'PAGEERROR' in e]
 print('ERRORS', len(bad)); [print(' ', e[:300]) for e in bad][:8]

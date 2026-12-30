@@ -142,8 +142,8 @@ OPENINGS = dict(kind="openings", og=['One picture, three openings', 'Build an op
          x=["Last one. **No picture this time.** Black, against 1.d4."],
          yes="It stays in your head, because it's one picture and not seven moves.", no="Think of the triangle: c6, d5, e6."),
     dict(k="result", t="You just learned the start of three openings.", be="Before", af="Now", line="Don't learn moves. Learn the picture they lead to.", b="And in my own games?"),
-    dict(k="bridge", x=["In the app every line of these openings is ready to train, with the plan after the opening.",
-                        "But first: **is the opening really what costs you your games?** Give me your username. I look up your last lost game and show you. Free. After that you get your own training schedule."],
+    dict(k="bridge", x=["**Is the opening really what costs you your games?**",
+                        "Give me your username. I look up your last lost game and show you. Free. After that you get your own training schedule."],
          back=["You know the app already. All my openings are there, line by line, next to your training schedule."]),
 ])
 
@@ -474,6 +474,51 @@ def check(L):
     return L
 
 
+# ================= LC203 (9.139.0): the texts of /start, one link for everybody =================
+# Asked by Kyenzo on 30 December 2026.
+# Mathijs' rating: Chess.com, rapid, the last game of each day (his 403 rated games between 14 September and 10 November 2024), from his public games.
+CLIMB = [(0,525),(1,586),(2,561),(4,569),(6,592),(7,608),(8,616),(12,632),(14,649),(15,658),(16,682),(17,696),(18,714),(19,721),(20,738),(21,756),(22,803),(23,811),(24,804),(25,821),(26,829),(27,854),(28,847),(29,855),(30,896),(31,931),(32,1002),(33,986),(34,961),(35,961),
+  (36,945),(37,947),(38,949),(39,1053),(40,1052),(41,1092),(42,1036),(43,1032),(44,1050),(45,1041),(47,1065),(48,1034),(49,1058),(50,1067),(51,1068),(52,1068),(53,1060),(54,1086),(55,1103),(56,1138),(57,1175)]
+
+
+# what is in Pro, as the app itself counts it (LC155.counts()); the suite r9145 compares the two, so a change in the courses is not forgotten here
+COUNTS = dict(op=104, lines="1,608", groups=7, mg=38, eg=42)
+
+
+def road():
+    xy = lambda d, r: (round(2 + d / 57 * 316, 1), round(108 - (r - 500) / 700 * 80, 1)); pt = [xy(*c) for c in CLIMB]
+    return dict(kind="start", title="How is your chess going?", og=["How is your chess going, from 1 to 10?", "Tell me what holds you back. Five minutes later you can do something you could not do before. Free, no account."],
+      hi=["Hey{name}, great you made it!", "**How is your chess improvement going, on a scale of 1 to 10?**"], low="1 = stuck", high="10 = couldn’t be better", tiny='Free. No account needed. <a href="/privacy.html">Privacy</a>',
+      re=[[3, "Thanks for being honest. My own rating started at 304, so I know how that feels."], [6, "So there’s a better player in there who doesn’t show up every game."],
+          [9, "Nice, that’s a good place to start from. Then we look for the one thing between you and a 10."], [10, "A 10! Then let’s see if I can still show you something new."]],
+      q2="**What holds you back the most?**",
+      opts=[["think", "I blunder and miss things"], ["time", "I don’t have much time"], ["plans", "After the opening I have no plan"], ["openings", "I forget my openings"], ["endgames", "I throw away winning games"], ["review", "I don’t know why I lose"], ["other", "Something else"]],
+      o=dict(x="Tell me in your own words. **I read every one of these myself.**", ph="What holds you back?", b="Send", er="Write a few words first.", got="Got it{name}. I answer you myself, in this chat.",
+             where="Where can I tell you that my answer is there?", wph="Instagram, TikTok or e-mail", wb="Send", skip="I’ll look here again", fits="And I have a lesson for exactly that. Five minutes.",
+             els="While I write, try this one.", ans="Kyenzo wrote back:", ansb="Write back in the chat"),
+      on="Go on",
+      goal=dict(m="That took you {min}.", q="At the start you gave your chess a **{score}**. **Where do you want it to be in three months?**", re="From a {score} to a {goal}. I like that.", top="**That is one lesson. There is a lot more where this came from.**", b="Go on",
+                n="**On a scale of 1 to 10: how is your chess going right now?**", q2="**And where do you want it to be in three months?**"),
+      ask=dict(sum="10 to 20 euros", a=["One lesson won’t bring you there. The right training, three times a week, can.", "This is my best friend Mathijs, after I taught him my system:"],
+               b=["I did it too: from 304 to 2105. **Everything we used is in my app:** every course, and a training schedule made from your own games.", "It takes about an hour a week, and a small investment. **Could you put {ask} into your chess for the first month?**"],
+               yes="Yes, I’m serious about this", nope="Not right now"),
+      chart=dict(d="M" + " L".join("%g %g" % p for p in pt), x0=pt[0][0], y0=pt[0][1], y1=pt[-1][1], **{"from": CLIMB[0][1]}, to=CLIMB[-1][1], a="14 Sep 2024", b="10 Nov 2024",
+                 alt="Rating of Mathijs on Chess.com: from 525 on 14 September to 1175 on 10 November 2024", cap="525 → 1175 in two months, in 403 rated games on Chess.com. Results differ per person."),
+      of=dict(hi="Good. Then here is my side of it: **you start with one month, and in the first 14 days you can get every euro back.**", t="Your first month of Pro", goal="Your goal: from a {score} to a {goal}.", no="Not today", q="A question first", qx="Ask me anything. I answer it myself.", qa="Got it. I answer you myself, in this chat: open this link again and you see it. The price stays as it is until the day above.",
+              mail1="Type your e-mail address first: your Pro is linked to it.", mail2="That does not look like an e-mail address.", box="Tick the box first: it says what you pay, and when.",
+              known="I know this address already. Sign in with it once, and you see your own price.", off="The first month is not open on this page right now. You find Pro and its price in the app.", offb="Open Pro",
+              er=dict(network="No connection. Nothing was charged. Try again.", slow_down="Too many tries. Wait a minute.", stripe_error="The payment page did not open. Nothing was charged. Try again.", in_progress="A payment page is already open. Wait a minute and try again.",
+                      off="This offer is not open right now.", not_ready="This offer is not open right now.", bad_email="That does not look like an e-mail address.", consent="Tick the box first.", x="That did not work. Nothing was charged. Try again.")),
+      gets=dict(think="10 positions a day from my own games, until the four questions are a habit", time="Three short sessions a week, made from your own games: the app says what to do", plans="{mg} middlegame chapters, so you always have a plan",
+                openings="My full opening repertoire: {groups} openings, {op} chapters, {lines} lines", endgames="{eg} endgame chapters, so you finish the games you are winning", review="10 deep reviews of your own games a day: the move, the step, the rule",
+                all=[dict(x="A training schedule made from your own games, that follows every game you play", **{"not": "time"}), dict(x="Every course open: {op} opening, {mg} middlegame and {eg} endgame chapters"),
+                     dict(x="10 deep reviews of your own games a day", **{"not": "review"}), dict(x="At the end of the month you see your own numbers: before and after")]),
+      no=["No problem, and thanks for being honest."], no2=["That’s fine. The lesson stays yours."], nob="Show me my last lost game",
+      back="No worries, you didn’t pay anything. It’s all still here.", again="Welcome back{name}. We were here.", back1="Welcome back{name}. You gave your chess a {score}.",
+      member="Hey{name}, you have Pro already. Your training waits in the app.", memberb="Open my training",
+      known="Hey{name}, good to see you again. Your training waits in the app.", knownb="Give my chess a number", n=COUNTS)
+
+
 def clean(L):
     L = json.loads(json.dumps(L))
     for s in L["steps"]:
@@ -500,4 +545,12 @@ if __name__ == "__main__":
             with open(os.path.join(OUT, L["kind"] + ".json"), "w", encoding="utf8") as f: json.dump(clean(L), f, ensure_ascii=False, separators=(",", ":"))
     finally:
         if ENG: ENG.quit()
+    if not only or "start" in only:
+        p, want = os.path.join(OUT, "start.json"), json.loads(json.dumps(road()))
+        if "--check" in sys.argv:
+            if not (os.path.exists(p) and json.load(open(p, encoding="utf8")) == want): bad += 1; print("NO  data/learn/start.json is not what this file (and content.json) says: run python3 tools/learn_build.py start")
+            else: print("ok  start")
+        else:
+            with open(p, "w", encoding="utf8") as f: json.dump(want, f, ensure_ascii=False, separators=(",", ":"))
+            print("ok  start", want["n"])
     sys.exit(1 if bad else 0)

@@ -66,7 +66,7 @@ const LC188=(()=>{
   const nameOf=()=>{try{return String(App.profile&&App.profile.name||"").trim().split(/\s+/)[0].slice(0,20)}catch(e){return""}};
   const linked=()=>{try{const a=typeof Elo!=="undefined"&&Elo.acct||{};return !!(a.chesscom||a.lichess||App.profile&&(App.profile.chesscom||App.profile.lichess))}catch(e){return false}};
   const owner=()=>{try{return !!((typeof LC49!=="undefined"&&LC49.owner())||Admin.active)}catch(e){return false}};
-  const calm=()=>{try{return !!(W.__lcSim||(typeof LC132!=="undefined"&&LC132.running&&LC132.running())||(typeof LC140!=="undefined"&&LC140.dmFirst&&LC140.dmFirst()))}catch(e){return false}};
+  const calm=()=>{try{return !!(W.__lcSim||(typeof LC132!=="undefined"&&LC132.running&&LC132.running())||(typeof LC140!=="undefined"&&LC140.dmRoad&&LC140.dmRoad()))}catch(e){return false}};
   const off=()=>{try{return /[?&]lc188=0/.test(location.search)||ls.get("lc188-off",0)===1}catch(e){return false}};
   const within=(p,ms,d)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(d),ms))]);
   const OPEN=()=>{try{return[LC104.groups()[0]].concat(LC104.blackGroups())}catch(e){return["Colle-Koltanowski","Caro-Kann","Semi-Slav"]}};

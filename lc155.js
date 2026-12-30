@@ -68,9 +68,14 @@ const LC155=(()=>{
   function addMonth(ms){const d=new Date(ms),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return d.getTime()}
   /* pure: what this account pays and when. 9.126.0 (asked by Kyenzo on 24 Dec 2026): ONE test month per account (month_cents, EUR 9.99 in the
      New Year sale), then the normal price std_cents (EUR 39) a month, or the founding year. The launch discount is on the year only. */
+  /* 9.139.0 (Kyenzo, 30 Dec 2026: first the month, "gedownselled naar boek of free trail"): on the road of his one link (LC186.road) the first month is paid
+     today. The free days are for somebody who says he wants to try it first (LC203, "Not right now" -> takeFree). The New Year page keeps them in front: his
+     messages say so */
+  const payNow=()=>{try{return !ls.get("lc155-free",0)&&route()!=="new-year"&&typeof LC186!=="undefined"&&LC186.road()}catch(e){return false}};
+  function takeFree(){const m=Q("[data-lc155-mail]");if(m&&m.value.trim())put({mail:m.value.trim()});ls.set("lc155-free",Date.now());paintAll();try{LC186.repaint(true)}catch(e){}}
   function plan(o,t0){
-    if(!o)return null;const days=o.trial_ok?+o.trial_days||0:0,first=+o.first_cents,std=+o.std_cents,pay1=t0+days*864e5,pay2=addMonth(pay1);
-    return{days:days,first:first,std:std,month:+o.month_cents||std,ny:!!o.newyear,cut:first<std,today:days?0:first,pay1:pay1,pay2:pay2,free:Math.round((pay2-t0)/864e5)};
+    if(!o)return null;const has=o.trial_ok?+o.trial_days||0:0,days=has&&payNow()?0:has,first=+o.first_cents,std=+o.std_cents,pay1=t0+days*864e5,pay2=addMonth(pay1);
+    return{days:days,has:has,first:first,std:std,month:+o.month_cents||std,ny:!!o.newyear,cut:first<std,today:days?0:first,pay1:pay1,pay2:pay2,free:Math.round((pay2-t0)/864e5)};
   }
   function cd(iso){let s=Math.max(0,Math.floor((new Date(iso).getTime()-nowMs())/1000));const d=Math.floor(s/86400);s-=d*86400;const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60),p=x=>String(x).padStart(2,"0");return(d?d+"d ":"")+p(h)+"h "+p(m)+"m "+p(s-m*60)+"s"}
   const cdHTML=(iso,l)=>'<span class="lc155-cd">'+ic("clock")+" "+E(l)+' <b data-lc155-cd="'+E(iso)+'">'+cd(iso)+"</b></span>";
@@ -142,7 +147,7 @@ const LC155=(()=>{
     if(!Q("[data-lc155-ok]",box).checked)return;const g=box.hasAttribute("data-guest"),mi=g&&Q("[data-lc155-mail]",box),mail=mi?mi.value.trim():"",p=g?guestPlan(S.offer):plan(S.offer,nowMs());
     if(g&&!MAILRE.test(mail)){if(err)err.textContent=mail?"That does not look like an e-mail address.":"Type your e-mail address first: your Pro is linked to it.";try{mi.focus()}catch(e){}return}
     b.disabled=true;if(err)err.textContent="";put({from:route()});if(g)put({mail:mail});
-    const r=await post("newyear",{guest_email:g?mail:undefined,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99._t&&LC99._t.CONSENT_V)||"w3-2026-12-24",consent_text:Q("[data-lc155-words]",box).textContent,first_cents:p.first,std_cents:p.std,trial_days:p.days,fair:fairSend()});
+    const r=await post("newyear",{guest_email:g?mail:undefined,consent:true,consent_v:(typeof LC99!=="undefined"&&LC99._t&&LC99._t.CONSENT_V)||"w3-2026-12-24",consent_text:Q("[data-lc155-words]",box).textContent,first_cents:p.first,std_cents:p.std,trial_days:p.days,pay_now:p.days?undefined:true,fair:fairSend()});
     if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){try{LC94.step("checkout_started")}catch(e){}
       /* LC34 opens Pro on this phone with this session, also when the tab was closed after paying */
       if(g&&/^cs_/.test(r.session||""))ls.set("lc34-pending",{session:r.session,at:Date.now(),plan:"monthly",guest:1});location.href=r.url;return}
@@ -198,7 +203,7 @@ const LC155=(()=>{
     return'<div class="lc155-af"><p class="lc155-k">'+ic("crown")+" "+E(n)+(y.t===1?" · for the first 100 members":"")+"</p><h3>Keep everything for a full year</h3>"+(typeof LC174!=="undefined"?LC174.yearLine():"")
       +'<div class="lc155-price"><span class="lc155-now"><b>'+E(eur(y.y))+"</b><small>a year = "+E(eur(Math.round(y.y/12)))+" a month</small></span><span class=\"lc155-std\"><b>"+E(eur(std*12))+"</b><small>12 months at "+E(eur(std))+"</small></span></div>"
       +(bonus13()?'<p class="lc155-ok">'+ic("gift")+" <b>Your Sprint bonus is in it:</b> 13 months for the price of 12.</p>":"")
-      +'<ul class="lc155-rules">'+(save>0?"<li><b>You save "+E(eur(save))+" a year</b> compared with staying monthly.</li>":"")
+      +'<ul class="lc155-rules">'+(save>0?"<li><b>A year costs about as much as "+Math.max(1,Math.round(y.y/std))+" months.</b> You get twelve, and you save "+E(eur(save))+".</li>":"")
       +(y.t<4?"<li><b>Your price stays "+E(eur(y.y))+"</b> every year, for as long as you keep your subscription."+(y.base>y.y?" When the launch places are gone, a year costs "+E(eur(y.base))+".":"")+"</li>":"")
       +(c.op?"<li>All "+nf(c.op)+" opening, "+nf(c.mg)+" middlegame and "+nf(c.eg)+" endgame chapters stay open, with your games and your training schedule.</li>":"")
       +"<li>One hour with a private coach costs about €80. This is less than "+Math.ceil(y.y/8000)+" of those hours, for a whole year.</li></ul>"
@@ -386,7 +391,7 @@ const LC155=(()=>{
   function paintPage(){const v=Q("#view"),f0=PAGES[route()];if(!v||!f0)return;const f=Q("[data-lc155-gwform],[data-lc155-raceform]",v);if(f&&f.contains(D.activeElement))return;v.innerHTML=f0(S)}
   function mount(v,k){v.innerHTML='<p class="muted">Loading…</p>';load().then(()=>{if(route()===k)v.innerHTML=PAGES[k](S)})}
   function quiet(){try{if(window.__lcSim||sessionStorage.getItem("lc150-film"))return true}catch(e){}
-    try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmFirst())return true}catch(e){}return false}
+    try{if(!App.onboarded)return true}catch(e){}try{if(typeof LC140!=="undefined"&&LC140.dmRoad())return true}catch(e){}return false}
   function cardHTML(){
     const o=S&&S.offer,g=S&&S.gw,off=o&&(o.why==="ok"||o.why==="sign_in"),gw=g&&g.on;if(!off&&!gw)return"";const p=off?plan(o,nowMs()):null;
     /* 9.135.0 (LC189): on the start page two short lines with the last day, no clock that ticks */
@@ -523,6 +528,6 @@ const LC155=(()=>{
   function watch(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(MT||["upgrades","home","community","account"].indexOf(route())<0||(Q("[data-lc155-cards]",v)&&Q("[data-lc155-mcard]",v)))return;MT=setTimeout(()=>{MT=0;try{if(S){paintCards();paintManage()}}catch(e){}},250)});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){watch();try{if(["upgrades","home","community","account"].indexOf(route())>=0)setTimeout(()=>load().then(()=>{paintCards();paintManage()}).catch(()=>{}),500);if(CALM.test(route()))setTimeout(checkAfter,6000)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,savedHTML:savedHTML,paidNow:paidNow,cancelTo:cancelTo,paused:paused,fairPrice:fairPrice,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
+  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,takeFree:takeFree,savedHTML:savedHTML,paidNow:paidNow,cancelTo:cancelTo,paused:paused,fairPrice:fairPrice,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
 })();
 /*@@end lc155*/

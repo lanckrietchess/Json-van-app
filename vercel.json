@@ -90,6 +90,14 @@
       "destination": "/learn.html"
     },
     {
+      "source": "/start",
+      "destination": "/learn.html"
+    },
+    {
+      "source": "/start/:rest*",
+      "destination": "/learn.html"
+    },
+    {
       "source": "/buy/:tier",
       "destination": "/buy.html"
     },

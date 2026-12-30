@@ -136,7 +136,7 @@ with sync_playwright() as p:
     pg.goto(dm); pg.wait_for_timeout(200)
     try: pg.wait_for_function("document.title === 'Google'", timeout=15000)
     except Exception: pass
-    out('G9 before Google nothing else starts [Google open, no games asked]', [n('authorize'), len([x for x in CALLS if x[0] == 'chesscom' and 'student_one' in x[1]])])
+    out('G9 before Google nothing else starts [Google open, no games asked]', [n('authorize'), len([x for x in CALLS[:next((i for i, x in enumerate(CALLS) if x[0] == 'authorize'), len(CALLS))] if x[0] == 'chesscom' and 'student_one' in x[1]])])
     pg.wait_for_url('**/app.html**', timeout=15000); pg.wait_for_timeout(9000)
     out('G10 after Google [signed in, the same thread, the review of this name starts, Google only once]', [pg.evaluate("JSON.parse(localStorage.getItem('lc26-auth') || '{}').email"), pg.evaluate("JSON.parse(localStorage.getItem('lc126-inv') || '{}').t"), any('student_one' in x[1] for x in CALLS if x[0] == 'chesscom'), n('authorize')])
     c.close()

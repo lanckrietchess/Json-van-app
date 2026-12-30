@@ -315,7 +315,8 @@ function makeOne(sql, env, fetchImpl) {
     const o = await offerOf(email, body);
     if (!o || o.why !== 'ok') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
     if (test) o.trial_ok = test.trial;
-    const std = Math.round(+o.std_cents), first = Math.round(+o.first_cents), days = Math.min(20, o.trial_ok === true ? await trialDays() : 0);
+    /* pay_now (9.139.0): the road of /start asks for the first month today; the free days are for who wants to try it first */
+    const std = Math.round(+o.std_cents), first = Math.round(+o.first_cents), days = Math.min(20, o.trial_ok === true && body.pay_now !== true ? await trialDays() : 0);
     if (!(std >= 400 && std <= 10000 && first >= 100 && first <= std)) return { status: 409, body: { ok: false, reason: 'not_ready' } };
     const c = consentOf(body, days ? 'trial' : 'monthly');
     if (!c) return { status: 409, body: { ok: false, reason: 'consent' } };
@@ -698,7 +699,7 @@ function makeOne(sql, env, fetchImpl) {
     .bind(r.id, r.email || '', r.plan, r.tranche || null, r.slot || null, r.amount, 'open', r.device || '', r.created, r.expires, r.tier === 3 ? 3 : 2).run();
   /* LC36: the payment page lives outside the app (Netflix model: no checkout inside the Android app). SUPPORT_URL is its https address. */
   const supportUrl = () => { const u = String(E.SUPPORT_URL || '').trim(); return /^https:\/\/[^\s?#]{4,300}$/.test(u.replace(/[?#].*$/, '')) ? u.replace(/[?#].*$/, '') : ''; };
-  const returnUrls = (ret) => { const s = ret === 'support' ? supportUrl() : '', app = String(E.APP_URL); return s ? { ok: s + '?paid={CHECKOUT_SESSION_ID}', no: s + '?paid=cancel' } : { ok: app + '#upgrades?paid={CHECKOUT_SESSION_ID}', no: app + '#upgrades?paid=cancel' }; };
+  const returnUrls = (ret) => { const s = ret === 'support' ? supportUrl() : '', app = String(E.APP_URL); return s ? { ok: s + '?paid={CHECKOUT_SESSION_ID}', no: s + '?paid=cancel' } : { ok: app + '#upgrades?paid={CHECKOUT_SESSION_ID}', no: ret === 'start' ? app.replace(/\/app\.html$/, '/start?back=1') : app + '#upgrades?paid=cancel' }; };   /* start (LC203): paying began in the chat of /start, so "back" goes to that chat */
   async function subscribe(body, ip) {
     if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
     const plan = body.plan === 'monthly' ? 'monthly' : body.plan === 'yearly' ? 'yearly' : '';
