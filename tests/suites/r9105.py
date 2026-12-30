@@ -94,7 +94,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     # ---------- L. the landing page ----------
     c, pg = fresh(br, 'landing', BASE + '/', '', 390, 844, 2500)
-    out('L1 the landing page [no username box, no quick start, one Download button]', [pg.evaluate(HAS('#lc94-qs')), pg.evaluate(HAS('#lc140-dl input')), pg.evaluate(TXT('#lc140-dl [data-install]')),
+    out('L1 the landing page [no username box, no quick start, one line to download the app]', [pg.evaluate(HAS('#lc94-qs')), pg.evaluate(HAS('#lc140-dl input')), pg.evaluate(TXT('#lc140-dl [data-install]')),
         pg.evaluate("!/username/i.test(document.querySelector('.mission-band').innerText)")])
     pg.evaluate("window.__lc140After('accepted')"); pg.wait_for_timeout(300)
     out('L2 after the install [Open the app?]', [pg.evaluate(TXT('#lc140-ask h3')), pg.evaluate("document.querySelector('#lc140-ask [data-lc140-go]').getAttribute('href')"), pg.evaluate(TXT('#lc140-ask [data-lc140-later]'))])
@@ -107,14 +107,14 @@ with sync_playwright() as p:
     out('L6 phone [overflow-x]', pg.evaluate(OVER))
     c.close()
     c, pg = fresh(br, 'link-app', BASE + '/?src=ig_bio', '', 390, 844, 3000, CFG['v'])
-    out('L7 a link, setting app [straight into the app, the road kept]', [pg.evaluate("location.pathname"), pg.evaluate("localStorage.getItem('lc140-arm')")])
+    out('L7 a link, setting app [straight into the chat of /start, the road kept]', [pg.evaluate("location.pathname"), pg.evaluate("localStorage.getItem('lc140-arm')")])
     c.close()
     c, pg = fresh(br, 'link-landing', BASE + '/?src=ig_bio', '', 390, 844, 2500, {'on': True, 'entry': 'landing', 'gate': 'smart'})
     out('L8 a link, setting landing [the download page first, visible, the road kept]', [pg.evaluate("location.pathname"), pg.evaluate("localStorage.getItem('lc140-arm')"),
         pg.evaluate("getComputedStyle(document.body).visibility"), pg.evaluate(HAS('#lc140-dl [data-install]'))])
     c.close()
     c, pg = fresh(br, 'link-nocache', BASE + '/?src=tt_bio', '', 390, 844, 3500)
-    out('L9 a link without a cached setting [the setting is read, then the app]', [pg.evaluate("location.pathname"), 'lc140_cfg_public' in [x[0] for x in CALLS]])
+    out('L9 a link without a cached setting [the setting is read, then the chat of /start]', [pg.evaluate("location.pathname"), 'lc140_cfg_public' in [x[0] for x in CALLS]])
     c.close()
     # ---------- N. a new person on the app ----------
     CALLS.clear(); STATE['messages'] = list(WELCOME)
