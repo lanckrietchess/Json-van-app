@@ -79,24 +79,27 @@ def walk(pg, kind, upto=99, wrong=False, log=None):
             cont(); cont(); continue
         if k == 'bridge': return i
     return i
+def end(pg, now=4, goal=7):
+    """9.139.0: the end behind every lesson: their number, where they want to be, not right now, and then the username"""
+    for v in (now, goal): pg.wait_for_selector('.st:last-child .num [data-n="%d"]' % v, timeout=12000); pg.wait_for_timeout(40); pg.locator('.st:last-child .num [data-n="%d"]' % v).click()
+    pg.wait_for_selector('#act .go.alt', timeout=12000); pg.wait_for_timeout(60); t = pg.inner_text('.st:last-child'); pg.click('#act .go.alt'); pg.wait_for_selector('.frm input#u', timeout=9000); return t
 names = lambda f: [c[1] for c in CALLS if c[0] == f]
 KINDS = ['think', 'openings', 'plans', 'endgames', 'review', 'time']
 with sync_playwright() as p:
     br = p.chromium.launch()
     # ================= L. the lessons =================
     for k in KINDS:
-        CALLS.clear(); c, pg = lesson(br, 'L-' + k, k); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); n = pg.evaluate('window.__lc187.X.steps.length'); i = walk(pg, k)
-        pg.wait_for_selector('.frm input', timeout=9000); d = names('lc187_done'); S_ = pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('lc187')).r['%s']; return [!!s.done, s.sum] })()" % k)
-        out('L1 ' + k + ' [at the username, the result is kept and sent once, how far, no sideways scroll]', [i == n - 1, S_[0] and len(d) == 1 and d[0]['p_result']['after'] == S_[1], len(names('lc187_step')) >= 2, pg.evaluate(OVER)])
+        CALLS.clear(); c, pg = lesson(br, 'L-' + k, k); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); n = pg.evaluate('window.__lc187.X.steps.length'); i = walk(pg, k); q = end(pg); d = names('lc187_done'); S_ = pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('lc187')).r['%s']; return [!!s.done, s.sum] })()" % k)
+        out('L1 ' + k + ' [the result, the question, a no, and then the username; the result is kept and sent once, how far, no sideways scroll]', [i == n - 4 and 'Could you put 10 to 20 euros into your chess' in q and 'last lost game' in pg.inner_text('.st:last-child'), S_[0] and len(d) == 1 and d[0]['p_result']['after'] == S_[1], len(names('lc187_step')) >= 2, pg.evaluate(OVER)])
         print('   ', k, n, 'steps ·', S_[1]); pg.screenshot(path=SHOTS + '/r9137-%s.png' % k); c.close()
     for k in KINDS:
-        LOG = []; c, pg = lesson(br, 'W-' + k, k, w=360, h=640); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); walk(pg, k, wrong=True, log=LOG); pg.wait_for_selector('.frm input', timeout=9000)
+        LOG = []; c, pg = lesson(br, 'W-' + k, k, w=360, h=640); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); walk(pg, k, wrong=True, log=LOG); end(pg)
         out('L2 ' + k + ' with wrong answers [every one is answered with words, and the lesson still ends]', [len(LOG) > 1 and all(len(x) > 12 for x in LOG), pg.evaluate("!!JSON.parse(localStorage.getItem('lc187')).r['%s'].done" % k)]); c.close()
     # a personal link, a reload, and the username
     LES['name'] = 'Priya Sharma'; CALLS.clear(); c, pg = lesson(br, 'N', 'think', code='Ab12Cd34Ef56'); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); pg.wait_for_timeout(500)
     a = [names('lc187_open')[0]['p_token'], 'Priya' in pg.inner_text('#th')]; walk(pg, 'think', upto=4); pg.wait_for_function('window.__lc187.i === 4'); pg.reload(wait_until='commit'); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); pg.wait_for_timeout(400)
     out('L3 a personal link [the code goes along, her first name, a reload goes on at the same step, with a word]', a + [pg.evaluate('window.__lc187.i'), 'Welcome back Priya' in pg.inner_text('#th')])
-    walk(pg, 'think'); pg.wait_for_selector('.frm input'); pg.fill('.frm input', 'nobody_here'); pg.click('.frm .go'); pg.wait_for_timeout(700)
+    walk(pg, 'think'); end(pg); pg.fill('.frm input', 'nobody_here'); pg.click('.frm .go'); pg.wait_for_timeout(700)
     out('L4 a username that does not exist [said on the spot, still there]', ["can't find" in pg.inner_text('.frm .er').replace('\u2019', "'"), pg.locator('.frm input').count()])
     NAV = []; pg.on('request', lambda r: NAV.append(r.url) if r.is_navigation_request() else None)
     CALLS.clear(); pg.fill('.frm input', 'anna_b'); pg.click('.frm .go'); pg.wait_for_url('**/app.html**', timeout=9000); url = NAV[-1] if NAV else ''; nm = names('lc187_name')

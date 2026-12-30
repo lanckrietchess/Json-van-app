@@ -16,7 +16,7 @@
    Suite: python tests/run.py r9100, python3 tests/lc136_sql.test.py. */
 const LC136=(()=>{
   "use strict";
-  const VERSION="9.105.0",K="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",DAYS=7,NAME=/^[A-Za-z0-9_-]{2,30}$/,TOK=/^[A-Za-z0-9_-]{8,24}$/;
+  const VERSION="9.139.0",K="lc136-start",K_INV="lc126-inv",K_DEEP="lc94-deep",DAYS=7,NAME=/^[A-Za-z0-9_-]{2,30}$/,TOK=/^[A-Za-z0-9_-]{8,24}$/;
   const D=document,W=window,Q=(s,r)=>(r||D).querySelector(s);
   const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const ic=n=>{try{return icon(n)}catch(e){return""}};
@@ -136,6 +136,8 @@ const LC136=(()=>{
   }
   function askName(){
     /* 9.105.0: with LC140 the name is asked inside Kyenzo's DM (two boxes under his welcome), not in a sheet */
+    /* 9.139.0: only where the DM road stands. Seen live on 30 Dec 2026: who had opened a DM link before, got this sheet over the page with the price */
+    if(!/^#?(home|dm|)$/.test(String(location.hash||"").split(/[?&\/]/)[0]))return;
     try{if(typeof LC140!=="undefined"&&LC140.dmName&&LC140.dmName())return}catch(e){}
     if(asked||Q("[data-lc136-name]")||typeof openSheet!=="function")return;asked=true;
     try{D.querySelectorAll(".sheet-wrap [data-close]").forEach(b=>b.click())}catch(e){}

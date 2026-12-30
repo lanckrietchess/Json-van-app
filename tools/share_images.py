@@ -88,6 +88,7 @@ CARDS = {
 _l = dict(k="Free lesson · 5 minutes")
 CARDS.update({
     "learn": dict(k="Free lessons", t="What holds you back the most?", s="Six short lessons. Pick one, and solve something you could not solve five minutes ago.", b=from_fen("3r1r2/2q2n1k/p2Np1pp/1p1b4/6Q1/P1P3RP/1P3PPB/6K1")),
+    "learn-start": dict(k="One question", t="How is your chess going, from\u00a01\u00a0to\u00a010?", s="Tell me what holds you back. Five minutes later you can do something you could not do before. Free.", b=both),
     "learn-think": dict(_l, t="Black just took your rook. What do you play?", s="Learn the four questions I ask on every move, then solve three positions alone.", b=from_fen("3r1r2/2q2n1k/p2Np1pp/1p1b4/6Q1/P1P3RP/1P3PPB/6K1")),
     "learn-openings": dict(_l, t="One picture, three openings.", s="Build my opening from memory: once with White, once with Black.", b=from_fen("r1bq1rk1/pp3ppp/2nbpn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQ1RK1")),
     "learn-plans": dict(_l, t="No checks, no captures. What now?", s="Two questions that give you a plan in every quiet position.", b=from_fen("r1bq1rk1/pp3ppp/2n1pn2/2bp4/8/2PBPN2/PP1N1PPP/R1BQ1RK1")),

@@ -70,14 +70,17 @@
     if(code)add.push("src="+encodeURIComponent(code));(extra||[]).forEach(function(x){add.push(x[0]+"="+encodeURIComponent(x[1]))});
     return h[0]+(add.length?q+add.join("&"):"")+(h[1]?"#"+h[1]:"")}
   function go(href){document.getElementById("go").href=href;location.replace(href)}
+  /* 9.139.0 (LC203): a link without a name that used to open the home page now opens the chat of /start: one question, one tap. ?elo= keeps the home page with that video */
+  function plain(dest,x){return(!dest||dest==="/")&&!(x&&x.length)?"/start/"+code:to(dest||"/",x)}
   function rpc(site){return fetch(u+"/rest/v1/rpc/lc73_link_open",{method:"POST",headers:{"Content-Type":"application/json",apikey:k,Authorization:"Bearer "+k},
       body:JSON.stringify({p_code:code,p_device:dev,p_name:L.name,p_site:site||"",p_elo:L.elo})}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
   if(!code||!u||!k){go("/");return}
-  var done=false,t=setTimeout(function(){if(!done){done=true;go(L.name?to("/app.html",[["u",L.name],["site",L.site||"chesscom"]]):"/")}},4500);
+  var done=false,t=setTimeout(function(){if(!done){done=true;go(L.name?to("/app.html",[["u",L.name],["site",L.site||"chesscom"]]):"/start/"+code)}},4500);
   rpc(L.site).then(function(j){
     if(done)return;
     var fill=j&&j.fill||"";
-    if(!j||!fill||!L.name){done=true;clearTimeout(t);go(to(j&&j.dest||"/",L.elo&&j&&j.fill_elo?[["elo",L.elo]]:[]));return}
+    if(!j&&L.name){done=true;clearTimeout(t);go(to("/app.html",[["u",L.name],["site",L.site||"chesscom"]]));return}   /* no answer from the server: the name still counts */
+    if(!fill||!L.name){done=true;clearTimeout(t);go(plain(j&&j.dest,L.elo&&j&&j.fill_elo?[["elo",L.elo]]:[]));return}
     var site=L.site||(fill==="chesscom"||fill==="lichess"?fill:"");
     (site?Promise.resolve(site):probe(L.name).then(function(s){rpc(s);return s})).then(function(s){
       if(done)return;done=true;clearTimeout(t);

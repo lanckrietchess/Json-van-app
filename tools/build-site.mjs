@@ -34,10 +34,11 @@ export function headersFile(v) {
 export function redirectsFile(v, lessons = []) {
   const plain = ['/ /index.html 200'], star = [];
   const add = (from, rest) => { const line = from + ' ' + rest, L = from.includes('*') ? star : plain; if (!L.includes(line)) L.push(line); };
-  for (const k of lessons) { add(`/learn/${k}`, `/learn-${k}.html 200`); add(`/learn/${k}/*`, `/learn-${k}.html 200`); }
+  /* 9.139.0 (LC203): /start, /start/ig, /start/tt/<code> ... the one link for everybody is a copy of the same page with its own title and picture */
+  for (const k of lessons) { const at = k === 'start' ? '/start' : `/learn/${k}`; add(at, `/learn-${k}.html 200`); add(`${at}/*`, `/learn-${k}.html 200`); }
   for (const r of v.redirects || []) add(r.source, r.destination + ' ' + (r.permanent ? 308 : 307));
   /* "/l/:code" and "/l/:code/:rest*" are one rule here (/l/*); "/r/:rest*" has only the second form: until 25 Dec 2026 it was left out, a 404 on Cloudflare */
-  for (const r of v.rewrites || []) { const from = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*'); if (from === '/learn/*' && lessons.length) add('/learn/', r.destination + ' 200'); else add(from, r.destination + ' 200'); }
+  for (const r of v.rewrites || []) { const from = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*'); if (/^\/start(\/\*)?$/.test(from) && lessons.includes('start')) continue; if (from === '/learn/*' && lessons.length) add('/learn/', r.destination + ' 200'); else add(from, r.destination + ' 200'); }
   return plain.concat(star).join('\n') + '\n';
 }
 /* 9.134.0 (LC187): a link to a free lesson shows that lesson's own question and position in Instagram, WhatsApp and Messenger. Those apps read only the head of
@@ -47,8 +48,9 @@ export function lessonPages(out) {
   const page = readFileSync(join(out, 'learn.html'), 'utf8'), esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return readdirSync(dir).filter((f) => /^[a-z]+\.json$/.test(f)).map((f) => {
     const L = JSON.parse(readFileSync(join(dir, f), 'utf8')), k = L.kind, set = (h, prop, v) => h.replace(new RegExp(`(<meta (?:property|name)="${prop}" content=")[^"]*`), (_, a) => a + esc(v));
-    let h = page.replace(/<title>[^<]*<\/title>/, `<title>${esc(L.title)} · free lesson by Kyenzo</title>`);
-    h = set(set(set(set(set(h, 'og:title', L.og[0]), 'og:description', L.og[1]), 'description', L.og[1]), 'og:image', `https://lanckrietchess.com/assets/og/learn-${k}.jpg?v=1`), 'og:url', `https://lanckrietchess.com/learn/${k}`).replace(/(<link rel="canonical" href=")[^"]*/, (_, b) => `${b}https://lanckrietchess.com/learn/${k}`);
+    const url = 'https://lanckrietchess.com' + (k === 'start' ? '/start' : `/learn/${k}`);
+    let h = page.replace(/<title>[^<]*<\/title>/, `<title>${esc(L.title)} · ${k === 'start' ? 'Kyenzo' : 'free lesson by Kyenzo'}</title>`);
+    h = set(set(set(set(set(h, 'og:title', L.og[0]), 'og:description', L.og[1]), 'description', L.og[1]), 'og:image', `https://lanckrietchess.com/assets/og/learn-${k}.jpg?v=1`), 'og:url', url).replace(/(<link rel="canonical" href=")[^"]*/, (_, b) => b + url);
     writeFileSync(join(out, `learn-${k}.html`), h); return k;
   });
 }

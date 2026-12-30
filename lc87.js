@@ -38,6 +38,7 @@
   var off=false;try{if(/[?&]lc_iab=0(&|$)/.test(location.search))sessionStorage.setItem("lc87-off","1");off=sessionStorage.getItem("lc87-off")==="1"}catch(e){}
   /* the address to open outside: this same page, marked as coming from the in-app browser */
   function target(x){var u;try{u=new URL(x||location.href,location.href);u.searchParams.delete("lc_iab");u.searchParams.set("source","iab");return u.href}catch(e){return x||location.href}}
+  var FIRST=location.href;   /* 9.139.0: with everything that stood in the link; the app takes u, inv and src out of the address while it starts */
   function intentUrl(x){var t=target(x),u;try{u=new URL(t)}catch(e){return t}
     return"intent://"+u.host+u.pathname+u.search+u.hash+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(u.href)+";end"}
   function safariUrl(x){return"x-safari-"+target(x)}
@@ -130,5 +131,5 @@
   if(landing)D.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-install]");if(!a)return;e.preventDefault();e.stopImmediatePropagation();gate({here:true})},true);
   /* Android, Instagram and Facebook: try Chrome once by itself (they hand intent links to Chrome); when nothing happens, the page works here */
   try{if(android&&/Instagram|FBAN|FBAV|FB_IAB|FB4A/i.test(UA)&&!sessionStorage.getItem("lc87-auto")){sessionStorage.setItem("lc87-auto","1");
-    setTimeout(function(){nav(intentUrl())},600)}}catch(e){}
+    setTimeout(function(){nav(intentUrl(FIRST))},600)}}catch(e){}
 })(); /*@@end lc87*/

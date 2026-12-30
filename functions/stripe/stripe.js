@@ -698,7 +698,7 @@ function makeOne(sql, env, fetchImpl) {
     .bind(r.id, r.email || '', r.plan, r.tranche || null, r.slot || null, r.amount, 'open', r.device || '', r.created, r.expires, r.tier === 3 ? 3 : 2).run();
   /* LC36: the payment page lives outside the app (Netflix model: no checkout inside the Android app). SUPPORT_URL is its https address. */
   const supportUrl = () => { const u = String(E.SUPPORT_URL || '').trim(); return /^https:\/\/[^\s?#]{4,300}$/.test(u.replace(/[?#].*$/, '')) ? u.replace(/[?#].*$/, '') : ''; };
-  const returnUrls = (ret) => { const s = ret === 'support' ? supportUrl() : '', app = String(E.APP_URL); return s ? { ok: s + '?paid={CHECKOUT_SESSION_ID}', no: s + '?paid=cancel' } : { ok: app + '#upgrades?paid={CHECKOUT_SESSION_ID}', no: app + '#upgrades?paid=cancel' }; };
+  const returnUrls = (ret) => { const s = ret === 'support' ? supportUrl() : '', app = String(E.APP_URL); return s ? { ok: s + '?paid={CHECKOUT_SESSION_ID}', no: s + '?paid=cancel' } : { ok: app + '#upgrades?paid={CHECKOUT_SESSION_ID}', no: ret === 'start' ? app.replace(/\/app\.html$/, '/start?back=1') : app + '#upgrades?paid=cancel' }; };   /* start (LC203): paying began in the chat of /start, so "back" goes to that chat */
   async function subscribe(body, ip) {
     if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
     const plan = body.plan === 'monthly' ? 'monthly' : body.plan === 'yearly' ? 'yearly' : '';

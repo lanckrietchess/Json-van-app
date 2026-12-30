@@ -108,8 +108,10 @@ const LC186=(()=>{
   const counts=()=>{try{return LC155.counts()}catch(e){return null}};
   /* the first moment: the review that was just closed is enough for a first version (LC138's full model follows within seconds) */
   function quick(){try{const s=LC42._t.st(),T=LC138._t,l=T.mistakesFrom((s.m&&s.m.list||[]).filter(x=>x&&x.fen),[]);if(!l.length)return null;const x=ls.get("lc136-start",{})||{},r=s.g1&&s.g1.pgn?T.ratingsFrom([s.g1])[0]:null;return{mistakes:l,wps:T.workingPoints(null,[],l),phases:[],analysed:0,target:0,est:r?{est:r.me}:null,user:s.user||x.u||"",site:s.site||x.site||""}}catch(e){return null}}
+  /* 9.139.0 (LC203): what they said on /start: their own number, and where they want to be */
+  function saidHTML(){let s=null;try{s=LC203.said()}catch(e){}return s?LC203.an('<p class="lc186-said">You gave your chess a <b>'+s.score+"</b>"+(s.goal?", and you want a <b>"+s.goal+"</b>":""))+". This is the way there.</p>":""}
   function headHTML(){const n=M&&(M.user||M.name)||"",m=madeFrom(M);
-    return'<p class="lc186-k">'+ic("calendar-check")+" Your training schedule</p><h1>"+(demo(M)?"This is how your schedule works.":(n?E(n)+", this":"This")+" is what holds you back.")+"</h1>"+(m.busy?waitBox():"")+(m.busy&&waitBox()?"":"<p class=\"lc186-from\">"+(m.busy?ic("rotate")+" ":"")+E(m.t)+"</p>")}
+    return'<p class="lc186-k">'+ic("calendar-check")+" Your training schedule</p><h1>"+(demo(M)?"This is how your schedule works.":(n?E(n)+", this":"This")+" is what holds you back.")+"</h1>"+saidHTML()+(m.busy?waitBox():"")+(m.busy&&waitBox()?"":"<p class=\"lc186-from\">"+(m.busy?ic("rotate")+" ":"")+E(m.t)+"</p>")}
   /* 9.133.0: the analysis takes a while on a phone: say that the schedule is ready and give them something to do (the way back stays on top) */
   function waitBox(){try{return LC145.waitHTML(M,{attr:r=>' data-lc186-try="'+r+'"'})}catch(e){return""}}
   function leaksHTML(){
@@ -145,7 +147,7 @@ const LC186=(()=>{
     if(k!=="first"&&k!=="wait"){try{return LC173.cardHTML({from:"road",cat:(leaksOf(M)[0]||{}).cat})}catch(e){return""}}
     const p=price();if(!p)return'<div class="lc173"><h2>Do these four weeks with everything open</h2><p class="muted">'+ic("spinner fa-spin")+" Loading the price…</p></div>";
     let pr="",ge="",pay="",q="";try{pr=LC173.priceHTML();ge=LC173.getsHTML("");pay=LC155.payHTML();q=LC173.quoteHTML(LC173.proof("trim"))}catch(e){}
-    return'<div class="lc173"><h2>Do these four weeks with everything open</h2>'+pr+ge+'<div class="lc186-pay" data-lc186-pay>'+pay+"</div>"+q+"</div>"}
+    return'<div class="lc173"><h2>Do these four weeks with everything open</h2>'+pr+ge+'<div class="lc186-pay" data-lc186-pay>'+pay+"</div>"+(typeof LC203!=="undefined"?'<p class="lc186-no2">'+LC203.noHTML()+"</p>":"")+q+"</div>"}
   function faqHTML(){const p=price();if(!p)return"";return'<h2>Good to know</h2>'+FAQ.map(x=>"<details><summary>"+E(x[0])+"</summary><p>"+E(x[1](p))+(x[2]?' <a href="'+x[2][0]+'" target="_blank" rel="noopener">'+E(x[2][1])+"</a>":"")+"</p></details>").join("")}
   function footHTML(){return'<div class="lc186-foot"><button type="button" class="btn btn-ghost" data-lc186-full>'+ic("table-columns")+' See my full schedule</button><button type="button" class="lc173-lnk" data-lc173-tour>2-minute tour of the app</button><button type="button" class="lc173-lnk" data-lc173-ask>Ask me a question</button></div>'}
   function stickHTML(){const p=price();if(!p)return"";let k="";try{k=LC173.kind()}catch(e){}if(k!=="first")return"";
@@ -202,7 +204,7 @@ const LC186=(()=>{
     }catch(e){console.error("lc186",e)}
   }
   function afterRender(){start();if(want())open();else close();bar()}
-  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,road:road,on:on,reviewed:reviewed,trying:trying,level:level,doneHTML:doneHTML,quiet:()=>on()||trying()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:()=>{if(on())paint()},_t:{wants:wants,starts:starts,tries:tries,doneTitle:doneTitle,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
+  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,road:road,on:on,reviewed:reviewed,trying:trying,level:level,doneHTML:doneHTML,quiet:()=>on()||trying()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:()=>{if(on())paint()},_t:{price:price,wants:wants,starts:starts,tries:tries,doneTitle:doneTitle,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
 })();
 if(typeof module!=="undefined")module.exports=LC186;
 /*@@end lc186*/
