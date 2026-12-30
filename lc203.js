@@ -28,9 +28,12 @@ const LC203=(()=>{
     {k:"ig",t:"Instagram, in ManyChat",x:"The button under the message. Pick First Name and Instagram Username from ManyChat’s own list, then the chat says their name and you see who it is.",q:"?n={{first_name}}&ig={{ig_username}}"},
     {k:"tt",t:"TikTok bio",x:"Until TikTok lets you put a link there, say it: lanckrietchess dot com."},
     {k:"yt",t:"Under a YouTube video",x:"The first line of the description, and the pinned comment."},
-    {k:"dm",t:"In a chat you have yourself",x:"One question, one tap. Everything they answer stands below.",m:"Quick question: how is your chess improvement going, on a scale of 1 to 10? Tap your number here: {link}"}];
+    {k:"dm",t:"In a chat you have yourself",x:"First the question alone: a first message with a link in it got almost no answers.",m:"Quick question: on a scale of 1 to 10, how is your chess going right now?"}];
   const linkOf=k=>SITE()+"/start/"+k+((PLACES.find(p=>p.k===k)||{}).q||"");
-  const textOf=p=>p.m?p.m.replace("{link}",linkOf(p.k)):linkOf(p.k);
+  const textOf=p=>p.m||linkOf(p.k);
+  /* pure: they answered his question with a number; the next message, with the number already in the link (the chat goes on with "What holds you back the most?") */
+  const nextOf=n=>(n<4?"Thanks for being honest. ":n>8?"Nice, a "+n+"! ":an("A "+n+". "))+(n===10?"Then let’s see if I can still show you something new: ":(n>6?"What stands between you and a 10":"What holds you back the most")+"? Pick it here, and you get a free lesson for exactly that: ")+linkOf("dm")+"?s="+n;
+  const nextHTML=()=>'<li class="lc203-nx"><div><b>They answered with a number?</b><small>Tap it. The next message is copied, with the link in it.</small><div class="lc203-n">'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<button type="button" data-lc203-next="'+n+'" aria-label="They said '+n+'">'+n+"</button>").join("")+"</div></div></li>";
   const SRC={ig:"Instagram",tt:"TikTok",yt:"YouTube",dm:"Your chats",site:"The home page",lesson:"A lesson you sent by itself",other:"Without a place",all:"Together"};
   const src=s=>SRC[s]||(/^ig/.test(s)?"Instagram ("+s+")":/^(tt|tk)/.test(s)?"TikTok ("+s+")":/^yt/.test(s)?"YouTube ("+s+")":s);
   const WHY={think:"Blunders, misses things",time:"No time",plans:"No plan after the opening",openings:"Forgets openings",endgames:"Throws away winning games",review:"Doesn’t know why they lose",other:"Something else"};
@@ -61,7 +64,7 @@ const LC203=(()=>{
     return'<details><summary>Who came last</summary><ul class="lc185-log">'+L.slice(0,25).map(x=>"<li><div><b>"+E(x.who)+"</b><small>"+(x.score?an("A "+x.score+(x.goal?", wants a "+x.goal:""))+" · ":"")+E(WHY[x.struggle]||"")+" · "+E(src(x.src))+", "+E(day(x.at))+'</small></div><em class="'+(x.paid?"is-on":"")+'">'+(x.paid?ic("circle-check")+" ":"")+E(st(x))+(x.handle?' <a href="https://ig.me/m/'+encodeURIComponent(x.handle)+'" target="_blank" rel="noopener">Instagram</a>':"")+"</em></li>").join("")+"</ul></details>"}
   function ownerInner(){
     return"<h2>"+ic("comments")+' Your one link</h2><p>They give their chess a number, tell you what holds them back, do one lesson with a result, and then you ask if they want to invest in it. A yes gets the first month, a no gets the free review and the training schedule.</p>'
-      +'<ul class="lc203-l">'+PLACES.map(p=>'<li><div><b>'+E(p.t)+"</b><code>"+E(textOf(p))+"</code><small>"+E(p.x)+'</small></div><button type="button" class="btn btn-ghost btn-sm" data-lc203-copy="'+p.k+'">'+ic("copy")+" Copy</button></li>").join("")+'</ul><div class="btn-row"><a class="btn btn-primary" href="/start/dm?lc94=0" target="_blank" rel="noopener">Walk it yourself</a></div>'
+      +'<ul class="lc203-l">'+PLACES.map(p=>'<li><div><b>'+E(p.t)+"</b><code>"+E(textOf(p))+"</code><small>"+E(p.x)+'</small></div><button type="button" class="btn btn-ghost btn-sm" data-lc203-copy="'+p.k+'">'+ic("copy")+" Copy</button></li>").join("")+nextHTML()+'</ul><div class="btn-row"><a class="btn btn-primary" href="/start/dm?lc94=0" target="_blank" rel="noopener">Walk it yourself</a></div>'
       +"<h3>The last 30 days</h3>"+numbersHTML()+wordsHTML()+lastHTML()}
   function ownerHTML(){if(!owner())return"";if(!AD&&!BUSY)setTimeout(()=>{load().catch(()=>{})},30);return'<section class="panel pad lc185-s lc203-own" data-lc203-own>'+ownerInner()+"</section>"}
   function paint(){const b=Q("[data-lc203-own]");if(!b)return;const a=D.activeElement;if(a&&b.contains(a)&&a.matches("textarea"))return;const o=QA("details",b).map(d=>d.open);b.innerHTML=ownerInner();QA("details",b).forEach((d,i)=>{if(o[i])d.open=true})}
@@ -129,6 +132,7 @@ const LC203=(()=>{
   function onClick(e){
     const t=e.target;if(!t||!t.closest)return;let b;
     if(b=t.closest("[data-lc203-copy]")){const p=PLACES.find(x=>x.k===b.getAttribute("data-lc203-copy"));copy(textOf(p),p.m?"Copied. Paste it in the chat.":"Link copied.");return}
+    if(b=t.closest("[data-lc203-next]")){copy(nextOf(+b.getAttribute("data-lc203-next")),"Copied. Paste it in the chat.");return}
     if(t.closest("[data-lc203-no]")){e.preventDefault();no();return}
     if(b=t.closest("[data-lc203-why]")){why(b.getAttribute("data-lc203-why"));return}
     const f7=t.closest("[data-lc203-free7]");if(f7)try{LC155.takeFree()}catch(x){}
@@ -140,14 +144,14 @@ const LC203=(()=>{
   }
   function onSubmit(e){const f=e.target;if(f&&f.matches&&f.matches("[data-lc203-a]")){e.preventDefault();answer(f)}}
   function css(){if(Q("#lc203-css"))return;const s=D.createElement("style");s.id="lc203-css";
-    s.textContent=".lc203-l,.lc203-w,.lc203-src{list-style:none;margin:0;padding:0;display:grid;gap:12px}.lc203-l li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border-top:1px solid #334155;padding-top:12px}.lc203-l div{min-width:0;display:grid;gap:3px}.lc203-l code{font-size:.86rem;color:#7dd3fc;overflow-wrap:anywhere;white-space:normal}.lc203-l small{color:#94a3b8}.lc203-l .btn{flex:none;min-height:44px}.lc203-own h3{margin:18px 0 6px}"
+    s.textContent=".lc203-l,.lc203-w,.lc203-src{list-style:none;margin:0;padding:0;display:grid;gap:12px}.lc203-l li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border-top:1px solid #334155;padding-top:12px}.lc203-l div{min-width:0;display:grid;gap:3px}.lc203-l code{font-size:.86rem;color:#7dd3fc;overflow-wrap:anywhere;white-space:normal}.lc203-l small{color:#94a3b8}.lc203-l .btn{flex:none;min-height:44px}.lc203-l li.lc203-nx>div{flex:1;gap:8px}.lc203-l .lc203-n{display:grid}.lc203-own h3{margin:18px 0 6px}"
       +".lc203-road{list-style:none;margin:0;padding:0;display:grid;gap:9px}.lc203-road li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;color:#cbd5e1}.lc203-road b{color:#f8fafc;font-variant-numeric:tabular-nums}.lc203-road i{grid-column:1/-1;height:6px;border-radius:6px;background:#38bdf8}.lc203-road em{grid-column:1/-1;font-style:normal;color:#fda4af;font-size:.9rem}.lc203-road .is-low i{background:#fb7185}.lc203-why{color:#cbd5e1}.lc203-w li{border-top:1px solid #334155;padding-top:12px;display:grid;gap:8px}.lc203-w p{margin:0}.lc203-w blockquote{margin:0;padding-left:12px;border-left:3px solid #38bdf8;color:#f1f5f9;overflow-wrap:anywhere}.lc203-ok{color:#86efac}.lc203-w form{display:grid;gap:8px}"
       +".lc203-r{display:grid;gap:10px;margin-top:14px}.lc203-r .btn{min-height:52px;white-space:normal}.lc203-sheet h3{margin:0 0 8px;font-size:1.35rem}.lc203-m[hidden]{display:none}.lc203-n{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(min-width:640px){.lc203-n{grid-template-columns:repeat(10,1fr)}}.lc203-n button{min-height:52px;border:0;border-radius:12px;background:#1b2740;color:#f8fafc;font:inherit;font-weight:700;font-size:19px;cursor:pointer}.lc203-n button:hover{background:#22314f}.lc203-n button:disabled{opacity:.5}.lc203-lh{display:flex;justify-content:space-between;color:#94a3b8;font-size:14px}.lc186-said{color:#cbd5e1}.lc186-no2{margin:4px 0 0;text-align:center}.lc186-no2 .lc173-lnk{min-height:44px}";
     D.head.appendChild(s)}
   function init(){try{css();D.addEventListener("click",onClick);D.addEventListener("submit",onSubmit);W.addEventListener("lc39-signed-in",()=>{ME=null})}catch(e){console.error("lc203",e)}}
   function afterRender(){const r=route();if(r==="lesson-links"&&owner()&&AD)setTimeout(()=>{load().catch(()=>{})},400);if(r==="my-month"&&signed()&&!owner())mine().catch(()=>{})}
   return{init:init,afterRender:afterRender,version:VERSION,ownerHTML:ownerHTML,hubHTML:hubHTML,noHTML:noHTML,monthHTML:monthHTML,line:line,said:said,told:told,paidHTML:paidHTML,an:an,mine:mine,
-    _t:{steps:steps,ends:ends,turn:turn,fits:fits,linkOf:linkOf,textOf:textOf,PLACES:PLACES,saidHTML:saidHTML,set:x=>{ME=x}}};
+    _t:{steps:steps,ends:ends,turn:turn,fits:fits,linkOf:linkOf,textOf:textOf,nextOf:nextOf,PLACES:PLACES,saidHTML:saidHTML,set:x=>{ME=x}}};
 })();
 if(typeof module!=="undefined")module.exports=LC203;
 /*@@end lc203*/

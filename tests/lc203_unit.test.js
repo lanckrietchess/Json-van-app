@@ -6,7 +6,9 @@ const L = require("../lc203.js"), T = L._t, DAY = 864e5, NOW = Date.UTC(2027, 0,
 /* 1. the links */
 t("a link per place, with the source in it", T.linkOf("tt").endsWith("/start/tt") && T.linkOf("yt").endsWith("/start/yt"));
 t("ManyChat's link carries the name and the Instagram name", T.linkOf("ig").endsWith("/start/ig?n={{first_name}}&ig={{ig_username}}"));
-t("the message for a chat has the link in it", /1 to 10\?.*\/start\/dm$/.test(T.textOf(T.PLACES.find(p => p.k === "dm"))));
+t("a chat starts with the question alone, no link", /1 to 10, how is your chess going right now\?$/.test(T.textOf(T.PLACES.find(p => p.k === "dm"))) && !/http|lanckriet/.test(T.textOf(T.PLACES.find(p => p.k === "dm"))));
+t("they answer with a number: the next message has it in the link", [2, 5, 8, 9, 10].every(n => T.nextOf(n).endsWith("/start/dm?s=" + n)) && [2, 5, 8, 9, 10].every(n => (T.nextOf(n).match(/\?(?!s=)/g) || []).length <= 1), [2, 5, 8, 9, 10].map(T.nextOf));
+t("its words fit the number: thanks, a 5, an 8, nice", /^Thanks for being honest\. What holds you back/.test(T.nextOf(2)) && /^A 5\. What holds you back/.test(T.nextOf(5)) && /^An 8\. What stands between you and a 10\?/.test(T.nextOf(8)) && /^Nice, a 10! Then/.test(T.nextOf(10)));
 
 /* 2. where people stop */
 let r = T.steps({ opened: 40, score: 30, struggle: 28, done: 15, ask: 14, yes: 8, pay: 4, paid: 2 });

@@ -125,9 +125,10 @@ with sync_playwright() as p:
     out('E4 a member gets his lesson and his own schedule, nothing is sold', [pg.locator('.num').count(), pg.locator('form.of').count(), 'euros' in pg.inner_text('#th')]); c.close()
     # ================= W. the owner =================
     CALLS.clear(); FLIP['owner'] = True; c, pg = page(br, 'W', pre="localStorage.clear();" + OLD + OWNER); pg.goto(APP + '?lc140=0#lesson-links', wait_until='commit'); pg.wait_for_selector('.lc203-road', timeout=40000); pg.wait_for_timeout(600); t = pg.inner_text('.lc203-own')
-    out('W1 his one link on top of the page [four places, the addresses, how far they came, where most people stop]', [pg.locator('.lc203-l li').count(), 'https://lanckrietchess.com/start/ig?n={{first_name}}&ig={{ig_username}}' in t, 'https://lanckrietchess.com/start/tt' in t, pg.locator('.lc203-road li').count(), pg.inner_text('.lc203-road .is-low span'), '7 went on to the free review' in t, pg.evaluate(OVER)])
+    out('W1 his one link on top of the page [four places, the addresses, how far they came, where most people stop]', [pg.locator('.lc203-l [data-lc203-copy]').count(), 'https://lanckrietchess.com/start/ig?n={{first_name}}&ig={{ig_username}}' in t, 'https://lanckrietchess.com/start/tt' in t, pg.locator('.lc203-road li').count(), pg.inner_text('.lc203-road .is-low span'), '7 went on to the free review' in t, pg.evaluate(OVER)])
     pg.evaluate("navigator.clipboard.writeText = t => { window.__cp = t; return Promise.resolve() }"); pg.click('[data-lc203-copy=dm]'); pg.wait_for_timeout(200)
-    out('W2 the message for a chat is copied with the link in it', pg.evaluate("window.__cp.endsWith('https://lanckrietchess.com/start/dm') && /1 to 10/.test(window.__cp)"))
+    a = pg.evaluate("window.__cp"); pg.click('[data-lc203-next="5"]'); pg.wait_for_timeout(200)
+    out('W2 in a chat: the question alone, and after their number the link with that number in it', [a, pg.evaluate("window.__cp"), pg.locator('[data-lc203-next]').count()])
     pg.fill('[data-lc203-a] textarea', 'Stop after two losses.'); pg.click('[data-lc203-a] [type=submit]'); pg.wait_for_timeout(700); s_ = names('lc129_owner_say')
     out('W3 their own words, and his answer goes into their chat [the words, sent to whom, answered]', ['I tilt after a loss' in t, s_ and [s_[-1]['p_token'], s_[-1]['p_body']], 'You answered' in pg.inner_text('.lc203-w')]); pg.screenshot(path=SHOTS + '/r9145-owner.png', full_page=True); c.close(); FLIP['owner'] = False
     # ================= M. a member =================
