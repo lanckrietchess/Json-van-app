@@ -38,7 +38,7 @@ t("a smaller button says what is true: the price without free days, free only wi
 OFF = { why: "used" }; t("had it before: a plain Pro button and price", L.cta() === "Start Pro" && L.line() === "Pro: €39 a month. Cancel any time."); OFF = null; t("no answer from the server: no made-up first price", !/9\.99|19\.99/.test(L.line()));
 const P = ctx.LC155._t.plan(o), cat = { pain: "Good positions slip away in the endgame", promise: "The Endgame Lab", ttt: "theory" };
 const f = T.sheetHTML({ kind: "first", o: o, p: P, cat: cat, elo: 120, pay: ctx.LC155.payHTML(), month: 3900, year: 19950 });
-t("the sheet: the leak, its cost, the price of the month with the normal one struck, what it renews to", /Good positions slip away/.test(f) && /≈ 120 Elo/.test(f) && /<b>€9\.99<\/b> <s>€39<\/s>/.test(f) && /7 free days first/.test(f) && /then your first month for €9\.99\. After that €39 a month, until you cancel/.test(f) && /\+630 Elo in 2 months/.test(f) && /fewer big mistakes/.test(f) && /until 10 January/.test(f));
+t("the sheet: the leak, its cost, the price of the month with the normal one struck, what it renews to", /Good positions slip away/.test(f) && /≈ 120 Elo/.test(f) && /<b>€9\.99<\/b> <s>€39<\/s>/.test(f) && /7 free days first/.test(f) && /then your first month for €9\.99\. After that €39 a month, until you cancel/.test(f) && /\+650 Elo in 2 months/.test(f) && /fewer big mistakes/.test(f) && /until 10 January/.test(f));
 t("the sheet never sells the year or VIP to somebody new", !/199|a whole year|yearly|VIP/i.test(f));
 t("the payment box is in it, and nothing is ticked", /data-lc155-ok/.test(f) && !/checked/.test(f) && /data-lc173-jump/.test(f));
 t("no promise and no 'lifetime'", !/lifetime|for life|forever|guarantee|fix it in one month/i.test(f));

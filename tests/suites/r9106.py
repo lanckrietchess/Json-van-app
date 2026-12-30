@@ -72,7 +72,7 @@ def click(pg, sel, ms=900):
     pg.evaluate("(() => { const b = document.querySelector(%s); if (b) b.click(); })()" % _json.dumps(sel)); pg.wait_for_timeout(ms)
 TXT = lambda sel: "(() => { const e = document.querySelector(%s); return e ? e.innerText : ''; })()" % _json.dumps(sel)
 HAS = lambda sel: "!!document.querySelector(%s)" % _json.dumps(sel)
-THANKS = {'id': 30, 'owner': True, 'kind': 'thanks', 'body': 'Thank you for being here, Anna. One of my students gained 630 Elo in 2 months.', 'at': '2026-12-13T10:00:00Z', 'cta': {'href': '#feedback', 'label': 'Give my feedback'}}
+THANKS = {'id': 30, 'owner': True, 'kind': 'thanks', 'body': 'Thank you for being here, Anna. One of my students gained 650 Elo in 2 months.', 'at': '2026-12-13T10:00:00Z', 'cta': {'href': '#feedback', 'label': 'Give my feedback'}}
 with sync_playwright() as p:
     br = p.chromium.launch()
     CALLS.clear(); STATE['messages'] = list(WELCOME) + [THANKS]

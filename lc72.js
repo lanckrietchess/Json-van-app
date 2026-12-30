@@ -52,7 +52,7 @@ const LC72=(()=>{
     const c=land.cfg||{};
     if(tab==="sections"){
       const sw=(k,l,d)=>'<label class="lc72-sw"><input type="checkbox" data-k="'+k+'"'+(c[k]!==false?" checked":"")+'><span><b>'+l+"</b><small>"+d+"</small></span></label>";
-      b.innerHTML='<div class="panel pad stack">'+sw("love_on","Wall of Love","Approved member messages plus the cards you add")+sw("proof_on","Proof Queue","Verified member results plus the results you add")+sw("builtin_on","Your Founder and proof-of-concept cards","304 → 2105 and +630 in 2 months, at the end of the Proof Queue")+sw("shots_on","Screenshots","The pictures you upload under Screenshots")
+      b.innerHTML='<div class="panel pad stack">'+sw("love_on","Wall of Love","Approved member messages plus the cards you add")+sw("proof_on","Proof Queue","Verified member results plus the results you add")+sw("builtin_on","Your Founder and proof-of-concept cards","304 → 2105 and +650 in 2 months, at the end of the Proof Queue")+sw("shots_on","Screenshots","The pictures you upload under Screenshots")
         +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc72="cfg-save">Save and publish</button></div><p class="small muted">Member messages and verified results are approved in the owner menu: Student proofs and messages.</p></div>';
       return;
     }

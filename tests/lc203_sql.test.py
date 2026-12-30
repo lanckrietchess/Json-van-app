@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PostgreSQL test for sql/20270107100000_lc203_start.sql and 20270107110000_lc203_tidy.sql (LC203, 9.139.0), on the real chain of tests/lc187_sql.test.py.
+"""PostgreSQL test for sql/20270107100000_lc203_start.sql, 20270107110000_lc203_tidy.sql and 20270107120000_lc203_650.sql (LC203, 9.139.0), on the real chain of tests/lc187_sql.test.py.
 The link lanckrietchess.com/start: one row per device, the number, what holds them back, their own words as a message in Kyenzo's DM (his phone list has it), the
 result, the wish, yes or no, the payment page. Bad values change nothing, a test device leaves nothing, a stranger's code opens nothing, an Instagram name joins
 the person in the inbox. The first message of the DM in the app says what they told him, and nobody is asked for a username twice. The numbers per source are for the owner only. A member's first number and the ones
@@ -108,7 +108,13 @@ r = q('select public.lc203_mine()', U1); ok(r['ok'] and r['first']['score'] == 4
 r = q('select public.lc203_mark(6)', U1); r = q('select public.lc203_mark(7)', U1); ok(len(r['marks']) == 1 and r['marks'][0]['score'] == 7 and q('select public.lc203_mark(12)', U1)['error'] == 'bad_score', 'a new number: one a day, the last one counts')
 ok(q('select public.lc203_mine()', U2)['first'] is None, 'somebody else sees nothing of it')
 
-# ================= 8. gone =================
+# ================= 8. 650, not 630 =================
+PG("update public.lc129_cfg set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{lc138}', '{\"wait_body\": \"one of my students gained 630 Elo in 2 months. {name}\"}')")
+apply('lc203 650', S('20270107120000_lc203_650.sql')); apply('lc203 650 again', S('20270107120000_lc203_650.sql'))
+t_ = str(PG('select public._lc187_follow_cfg()')) + str(PG('select settings from public.lc129_cfg limit 1')); ok('630' not in t_ and 'In two months he gained 650 Elo on Chess.com' in t_ and 'gained 650 Elo in 2 months. {name}' in t_, 'the climb of Mathijs is 650 points in every text that goes out')
+ok(not PG("select has_function_privilege('anon', 'public._lc187_follow_cfg()', 'execute')::int"), 'and nobody got more rights by it')
+
+# ================= 9. gone =================
 if PG("select count(*) from pg_proc where proname = '_lc164_wipe'"):
     PG("select public._lc164_wipe('%s', 'u1@x.be', '%s')" % (U1, A)); ok(PG("select count(*) from public.lc203_starts where device = '%s'" % A) == 0 and PG("select count(*) from public.lc203_marks where uid = '%s'" % U1) == 0, '"Delete my account" takes the answers and the numbers along')
 PG("update public.lc203_starts set opened_at = now() - interval '401 days' where device = '%s'" % B); n = PG('select public.lc203_purge()'); ok(n == 1 and row(C), 'after 400 days a row goes, a newer one stays')
