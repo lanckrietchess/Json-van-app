@@ -130,7 +130,7 @@ with sync_playwright() as p:
     st(pg, "R.getElementById('lc54-rec').click(); return 1"); pg.wait_for_timeout(2000)
     tk = pg.evaluate("(() => { const t = LanckrietStudio.takes.list[0]; return t.scenes.map(x => x.scene); })()")
     out('scene switch while recording [loaded, take scene log]', [sw, tk])
-    pg.evaluate("(() => { const p = LC79.db().list[0]; p.capSc = {'s:Camera big': {x: .5, y: .2, scale: 1, w: .8}}; const t = LanckrietStudio.takes.list[0]; const a = LC79.capStyleAt(p, 1080, 1920, t, 0.2, {s: .1, e: .3, t: 'a'}), b = LC79.capStyleAt(p, 1080, 1920, t, 2.5, {s: 2.4, e: 2.6, t: 'b'}); window.__cs = [a._src, a.y, b._src, b.y]; })()")
+    pg.evaluate("(() => { const p = LC79.db().list[0]; p.capSc = {'s:Camera big': {x: .5, y: .2, scale: 1, w: .8}}; const t = LanckrietStudio.takes.list[0]; const a = LC79.capStyleAt(p, 1080, 1920, t, 0.2, {s: .1, e: .3, t: 'a'}), at = (t.scenes[1] ? t.scenes[1].t : 2) + .4, b = LC79.capStyleAt(p, 1080, 1920, t, at, {s: at - .1, e: at + .1, t: 'b'}); window.__cs = [a._src, a.y, b._src, b.y]; })()")
     out('captions per saved scene [first scene project look, second scene its own place]', pg.evaluate("window.__cs"))
     st(pg, "const d = R.querySelector('#lc79-rv [data-rv=del]'); if (d) d.click(); return 1"); pg.wait_for_timeout(500)
     # take details in their own store: a caption edit survives a reload

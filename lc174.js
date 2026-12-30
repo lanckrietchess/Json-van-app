@@ -110,7 +110,7 @@ const LC174=(()=>{
     const c=clock(m.span,m.now);
     return'<section class="lc174" data-lc174><header><h1>Your '+kindWord(m.span)+" of Pro</h1><p>"+E(headline(m.span,c))+"</p>"+(m.span.kind!=="year"&&c.days?'<div class="lc174-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+c.pct+'" aria-label="How far your month is"><i style="width:'+c.pct+'%"></i></div>':"")+"</header>"
       +endHTML(m,c)+(m.goal&&GOALS[m.goal]?weekHTML(m,c):goalsHTML(m))+numbersHTML(m)+openHTML(m)
-      +'<section class="lc174-box lc174-me"><h2>Stuck? Ask me.</h2><p>I answer every message myself. Tell me what goes wrong in your games.</p><button type="button" class="btn btn-ghost" data-lc174-ask>'+ic("comment")+" Message Kyenzo</button></section></section>"}
+      +'<section class="lc174-box lc174-me"><h2>Stuck? Ask me.</h2><p>I answer every message myself. Tell me what goes wrong in your games.</p><button type="button" class="btn btn-ghost" data-lc174-ask>'+ic("comment")+' Message Kyenzo</button><a class="btn btn-quiet" href="#refer">'+ic("user-plus")+" Bring a friend: you both get a month on top</a></section></section>"}
 
   /* ---------- 4. the state: the server's row, the games of this device ---------- */
   let S1=null,AT=0,P=null,MODEL=null,WEEK=0,sendT=0;

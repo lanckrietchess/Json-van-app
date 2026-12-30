@@ -94,7 +94,7 @@ with sync_playwright() as p:
     for x in ('trim', 'my-mistakes', 'schedule', 'my-plan', 'new-year', 'system', 'kgames'):
         pg.evaluate("h => { location.hash = '#' + h }", x); pg.wait_for_timeout(1100); T.append(_js(pg, "document.title"))
     out('R2 page titles', [all('undefined' not in t and 'Lanckriet Chess' in t for t in T), len(set(T)) == len(T) or T])
-    out('R3 the race in the menu', _js(pg, "(() => { const o = LC155.race(); return [!!o, /Win 3 months/.test(JSON.stringify(Nav5._t && Nav5._t.GROUPS || []))] })()")); c.close()
+    out('R3 the race in the menu', _js(pg, "(() => { const o = LC155.race(); return [!!o, /Elo race/.test(JSON.stringify(Nav5._t && Nav5._t.GROUPS || [])) && /wins 3 extra months of Pro/.test(JSON.stringify(Nav5._t.GROUPS))] })()")); c.close()
 
     # ---------- T. Trim ----------
     c, pg = app('trim', '#trim', FREE, wait=2500)
@@ -143,7 +143,8 @@ with sync_playwright() as p:
     mv('c4', 'f7'); pg.wait_for_function("!!document.querySelector('.lc161-why .lc145-row')", timeout=20000)
     out('F5 the better move [said, the facts, the lines play on the board]', _js(pg, "[/^Yes: 5\\.Bxf7\\+/.test(" + FBX + "), document.querySelectorAll('.lc161-why .lc145-row').length >= 3, document.querySelectorAll('.lc161-why [data-lc158-play]').length]"))
     pg.evaluate("document.querySelector('.lc161-why [data-lc158-play=bad]').click()"); pg.wait_for_timeout(1000); out('F6 "What happens" moves the big board', _js(pg, "!!document.querySelector('[data-lc161-b] [data-sq=f7] img')"))
-    pg.locator('[data-lc161=next]').click(); pg.wait_for_timeout(600); pg.locator('[data-lc161=hint]').click(); pg.wait_for_timeout(150)
+    pg.locator('[data-lc161=next]').click(); pg.wait_for_timeout(600); pg.locator('[data-lc161=hint]').click(); pg.wait_for_timeout(150); H1 = _js(pg, FBX); pg.locator('[data-lc161=hint]').click(); pg.wait_for_timeout(150)   # 9.138.0: three steps: the question, the piece, the square
+    out('F7a the first hint is a question, not the piece', [bool(H1), 'f2' not in H1])
     out('F7 the hint points at the piece', _js(pg, "document.querySelector('.lc161-b .is-hint').getAttribute('data-sq')")); mv('f2', 'f4'); pg.wait_for_timeout(1500); pg.locator('[data-lc161=next]').click(); pg.wait_for_timeout(500)
     out('F8 missed ones come once more', _js(pg, "document.querySelector('.lc161-top b').innerText")); 
     for a, b in (('c4', 'f7'), ('f2', 'f4')): mv(a, b); pg.wait_for_timeout(1300); pg.locator('[data-lc161=next]').click(); pg.wait_for_timeout(500)

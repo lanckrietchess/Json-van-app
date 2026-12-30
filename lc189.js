@@ -179,6 +179,7 @@ html.lc189 [data-lc189-ch] .rm-instant{grid-column:3;grid-row:1/3;width:44px;min
 html.lc189 [data-lc189-ch]:not(.lc189-open) .lv39-card-body,html.lc189 [data-lc189-ch]:not(.lc189-open)>.rm-phase,html.lc189 [data-lc189-ch]:not(.lc189-open)>.rm-foot{display:none}
 html.lc189 .rm-chap .rm-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;min-height:66px;margin:0;padding:11px 0;border:0;cursor:pointer}html.lc189 .rm-chap .rm-head .rm-instant{grid-column:2;grid-row:1}html.lc189 .rm-chap .rm-head h3{margin:0;font-size:16.5px;font-weight:600}html.lc189 .rm-chap .rm-head .st-kicker{margin:0;color:var(--fog);font-weight:400;font-size:13.5px;letter-spacing:0;text-transform:none}html.lc189 .rm-chap .rm-head .rm-prog{grid-column:1/-1}html.lc189 [data-lc189-ch]:not(.lc189-open) .rm-prog{display:none}
 html.lc189 [data-lc189-ch].lc189-open{padding-bottom:20px!important}
+html.lc189 #view .lc100-card[data-lc100-phase]{display:none}html.lc189 #view .lc189-fb>.lc100-card[data-lc100-phase]{display:flex}
 html.lc189 .lc56-instant-wrap{margin:4px 0 22px}html.lc189 .lc56-instant{width:100%;min-height:54px;font-size:17px}
 html.lc189 .lc189-quiet{display:flex;flex-wrap:wrap;gap:6px 18px}html.lc189 .lc189-quiet .btn{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-weight:500}
 html.lc189:not(.lc189-in) #view>#lc25-bar{display:none}
