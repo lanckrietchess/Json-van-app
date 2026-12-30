@@ -1,6 +1,6 @@
 # Lanckrietchess Training Hub
 
-Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchess.com, and the older address https://lanckrietchesstrainerhub.vercel.app keeps working (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.133.0 (26 Dec 2026); the live version is in `version.json`.
+Chess training web app of Kyenzo Lanckriet (lanckrietchess, certified chess coach). Live: https://lanckrietchess.com, and the older address https://lanckrietchesstrainerhub.vercel.app keeps working (`/` the landing page, `/app.html` the app, `/reset.html` a clean copy that keeps the progress). Installable as a PWA, no app store. This file describes 9.138.0 (30 Dec 2026); the live version is in `version.json`.
 
 **Three files, three jobs**
 - `CLAUDE.md` (this one): the rules, the map and the recipes. It is loaded in every session, so keep it under 45 KB: a release adds one line to the map here, never its story.
@@ -21,7 +21,7 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 ## Rules that never break
 
 **What people see**
-1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; his best friend Mathijs +630 Elo in 2 months (Chess.com rapid: 525 on 13 September 2024, 1175 on 10 November 2024). "Free" and "cheap" are not the pitch.
+1. No promise of a rating or a result. An estimate says "an estimate, not a promise" and needs enough analysed games. Never "lifetime", "for life", "forever". Never an invented number, review or price. His own numbers: 304 to 2105 (peak), never 355; his best friend Mathijs +650 Elo in 2 months (Chess.com rapid: 525 on 13 September 2024, 1175 on 10 November 2024; checked in his games on 30 Dec 2026, before that the texts said 630). "Free" and "cheap" are not the pitch.
 2. Every sentence of the coach about a move is a fact read off the board (`LC83`). A new sentence needs a rule in `tests/coach_truth.test.py`.
 3. Value first: no e-mail and no sign-in before a person's first finished review. One step at a time: every screen of the road has one clear next step.
 4. **The first month of Pro is what we sell, everywhere** (`LC173.open`). The year only after somebody had a month (`LC155` / `LC174`).
