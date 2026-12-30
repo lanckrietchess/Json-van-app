@@ -103,8 +103,8 @@ const LC186=(()=>{
     ["I already use Chess.com. Do I need this too?",()=>"Keep playing there, I do too. This app is for finding out why you lose, and what to train first. I put both next to each other, also when you should not pay me.",["/compare","See the list"]]];
 
   /* ================= drawing ================= */
-  let M=null,DRAWN={},SEEN=false,GO=0,TOPAY=0,RT=0;
-  const price=()=>{try{const o=LC155.state().offer,g=o&&o.why==="sign_in",p=o&&["ok","sign_in"].indexOf(o.why)>=0?LC155._t.plan(g?Object.assign({},o,{trial_ok:+o.trial_days>0}):o,Date.now()):null;return p?{days:p.days,first:LC155._t.eur(p.first),std:LC155._t.eur(p.std),cut:p.cut,ny:p.ny,last:p.ny?LC155._t.lastDay(o.ends_at):""}:null}catch(e){return null}};
+  let M=null,DRAWN={},SEEN=false,GO=0,TOPAY=0,RT=0,FORCE=false;
+  const price=()=>{try{const o=LC155.state().offer,g=o&&o.why==="sign_in",p=o&&["ok","sign_in"].indexOf(o.why)>=0?LC155._t.plan(g?Object.assign({},o,{trial_ok:+o.trial_days>0}):o,Date.now()):null;return p?{days:p.days,has:p.has,first:LC155._t.eur(p.first),std:LC155._t.eur(p.std),cut:p.cut,ny:p.ny,last:p.ny?LC155._t.lastDay(o.ends_at):""}:null}catch(e){return null}};
   const counts=()=>{try{return LC155.counts()}catch(e){return null}};
   /* the first moment: the review that was just closed is enough for a first version (LC138's full model follows within seconds) */
   function quick(){try{const s=LC42._t.st(),T=LC138._t,l=T.mistakesFrom((s.m&&s.m.list||[]).filter(x=>x&&x.fen),[]);if(!l.length)return null;const x=ls.get("lc136-start",{})||{},r=s.g1&&s.g1.pgn?T.ratingsFrom([s.g1])[0]:null;return{mistakes:l,wps:T.workingPoints(null,[],l),phases:[],analysed:0,target:0,est:r?{est:r.me}:null,user:s.user||x.u||"",site:s.site||x.site||""}}catch(e){return null}}
@@ -157,7 +157,7 @@ const LC186=(()=>{
   const busyPart=b=>{const a=D.activeElement;return !!(b&&((a&&b.contains(a)&&a.matches("input,textarea,select"))||Q("input[type=checkbox]:checked",b)||(m=>m&&m.value.trim())(Q("[data-lc155-mail]",b))))};
   function paint(){
     const box=Q("[data-lc186]");if(!box)return;
-    PARTS.forEach(x=>{const b=Q('[data-p="'+x[0]+'"]',box);if(!b)return;let h="";try{h=x[1]()}catch(e){console.error("lc186 "+x[0],e)}if(DRAWN[x[0]]===h||busyPart(b))return;const open=[].map.call(b.querySelectorAll("details"),d=>d.open);DRAWN[x[0]]=h;b.innerHTML=h;[].forEach.call(b.querySelectorAll("details"),(d,i)=>{if(open[i])d.open=true})});
+    PARTS.forEach(x=>{const b=Q('[data-p="'+x[0]+'"]',box);if(!b)return;let h="";try{h=x[1]()}catch(e){console.error("lc186 "+x[0],e)}if(DRAWN[x[0]]===h||(!FORCE&&busyPart(b)))return;const open=[].map.call(b.querySelectorAll("details"),d=>d.open);DRAWN[x[0]]=h;b.innerHTML=h;[].forEach.call(b.querySelectorAll("details"),(d,i)=>{if(open[i])d.open=true})});
     const s=Q("[data-lc186-stick]"),h=stickHTML();if(s&&DRAWN.stick!==h){DRAWN.stick=h;s.innerHTML=h}
     stick();
   }
@@ -204,7 +204,7 @@ const LC186=(()=>{
     }catch(e){console.error("lc186",e)}
   }
   function afterRender(){start();if(want())open();else close();bar()}
-  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,road:road,on:on,reviewed:reviewed,trying:trying,level:level,doneHTML:doneHTML,quiet:()=>on()||trying()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:()=>{if(on())paint()},_t:{price:price,wants:wants,starts:starts,tries:tries,doneTitle:doneTitle,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
+  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,road:road,on:on,reviewed:reviewed,trying:trying,level:level,doneHTML:doneHTML,quiet:()=>on()||trying()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:f=>{if(!on())return;FORCE=!!f;try{paint()}finally{FORCE=false}},_t:{price:price,wants:wants,starts:starts,tries:tries,doneTitle:doneTitle,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
 })();
 if(typeof module!=="undefined")module.exports=LC186;
 /*@@end lc186*/

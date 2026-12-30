@@ -315,7 +315,8 @@ function makeOne(sql, env, fetchImpl) {
     const o = await offerOf(email, body);
     if (!o || o.why !== 'ok') return { status: 409, body: { ok: false, reason: (o && o.why) || 'not_ready' } };
     if (test) o.trial_ok = test.trial;
-    const std = Math.round(+o.std_cents), first = Math.round(+o.first_cents), days = Math.min(20, o.trial_ok === true ? await trialDays() : 0);
+    /* pay_now (9.139.0): the road of /start asks for the first month today; the free days are for who wants to try it first */
+    const std = Math.round(+o.std_cents), first = Math.round(+o.first_cents), days = Math.min(20, o.trial_ok === true && body.pay_now !== true ? await trialDays() : 0);
     if (!(std >= 400 && std <= 10000 && first >= 100 && first <= std)) return { status: 409, body: { ok: false, reason: 'not_ready' } };
     const c = consentOf(body, days ? 'trial' : 'monthly');
     if (!c) return { status: 409, body: { ok: false, reason: 'consent' } };

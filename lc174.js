@@ -92,8 +92,9 @@ const LC174=(()=>{
     return'<section class="lc174-box" data-lc174-num><h2>Before and now</h2>'+(b&&b.n>=MIN?'<p><b>Before:</b> '+num(b.err,"")+" mistakes per game"+(b.acc!=null?", "+num(b.acc,"%")+" accuracy":"")+', in your last '+b.n+' games.</p><p class="lc174-note">Play '+need+" more game"+(need===1?"":"s")+" and your first difference stands here.</p>"
       :'<p>Here you see your own numbers: before you started, and now.</p><p class="lc174-note">I need a few analysed games from before today for that.</p><a class="btn btn-ghost" href="#import-games">Read my older games</a>')+"</section>"}
   function goalsHTML(m){
-    const ord=Object.keys(GOALS);if(m.sug&&GOALS[m.sug])ord.sort((a,b)=>(b===m.sug)-(a===m.sug));
-    return'<section class="lc174-box lc174-pick" data-lc174-pick><h2>What should this month do for you?</h2><p class="lc174-note">Pick one. You can change it any time.</p><div class="lc174-goals">'+ord.map(g=>'<button type="button" class="lc174-goal" data-lc174-goal="'+g+'">'+ic(GOALS[g].i)+"<span><b>"+E(GOALS[g].t)+"</b><small>"+(g===m.sug?"Your games ask for this one":E(GOALS[g].s))+"</small></span></button>").join("")+"</div></section>"}
+    /* 9.139.0: what they said themselves on /start comes first, then what their games say */
+    const to=m.told&&GOALS[m.told.goal]?m.told:null,w=g=>(to&&to.goal===g?2:0)+(m.sug===g?1:0),ord=Object.keys(GOALS).sort((a,b)=>w(b)-w(a));
+    return'<section class="lc174-box lc174-pick" data-lc174-pick><h2>What should this month do for you?</h2><p class="lc174-note">Pick one. You can change it any time.</p><div class="lc174-goals">'+ord.map(g=>'<button type="button" class="lc174-goal" data-lc174-goal="'+g+'">'+ic(GOALS[g].i)+"<span><b>"+E(GOALS[g].t)+"</b><small>"+(to&&to.goal===g?"You said: “"+E(to.t)+"”"+(g===m.sug?", and your games say it too":""):g===m.sug?"Your games ask for this one":E(GOALS[g].s))+"</small></span></button>").join("")+"</div></section>"}
   function weekHTML(m,c){
     const G=GOALS[m.goal],w=Math.max(1,Math.min(4,m.week||c.week)),x=G.w[w-1],n=ticks(m.done,w);
     return'<section class="lc174-box" data-lc174-week="'+w+'"><p class="lc174-goalnow">'+ic(G.i)+" "+E(G.t)+' <button type="button" class="lc174-lnk" data-lc174-change>Change</button></p><nav class="lc174-weeks" aria-label="Weeks">'+[1,2,3,4].map(k=>'<button type="button" data-lc174-w="'+k+'"'+(k===w?' aria-current="true"':"")+">"+(ticks(m.done,k)===3?ic("check")+" ":"")+"Week "+k+"</button>").join("")+"</nav>"
@@ -123,8 +124,9 @@ const LC174=(()=>{
     /* a device without the older games keeps the numbers the account already had */
     const base=s.base&&s.base.n>=MIN?s.base:x.base,cur=x.cur&&(!s.cur||x.cur.n>=(s.cur.n||0)||x.cur.n>=20)?x.cur:s.cur||x.cur;
     if(base&&(!s.base||JSON.stringify(cur)!==JSON.stringify(s.cur)))send({base:base,cur:cur});
+    let to=null;try{to=LC203.told();if(!to&&!owner()){await Promise.race([LC203.mine(),new Promise(r=>setTimeout(r,1200))]);to=LC203.told()}}catch(e){}
     let yr=false;try{const a=LC155.state();yr=!!(a&&a.after&&a.after.can_year)}catch(e){}
-    return MODEL={span:s.span,now:Date.now(),goal:s.goal,done:s.done||{},base:base,cur:cur,sug:suggest(G),week:WEEK,seen:st().seen||{},year:yr,n:G.length}}
+    return MODEL={span:s.span,now:Date.now(),goal:s.goal,done:s.done||{},base:base,cur:cur,sug:suggest(G),told:to,week:WEEK,seen:st().seen||{},year:yr,n:G.length}}
   function send(p){clearTimeout(sendT);sendT=setTimeout(()=>{const o=Object.assign({},p);if(S1){o.goal=S1.goal;o.done=S1.done}rpc("lc174_put",{p:o}).then(r=>{if(r&&r.ok&&S1){S1.base=r.base;S1.cur=r.cur}})},700)}
   function tick(k,on){if(!S1)return;const d=Object.assign({},S1.done||{});if(on)d[k]=today();else delete d[k];S1.done=d;send({});
     if(on){const once=st().xp||{};const u=S1.goal+k;if(!once[u]){once[u]=1;put({xp:once});try{V6.addXp("think",15)}catch(e){}}const w=+k[0];if(ticks(d,w)===3)say("Week "+w+" is done. Well played.")}

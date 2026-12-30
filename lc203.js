@@ -72,7 +72,7 @@ const LC203=(()=>{
   /* ================= "Not right now" under the first month ================= */
   /* pure: the four reasons, and what fits each of them. p = LC186's price */
   function fits(k,p){
-    if(k==="try")return p&&p.days?["Then take the "+p.days+" free days.","Every course is open and you pay €0 today. If it’s not for you, you cancel in the app with two taps, and nothing is charged.",'<button type="button" class="btn btn-primary" data-lc203-pay>Start my free days</button>']
+    if(k==="try")return p&&(p.days||p.has)?["Then take "+(p.days||p.has)+" free days first.","Every course is open and you pay €0 today. If it’s not for you, you cancel in the app with two taps, and nothing is charged.",'<button type="button" class="btn btn-primary" data-lc203-free7>Start my free days</button>']
       :["You have 14 days to try it.","You pay for the first month today. Not happy in the first 14 days? You get all your money back, with one tap in the app.",'<button type="button" class="btn btn-primary" data-lc203-pay>Start my first month</button>'];
     if(k==="sub")return["Then read my book.","The 2000+ Blueprint: the same system on paper, with a plan for your first 30 days. €9.99, one payment, no subscription.",'<a class="btn btn-primary" href="/buy/ebook?src=road" data-lc203-book>Get the book for €9.99</a>'];
     if(k==="money")return["Then train for free.","Every review of your games, this schedule and three positions from my games a day stay free. And when a friend starts his first month with your link, you both get a month of Pro.",'<button type="button" class="btn btn-primary" data-lc203-free>Keep training for free</button><a class="btn btn-ghost" href="#refer" data-lc203-x>My link for a friend</a>'];
@@ -116,6 +116,10 @@ const LC203=(()=>{
   /* the short schedule (LC186) starts with what they said on /start, on the same device */
   function said(){const s=rd("lc187"),c=s&&s.st;return c&&+c.score?{score:+c.score,goal:+c.goal>+c.score?+c.goal:0}:null}
 
+  /* the goal of the month that fits what they said on /start (LC174 puts it first); null = nothing said, or nothing that fits a goal */
+  const SAID={think:["blunder","I blunder and miss things"],openings:["opening","I forget my openings"],plans:["plan","After the opening I have no plan"],endgames:["endgame","I throw away winning games"]};
+  function told(){const s=(rd("lc187")||{}).st||{},k=(ME&&ME.first&&ME.first.struggle)||s.struggle||"";return SAID[k]?{goal:SAID[k][0],t:SAID[k][1]}:null}
+
   /* ================= doing ================= */
   async function copy(t,ok){try{await navigator.clipboard.writeText(t);say(ok)}catch(e){try{prompt("Copy this:",t)}catch(x){}}}
   function talk(){location.hash=signed()?"#coach-chat":"#dm"}
@@ -124,7 +128,8 @@ const LC203=(()=>{
     if(b=t.closest("[data-lc203-copy]")){const p=PLACES.find(x=>x.k===b.getAttribute("data-lc203-copy"));copy(textOf(p),p.m?"Copied. Paste it in the chat.":"Link copied.");return}
     if(t.closest("[data-lc203-no]")){e.preventDefault();no();return}
     if(b=t.closest("[data-lc203-why]")){why(b.getAttribute("data-lc203-why"));return}
-    if(t.closest("[data-lc203-pay]")){if(SH)SH.close();setTimeout(()=>{const j=Q("[data-lc186-jump]");if(j)j.click();else location.hash="#new-year"},350);return}
+    const f7=t.closest("[data-lc203-free7]");if(f7)try{LC155.takeFree()}catch(x){}
+    if(f7||t.closest("[data-lc203-pay]")){if(SH)SH.close();setTimeout(()=>{const j=Q("[data-lc186-jump]");if(j)j.click();else location.hash="#new-year"},350);return}
     if(t.closest("[data-lc203-free]")){if(SH)SH.close();setTimeout(()=>{const j=Q("[data-lc186-full]");if(j)j.click()},350);return}
     if(t.closest("[data-lc203-x]")){if(SH)SH.close();return}
     if(t.closest("[data-lc203-ask]")){if(SH)SH.close();setTimeout(talk,SH?350:0);return}
@@ -138,7 +143,7 @@ const LC203=(()=>{
     D.head.appendChild(s)}
   function init(){try{css();D.addEventListener("click",onClick);D.addEventListener("submit",onSubmit);W.addEventListener("lc39-signed-in",()=>{ME=null})}catch(e){console.error("lc203",e)}}
   function afterRender(){const r=route();if(r==="lesson-links"&&owner()&&AD)setTimeout(()=>{load().catch(()=>{})},400);if(r==="my-month"&&signed()&&!owner())mine().catch(()=>{})}
-  return{init:init,afterRender:afterRender,version:VERSION,ownerHTML:ownerHTML,hubHTML:hubHTML,noHTML:noHTML,monthHTML:monthHTML,line:line,said:said,an:an,mine:mine,
+  return{init:init,afterRender:afterRender,version:VERSION,ownerHTML:ownerHTML,hubHTML:hubHTML,noHTML:noHTML,monthHTML:monthHTML,line:line,said:said,told:told,an:an,mine:mine,
     _t:{steps:steps,ends:ends,turn:turn,fits:fits,linkOf:linkOf,textOf:textOf,PLACES:PLACES,saidHTML:saidHTML,set:x=>{ME=x}}};
 })();
 if(typeof module!=="undefined")module.exports=LC203;
