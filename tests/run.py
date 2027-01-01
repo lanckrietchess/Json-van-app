@@ -2439,6 +2439,24 @@ EXPECT['r9145'] = [re.escape(x) for x in [
   "Y3 day 1: her own words come first, and nothing is asked twice [the first goal, no question about the number, no empty box]: ['An opening I trust | You said: “I forget my openings”', 0, 0]",
 ]]
 EXPECT['r9150'] = [re.escape(x) for x in [
+  "A1 a player: nothing of the tools [there, asked, remembered]: ['0000000', 0, None]",
+  "A2 eight pages draw, still nothing asked: [True, 0, 'object']",
+  'A3 #studio is closed for a player, without a download: [False, 0]',
+  "A4 a guest too: ['0000000', 0]",
+  "B1 the owner: everything is there when the app starts [there, asked once, its release, remembered]: ['1111111', 1, True, True]",
+  'B2 and started once: the Social Media Manager and the Content Studio have their pages: [True, True, 1]',
+  'B3 the Studio opens with its menu: [True, True]',
+  'B4 the Social Media Manager: [True, False]',
+  'B5 the next visit asks for it in the head, before the app itself [the early line, one address]: [1, 1]',
+  "C1 he signs in on a new device [before, after, asked]: [['0000000', 0], '1111111', 1]",
+  'C2 and the Studio works in the same visit [record button, the menu, the Content strip]: [True, True, True]',
+  'C3 the Content Studio too: [True]',
+  "D1 a partner: as soon as the server says who he is [there, asked, the Studio, remembered]: ['1111111', 1, True, True]",
+  "E1 #smm opened by a member: the real page answers, not an empty one [asked, still waiting, what LC122 says with this stand-in, overflow]: [1, False, 'stub', 0]",
+  "F1 no file: the app itself works [there, home drawn]: ['0000000', True]",
+  "F2 the Studio says so, with a button: ['The file did not come through. Your work is safe. Try again']",
+  "F3 Try again brings it: [True, '1111111']",
+  'G1 the app a player downloads is a good deal smaller [the tools are more than a tenth of it]: [True]',
   'ERRORS 0',
 ]]
 EXPECT['r9149'] = [re.escape(x) for x in [
