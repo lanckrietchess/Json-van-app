@@ -149,8 +149,10 @@ var R=kind?S.r[kind]:null;if(kind&&(!R||typeof R!=="object"))R=S.r[kind]={i:0,re
 function save(){wr("lc187",S)}
 function dev(){var id=rd("lc-hub-device");if(!/^d-[a-z0-9]{12,40}$/.test(id||"")){try{id="d-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),function(b){return(b<36?"0":"")+b.toString(36)}).join("").slice(0,20)}catch(e){id="d-"+(Math.random().toString(36).slice(2)+Date.now().toString(36)+"000000").slice(0,20)}wr("lc-hub-device",id)}return id}
 var U=meta("lc-sb-url").replace(/\/+$/,""),KEY=meta("lc-sb-key");
-var quiet=Q.get("lc94")==="0"||!!rd("lc94-excluded")||/-lanckrietchess\.vercel\.app$/.test(L.hostname);
-function rpc(fn,a,keep){if(quiet||!U||!KEY)return Promise.resolve(null);
+/* quiet: a device that never counts. It may still read: a friend's puzzle, and on a device the server knows as Kyenzo's or a tester's (excl) the answer of
+   lc203_put, which stores nothing for it but gives his welcome video. Before 9.143.0 he could not see his own video or open a puzzle on his own phone */
+var excl=!!rd("lc94-excluded"),quiet=Q.get("lc94")==="0"||excl||/-lanckrietchess\.vercel\.app$/.test(L.hostname);
+function rpc(fn,a,keep){if(quiet&&!(fn==="lc207_get"||excl&&fn==="lc203_put")||!U||!KEY)return Promise.resolve(null);
   try{return fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",credentials:"omit",keepalive:!!keep,headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify(a||{})}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
 function md(s){return E(String(s==null?"":s).replace(/\{name\}/g,S.name?" "+S.name:"")).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")}
 var fast=!!W.__lcFast,calm=false;try{calm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
@@ -414,7 +416,7 @@ function road(){
 var HP=null;
 function hv(u){var b=node("button","hv",'<video src="'+E(u)+'#t=0.1" playsinline preload="metadata"></video><i aria-hidden="true"></i><span>'+E(Y.hello||"Tap to hear me")+"</span>"),v=$("video",b);b.type="button";b.setAttribute("aria-label","Play the hello of Kyenzo");
   v.addEventListener("error",function(){b.remove();fit()});v.addEventListener("ended",function(){b.classList.remove("on")});b.addEventListener("click",function(){if(v.paused){v.currentTime=v.currentTime>.3&&!v.ended?v.currentTime:0;v.muted=false;var p=v.play();if(p)p.catch(function(){});b.classList.add("on")}else{v.pause();b.classList.remove("on")}})}
-function first(){var c=rd("lc205-hello"),done=0,go=function(u){if(done)return;done=1;if(d)d.remove();if(u)hv(u);first0()},d=null;if(quiet||c&&Date.now()-c.at<864e5)return go(c&&c.v);
+function first(){var c=rd("lc205-hello"),done=0,go=function(u){if(done)return;done=1;if(d)d.remove();if(u)hv(u);first0()},d=null;if(quiet&&!excl||!excl&&c&&Date.now()-c.at<864e5)return go(c&&c.v);
   d=node("div","b dots","<i></i><i></i><i></i>");setTimeout(function(){go("")},350);HP.then(function(j){go(j&&j.hello&&j.hello.v)})}
 function first0(){Y.hi.forEach(function(x){node("div","b",md(x))});say(Y.hi.join(" "));
   var g=nums(1,10,function(n){g.remove();l.remove();ti.remove();mine(String(n));put({score:n});q2()}),l=node("div","numl","<span>"+E(Y.low)+"</span><span>"+E(Y.high)+"</span>"),ti=node("p","tiny",Y.tiny);fit();seen(g)}
