@@ -57,6 +57,10 @@ main{max-width:560px;margin:0 auto;padding:16px 14px 0}
 .bd .pc.my{touch-action:none;cursor:grab}.bd .pc.drag{z-index:4;transition:none;cursor:grabbing}.bd .pc.gone{opacity:0;transition:opacity .15s}
 .bd.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .cap2{margin:0 auto 8px;max-width:460px;color:var(--mut);font-size:14px;text-align:center;min-height:21px}
+.hv{display:grid;justify-items:center;gap:8px;position:relative;margin:2px 0 12px;padding:0;border:0;background:none;color:var(--mut);font:inherit;font-size:15px;cursor:pointer}.hv video{width:148px;height:148px;border-radius:50%;object-fit:cover;background:var(--card);box-shadow:0 0 0 3px var(--ac);transition:width .2s,height .2s}.hv.on video{width:232px;height:232px}.hv i{position:absolute;left:50%;top:74px;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(15,23,42,.72)}.hv i::after{content:"";position:absolute;left:20px;top:15px;border:11px solid transparent;border-left:17px solid #fff;border-right:0}.hv.on i,.hv.on span{display:none}
+.frm label.ok2{display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-weight:400;font-size:15px;color:var(--mut);line-height:1.45}.frm .ok2 input{flex:none;width:26px;height:26px;min-height:0;margin:0;padding:0;accent-color:#38bdf8}
+.of .ln{display:block;min-height:44px;margin:6px auto 0;background:none;border:0;color:#7dd3fc;text-decoration:underline;font-size:15px}.of details{margin-top:10px;color:var(--mut)}.of summary{min-height:44px;display:flex;align-items:center;color:#7dd3fc;cursor:pointer}.of details p{margin:0 0 10px}
+.wi{margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}.wi p{margin:0 0 10px}
 .opt{display:grid;gap:8px;margin:4px 0 8px;animation:in .25s ease both}
 .opt button{min-height:52px;text-align:left;padding:11px 15px;border-radius:14px;border:1px solid #475569;background:var(--deep);line-height:1.4}
 .opt button:not(:disabled):hover{border-color:var(--ac)}.opt button.y{border-color:var(--ok);background:rgba(52,211,153,.13)}.opt button.n{border-color:#fb7185;background:rgba(251,113,133,.1);color:var(--mut)}
@@ -359,8 +363,8 @@ function parse(v){v=String(v||"").trim();if(!v)return null;var m=v.match(/(chess
 T.bridge=function(s){
   if(known()){bubbles(s.back||["You know the app already. Your own games and your training schedule wait there."],function(){bar("","","Open my training schedule",function(){L.href="/app.html#system"},sec.lastElementChild);more()});return}
   bubbles(s.x,function(){foot("");var d=D.createElement("form");d.className="frm";d.noValidate=true;
-    d.innerHTML='<label for="u">Your Chess.com or Lichess username</label><input id="u" name="u" placeholder="Username or profile link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="go" value="'+E(S.u||"")+'"><p class="er" role="alert"></p><div data-two></div><button class="go" type="submit">'+E(s.b||"Show me my own game")+'</button><p class="nt">Free. No e-mail, no password: your games are public.</p><button type="button" class="ln" data-no>I have no account there</button>';
-    sec.appendChild(d);fit();more();if(sec.getBoundingClientRect().bottom>W.innerHeight)top();
+    d.innerHTML='<label for="u">Your Chess.com or Lichess username</label><input id="u" name="u" placeholder="Username or profile link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="go" value="'+E(S.u||"")+'"><p class="er" role="alert"></p><div data-two></div><button class="go" type="submit">'+E(s.b||"Show me my own game")+'</button><p class="nt">Free. No e-mail, no password: your games are public.</p><button type="button" class="ln" data-no>I have no account there</button>'+(Y&&Y.rem&&RD&&C.ask&&!C.pay&&!C.rem?'<button type="button" class="ln" data-rem>'+E(Y.rem.a)+"</button>":"");
+    sec.appendChild(d);var rb=$("[data-rem]",d);if(rb)rb.addEventListener("click",function(){rb.remove();remindMe()});fit();more();if(sec.getBoundingClientRect().bottom>W.innerHeight)top();
     var i=$("input",d),er=$(".er",d),go=$(".go",d);
     function off(on){go.disabled=!on;go.textContent=on?s.b||"Show me my own game":"Looking you up…"}
     function start(u,site){S.u=u;S.site=site;R.named=Date.now();save();if(RD)put({review:true,u:u,site:site});var h=toApp(u,site),x=false,on=function(){if(x)return;x=true;L.href=h};go.disabled=true;go.textContent="Opening your last lost game…";rpc("lc187_name",{p_run:R.run||null,p_device:dev(),p_kind:kind,p_token:tok||S.tok||C&&C.dm||"",p_u:u,p_site:site},true).then(on);setTimeout(on,900)}
@@ -392,8 +396,9 @@ function road(){
   var n=String(Q.get("n")||"").trim().split(" ")[0],ig=String(Q.get("ig")||"").trim().replace(/^@/,""),s=+Q.get("s");
   if(/^[^\d\W_][^\d<>{}"&]{0,19}$/.test(n)||/^[\u00c0-\uffff][^\d<>{}"&]{0,19}$/.test(n)){C.n=n;S.name=n}if(/^[A-Za-z0-9._]{2,30}$/.test(ig))C.ig=ig;
   if(src&&!C.src)C.src=src;if(src&&!rd("lc94-src"))wr("lc94-src",src);save();
+  HP=put({open:1});HP.then(function(j){if(j&&j.ok)wr("lc205-hello",{v:j.hello&&j.hello.v||"",at:Date.now()});return j});
   fetch("/data/learn/start.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){Y=j;var i;
-    put({open:1}).then(answered);sec=D.createElement("section");sec.className="st";th.appendChild(sec);
+    HP.then(answered);sec=D.createElement("section");sec.className="st";th.appendChild(sec);
     if(member())return node("div","b",md(Y.member)),bar("","",Y.memberb,function(){L.href="/app.html"},false);
     if(C.kind&&S.r[C.kind]){kind=C.kind;R=S.r[kind];return lesson().then(function(){i=Math.min(R.i||0,X.steps.length-1);
       if(Q.get("back")==="1"){put({back:1});try{history.replaceState(null,"",L.pathname+(START&&seg[0]!=="start"?"?start=1":""))}catch(e){}i=at("offer");sec.remove();return step(i,Y.back)}
@@ -404,7 +409,14 @@ function road(){
     first()
   }).catch(function(){th.innerHTML='<section class="st"><div class="b">This page did not load. Check your connection and <a href="">try again</a>.</div></section>'})}
 /* the first screen stands there at once: people decide in a second or two */
-function first(){Y.hi.forEach(function(x){node("div","b",md(x))});say(Y.hi.join(" "));
+/* 9.140.0 (LC205): a short video of himself instead of an automatic text, when he put one there (#lesson-links in the app). The page waits for the answer
+   of the server for a third of a second at most, with the three dots of somebody who is typing; the next visit knows it at once */
+var HP=null;
+function hv(u){var b=node("button","hv",'<video src="'+E(u)+'#t=0.1" playsinline preload="metadata"></video><i aria-hidden="true"></i><span>'+E(Y.hello||"Tap to hear me")+"</span>"),v=$("video",b);b.type="button";b.setAttribute("aria-label","Play the hello of Kyenzo");
+  v.addEventListener("error",function(){b.remove();fit()});v.addEventListener("ended",function(){b.classList.remove("on")});b.addEventListener("click",function(){if(v.paused){v.currentTime=v.currentTime>.3&&!v.ended?v.currentTime:0;v.muted=false;var p=v.play();if(p)p.catch(function(){});b.classList.add("on")}else{v.pause();b.classList.remove("on")}})}
+function first(){var c=rd("lc205-hello"),done=0,go=function(u){if(done)return;done=1;if(d)d.remove();if(u)hv(u);first0()},d=null;if(quiet||c&&Date.now()-c.at<864e5)return go(c&&c.v);
+  d=node("div","b dots","<i></i><i></i><i></i>");setTimeout(function(){go("")},350);HP.then(function(j){go(j&&j.hello&&j.hello.v)})}
+function first0(){Y.hi.forEach(function(x){node("div","b",md(x))});say(Y.hi.join(" "));
   var g=nums(1,10,function(n){g.remove();l.remove();ti.remove();mine(String(n));put({score:n});q2()}),l=node("div","numl","<span>"+E(Y.low)+"</span><span>"+E(Y.high)+"</span>"),ti=node("p","tiny",Y.tiny);fit();seen(g)}
 function q2(quick){var r=(Y.re.filter(function(x){return C.score<=x[0]})[0]||Y.re[Y.re.length-1])[1],go=function(){opts(Y.opts,function(k){if(k==="other")return own2();put({struggle:k});take(k)})};
   if(want){return talk([r],function(){put({struggle:want});take(want)})}
@@ -424,10 +436,10 @@ function take(k){kind=k;R=S.r[k];if(!R||R.done||typeof R!=="object")R=S.r[k]={i:
   rpc("lc187_open",{p_kind:k,p_token:S.tok||C.dm||"",p_device:dev(),p_src:"start"+(C.src?"-"+C.src:"")}).then(function(j){if(j&&j.ok){R.run=j.run||R.run;save()}});
   lesson().then(function(){w.remove();step(0)}).catch(function(){w.remove();node("div","b",'The lesson did not load. Check your connection and <a href="">try again</a>.')})}
 /* 9.140.0 (Kyenzo, 1 Jan 2027: "gewoon even verifiëren of ze hier effectief waarde uit hebben beleefd"): a yes says what they do in their next game, a no is never sold to */
-T.took=function(s,ok){foot("");if(C.took)return ok();var t=Y.took;if(!t)return ok();
+T.took=function(s,ok){foot("");if(R.took==="no")return step(at("bridge"));if(R.took)return ok();var t=Y.took;if(!t)return ok();
   function form(ph,skip,f,ch){var d=node("form","frm",'<textarea rows="2" maxlength="300" aria-label="'+E(ph)+'" placeholder="'+E(ph)+'"></textarea>'+(ch?'<label class="ok2" style="margin:8px 0"><input type="checkbox" name="ok"><span>'+E(ch)+"</span></label>":"")+'<button class="go" type="submit">'+E(t.b)+'</button><button type="button" class="ln" data-skip>'+E(skip)+"</button>");d.noValidate=true;seen(d);
     d.addEventListener("submit",function(e){e.preventDefault();var v=$("textarea",d).value.trim(),c=$("[name=ok]",d);if(v.length<3)return $("textarea",d).focus();d.remove();mine(v);f(v,!!(c&&c.checked))});$("[data-skip]",d).addEventListener("click",function(){d.remove();f("",false)})}
-  bubbles([t.q],function(){opts([["yes",t.yes],["no",t.no]],function(v){C.took=v;
+  bubbles([t.q],function(){opts([["yes",t.yes],["no",t.no]],function(v){R.took=v;save();
     if(v==="yes")talk([t.y],function(){form(t.ph,t.skip,function(x,y){put({took:"yes",took_text:x,took_ok:y});if(x)talk([t.re],function(){wait(900,ok)});else ok()},t.ok)});
     else talk([t.n],function(){form(t.nph,t.skip,function(x){put({took:"no",took_text:x});talk([t.nre],function(){X.steps[at("bridge")].x=X.own;wait(900,function(){step(at("bridge"))})})})})})})};
 /* where they want to be: their own number, one tap */
@@ -456,6 +468,20 @@ function money(c){return'<small data-eur="'+c+'"></small>'}
 /* pure: what the question asks for. In the sale "10 to 20 euros" (the first month now, and after it); then the price of the month */
 function askFor(p){if(!p)return Y.ask.sum;var a=Math.ceil(p.first/100),b=Math.ceil(p.month/100);return p.ny&&b>a?a+" to "+b+" euros":a+" euros"}
 function words(p){return"I ask for Pro to start right away. "+(p.days?"I pay €0 today. After "+p.days+" free days I pay "+eur(p.first)+(p.cut?" for my first month":" a month"):"Today I pay "+eur(p.first)+" for my first month")+(p.cut||!p.days?", then "+eur(p.std)+" a month":"")+" until I cancel. I can still withdraw within 14 days with “Withdraw from contract here” (Account); I then get all my money back."}
+/* 9.140.0 (LC205): "remind me" and "somebody else pays" */
+function first1(){var p=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Brussels",year:"numeric",month:"2-digit"}).format(Date.now()).split("-").map(Number);return new Date(Date.UTC(p[1]===12?p[0]+1:p[0],p[1]%12,1))}
+function dm(x){return new Date(x).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"UTC"})}
+function remindMe(){var t=Y.rem,send=function(w,m){return rpc("lc205_remind",{p_device:dev(),p:{what:"pro",when:w,tok:C.dm||S.tok||"",email:m||""}},true)};
+  function mail(w,lab,b,day){var f=node("form","frm",'<label for="rm">'+E(lab)+'</label><input id="rm" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="130" placeholder="you@example.com" value="'+E(C.mail||"")+'"><p class="er" role="alert"></p><button class="go alt" type="submit">'+E(b)+"</button>");f.noValidate=true;seen(f);
+    f.addEventListener("submit",function(e){e.preventDefault();var v=$("input",f).value.trim();if(!MAIL.test(v)){$(".er",f).textContent=t.bad;return}send(w,v).then(function(j){if(!j||!j.ok){$(".er",f).textContent=j&&j.error==="bad_email"?t.bad:t.er;return}C.mail=v;save();f.remove();talk([(day?t.mok:t.ok).replace("{day}",dm(j.at))])})})}
+  talk([t.q],function(){opts([["week",t.week],["first",t.first.replace("{first}",dm(first1()))]],function(w){send(w).then(function(j){
+    if(j&&j.ok){C.rem=j.at;save();return talk([t.ok.replace("{day}",dm(j.at))],function(){if(j.mail&&!j.email)mail(w,t.mail,t.mb,true)})}
+    if(j&&j.error==="where")return mail(w,t.where,t.wb);talk([t.er])})})})}
+function wishFor(box){var t=Y.wish,w=D.createElement("div");w.className="frm wi";w.innerHTML="<p><b>"+E(t.t)+"</b><br>"+E(t.x)+'</p><label for="wn">'+E(t.n)+'</label><input id="wn" maxlength="20" autocomplete="given-name" value="'+E(S.name||C.n||"")+'"><label for="wt">'+E(t.w)+'</label><textarea id="wt" rows="2" maxlength="240" placeholder="'+E(t.ph)+'"></textarea><p class="er" role="alert"></p><button type="button" class="go alt" data-wm>'+E(t.b)+"</button>";box.appendChild(w);
+  $("[data-wm]",w).addEventListener("click",function(){var n=$("#wn",w).value.trim(),b=this;if(n.length<2){$(".er",w).textContent=t.en;return}b.disabled=true;rpc("lc205_wish_make",{p_device:dev(),p:{name:n,note:$("#wt",w).value.trim(),plan:C.way==="life"&&LF?"life":"month",tok:C.dm||S.tok||""}},true).then(function(j){b.disabled=false;if(!j||!j.ok){$(".er",w).textContent=j&&j.error==="name"?t.en:t.er;return}
+    var l="https://lanckrietchess.com/for/"+j.code;w.innerHTML="<p><b>"+E(t.ok)+'</b></p><input readonly aria-label="'+E(t.t)+'" value="'+E(l)+'"><div class="opt two" style="margin-top:8px"><button type="button" data-ws>'+E(t.share)+'</button><button type="button" data-wc>'+E(t.copy)+"</button></div>";
+    $("[data-ws]",w).addEventListener("click",function(){var x=t.msg+l;if(navigator.share)navigator.share({text:x}).catch(function(){});else L.href="https://wa.me/?text="+encodeURIComponent(x)});
+    $("[data-wc]",w).addEventListener("click",function(){var c=this,i=$("input",w);i.select();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).catch(function(){try{D.execCommand("copy")}catch(e){}}).then(function(){c.textContent=t.done})})})})}
 T.ask=function(s,ok){foot("");offer();
   /* two ways to pay, and they pick one: that is their yes. The price stands on the button */
   function ways(){talk(Y.ask.ways.map(function(x){return fill(x)}),function(){put({ask:1});opts([["life","**"+Y.ask.life.replace("{life}",eur(+LF.cents))+"**"],["month",Y.ask.month.replace("{first}",eur(O.first))],["no",Y.ask.nope]],function(v){if(v==="no"){put({answer:"no"});return step(at("bridge"))}C.way=v;put({answer:"yes",way:v});ok()})})}
@@ -470,8 +496,8 @@ T.offer=function(s,ok){foot("");offer(!O).then(function(p){if(!p){bubbles([Y.of.
       +'<p class="go2">'+(p.days?"<strong>The first "+p.days+" days are free.</strong> ":"")+(last&&p.month>p.first?"From "+E(day(last+36e5))+" the first month costs "+eur(p.month)+". ":"")+(C.goal?E(fill(Y.of.goal)):"")+"</p>")
       +"<ul>"+g.map(function(x){return"<li>"+E(fill(x))+"</li>"}).join("")+"</ul><table><tbody>"+rows.map(function(x){return"<tr><th>"+E(x[0])+"</th><td><b>"+E(x[1])+"</b></td><td>"+E(x[2])+"</td></tr>"}).join("")+"</tbody></table>"
       +'<div class="frm" style="margin-top:16px"><label for="ml">Your e-mail address</label><input id="ml" name="mail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="130" placeholder="you@example.com" value="'+E(C.mail||"")+'"></div>'
-      +'<label class="ok2"><input type="checkbox" name="ok"><span>'+E(L1?lifeWords(L1):words(p))+'</span></label><p class="sf"><b>14 days to decide.</b> Not happy? You get all your money back. Stripe handles the payment. I never see your card.</p>'+(L1?"<details><summary>"+E(Y.of.lmq)+"</summary><p>"+E(Y.of.lma)+"</p></details>":""));
-    d.noValidate=true;if(W.LCMoney)LCMoney.paint();put({offer:1});rpc("lc94_step",{p_aid:dev(),p_step:"paywall_seen",p_src:C.src||null});
+      +'<label class="ok2"><input type="checkbox" name="ok"><span>'+E(L1?lifeWords(L1):words(p))+'</span></label><p class="sf"><b>14 days to decide.</b> Not happy? You get all your money back. Stripe handles the payment. I never see your card.</p>'+(L1?"<details><summary>"+E(Y.of.lmq)+"</summary><p>"+E(Y.of.lma)+"</p></details>":"")+(Y.wish?'<button type="button" class="ln" data-wi>'+E(Y.wish.a)+"</button>":""));
+    d.noValidate=true;var wi=$("[data-wi]",d);if(wi)wi.addEventListener("click",function(){wi.remove();wishFor(d);seen(d.lastElementChild)});if(W.LCMoney)LCMoney.paint();put({offer:1});rpc("lc94_step",{p_aid:dev(),p_step:"paywall_seen",p_src:C.src||null});
     var er=D.createElement("p"),lab=L1?"Get lifetime access for "+eur(+L1.cents):p.days?"Start free, then "+eur(p.first):"Get Pro for "+eur(p.first),bx=$("[name=ok]",d),ml=$("[name=mail]",d),busy=false;
     bx.addEventListener("change",function(){$(".ok2",d).classList.remove("hot");er.textContent=""});
     function err(m,el){er.innerHTML=m;busy=false;var b=$(".go",act);if(b){b.disabled=false;delete b.dataset.on;b.textContent=lab}if(el)try{el.focus()}catch(e){}var r=(el||er).getBoundingClientRect();if(r.top<80||r.bottom>W.innerHeight-act.offsetHeight)W.scrollBy({top:r.top-W.innerHeight/3,behavior:calm?"auto":"smooth"})}

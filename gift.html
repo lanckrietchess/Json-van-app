@@ -90,7 +90,8 @@ footer{border-top:1px solid #1e293b;padding:14px 0 calc(18px + env(safe-area-ins
 <p class="msg" id="back" hidden>Nothing was charged. Your card is still here.</p>
 <fieldset><legend>What do you give?</legend><div class="opt">
 <label><input type="radio" name="plan" value="month" checked><b>1 month of Pro</b><span class="pr" id="p-m">…</span><small id="x-m" data-eur=""></small><small id="s-m">Everything open for a month.</small></label>
-<label><input type="radio" name="plan" value="year"><b>1 year of Pro</b><span class="pr" id="p-y">…</span><small id="x-y" data-eur=""></small><small id="s-y">Everything open for a whole year.</small></label>
+<label id="l-l" hidden><input type="radio" name="plan" value="life"><b>Lifetime access</b><span class="pr" id="p-l">…</span><small id="x-l" data-eur=""></small><small id="s-l">All of Pro, for as long as Lanckriet Chess exists. One payment, for good.</small></label>
+<label id="l-y"><input type="radio" name="plan" value="year"><b>1 year of Pro</b><span class="pr" id="p-y">…</span><small id="x-y" data-eur=""></small><small id="s-y">Everything open for a whole year.</small></label>
 </div></fieldset>
 <div class="row"><label><span class="lb">Who is it for?</span><input class="in" name="to_name" maxlength="40" placeholder="Tom" autocomplete="off"></label><label><span class="lb">From</span><input class="in" name="from_name" maxlength="40" placeholder="Anna" autocomplete="given-name"></label></div>
 <div><label><span class="lb">Your message</span><textarea class="in" name="note" rows="3" maxlength="300" placeholder="Merry Christmas! See you on the board."></textarea></label>
@@ -205,19 +206,19 @@ var fonts=document.fonts&&document.fonts.load?Promise.race([Promise.all(["500 90
 var f=$("f"),Q=null,DR="lc171-draft";
 function vals(){var o={};["to_name","from_name","note","email","to"].forEach(function(n){o[n]=f.elements[n].value.trim()});o.plan=f.elements.plan.value;return o}
 function paint(){var v=vals();if(!v.to_name&&!v.from_name&&!v.note)v={to_name:"Tom",from_name:"Anna",note:"Merry Christmas! See you on the board."};drawCard($("pre"),v,"dark","")}   /* an example until the first letter */
-function label(){var b=$("go"),p=f.elements.plan.value,c=Q&&(p==="month"?Q.month:Q.year);b.disabled=!c;b.textContent=c?"Give 1 "+p+" for "+eur(c):"Loading the price…"}
-function prices(q){if(!q||!q.ok||!(+q.amount>0)||!(+q.month_cents>0))return false;Q={year:+q.amount,month:+q.month_cents,std:+q.month_std_cents||0};$("p-m").textContent=eur(Q.month);$("p-y").textContent=eur(Q.year);[["x-m",Q.month],["x-y",Q.year]].forEach(function(z){$(z[0]).setAttribute("data-eur",z[1])});if(window.LCMoney)LCMoney.paint();
+function label(){var b=$("go"),p=f.elements.plan.value,c=Q&&(p==="month"?Q.month:p==="life"?Q.life:Q.year);b.disabled=!c;b.textContent=c?(p==="life"?"Give lifetime access for ":"Give 1 "+p+" for ")+eur(c):"Loading the price…"}
+function prices(q){if(!q||!q.ok||!(+q.amount>0)||!(+q.month_cents>0))return false;Q={year:+q.amount,month:+q.month_cents,std:+q.month_std_cents||0,life:+q.life_cents||0};$("l-l").hidden=!Q.life;$("l-y").hidden=!!Q.life;if(Q.life&&f.elements.plan.value==="year")f.elements.plan.value="life";if(!Q.life&&f.elements.plan.value==="life")f.elements.plan.value="year";$("p-l").textContent=eur(Q.life);$("p-m").textContent=eur(Q.month);$("p-y").textContent=eur(Q.year);[["x-m",Q.month],["x-y",Q.year],["x-l",Q.life]].forEach(function(z){$(z[0]).setAttribute("data-eur",z[1])});if(window.LCMoney)LCMoney.paint();
   $("s-m").textContent=Q.std>Q.month?"Everything open for a month. The normal price is "+eur(Q.std)+".":"Everything open for a month.";$("s-y").textContent="Everything open for a whole year. That is "+eur(Math.round(Q.year/12))+" a month.";label();return true}
 function quote(n){pay("gift_quote").then(function(q){if(prices(q))return;if(n<3)return setTimeout(function(){quote(n+1)},1500*(n+1));$("go").textContent="The shop does not answer";$("err").textContent="Check your connection and load this page again. Nothing was charged."})}
 function shop(){
-  $("buy").hidden=false;var d=ls.get(DR,{});["to_name","from_name","note","email","to"].forEach(function(n){if(d[n])f.elements[n].value=d[n]});if(d.plan==="year"||P.get("plan")==="year")f.elements.plan.value="year";
+  $("buy").hidden=false;var d=ls.get(DR,{});["to_name","from_name","note","email","to"].forEach(function(n){if(d[n])f.elements[n].value=d[n]});if(d.plan==="year"||P.get("plan")==="year")f.elements.plan.value="year";if(d.plan==="life"||P.get("plan")==="life")f.elements.plan.value="life";
   if(!f.elements.email.value&&AU&&AU.email)f.elements.email.value=AU.email;if(f.elements.to.value)f.querySelector("details").open=true;if(P.get("cancel"))$("back").hidden=false;
   var t=0;f.addEventListener("input",function(){ls.set(DR,vals());clearTimeout(t);t=setTimeout(paint,120);label()});f.addEventListener("change",label);
   f.addEventListener("click",function(e){var c=e.target.closest("[data-idea]");if(!c)return;f.elements.note.value=c.getAttribute("data-idea");ls.set(DR,vals());paint()});
   f.addEventListener("submit",function(e){e.preventDefault();var v=vals(),er=$("err"),ok=/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,24}$/;er.textContent="";
     if(!ok.test(v.email)){er.textContent="Fill in your e-mail address: the receipt and the way to your card go there.";f.elements.email.focus();return}
     if(v.to&&!ok.test(v.to)){er.textContent="Check their e-mail address, or leave it empty.";f.elements.to.focus();return}
-    var b=$("go"),c=v.plan==="month"?Q.month:Q.year;b.disabled=true;b.textContent="Opening the payment…";
+    var b=$("go"),c=v.plan==="month"?Q.month:v.plan==="life"?Q.life:Q.year;b.disabled=true;b.textContent="Opening the payment…";
     pay("gift",Object.assign({cents:c},v)).then(function(r){
       if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){location.href=r.url;return}
       var w={changed:"The price just changed. Look at the new price and tap again.",bad_email:"Check your e-mail address.",bad_recipient:"Check their e-mail address, or leave it empty.",slow_down:"Too many tries. Wait a minute and tap again.",network:"No connection. Nothing was charged."}[r&&r.reason]||"The payment did not open. Nothing was charged. Try again in a minute.";
@@ -228,14 +229,14 @@ function shop(){
 var G=null,LOOK="dark";
 var link=function(){return SITE+"/g/"+G.code},who=function(){return G.to_name||"your friend"};
 function show(g){
-  G=g;$("mine").hidden=false;var st=$("st"),one=g.plan==="year"?"year":"month";
+  G=g;$("mine").hidden=false;var st=$("st"),one=g.plan==="year"?"year":"month",life=g.plan==="life";
   var on=g.status==="paid";$("send").hidden=!on;$("cardbox").hidden=!g.code||g.status==="refunded";
   document.title=(g.to_name?"Gift for "+g.to_name:"Your gift")+" · Lanckriet Chess";
   if(g.status==="new"){st.textContent="Waiting for the payment";$("h").textContent="Almost there";$("say").textContent="Your payment is not in yet. Some banks take a little longer. This page shows your card as soon as it is.";return}
   if(g.status==="refunded"){st.className="pill off";st.textContent="Money back";$("h").textContent="This gift was refunded";$("say").textContent="You got your money back and the card does not work any more.";return}
   var L=ls.get("lc171-mine",[]).filter(function(x){return x&&x.k!==g.key});L.unshift({k:g.key,to:g.to_name,plan:g.plan});ls.set("lc171-mine",L.slice(0,30));try{localStorage.removeItem(DR)}catch(e){}
-  if(g.status==="opened"){st.className="pill on";st.textContent="Opened on "+day(g.opened_at);$("h").textContent=(g.to_name||"Your friend")+" opened your gift";$("say").textContent="Their "+one+" of Pro runs until "+day(g.until)+". It stops by itself, nothing renews. Thank you for giving chess.";$("keep").textContent="";if(g.thanks){$("th").hidden=false;$("tq").textContent=g.thanks}}
-  else{st.className="pill";st.textContent=g.seen?"Somebody looked at the card, not started yet":"Still wrapped";$("h").textContent="Your gift for "+who()+" is ready";$("say").textContent="One "+one+" of Pro. It only starts when they unwrap it, so there is no hurry.";
+  if(g.status==="opened"){st.className="pill on";st.textContent="Opened on "+day(g.opened_at);$("h").textContent=(g.to_name||"Your friend")+" opened your gift";$("say").textContent=(life?"They have lifetime access to Pro now. You paid once, nothing renews.":"Their "+one+" of Pro runs until "+day(g.until)+". It stops by itself, nothing renews.")+" Thank you for giving chess.";$("keep").textContent="";if(g.thanks){$("th").hidden=false;$("tq").textContent=g.thanks}}
+  else{st.className="pill";st.textContent=g.seen?"Somebody looked at the card, not started yet":"Still wrapped";$("h").textContent=g.wish?who()+" has your gift":"Your gift for "+who()+" is ready";$("say").textContent=(g.wish?"The message is in the app, and "+who()+" can open it there. You don’t have to do anything. Want to give it in person too? Here is the card. ":"")+(life?"Lifetime access to Pro.":"One "+one+" of Pro.")+(g.wish?"":" It only starts when they unwrap it, so there is no hurry.");
     $("url").value=link();$("care").textContent="Whoever has this link can open the gift. Show it only to "+who()+".";$("wa").href="https://wa.me/?text="+encodeURIComponent(text());
     var e=$("e").elements;["to_name","from_name","note","to_email"].forEach(function(n){e[n].value=g[n]||""});
     $("keep").innerHTML="Keep this page: the way back is also in your receipt. <a>Send it to myself</a>";$("keep").querySelector("a").href="mailto:"+encodeURIComponent(g.from_email||"")+"?subject="+encodeURIComponent("My gift for "+who())+"&body="+encodeURIComponent("My gift page: "+SITE+"/gift?k="+g.key)}

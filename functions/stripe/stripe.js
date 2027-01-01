@@ -397,7 +397,7 @@ function makeOne(sql, env, fetchImpl) {
     if (op === 'get') {   /* LC191: may this person pause (days left this year), and until when is all the money back in one tap */
       const cp = await q1('SELECT public._lc191_can_pause(?) AS d, (SELECT count(*) FROM public.lc191_refunds WHERE email = ?) AS r', email, email), out = [];
       for (const x of subs) { const v = view(x); if (cp) { v.can_pause = !v.trial && !v.stopping && !v.paused ? Math.max(0, Number(cp.d) || 0) : 0; if (!v.trial && !Number(cp.r)) { const P = await paidOf(x.id); v.refund_until = P.first && now() < P.first + REFUND_MS ? P.first + REFUND_MS : 0; v.refund_cents = v.refund_until ? P.cents : 0; } } out.push(v); }
-      const L = await lifeOf(email); return { status: 200, body: { ok: true, subs: out, life: L ? { n: L.n, cents: L.cents, at: L.at, refund_until: L.refund_until } : null } };
+      const L = await lifeOf(email); return { status: 200, body: { ok: true, subs: out, life: L ? { n: L.n, cents: L.cents, at: L.at, gift: L.gift, refund_until: L.refund_until } : null } };
     }
     if (op === 'refund_life') return refundLife(email, body);
     const x = subs.find((k) => k.id === body.id); if (!x) return { status: 404, body: { ok: false, reason: 'no_subscription' } };
@@ -497,9 +497,9 @@ function makeOne(sql, env, fetchImpl) {
     for (const x of subs) { const m = x.metadata || {}; if (m.lc === 'kids' || String(m.tier) === '3') continue; let ok = false; for (let i = 0; i < 3 && !ok; i++) { try { await stripe('DELETE', 'subscriptions/' + x.id); ok = true; } catch (e) { if (i === 2) console.error('LC204: CANCEL BY HAND, the member has lifetime access now: ' + x.id); } } }
   }
   async function lifeOf(email) {
-    const r = await q1("SELECT session_id, seat, cents, pi, (extract(epoch FROM paid_at) * 1000)::bigint AS at FROM public.lc204_seats WHERE lower(email) = ? AND refunded_at IS NULL ORDER BY paid_at DESC LIMIT 1", email); if (!r) return null;
+    const r = await q1("SELECT session_id, seat, cents, pi, gift, (extract(epoch FROM paid_at) * 1000)::bigint AS at FROM public.lc204_seats WHERE lower(email) = ? AND refunded_at IS NULL ORDER BY paid_at DESC LIMIT 1", email); if (!r) return null;
     const n = await q1('SELECT count(*) AS n FROM public.lc191_refunds WHERE email = ?', email), until = Number(r.at) + REFUND_MS;
-    return { n: Number(r.seat), cents: Number(r.cents), at: Number(r.at), pi: r.pi, refund_until: n && !Number(n.n) && now() < until ? until : 0 };
+    return { n: Number(r.seat), cents: Number(r.cents), at: Number(r.at), pi: r.pi, gift: r.gift === true, refund_until: r.gift !== true && n && !Number(n.n) && now() < until ? until : 0 };
   }
   async function refundLife(email, body) {
     if (body.confirm !== true) return { status: 400, body: { ok: false, reason: 'confirm' } };
@@ -983,7 +983,7 @@ function makeOne(sql, env, fetchImpl) {
     if (!g || g.ok !== true || !g.key) return { status: 503, body: { ok: false, reason: (g && g.reason) || 'unavailable' } };
     const page = giftPage(g.key), label = plan === 'month' ? '1 month' : plan === 'life' ? 'lifetime access' : '1 year', name = clean(body.to_name, 40).replace(/[<>]/g, ''), tax = String(E.STRIPE_TAX || '') === 'inclusive', meta = { lc: 'gift', gift: String(g.id), plan };
     const form = { mode: 'payment', customer_email: from || undefined, metadata: meta, payment_intent_data: { metadata: meta, receipt_email: from || undefined, description: 'Gift: Lanckriet Chess Pro, ' + label + '. Your card and its secret link: ' + page },
-      success_url: page + '&ok=1', cancel_url: page.replace(/\?.*$/, '?cancel=1'), automatic_tax: tax ? { enabled: true } : undefined,
+      success_url: page + '&ok=1', cancel_url: wish ? page.replace(/\/gift\?.*$/, '/for/' + wish.replace(/[^A-Za-z0-9]/g, '') + '?cancel=1') : page.replace(/\?.*$/, '?cancel=1'), automatic_tax: tax ? { enabled: true } : undefined,
       custom_text: { submit: { message: 'One payment of EUR ' + (amount / 100).toFixed(2) + '. It never renews, for you or for them. Their ' + (plan === 'month' ? 'month' : plan === 'life' ? 'lifetime access (Pro for as long as Lanckriet Chess exists)' : 'year') + ' starts when they open the gift. Changed your mind? In the first 14 days you get all your money back.' } },
       line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: tax ? 'inclusive' : undefined,
         product_data: { name: 'Gift: Lanckriet Chess Pro, ' + label, description: (name ? 'For ' + name + '. ' : '') + (wish ? 'They asked for it: it goes straight to them in the app, and you get the card too.' : 'You get a card with a secret link. We send them nothing: it stays your surprise.') } } }] };

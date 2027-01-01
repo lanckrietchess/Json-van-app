@@ -81,7 +81,7 @@ const LC173=(()=>{
   /* pure on its input (tests): m = {kind, o, p, cat, elo, gain, year, month} */
   function sheetHTML(m){
     const c=m.cat,q=proof(c&&c.ttt),head=m.label?'<p class="lc173-leak is-lock">'+ic("lock")+" <span>"+E(m.label)+" is part of Pro.</span></p>":c?'<p class="lc173-leak">'+ic("triangle-exclamation")+" <span>"+E(c.pain)+(m.elo?" <b>≈ "+E(m.elo)+" Elo</b>":"")+"</span></p>":"";
-    const foot='<p class="lc173-foot"><button type="button" class="lc173-lnk" data-lc173-tour>2-minute tour first</button><button type="button" class="lc173-lnk" data-lc173-ask>Ask me a question</button></p>';
+    const foot='<p class="lc173-foot"><button type="button" class="lc173-lnk" data-lc173-tour>2-minute tour first</button><button type="button" class="lc173-lnk" data-lc173-ask>Ask me a question</button>'+(typeof LC205!=="undefined"?LC205.askHTML():"")+"</p>";
     if(m.kind==="first"&&m.p){const L=m.life,wr=h=>L?L.wrap(h):h,h3=c&&!m.label?"Give this one month.":"One month. Your own games. Every course.",go=E(m.p.days?"Start with "+m.p.days+" free days":"Start for "+eur(m.p.first));
       /* 9.140.0 (LC204): two ways to pay, one choice: once (lifetime access) or one month first */
       return'<div class="lc173" data-lc173="first">'+head+"<h3>"+(L?L.alt("All of Pro. You pay once.",h3):h3)+"</h3>"+(L?L.choiceHTML(eur(m.p.first))+L.priceHTML():"")+wr(priceHTML(m.o,m.p))+(m.gain||"")+getsHTML(c)+quoteHTML(q)+(L?L.payHTML():"")+wr(m.pay||"")+foot+(m.pay?'<div class="lc173-stick" data-lc173-stick><button type="button" class="btn btn-primary" data-lc173-jump>'+(L?L.alt("Get it for "+E(L.eur(+L.offer().cents)),go):go)+'</button></div>':"")+"</div>"}
