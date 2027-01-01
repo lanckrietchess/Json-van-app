@@ -962,25 +962,31 @@ function makeOne(sql, env, fetchImpl) {
     if (o && o.why !== 'off' && +o.first_cents >= 100) return { amount: +o.first_cents, why: o.newyear === true ? 'newyear' : 'entry' };
     return { amount: (await pricingState(2)).monthly, why: 'standard' };
   }
+  /* LC205 (9.140.0): lifetime access as a gift, at the price of today (no credit: that belongs to who paid before); null = closed */
+  async function giftLife() {
+    let o = null; try { const r = await q1("SELECT public._lc204_offer('') AS o"); o = obj(r && r.o); } catch (e) { o = null; }
+    return o && (o.why === 'sign_in' || o.why === 'ok') && +o.full_cents >= 1000 ? { amount: Math.round(+o.full_cents), why: 'life', next: +o.next_cents || 0, left: o.left == null ? null : +o.left } : null;
+  }
   const giftPage = (key) => String(E.APP_URL).replace(/\/app\.html.*$/, '').replace(/\/+$/, '') + '/gift?k=' + key;
   async function gift(body, ip) {
     if (limited(ip)) return { status: 429, body: { ok: false, reason: 'slow_down' } };
-    const to = clean(body.to, 130).toLowerCase(), from = clean(body.email, 130).toLowerCase(), plan = body.plan === 'month' ? 'month' : 'year';
+    const to = clean(body.to, 130).toLowerCase(), from = clean(body.email, 130).toLowerCase(), plan = body.plan === 'month' ? 'month' : body.plan === 'life' ? 'life' : 'year', wish = clean(body.wish, 20);
     if (to && !EMAIL34.test(to)) return { status: 400, body: { ok: false, reason: 'bad_recipient' } };
     if (from && !EMAIL34.test(from)) return { status: 400, body: { ok: false, reason: 'bad_email' } };
-    const rate = plan === 'month' ? await giftMonth() : await giftRate(body), amount = rate.amount;
+    const rate = plan === 'month' ? await giftMonth() : plan === 'life' ? await giftLife() : await giftRate(body), amount = rate && rate.amount;
+    if (!amount) return { status: 409, body: { ok: false, reason: 'off' } };   /* LC205: lifetime access is closed */
     if (body.cents != null && Math.round(+body.cents) !== amount) return { status: 409, body: { ok: false, reason: 'changed', amount_cents: amount } };   /* the page showed another price: never charge more than it said */
     const me = await userEmail(body.token);   /* a member's gift belongs to his account, also when the receipt goes to another address */
     let g = null;
-    try { const r = await q1('SELECT public._lc171_new(?::jsonb) AS g', { plan, cents: amount, account: me || '', from_name: clean(body.from_name, 40), to_name: clean(body.to_name, 40), note: clean(body.note, 300), from_email: from, to_email: to }); g = r && r.g; if (typeof g === 'string') g = JSON.parse(g); }
+    try { const r = await q1('SELECT public._lc171_new(?::jsonb) AS g', { plan, wish, cents: amount, account: me || '', from_name: clean(body.from_name, 40), to_name: clean(body.to_name, 40), note: clean(body.note, 300), from_email: from, to_email: to }); g = r && r.g; if (typeof g === 'string') g = JSON.parse(g); }
     catch (e) { console.error('LC171: ' + ((e && e.message) || e)); }
     if (!g || g.ok !== true || !g.key) return { status: 503, body: { ok: false, reason: (g && g.reason) || 'unavailable' } };
-    const page = giftPage(g.key), label = plan === 'month' ? '1 month' : '1 year', name = clean(body.to_name, 40).replace(/[<>]/g, ''), tax = String(E.STRIPE_TAX || '') === 'inclusive', meta = { lc: 'gift', gift: String(g.id), plan };
+    const page = giftPage(g.key), label = plan === 'month' ? '1 month' : plan === 'life' ? 'lifetime access' : '1 year', name = clean(body.to_name, 40).replace(/[<>]/g, ''), tax = String(E.STRIPE_TAX || '') === 'inclusive', meta = { lc: 'gift', gift: String(g.id), plan };
     const form = { mode: 'payment', customer_email: from || undefined, metadata: meta, payment_intent_data: { metadata: meta, receipt_email: from || undefined, description: 'Gift: Lanckriet Chess Pro, ' + label + '. Your card and its secret link: ' + page },
       success_url: page + '&ok=1', cancel_url: page.replace(/\?.*$/, '?cancel=1'), automatic_tax: tax ? { enabled: true } : undefined,
-      custom_text: { submit: { message: 'One payment of EUR ' + (amount / 100).toFixed(2) + '. It never renews, for you or for them. Their ' + (plan === 'month' ? 'month' : 'year') + ' starts when they open the gift. Changed your mind? In the first 14 days you get all your money back.' } },
+      custom_text: { submit: { message: 'One payment of EUR ' + (amount / 100).toFixed(2) + '. It never renews, for you or for them. Their ' + (plan === 'month' ? 'month' : plan === 'life' ? 'lifetime access (Pro for as long as Lanckriet Chess exists)' : 'year') + ' starts when they open the gift. Changed your mind? In the first 14 days you get all your money back.' } },
       line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: tax ? 'inclusive' : undefined,
-        product_data: { name: 'Gift: Lanckriet Chess Pro, ' + label, description: (name ? 'For ' + name + '. ' : '') + 'You get a card with a secret link. We send them nothing: it stays your surprise.' } } }] };
+        product_data: { name: 'Gift: Lanckriet Chess Pro, ' + label, description: (name ? 'For ' + name + '. ' : '') + (wish ? 'They asked for it: it goes straight to them in the app, and you get the card too.' : 'You get a card with a secret link. We send them nothing: it stays your surprise.') } } }] };
     const sess = await stripe('POST', 'checkout/sessions', form);
     await run1("UPDATE public.lc171_gifts SET session_id = ? WHERE id = ? AND status = 'new'", sess.id, g.id);
     return { status: 200, body: { ok: true, url: sess.url, session: sess.id, amount_cents: amount, why: rate.why, key: g.key } };
@@ -1272,11 +1278,11 @@ function makeOne(sql, env, fetchImpl) {
         ['today', () => newyearFor(em, Object.assign({ first_cents: o && o.first_cents, std_cents: o && o.std_cents, trial_days: 0 }, cons), 'ops', { trial: false })],
         ['year', () => subscribe({ plan: 'yearly', tier: 2, email: em }, 'ops', { email: em, test: true, consent: consentOf(cons, 'yearly'), meta: { src: 'selftest' } })],
         ['lifetime', async () => { const r1 = await q1('SELECT public._lc204_offer(?) AS o', em), lo = obj(r1 && r1.o) || {}; return lifetimeBuy(Object.assign({ cents: lo.cents }, cons), 'ops', em); }],
-        ['gift-month', () => gift({ plan: 'month', email: em }, 'ops-gift')], ['gift-year', () => gift({ plan: 'year', email: em }, 'ops-gift')]];
+        ['gift-month', () => gift({ plan: 'month', email: em }, 'ops-gift')], ['gift-year', () => gift({ plan: 'year', email: em }, 'ops-gift')], ['gift-life', () => gift({ plan: 'life', email: em }, 'ops-gift')]];
       for (const [name, f] of runs) {
         const x = { name };
         try {
-          const r = await f(); x.ok = r.status === 200; x.reason = r.body.reason;
+          const r = await f(); x.ok = r.status === 200; x.reason = r.body.reason; if (/life/.test(name) && (x.reason === 'off' || x.reason === 'sold_out')) { x.ok = x.closed = true; }   /* lifetime access is not for sale: nothing to test */
           if (r.body.session) {
             const s = await stripe('GET', 'checkout/sessions/' + r.body.session); Object.assign(x, { live: s.livemode, today: s.amount_total, discount: s.total_details && s.total_details.amount_discount, seller: s.managed_payments && s.managed_payments.enabled ? 'stripe' : 'you', page: /^https:\/\/checkout\.stripe\.com\//.test(r.body.url || '') });
             const e = await stripe('POST', 'checkout/sessions/' + r.body.session + '/expire', {}); x.closed = e.status === 'expired';
@@ -1370,7 +1376,7 @@ function makeOne(sql, env, fetchImpl) {
         else if (path === 'tokens') r = await tokensBuy(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'gift_check') r = await giftCheck(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'gift') r = await gift(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
-        else if (path === 'gift_quote') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign({ ok: true }, await giftRate(body), await (async () => ({ month_cents: (await giftMonth()).amount, month_std_cents: (await pricingState(2)).monthly }))()) };
+        else if (path === 'gift_quote') r = readLimited((req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim()) ? { status: 429, body: { ok: false, reason: 'slow_down' } } : { status: 200, body: Object.assign({ ok: true }, await giftRate(body), await (async () => ({ month_cents: (await giftMonth()).amount, month_std_cents: (await pricingState(2)).monthly }))(), await (async () => { const l = await giftLife(); return { life_cents: l ? l.amount : 0, life_next: l ? l.next : 0, life_left: l ? l.left : null }; })()) };
         else if (path === 'trial') r = await trial(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'rescue') r = await rescue(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());
         else if (path === 'annual25') r = await annual25(body, (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim());

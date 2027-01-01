@@ -4,10 +4,11 @@ import { makeStripeHandler } from '../functions/stripe/stripe.js';
 import { createHmac } from 'node:crypto';
 let pass = 0, fail = 0; const t = (n, c, x) => { if (c) { pass++; console.log('  ok  ' + n); } else { fail++; console.log('  FAIL ' + n + (x ? ' ' + JSON.stringify(x).slice(0, 400) : '')); } };
 const KEY = 'a'.repeat(40), seen = [], S = {}; let forms = [];
-const reset = () => Object.assign(S, { offer: { why: 'ok', newyear: true, std_cents: 3900, month_cents: 1999, first_cents: 999 }, gift: { ok: true, id: 7, key: KEY }, paid: { ok: true, id: 7 }, row: null, sess: null, down: false });
+const reset = () => Object.assign(S, { offer: { why: 'ok', newyear: true, std_cents: 3900, month_cents: 1999, first_cents: 999 }, gift: { ok: true, id: 7, key: KEY }, paid: { ok: true, id: 7 }, row: null, sess: null, down: false, life: { why: 'sign_in', full_cents: 20000, next_cents: 30000, left: null } });
 reset();
 const sql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
     if (/_lc155_offer/.test(q)) { if (S.offer === 'throw') throw new Error('missing'); r = [{ o: S.offer }]; }
+    else if (/_lc204_offer/.test(q)) { if (S.life === 'throw') throw new Error('missing'); r = [{ o: S.life }]; }
     else if (/_lc171_new/.test(q)) { if (S.gift === 'throw') throw new Error('missing'); r = [{ g: S.gift }]; }
     else if (/_lc171_paid/.test(q)) r = [{ g: S.paid }];
     else if (/_lc171_refund/.test(q)) r = [{ ok: a[0] === 'pi_gift' }];
@@ -36,6 +37,11 @@ t('the receipt goes to the giver, by itself', f.get('payment_intent_data[receipt
 t('the receipt holds the way to the card, the page says it never renews and starts at opening', f.get('payment_intent_data[description]').includes('/gift?k=' + KEY) && /never renews, for you or for them\. Their year starts when they open the gift/.test(f.get('custom_text[submit][message]')) && f.get('payment_intent_data[metadata][lc]') === 'gift');
 t('the address of the receiver never goes to Stripe', ![...f.values()].some((v) => /tom@example/i.test(v)) && a.to_email === 'tom@example.com' && a.cents === YEAR && a.from_name === 'Anna', a);
 fresh(); j = await post('gift', { plan: 'month' }); f = co(); t('one month without any address: the first-month price', j.ok && f.get('line_items[0][price_data][unit_amount]') === '999' && !f.get('customer_email') && /Their month starts/.test(f.get('custom_text[submit][message]')), j);
+/* LC205 (9.140.0): lifetime access as a gift, also for somebody who asked for it */
+fresh(); j = await post('gift_quote'); t('the page knows the price of lifetime access', j.life_cents === 20000 && j.life_next === 30000 && j.life_left === null, j);
+fresh(); S.life = { why: 'off' }; j = await post('gift_quote'); t('not for sale: no price, and no gift', j.life_cents === 0 && (await post('gift', { plan: 'life' })).reason === 'off' && !co()); fresh(); S.life = 'throw'; t('the lifetime part is not there: closed', (await post('gift', { plan: 'life' })).reason === 'off' && !co());
+fresh(); j = await post('gift', { plan: 'life', cents: 20000, wish: 'ABCDEFGHJK', to_name: 'Sam' }); f = co(); a = ran(/_lc171_new/)[0][1][0]; a = typeof a === 'string' ? JSON.parse(a) : a; t('lifetime access for somebody who asked: one payment, and the words say what lifetime is', j.ok && f.get('mode') === 'payment' && f.get('line_items[0][price_data][unit_amount]') === '20000' && /as long as Lanckriet Chess exists/.test(f.get('custom_text[submit][message]')) && /They asked for it/.test(f.get('line_items[0][price_data][product_data][description]')) && a.wish === 'ABCDEFGHJK' && a.plan === 'life', j);
+fresh(); t('another price than the page showed: refused', (await post('gift', { plan: 'life', cents: 19000 })).reason === 'changed' && !co());
 fresh(); S.gift = 'throw'; j = await post('gift', { plan: 'month' }); t('the database part is not there: closed, no checkout', j._s === 503 && !co(), j);
 fresh(); S.down = true; j = await post('gift', { plan: 'month' }); t('Stripe down: an error, no gift that looks paid', !j.ok && !ran(/_lc171_paid/).length, j);
 
