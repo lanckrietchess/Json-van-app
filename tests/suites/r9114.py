@@ -79,11 +79,11 @@ with sync_playwright() as p:
     st(pg, "R.querySelector('[data-lc148-studgame]').click(); return 1"); pg.wait_for_timeout(1800)
     out('A2 Student game [asked buyers first, the game on the board at the start, NOT recording, the toast]', [(last('lc149_student_game') or {}).get('p_buyers_first'), pg.evaluate("Array.from(document.querySelectorAll('.toast, [role=status]')).map(t => t.textContent).join(' ').indexOf('Student game on the board') >= 0"),
         pg.evaluate("window.__rec"), pg.evaluate("Array.from(document.querySelectorAll('.toast, [role=status]')).map(t => t.textContent).join(' ').indexOf('Press Record when you are ready') >= 0")])
-    pg.evaluate("LC79.afterTake({ id: 't1', name: 'Take 1', blob: new Blob(['x'.repeat(2000)], { type: 'video/webm' }) })"); pg.wait_for_timeout(1200)
-    out('A3 after the take [the send sheet, Student reviews]', [pg.evaluate(TXT('.lc148-sheet .sheet-title, .lc148-sheet h2')) or pg.evaluate("(document.querySelector('.lc148-sheet') || {}).textContent ? 'sheet' : ''"), 'Student reviews' in pg.evaluate(TXT('.lc148-send'))])
-    pg.evaluate("document.querySelector('[data-lc148-yt]').value = 'https://youtu.be/dQw4w9WgXcQ'"); pg.evaluate("document.querySelector('[data-lc148-sendgo]').click()"); pg.wait_for_timeout(1200)
+    pg.evaluate("window.__t1 = { id: 't1', name: 'Take 1', blob: new Blob(['x'.repeat(2000)], { type: 'video/webm' }) }; LC79.afterTake(window.__t1)"); pg.wait_for_timeout(1200)
+    out('A3 after the take nothing is asked (9.141.0), and the take knows whose game it is [no sheet, the game]', [pg.locator('.sheet-wrap').count(), pg.evaluate("(window.__t1.stu || {}).game")])
+    pg.evaluate("LC206.send({ stu: window.__t1.stu, blob: window.__t1.blob })"); pg.wait_for_timeout(600)
     s = last('lc149_review_send') or {}
-    out('A4 sent [the game, no moment, form game, the link]', [s.get('p_game'), s.get('p_moment'), s.get('p_form'), s.get('p_url')])
+    out('A4 sent at the export [the game, no moment, form game, the video itself]', [s.get('p_game'), s.get('p_moment'), s.get('p_form'), '/storage/v1/object/public/lc147-videos/reviews/' in (s.get('p_url') or '')])
     pg.evaluate(CLOSE); pg.wait_for_timeout(400)
     st(pg, "R.querySelector('[data-lc148-studmom]').click(); return 1"); pg.wait_for_timeout(500)
     out('A5a Student moment asks first [open, not searching, student games, the two choices, no request yet]', [pg.evaluate("[LC79.pos().open, LC79.pos().busy, LC79.pos().src]"), st(pg, "return Array.from(R.querySelectorAll('#lc79-pos [data-ps=kind]')).map(b => b.textContent.trim())"), last('lc147_pick') is None])
@@ -100,9 +100,9 @@ with sync_playwright() as p:
     out('A7 Move of the day [asked for this moment]', (last('lc149_motd_set') or {}).get('p_moment'))
     pg.screenshot(path=SHOTS + '/r9114-student-moment.png')
     st(pg, "R.querySelector('#lc79-pos [data-ps=make]').click(); return 1"); pg.wait_for_timeout(800)
-    pg.evaluate("LC79.afterTake({ id: 't2', name: 'Take 2', blob: new Blob(['y'.repeat(2000)], { type: 'video/webm' }) })"); pg.wait_for_timeout(1200)
-    out('A8 the Short [the send sheet says Student moments]', 'Student moments' in pg.evaluate(TXT('.lc148-send')))
-    pg.evaluate("document.querySelector('[data-lc148-yt]').value = 'https://youtu.be/dQw4w9WgXcQ'"); pg.evaluate("document.querySelector('[data-lc148-sendgo]').click()"); pg.wait_for_timeout(1200)
+    pg.evaluate("window.__t2 = { id: 't2', name: 'Take 2', blob: new Blob(['y'.repeat(2000)], { type: 'video/webm' }) }; LC79.afterTake(window.__t2)"); pg.wait_for_timeout(1200)
+    out('A8 the Short knows the move [no sheet, the moment]', [pg.locator('.sheet-wrap').count(), pg.evaluate("(window.__t2.stu || {}).moment")])
+    pg.evaluate("LC206.send({ stu: window.__t2.stu, blob: window.__t2.blob })"); pg.wait_for_timeout(600)
     s = last('lc149_review_send') or {}
     out('A9 sent [no game, the moment, form moment]', [s.get('p_game'), s.get('p_moment'), s.get('p_form')])
     out('A10 never recorded by itself', pg.evaluate("window.__rec"))

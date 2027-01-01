@@ -77,6 +77,7 @@ CARDS = {
     "newyear": dict(k="New Year sale · until 10 January", t="Full Pro: first month €9.99", s="Then €39 a month until you cancel. Not happy in 14 days? All your money back.", b=both, gold=1),
     "lifetime": dict(k="Lanckriet Chess Pro", t="All of Pro. You pay once.", s="Every course, every level, and a training schedule made from your own games. Not happy in 14 days? All your money back.", b=both, gold=1),
     "for": dict(k="Somebody asked you something", t="Would you give me this?", s="I want to get good at chess, and this is the training I would love to have.", b=box, gold=1),
+    "puzzle": dict(k="A puzzle from a real game", t="I missed this move. Do you see it?", s="Find it on the board. Ten seconds, or ten minutes.", b=quiet),
     "race": dict(k="The Elo race", t="Who gains the most Elo wins free Pro.", s="Join with your Chess.com or Lichess name and play your rated games. Free, and there is always a next race.", b=race, gold=1),
     "pro": dict(k="Lanckriet Chess Pro", t="Start with one month.", s="Every course, every level, and coaching on the games you play. Not happy in 14 days? All your money back.", b=both, gold=1),
     "kids": dict(k="Lanckriet Chess Kids", t="Screen time that teaches them to think.", s="The rules, the basics, puzzles and a friendly bot. You see how it goes.", b=from_fen("8/8/2k5/8/3Q4/8/4K3/8")),

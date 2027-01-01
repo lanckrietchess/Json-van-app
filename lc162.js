@@ -104,10 +104,12 @@ const LC162=(()=>{
       +(c?LC145.concreteHTML(c,{}):"<p>"+E(it.text||"")+"</p>")+clockLine(A,i)
       +(c&&c.rule?'<p class="lc162-rule"><b>For your next game:</b> '+E(c.rule)+"</p>":"")
       +'<div class="btn-row">'+(k>=0&&!last?'<button type="button" class="btn btn-primary" data-lc162="go" data-n="'+L[k+1].i+'">Next mistake</button>':k>=0?'<button type="button" class="btn btn-primary" data-lc162="fix" data-ids="'+ids+'">'+(n>1?"Now fix them on the board":"Now fix it on the board")+"</button>":"")
-      +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>'+(last?nowHTML(it):"");
+      +'<button type="button" class="btn btn-ghost" data-lc162="report">Full report</button></div>'+(k>=0?friend(itemOf(it,A)):"")+(last?nowHTML(it):"");
     if(last)try{D.dispatchEvent(new CustomEvent("lc-part"))}catch(e){}   /* today's session (LC188): the review is read */
     try{if(typeof LC158!=="undefined"){const me=i;LC158.attach(b,{set:(f,m)=>{if(cur!==me||!T)return;if(!m&&f===T.A.fens[me]){T.board.setPosition(f,{});arrows(it);return}T.board.setArrows([]);T.board.setPosition(f,{lastMove:m?{from:m.from,to:m.to}:null})}})}}catch(e){}
   }
+  /* LC207: this mistake as a puzzle for a friend */
+  function friend(x){try{return typeof LC207!=="undefined"&&x.bestUci?LC207.link({fen:x.fen,played:x.played.from+x.played.to+(x.played.promotion||""),best:x.bestUci,san:x.played.san,no:x.no,cost:LC207._t.costOf(x.before,x.after)}):""}catch(e){return""}}
   /* 9.135.0: a review never ends without the next step: the free lesson for this kind of mistake, or the next game with one question in mind */
   const NOW={opening:"Learn the line you left","middlegame":"Find the plan in three positions like this",endgame:"Learn the rule behind it",tactics:"Three positions where you look at every check and capture",clock:"Win a won endgame with seconds left",review:"Read in five minutes how I look at every move"};
   function nowHTML(it){

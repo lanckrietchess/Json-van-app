@@ -548,7 +548,7 @@
       ".lc79-layer textarea{padding:10px;min-height:120px;width:100%;resize:vertical}.lc79-layer input[type=color]{width:52px;height:44px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:#0f1217;padding:3px}",
       ".lc79-layer input[type=range]{width:100%;min-height:32px;accent-color:#00E5FF}",
       ".lc79-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}",
-      ".lc79-hint{color:#94a3b8;font-size:12.5px}.lc79-err{color:#fca5a5}",
+      ".lc79-hint{color:#94a3b8;font-size:12.5px}.lc79-stu{display:inline-flex;gap:7px;align-items:center;min-height:34px;font-size:13px;color:#e2e8f0;cursor:pointer}.lc79-stu input{width:17px;height:17px;accent-color:#38bdf8}.lc79-err{color:#fca5a5}",
       /* projects editor */
       ".lc79-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px}",
       ".lc79-view{display:flex;flex-direction:column;gap:8px;min-width:0}",
@@ -781,7 +781,7 @@
       el.innerHTML='<header class="lc79-top"><button type="button" class="lc79-b" data-a="close" data-autofocus aria-label="Back to the Studio">← Studio</button><h2>Edit Studio</h2>'
         +'<select data-a="pick" aria-label="Project"></select><button type="button" class="lc79-b sm" data-a="new">New project</button><button type="button" class="lc79-b sm" data-a="rename">Rename</button><button type="button" class="lc79-b sm red" data-a="delproj">Delete project</button>'
         +'<button type="button" class="lc79-b sm" data-a="pm" title="Every project of the batch: status, open, delete many at once">☰ Projects</button>'
-        +'<span class="lc79-grow"></span><span class="lc79-hint" data-verlab></span><button type="button" class="lc79-b pri" data-a="export" title="Export what you see (hidden tracks and blocks stay out). It renders in the background: keep editing">⤓ Export video</button><button type="button" class="lc79-b sm gold" data-a="nextp" title="The next project that is not exported yet">Next ▸</button><button type="button" class="lc79-b sm" data-a="exps">⬇ Exports</button></header>'
+        +'<span class="lc79-grow"></span><span class="lc79-hint" data-verlab></span><span data-stuslot></span><button type="button" class="lc79-b pri" data-a="export" title="Export what you see (hidden tracks and blocks stay out). It renders in the background: keep editing">⤓ Export video</button><button type="button" class="lc79-b sm gold" data-a="nextp" title="The next project that is not exported yet">Next ▸</button><button type="button" class="lc79-b sm" data-a="exps">⬇ Exports</button></header>'
         +'<div class="lc79-body"><div class="lc79-dv">'
         +'<aside class="lc79-pool" aria-label="Media pool"><h3>Media pool</h3><p class="lc79-hint" style="margin:0 0 6px">Every take on this device. + Add puts it at the end of V1, or drag it onto the timeline.</p><div class="lc79-grid"></div></aside>'
         +'<div class="lc79-view"><div class="lc79-stagebox"><canvas aria-label="Viewer. Drag the captions to move them, drag their corner or scroll on them to resize them. Pause and drag a selected callout to place it."></canvas><div class="lc79-empty" hidden></div></div>'
@@ -839,7 +839,7 @@
   function paintTop(){
     const sel=Q('[data-a="pick"]',ED.el),d=db(),p=cur();
     sel.innerHTML=d.list.map(x=>'<option value="'+esc(x.id)+'"'+(p&&x.id===p.id?" selected":"")+'>'+esc(x.name)+'</option>').join("");
-    const ex=Q('[data-a="export"]',ED.el);ex.disabled=!(p&&segments(p).length)||ED.busy;try{jobsPaint()}catch(e){}
+    {const sl=Q("[data-stuslot]",ED.el),d=stuOf(p),k=d?(stuOn(p)?"1":"0")+d.label:"";if(sl&&sl._k!==k){sl._k=k;sl.innerHTML=d?LC206.tick(d,stuOn(p)):""}}const ex=Q('[data-a="export"]',ED.el);ex.disabled=!(p&&segments(p).length)||ED.busy;try{jobsPaint()}catch(e){}
     const cc=Q('[data-a="caps"]',ED.el);if(cc){const off=!!(p&&p.capsOff);cc.textContent=off?"CC Captions: hidden":"CC Captions: on";cc.setAttribute("aria-pressed",String(!off));cc.classList.toggle("gold",!off);cc.title=off?"Captions are hidden in the preview and the export. Press to show them.":"Captions are written automatically and burned into the export. Press to hide them."}
     const cs=Q('[data-a="capstyle"]',ED.el);if(cs)cs.classList.toggle("pri",!!(ED.sel&&ED.sel.kind==="cap"));
     const sm=Q('[data-a="silmin"]',ED.el),sv=Q("[data-silv]",ED.el),m=+nle().cutMin||4;if(sm&&document.activeElement!==sm)sm.value=String(m);if(sv)sv.textContent=m.toFixed(1)+" s";
@@ -957,7 +957,7 @@
   function selected(){const p=cur();if(!p||!ED.sel)return null;if(ED.sel.kind==="clip")return p.clips.filter(c=>c.id===ED.sel.id)[0]||null;if(ED.sel.kind==="co")return p.callouts.filter(c=>c.id===ED.sel.id)[0]||null;if(ED.sel.kind==="take")return takeById(ED.sel.id);if(ED.sel.kind==="cap")return p;if(ED.sel.kind==="cl"){const t=takeById(ED.sel.take);return t&&t.captions&&t.captions[ED.sel.i]||null}if(ED.sel.kind==="trk")return trackOf(p,ED.sel.id);return null}
   const num=(f,v,step,min,max,lab)=>'<label class="lc79-f"><span>'+lab+'</span><input type="number" data-f="'+f+'" value="'+(+v).toFixed(2)+'" step="'+step+'" min="'+min+'"'+(max!=null?' max="'+max+'"':'')+'></label>';
   const rng=(f,v,min,max,step,lab)=>'<label class="lc79-f"><span>'+lab+'</span><input type="range" data-f="'+f+'" value="'+v+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>';
-  const chk=(f,on,lab)=>'<label class="lc79-row" style="min-height:44px"><input type="checkbox" data-f="'+f+'"'+(on?" checked":"")+' style="width:22px;height:22px"> '+lab+'</label>';
+  const chk=(f,on,lab)=>'<label class="lc79-row" style="min-height:44px;flex-wrap:nowrap;flex-shrink:0"><input type="checkbox" data-f="'+f+'"'+(on?" checked":"")+' style="width:22px;height:22px;flex:none"> <span style="min-width:0">'+lab+'</span></label>';
   const col=(f,v,lab)=>'<label class="lc79-f"><span>'+lab+'</span><input type="color" data-f="'+f+'" value="'+esc(/^#[0-9a-f]{6}$/i.test(v||"")?v:"#ffffff")+'"></label>';
   function paintInsp(){
     const box=Q(".lc79-insp",ED.el),p=cur(),it=selected();
@@ -1356,6 +1356,7 @@
   }
   function onEdChange(e){
     const el=e.target,p=cur();
+    if(el.matches("[data-stu]")){if(p){p.toStu=!!el.checked;save(p)}return}   /* 9.141.0 (LC206): the finished video goes to the student too */
     if(el.matches('[data-a="addco-sel"]')){const v=el.value;el.value="";if(v)addCallout(v);return}
     if(el.matches('[data-f="trk_name"]')&&p&&ED.sel&&ED.sel.kind==="trk"){const t=trackOf(p,ED.sel.id);if(t){t.name=String(el.value||"").trim().slice(0,30)||t.name;save(p);paintCalls();paintTimeline()}return}
     if(el.matches('[data-f="cl_t"]')&&ED.sel&&ED.sel.kind==="cl"){const t=takeById(ED.sel.take),c=t&&t.captions&&t.captions[ED.sel.i];if(c){const nt=String(el.value||"").replace(/\s+/g," ").trim().slice(0,240);if(c.w&&nt.split(" ").length!==c.w.length)delete c.w;c.t=nt;try{T().Takes.persistMeta(t)}catch(x){}paintTimeline();compose()}return}
@@ -1713,14 +1714,14 @@
     if(AI.busy)return;const keep=AI.side;
     try{
       for(let tries=0;tries<8;tries++){
-        if(POS.stop)return;status(tries?"That one was a natural move. Looking for a harder one…":"Picking a student’s game (buyers first)…");
+        if(POS.stop)return;status(tries?"That one was a natural move. Looking for a harder one…":"Picking a student’s game (who won the most Elo first)…");
         const r=await LC147.pick(kind==="good"?"good":"bad");
         if(!r||!r.ok)throw new Error("The student games could not load"+(r&&r.error?": "+r.error:". Are you signed in as the owner?"));
         if(r.empty)throw new Error("No "+(kind==="good"?"good moments":"mistakes")+" from students yet. They come in as players analyse their games.");
         if(r.counts)POS.wait={good:+r.counts.good||0,bad:+r.counts.bad||0};
         /* 9.114.0: a name only comes from the server when the student allowed it AND it is a confirmed great / brilliant move; a mistake is always anonymous */
-        let label=[r.name?r.name:"A student",r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");
-        AI.lastPz={id:"st"+r.id,stid:r.id,kind:r.kind,opening:r.opening||"",my_rating:null,studentLabel:label,phase:r.phase,fen:r.fen,stName:r.name||"",stNameOk:!!r.name_ok,stRating:r.rating||null,stColor:r.color==="b"?"b":"w"};
+        const won=typeof LC206!=="undefined"?LC206.gainText(r.res):"";let label=[r.name?r.name:"A student",r.rating?String(r.rating):"",won,r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");
+        AI.lastPz={id:"st"+r.id,stid:r.id,kind:r.kind,opening:r.opening||"",my_rating:null,studentLabel:label,phase:r.phase,fen:r.fen,stName:r.name||"",stNameOk:!!r.name_ok,stRating:r.rating||null,stRes:r.res||null,stColor:r.color==="b"?"b":"w"};
         AI.pgn=r.pgn;const t=Q('#lc79-ai [data-f="pgn"]');if(t)t.value=AI.pgn;
         AI.side=r.color==="b"?"b":"w";AI.only=[+r.ply];AI.list=[];AI.quick=true;
         try{await analyse()}finally{AI.quick=false}
@@ -1734,7 +1735,7 @@
         if(AI.list&&AI.list.length){
           const it=AI.list[0],ty=(it.types||[]).concat(it.kind||[]).join(" "),cls=kind!=="good"?"bad":/brilliant/.test(ty)?"brilliant":/great/.test(ty)?"great":"good";
           AI.lastPz.cls=cls;try{if(typeof LC149!=="undefined"){const c=await LC149.classify(r.id,cls);AI.lastPz.stName=c&&c.name||"";AI.lastPz.stNameOk=!!(c&&c.name)}}catch(e){}
-          if(cls!=="bad"&&AI.lastPz.stName)label=[AI.lastPz.stName,r.rating?String(r.rating):"",r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");AI.lastPz.studentLabel=label;
+          if(cls!=="bad"&&AI.lastPz.stName)label=[AI.lastPz.stName,r.rating?String(r.rating):"",won,r.buyer?r.buyer+" buyer":""].filter(Boolean).join(" · ");AI.lastPz.studentLabel=label;
           paintAi();status((kind==="good"?(cls==="brilliant"?"A brilliant move":cls==="great"?"A great move":"An instructive good move"):"An instructive mistake (anonymous)")+" from a student ("+label+(r.opening?", "+r.opening:"")+"). Pick “Make a video project” to film it.");return}
         try{await LC147.mark(r.id,"hide")}catch(e){}
       }
@@ -3034,7 +3035,7 @@ BCLOSE);
     o=o||{};if(!p)return"skip";const segs=segments(p);if(!segs.length)return"skip";
     const name=p.name+(o.suffix?" – "+String(o.suffix).slice(0,40):"");
     if(EXQ.some(j=>j.pid===p.id&&j.name===name&&(j.state==="wait"||j.state==="run")))return"dup";
-    EXQ.push({id:"j"+uid(),pid:p.id,name:name,snap:JSON.parse(JSON.stringify(p)),state:"wait",pct:0,msg:"Waiting",at:Date.now(),dur:segs.total});
+    EXQ.push({id:"j"+uid(),pid:p.id,stu:stuOf(p),toStu:stuOn(p)&&!EXQ.some(j=>j.pid===p.id&&j.toStu&&Date.now()-j.at<6e4),name:name,snap:JSON.parse(JSON.stringify(p)),state:"wait",pct:0,msg:"Waiting",at:Date.now(),dur:segs.total});
     jobsPaint();exPump();return"queued";
   }
   async function exPump(){
@@ -3059,13 +3060,21 @@ BCLOSE);
       if(r.blob.size<2e3)throw new Error("The browser produced an empty video. Use Chrome or Edge on a computer.");
       const nid="x"+uid(),mime=r.blob.type||"video/webm";
       await T().Takes.add({id:nid,name:j.name+" (export)",blob:r.blob,mime:mime,durationMs:r.total*1e3,w:r.W,h:r.H,fps:30,env:[],markers:[],cuts:[],trimIn:0,trimOut:r.total,createdAt:Date.now(),size:r.blob.size,onDisk:false,captions:[]});
-      const e={id:"e"+uid(),take:nid,pid:j.pid,name:j.name,at:Date.now(),dur:+r.total.toFixed(2),size:r.blob.size,w:r.W,h:r.H,mime:mime,posted:{}};
+      const e={id:"e"+uid(),take:nid,pid:j.pid,name:j.name,at:Date.now(),dur:+r.total.toFixed(2),size:r.blob.size,w:r.W,h:r.H,mime:mime,posted:{}};if(j.stu)e.stu=j.stu;
       exPut([e].concat(exList()));
       const pp=projById(j.pid);if(pp){pp.exportedAt=e.at;save(pp)}
       j.state="done";j.msg="Ready";j.pct=100;j.eid=e.id;delete j.snap;
       say("“"+j.name+"” is exported: it is in Exports.","ok",4000);
+      try{if(j.stu&&j.stu.ref&&typeof LC150!=="undefined"&&LC150.recorded)LC150.recorded(j.stu)}catch(x){}
+      if(j.toStu)exStudent(e);
     }finally{clearInterval(watch);off.width=off.height=1}
   }
+  /* 9.141.0 (LC206): the student behind the video. One tick at the export, or the button in Exports; the video itself goes into their chat, never a link */
+  const stuOf=p=>{try{return typeof LC206!=="undefined"?LC206.of(p,takeById):null}catch(e){return null}},stuOn=p=>!!(p&&p.toStu&&stuOf(p));
+  const STM={};
+  async function exStudent(e){const t=takeById(e.take);if(!t||!e.stu||STM[e.id]==="busy")return;STM[e.id]="busy";const put=x=>{const l=exList();l.forEach(y=>{if(y.id===e.id)Object.assign(y,x)});exPut(l)};
+    try{const m=await LC206.send({stu:e.stu,blob:t.blob,onMsg:x=>{STM[e.id+"m"]=x;jobsPaintSoon()}});put({stuAt:Date.now(),stuMsg:""});say("“"+e.name+"”: "+m,"ok",5000)}
+    catch(x){const m=String(x&&x.message||x);put({stuMsg:m});say("Not sent to the student: "+m,"err",7000)}finally{delete STM[e.id];delete STM[e.id+"m"];jobsPaint()}}
   const extOf=m=>/mp4/.test(m||"")?"mp4":"webm";
   const mb=b=>(Math.max(0,+b||0)/1048576).toFixed(1)+" MB";
   const whenTxt=t=>{try{return new Date(t).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
@@ -3099,8 +3108,8 @@ BCLOSE);
           +(L.length?'':'<p class="lc79-hint" style="margin:0">Nothing exported yet. In the Edit Studio, “Export video” puts a project here; the next project is ready while it renders.</p>')
           +'<div class="lc79-games">'+L.map(e=>{const t=takeById(e.take),pst=Object.keys(e.posted||{});
             return'<div class="lc79-game lc79-exr" data-e="'+esc(e.id)+'" style="flex-wrap:wrap"><span style="flex:1 1 260px;min-width:0"><b>'+esc(e.name)+'</b><br><span class="lc79-hint">'+fmt(e.dur)+' · '+mb(e.size)+' · '+(e.w||"")+'×'+(e.h||"")+' · '+esc(whenTxt(e.at))
-              +(e.dl?' · downloaded':'')+(pst.length?' · '+pst.map(k=>({tiktok:"TikTok",youtube:"YouTube"}[k]||"Instagram")+" "+esc(whenTxt(e.posted[k]))).join(", "):'')+(t?'':' · <span class="lc79-err">not on this device</span>')+'</span></span>'
-              +'<span class="lc79-row"><button type="button" class="lc79-b sm" data-x="play" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>▶</button><button type="button" class="lc79-b sm" data-x="dl" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>⬇ Download</button><button type="button" class="lc79-b sm pri" data-x="post" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>📤 Post it</button><button type="button" class="lc79-b sm red" data-x="rm" data-e="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">🗑</button></span>'
+              +(e.dl?' · downloaded':'')+(pst.length?' · '+pst.map(k=>({tiktok:"TikTok",youtube:"YouTube"}[k]||"Instagram")+" "+esc(whenTxt(e.posted[k]))).join(", "):'')+(e.stu?(e.stuAt?' · ✓ in the student’s chat':STM[e.id]?' · '+esc(STM[e.id+"m"]||"Sending…"):e.stuMsg?' · <span class="lc79-err">'+esc(e.stuMsg)+'</span>':''):'')+(t?'':' · <span class="lc79-err">not on this device</span>')+'</span></span>'
+              +'<span class="lc79-row"><button type="button" class="lc79-b sm" data-x="play" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>▶</button><button type="button" class="lc79-b sm" data-x="dl" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+'>⬇ Download</button><button type="button" class="lc79-b sm pri" data-x="post" data-e="'+esc(e.id)+'"'+(t?'':' disabled')+' >📤 Post it</button>'+(e.stu&&!e.stuAt?'<button type="button" class="lc79-b sm" data-x="stu" data-e="'+esc(e.id)+'"'+(t&&!STM[e.id]?'':' disabled')+' title="'+esc(e.stu.label||"")+'">💬 Send to the student</button>':'')+'<button type="button" class="lc79-b sm red" data-x="rm" data-e="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">🗑</button></span>'
               +(open[e.id]&&t?'<video src="'+esc(t.url)+'" controls playsinline style="width:100%;max-height:50vh;background:#000;border-radius:10px"></video>':'')
               +'</div>'}).join("")+'</div></section></div>';
       };
@@ -3114,6 +3123,7 @@ BCLOSE);
         if(a==="play"&&e){open[e.id]=!open[e.id];return el._paint()}
         if(a==="dl"&&e){exDownload(e);return el._paint()}
         if(a==="post"&&e)return exSend(e);
+        if(a==="stu"&&e){exStudent(e);return el._paint()}
         if(a==="rm"&&e)return exRemove(e);
       });
       el._paint();
@@ -3193,18 +3203,21 @@ BCLOSE);
         if(a==="src"){POS.src=b.getAttribute("data-v");return askPos()}
         if(a==="stop"){AI.cancel=true;POS.stop=true;b.disabled=true;try{if(HASM())LC103.stop()}catch(x){}return}
         if(a==="motd"){const pz=AI.lastPz||{};if(!pz.stid||typeof LC149==="undefined")return;b.disabled=true;LC149.setMotd(pz.stid,pz.cls).then(r=>{b.disabled=false;say(r&&r.ok?"Move of the day on "+r.day+(r.name?" (with the name "+r.name+")":" (anonymous)")+".":"Not set: "+(r&&r.error||"no answer"),r&&r.ok?"ok":"err",4500)});return}
+        if(a==="elo"){LC206.setBadge(!LC206.badgeOn());try{api().markDirty()}catch(x){}return paintPos()}
         if(a==="again")return findPos();
         if(a==="make")return makePos();
         if(a==="more"){POS.open=false;paintPos();openScript();try{paintAi()}catch(x){}return}})}
     return el}
   function paintPos(){
+    document.documentElement.classList.toggle("lc79-pos-open",!!POS.open);   /* the Creator tools (LC150) step aside: they covered the card's buttons */
     const el=posEl();if(!el)return;el.hidden=!POS.open;if(!POS.open)return;
     const it=POS.ok&&AI.cs?AI.cs.it:null,c=AI.cs,pz=AI.lastPz||{};
     const tg=(k,v,l)=>'<button type="button" class="btn sm lc79-dockb'+(POS[k]===v?" lc79-on":"")+'" data-ps="'+k+'" data-v="'+v+'" aria-pressed="'+(POS[k]===v)+'"'+(POS.busy?" disabled":"")+'>'+l+'</button>';
     let h='<header><b>♞ '+(POS.src==="students"?"A position from a student’s game":"A position from my games")+'</b><button type="button" class="btn sm lc79-dockb" data-ps="x" aria-label="Close">×</button></header>'
       +'<div class="ps-row">'+tg("src","mine","My games")+tg("src","students","Student games")+'</div>'
       +'<div class="ps-row">'+(POS.ask?'<button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="good">Find a good move</button><button type="button" class="btn sm lc79-dockb ps-go" data-ps="kind" data-v="bad">Find a mistake</button>':tg("kind","good","Good move")+tg("kind","bad","Mistake"))+(POS.src==="students"?"":'<span class="ps-sep"></span>'+tg("scope","recent","Recent")+tg("scope","all","All games"))+(POS.busy?'<button type="button" class="btn sm lc79-dockb" data-ps="stop">Stop</button>':"")+'</div>'
-      +(POS.src==="students"&&POS.wait?'<p class="lc79-hint">Waiting from students: '+POS.wait.good+" good moves, "+POS.wait.bad+" mistakes.</p>":"");
+      +(POS.src==="students"&&POS.wait?'<p class="lc79-hint">Waiting from students: '+POS.wait.good+" good moves, "+POS.wait.bad+" mistakes.</p>":"")
+      +(POS.src==="students"&&typeof LC206!=="undefined"?'<div class="ps-row"><button type="button" class="btn sm lc79-dockb'+(LC206.badgeOn()?" lc79-on":"")+'" data-ps="elo" aria-pressed="'+LC206.badgeOn()+'" title="Their rating and what they won since their first day here, without a name">Show their Elo in the video</button></div>':"");
     if(it&&c){const arr=[{from:AI.g.moves[it.i].from,to:AI.g.moves[it.i].to,color:c.good?"#22c55e":"#ef4444"}];if(it.best&&!c.good)arr.push({from:it.best.slice(0,2),to:it.best.slice(2,4),color:"#38bdf8"});
       const had=projectFor(pgnKey(AI.pgn),it.i);
       h+='<div class="ps-case"><div class="ps-bd">'+boardSVG(c.fen,c.color,arr)+'</div><div class="ps-tx"><b>'+esc(mvLabel(it))+'</b> <span class="lc79-kb" style="--c:'+esc((KIND[it.kind]||KIND[it.cls]||KIND.great)[2]||"#38bdf8")+'">'+esc(c.good?(KIND[it.kind]||KIND.great)[1]:it.cls)+'</span>'
@@ -3228,6 +3241,7 @@ BCLOSE);
     if(!POS.err&&AI.list&&AI.list.length&&AI.g){
       let top=0;AI.list.forEach((x,k)=>{if((x.score||0)>(AI.list[top].score||0))top=k});AI.ci=top;buildCase();POS.ok=true;
       const B=api()&&api().board;try{const r=B.loadPGN(trimmedPgn(AI.g,AI.cs.it,true));if(r&&r.ok){B.goto(AI.cs.it.i);if(B.orient!==AI.cs.color)B.flip()}}catch(e){}
+      try{if(typeof LC206!=="undefined"){const z=AI.lastPz;if(POS.src==="students"&&z&&z.stid)LC206.set({mode:"moment",moment:z.stid,label:z.studentLabel||"",rating:z.stRating,res:z.stRes,opening:z.opening||"",sans:AI.g.moves.map(m=>m.san)});else LC206.clear()}}catch(e){}
       POS.msg="On the board: the position before the move. Happy with it? Make the project and record.";
     }
     paintPos();
@@ -3237,8 +3251,8 @@ BCLOSE);
   const posState=()=>({open:POS.open,src:POS.src,kind:POS.kind,ok:POS.ok,busy:POS.busy,pz:AI.lastPz||null});
   function makePos(){
     if(!POS.ok||!AI.cs)return;const p=mkProject(AI.ci,true);if(!p)return;
+    try{if(AI.lastPz&&AI.lastPz.stid&&typeof LC206!=="undefined"){const z=AI.lastPz;p.stu=LC206.keep({mode:"moment",moment:z.stid,label:z.studentLabel||"",rating:z.stRating,res:z.stRes,opening:z.opening||""});save(p)}}catch(e){}
     try{if(AI.lastPz&&AI.lastPz.stid&&typeof LC147!=="undefined")LC147.mark(AI.lastPz.stid,"used")}catch(e){}
-    try{if(AI.lastPz&&AI.lastPz.stid)window.dispatchEvent(new CustomEvent("lc79-student-project",{detail:{stid:AI.lastPz.stid,label:AI.lastPz.studentLabel||"",cls:AI.lastPz.cls||"",opening:AI.lastPz.opening||"",project:p.id}}))}catch(e){}
     wr(RK,p.id);try{paintDock()}catch(e){}POS.open=false;paintPos();
     say("“"+p.name+"” is ready: new takes go to it. Press Record (keys 1–4 run the recording flow).","ok",4500);
   }

@@ -74,10 +74,10 @@ const LC205=(()=>{
   function ownerHTML(a){return a&&a.ok?helloHTML(a.cfg||{})+learnedHTML(a.learned)+remindList(a.remind)+(a.wishes?'<p class="small"><b>'+E(a.wishes)+"</b> asked somebody to buy it for them, <b>"+E(a.wishes_given)+"</b> got it.</p>":""):""}
   const mimeOf=()=>{const L=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];try{return L.find(x=>MediaRecorder.isTypeSupported(x))||""}catch(e){return""}};
   /* every phone must be able to play it: a file that is not a small mp4 is played once and recorded again, at most 720 pixels wide */
-  function shrink(file,tick){return new Promise((ok,no)=>{
+  function shrink(file,tick,max){return new Promise((ok,no)=>{
     const u=URL.createObjectURL(file),v=D.createElement("video");v.src=u;v.playsInline=true;v.preload="auto";const end=e=>{URL.revokeObjectURL(u);no(e)};v.onerror=()=>end(new Error("This phone cannot read that video. Film it again in the camera app, or send me the file."));
     v.onloadedmetadata=async()=>{try{
-      if(v.duration>90)throw new Error("Keep it under 90 seconds. 10 to 20 works best.");const m=mimeOf();if(!m)throw new Error("This browser cannot make the video smaller. Try it in Chrome.");
+      if(v.duration>(max||90))throw new Error(max?"This video is longer than "+Math.round(max/60)+" minutes.":"Keep it under 90 seconds. 10 to 20 works best.");const m=mimeOf();if(!m)throw new Error("This browser cannot make the video smaller. Try it in Chrome.");
       const k=Math.min(1,720/Math.min(v.videoWidth,v.videoHeight)),c=D.createElement("canvas");c.width=Math.round(v.videoWidth*k/2)*2;c.height=Math.round(v.videoHeight*k/2)*2;const x=c.getContext("2d"),st=c.captureStream(30),AC=W.AudioContext||W.webkitAudioContext,ac=new AC(),src=ac.createMediaElementSource(v),out=ac.createMediaStreamDestination();src.connect(out);out.stream.getAudioTracks().forEach(t=>st.addTrack(t));
       const rec=new MediaRecorder(st,{mimeType:m,videoBitsPerSecond:2200000,audioBitsPerSecond:96000}),P=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)P.push(e.data)};rec.onstop=()=>{URL.revokeObjectURL(u);try{ac.close()}catch(e){}ok(new Blob(P,{type:m.split(";")[0]}))};
       let go=true;const draw=()=>{if(!go)return;x.drawImage(v,0,0,c.width,c.height);tick&&tick(Math.round(100*v.currentTime/v.duration));requestAnimationFrame(draw)};v.onended=()=>{go=false;setTimeout(()=>rec.stop(),150)};await ac.resume();rec.start(500);await v.play();draw()}catch(e){end(e)}}})}
@@ -108,7 +108,7 @@ const LC205=(()=>{
     D.head.appendChild(s)}
   function init(){try{css();D.addEventListener("click",onClick);D.addEventListener("submit",onSubmit);D.addEventListener("change",onChange)}catch(e){console.error("lc205",e)}}
   function afterRender(){try{const r=route();if(r==="dm"||r==="coach-chat")[300,1200,3000].forEach(ms=>setTimeout(chatLine,ms))}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,askHTML:askHTML,remindHTML:remindHTML,ask:ask,remind:remind,ownerHTML:ownerHTML,_t:{askText:askText,nextFirst:nextFirst,dm:dm,learnedHTML:learnedHTML,remindList:remindList,helloHTML:helloHTML,askForm:askForm,askDone:askDone,remindForm:remindForm,remindDone:remindDone,shrink:shrink}};
+  return{init:init,afterRender:afterRender,version:VERSION,askHTML:askHTML,remindHTML:remindHTML,ask:ask,remind:remind,ownerHTML:ownerHTML,_t:{rpc:rpc,dev:dev,first:first,askText:askText,nextFirst:nextFirst,dm:dm,learnedHTML:learnedHTML,remindList:remindList,helloHTML:helloHTML,askForm:askForm,askDone:askDone,remindForm:remindForm,remindDone:remindDone,shrink:shrink}};
 })();
 if(typeof module!=="undefined")module.exports=LC205;
 /*@@end lc205*/

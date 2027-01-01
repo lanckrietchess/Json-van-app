@@ -139,9 +139,9 @@ function meta(n){var e=$('meta[name="'+n+'"]');return e?e.getAttribute("content"
 var Q;try{Q=new URLSearchParams(L.search)}catch(e){Q=new URLSearchParams("")}
 var seg=L.pathname.replace(/^\/+|\/+$/g,"").split("/"),own=seg[0]==="learn";
 var kind=String(own&&seg[1]||Q.get("k")||"").toLowerCase(),tok=String(own&&seg[2]||Q.get("t")||"");
-var START=seg[0]==="start"||Q.get("start")==="1",RD=START,C=null,Y=null;
+var FP=null,START=seg[0]==="start"||Q.get("start")==="1",RD=START,C=null,Y=null;
 if(START&&seg[0]==="start")tok=String(seg[2]||Q.get("t")||"");
-if(!KINDS[kind])kind="";if(!TOK.test(tok))tok="";
+if(!KINDS[kind]&&!(own&&kind==="friend"))kind="";if(!TOK.test(tok))tok="";var PC=kind==="friend"?tok:"";if(PC)tok="";   /* PC: the code of a friend's puzzle (LC207), never a personal link */
 var src=String(START&&seg[0]==="start"&&seg[1]||Q.get("src")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24),want=START?kind:"";if(START)kind="";
 var S=rd("lc187");if(!S||S.v!==1)S={v:1,r:{}};
 if((kind||START)&&tok&&S.tok!==tok){S.tok=tok;S.plat="";S.name=""}
@@ -356,7 +356,7 @@ function toApp(u,site){
   /* the conversation that started on this page goes along (?inv=), also when Instagram's window hands the page to Chrome. A personal link keeps its
      own road (lead=): LC136 then brings their chat of Instagram or Messenger into the DM of the app */
   if(RD&&C&&C.dm&&!S.tok)return"/app.html?"+(u?"u="+encodeURIComponent(u)+"&site="+site+"&":"")+"src="+encodeURIComponent(C.src||"start")+"&inv="+encodeURIComponent(C.dm);
-  var q="start=dm-onboarding&source="+(START?"start"+(C.src?"-"+C.src:""):"learn-"+kind),pl=S.tok?S.plat||"instagram":PL[START&&C.src||src||S.src||""]||"";if(S.tok)q+="&lead="+encodeURIComponent(S.tok);if(pl)q+="&platform="+pl;if(u)q+="&u="+encodeURIComponent(u)+"&site="+site;return"/app.html?"+q}
+  var q="start=dm-onboarding&source="+(START?"start"+(C.src?"-"+C.src:""):FP?"puzzle":"learn-"+kind),pl=S.tok?S.plat||"instagram":PL[START&&C.src||src||S.src||""]||"";if(S.tok)q+="&lead="+encodeURIComponent(S.tok);if(pl)q+="&platform="+pl;if(u)q+="&u="+encodeURIComponent(u)+"&site="+site;return"/app.html?"+q}
 function ask(url){return new Promise(function(res){var c=null,done=false,end=function(v){if(done)return;done=true;clearTimeout(t);res(v)};try{c=new AbortController()}catch(e){}var t=setTimeout(function(){try{c&&c.abort()}catch(e){}end(0)},2500);
   try{fetch(url,c?{signal:c.signal}:{}).then(function(r){end(r.ok?1:r.status===404?-1:0)},function(){end(0)})}catch(e){end(0)}})}
 function parse(v){v=String(v||"").trim();if(!v)return null;var m=v.match(/(chess\.com\/(?:[a-z-]+\/)?(?:member|players?)\/|lichess\.org\/(?:@\/)?)([A-Za-z0-9_-]{2,30})/i);if(m)return{u:m[2],site:/lichess/i.test(m[1])?"lichess":"chesscom"};v=v.replace(/^@/,"");return NAME.test(v)?{u:v,site:""}:null}
@@ -518,6 +518,26 @@ T.offer=function(s,ok){foot("");offer(!O).then(function(p){if(!p){bubbles([Y.of.
 function answered(){if(!C.dm||!C.words)return;rpc("lc129_thread",{p_token:C.dm}).then(function(j){var l=(j&&j.messages||[]).filter(function(m){return m.owner&&m.kind==="owner"}),m=l[l.length-1];if(!m||C.ans===m.id&&Date.now()-(C.ansAt||0)>7*864e5)return;if(C.ans!==m.id){C.ans=m.id;C.ansAt=Date.now()}save();
   var d=D.createElement("section");d.className="st";d.innerHTML='<div class="b" style="border-color:var(--ac)"><strong>'+E(Y.o.ans)+"</strong><br>"+md(m.body)+'</div><p class="cap2" style="text-align:left"><a href="/app.html#dm">'+E(Y.o.ansb)+"</a></p>";th.insertBefore(d,th.firstChild);W.scrollTo(0,0)})}
 
+/* ================= LC207: /p/<code>, the mistake of a friend as a puzzle (p.html sends them here) ================= */
+function friend(code){
+  $("#sub").textContent="A puzzle from a real game";$("#pg").style.visibility="hidden";R=S.r.friend={i:0,res:{},at:Date.now(),t0:Date.now()};if(!S.src){S.src="puzzle";save()}if(!rd("lc94-src"))wr("lc94-src","puzzle");
+  function off(t){sec=D.createElement("section");sec.className="st";th.appendChild(sec);bubbles([t],function(){bar("","","Look at my own last game",function(){L.href="/app.html?start=dm-onboarding&source=puzzle"},sec.lastElementChild)})}
+  Promise.all([/^[A-Za-z0-9]{8}$/.test(code)?rpc("lc207_get",{p_code:code,p_device:dev()}):null,chess()]).then(function(r){var j=r[0];if(!j||!j.ok)return off("This puzzle does not exist any more. But I can show you the move that cost **you** your last game. Free.");
+    FP=j;FP.who=j.name||"Your friend";D.title="Do you see it? · Lanckriet Chess";
+    X={steps:[{k:"friend"},{k:"bridge",x:["That was one move out of somebody else's game.","Want to see the move that cost **you** your last game? Type your username and I look at it with you. Free."],b:"Show me my own game",back:["Nice. Your own mistakes wait for you too."]}]};step(0)}).catch(function(){off("This page did not load well. Check your connection and open the link again.")})}
+T.friend=function(s,ok){var f=FP,me=f.fen.split(" ")[1],who=f.who,bad=0,busy=false,n=0;
+  var san=function(u){var g=new Chess(f.fen),m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});return m?m.san:""},tell=function(o){rpc("lc207_try",{p_code:PC,p_device:dev(),p:Object.assign({n:n},o)},true)};
+  bubbles(f.mine?["This is your own puzzle. "+(f.tried?f.found+" of "+f.tried+(f.tried===1?" friend":" friends")+" found it.":"Nobody tried it yet.")]:["**"+E(who)+"** had this position in a real game, and missed the best move.","You are "+(me==="b"?"Black":"White")+". What do you play?"],function(){
+    B=Board(sec,{fen:f.fen,flip:me==="b"});var b=B;
+    function foot1(t){foot("<p data-ht>"+(t||"")+'</p><div class="hint"><span>'+E(n?"Look once more.":"Your move.")+'</span><button type="button" data-fh>'+(bad>1?"Show me the move":"Hint")+"</button></div>");
+      $("[data-fh]",act).addEventListener("click",function(){var u=f.good[0];if(bad>1){n=99;b.live("");b.play(u);return end(u,true)}bad=2;b.marks([[u.slice(0,2),"tip"]]);foot1("This piece. Where does it go?")})}
+    function end(u,shown){b.live("");b.marks([]);if(!shown&&!f.mine)tell({found:true});else if(!f.mine)tell({found:false});var c=+f.cost;
+      bar((shown?"<b>"+E(san(u))+"</b> was the move. ":"<b>Yes, "+E(san(u))+"!</b> ")+(f.mine?"":E(who)+" played "+E(san(f.played))+(c>=1?", and that cost "+(c%1?c.toFixed(1):c)+(c===1?" pawn.":" pawns."):" here.")),shown?"":"ok","Continue",ok);
+      if(!shown&&!f.mine&&f.name){var w=node("form","frm",'<label for="fn">Let '+E(who)+' know you found it</label><input id="fn" maxlength="20" autocomplete="given-name" placeholder="Your first name"><button class="go alt" type="submit" style="margin-top:8px">Send</button>');w.noValidate=true;w.addEventListener("submit",function(e){e.preventDefault();var v=$("input",w).value.trim();if(v.length<2)return $("input",w).focus();tell({found:true,name:v});w.innerHTML='<p class="cap2" style="margin:6px 0">'+E(who)+" reads it in the app.</p>";fit()});wait(500,function(){seen(w)})}}
+    function mv(u){if(busy)return;n++;var hit=f.good.some(function(x){return x.slice(0,4)===u.slice(0,4)&&(!x[4]||!u[4]||x[4]===u[4])}),m=b.play(u);if(!m)return;if(hit||b.g.in_checkmate())return end(u);
+      bad++;busy=true;b.live("");b.shake();if(!f.mine)tell({found:false});wait(620,function(){b.undo(m);busy=false;b.live(me,mv);foot1(u.slice(0,4)===f.played.slice(0,4)?(f.mine?"That is the move from your game.":"That is what "+E(who)+" played too. There is something better."):"Not that one. First look at every check, then at every capture.")})}
+    foot1("");b.live(me,mv);seen(b.el)})};
+
 /* ---------- running a lesson ---------- */
 function open(){if(!sec)return;sec.style.minHeight=""}
 function step(i,back){
@@ -548,6 +568,7 @@ W.__lc187={get S(){return S},get X(){return X},get B(){return B},get i(){return 
 function chess(){return W.Chess?Promise.resolve():new Promise(function(ok,no){var n=0,t=setInterval(function(){if(W.Chess){clearInterval(t);ok()}else if(++n>300){clearInterval(t);no()}},40)})}
 W.addEventListener("resize",fit);
 if(START)return road();
+if(kind==="friend"&&own)return friend(PC);
 if(!kind)return choose();
 if(src){if(!S.src){S.src=src;save()}if(!rd("lc94-src"))wr("lc94-src",src)}
 var hello=S.name||!tok?Promise.resolve():null,data=fetch("/data/learn/"+kind+".json").then(function(r){if(!r.ok)throw 0;return r.json()});
