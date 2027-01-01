@@ -1,7 +1,7 @@
 {
  "v": 1,
  "made": "2027-01-01",
- "source": "96 videos analysed with Sandcastles on 1 January 2027: 21 talking chess videos of three accounts, 40 of coaches and teachers in other fields, and 11 talking reels of Lanckriet Chess read sentence by sentence; the rest for the patterns. The number behind x is how many times the normal views of that account a video got. The videos were picked (the best and the weakest), so the numbers show a direction, they are not a law.",
+ "source": "100 videos analysed with Sandcastles on 1 January 2027: 21 talking chess videos of three accounts, 40 of coaches and teachers in other fields, and 11 talking reels of Lanckriet Chess read sentence by sentence; the rest for the patterns. The number behind x is how many times the normal views of that account a video got. The videos were picked (the best and the weakest), so the numbers show a direction, they are not a law. Two of the weakest reels of Lanckriet Chess were only one and two days old, so their number can still go up.",
  "bench": {
   "note": "The middle value (median) of each group.",
   "cols": ["Coaches and teachers (40)", "Chess accounts (21)", "Lanckriet Chess (11)"],
@@ -123,6 +123,8 @@
   {"kind": "Series", "text": "[Number] rules for [situation], and the last one costs the most games.", "why": "3.8x for three rules against one pin."},
   {"kind": "Objection", "text": "Why pay for something you can find for free?", "why": "Starts with what they think and answers it. 71x for a coach who pays a coach."},
   {"kind": "Objection", "text": "You have heard this a hundred times. Nobody told you when it is wrong.", "why": "For advice they already know."},
+  {"kind": "Trap", "text": "[A famous player] played this trap [100] years ago. People still fall for it today.", "why": "A name everybody knows, and a trap the viewer can fall into tonight. 20.4x for a chess grandmaster."},
+  {"kind": "Trap", "text": "This is the trap you must know when you play [opening].", "why": "One opening, one trap: whoever plays it stays. 5.9x on a small chess account."},
   {"kind": "Second hook", "text": "And that is not the real mistake.", "why": "Halfway, when they think it is over."},
   {"kind": "Second hook", "text": "Now look what happens if he does not fall for it.", "why": "The question every viewer has at a trap."},
   {"kind": "Second hook", "text": "This works until [exception]. Then you do this.", "why": "The exception makes the rule believable."},
