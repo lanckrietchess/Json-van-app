@@ -2,7 +2,7 @@
 // with "Already writing subtitles"), and a missing exact engine (no ELEVENLABS key) is asked once per session, not once per take.
 // Run: node tests/captions_queue.test.js   (uses the REAL autoSubs text from app.html with stand-ins for the engines)
 const fs=require('fs'),path=require('path');
-const src=fs.readFileSync(path.join(__dirname,'..','app.html'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'..','owner.js'),'utf8');
 const i=src.indexOf('  async function autoSubs(t,onTick,engine,o){'),j=src.indexOf('  async function autoSubsSR(t,onTick){');
 if(i<0||j<0){console.log('FAIL autoSubs not found');process.exit(1)}
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+m)};

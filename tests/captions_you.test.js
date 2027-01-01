@@ -4,7 +4,7 @@
    Run: node tests/captions_you.test.js */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'owner.js'), 'utf8');
 const a = src.indexOf('const NOISE='), b = src.indexOf('let whisperM={};', a);
 if (a < 0 || b < 0) { console.log('RESULT 0 passed 1 failed (filter code not found)'); process.exit(1); }
 const block = src.slice(a, b);

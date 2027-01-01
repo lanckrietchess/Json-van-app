@@ -153,7 +153,7 @@ with sync_playwright() as p:
     sets = calls('lc149_moment_set'); hides = [a for a in calls('lc147_mark') if a.get('p_what') == 'hide']
     out('D2 Stockfish on the device [the counter-intuitive Nxf3+ classed great or brilliant, the plain recapture Nxd4 hidden]', [[(a.get('p_id'), a.get('p_cls') in ('great', 'brilliant')) for a in sets], [a.get('p_id') for a in hides]])
     pg.goto(APP + '#home')
-    out('C7 build [lc149 inline equal, init + afterRender wired, lc148 / lc147 / lc79 equal, LC46 can open a chat, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
+    out('C7 build [lc149 inline equal, init + afterRender wired, lc148 / lc147 / lc79 equal, LC46 can open a chat, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
       return [await one('lc149'), html.indexOf('LC149.init()') > 0 && html.indexOf('LC149.afterRender(route)') > 0, (await one('lc148')) && (await one('lc147')) && (await one('lc79')), typeof LC46._t.showThread === 'function', CONFIG.version]; })()"""))
     c.close()
     br.close()

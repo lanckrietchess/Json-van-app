@@ -1,5 +1,5 @@
 // 9.37.0: the caption grouping and split logic of the Studio (LC33S), extracted from app.html. node tests/captions_group.test.js
-const fs=require('fs');const s=fs.readFileSync(__dirname+'/../app.html','utf8');
+const fs=require('fs');const s=fs.readFileSync(__dirname+'/../owner.js','utf8');
 const cut=(a,b)=>{const i=s.indexOf(a);const j=s.indexOf(b,i);if(i<0||j<0)throw new Error('missing '+a);return s.slice(i,j)};
 const src='const S=()=>({capWords:6,dict:"night => knight\\ncaro can => Caro-Kann"});const clean=t=>String(t==null?"":t).replace(/[\\u0000-\\u001f\\u007f<>]/g," ").replace(/\\s+/g," ").trim().slice(0,240);'
  +cut('  function wordTimes(line){','  function drawCap(')+cut('  function group(words,maxWords){','  /* ---------- 9.37.0: writing captions')

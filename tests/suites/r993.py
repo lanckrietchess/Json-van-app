@@ -191,7 +191,7 @@ with sync_playwright() as p:
     c.close()
     # ---------- the build ----------
     c, pg = fresh(br, 'build', APP + '#home')
-    out('B1 build [lc123, lc124, lc125 inline equal, inits, /kids rewrite, version]', pg.evaluate("""(async () => { const h = await (await fetch('/app.html')).text(); const eq = async n => { const f = await (await fetch('/' + n + '.js')).text(); const a = h.indexOf('/*@@module ' + n + '*/'), b = h.indexOf('/*@@end ' + n + '*/'); return a > 0 && h.slice(a, b + 10 + n.length) === f.trim(); };
+    out('B1 build [lc123, lc124, lc125 inline equal, inits, /kids rewrite, version]', pg.evaluate("""(async () => { const h = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const eq = async n => { const f = await (await fetch('/' + n + '.js')).text(); const a = h.indexOf('/*@@module ' + n + '*/'), b = h.indexOf('/*@@end ' + n + '*/'); return a > 0 && h.slice(a, b + 10 + n.length) === f.trim(); };
       const v = await (await fetch('/vercel.json')).json(); return [await eq('lc123'), await eq('lc124'), await eq('lc125'), ['LC123.init()', 'LC124.init()', 'LC125.init()'].every(x => h.indexOf(x) > 0), v.rewrites.some(r => r.source === '/kids' && r.destination === '/kids.html'), CONFIG.version]; })()"""))
     c.close()
     br.close()

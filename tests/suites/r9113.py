@@ -191,7 +191,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.lc129-sheet').forEach(s => s.remove()); LC129.open()"); pg.wait_for_timeout(3500)
     out('H1 Dutch [the welcome from the fixed translation, no live translation call for it]', [pg.evaluate("Array.from(document.querySelectorAll('.lc129-sheet .lc129-m p')).some(p => p.textContent.indexOf('Wat fijn dat je er bent!') === 0)"),
         any("So happy that you made it" in _json.dumps(a) for a in calls('translate'))])
-    out('H2 build [lc148 inline equal, init + afterRender wired, lc140 / lc145 / lc146 / lc42 equal, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
+    out('H2 build [lc148 inline equal, init + afterRender wired, lc140 / lc145 / lc146 / lc42 equal, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
       return [await one('lc148'), html.indexOf('LC148.init()') > 0 && html.indexOf('LC148.afterRender(route)') > 0, (await one('lc140')) && (await one('lc145')) && (await one('lc146')) && (await one('lc42')), CONFIG.version]; })()"""))
     c.close()
     br.close()

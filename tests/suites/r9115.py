@@ -181,7 +181,7 @@ with sync_playwright() as p:
     out('D3 sent [problem, result, trigger, read-out yes, the card gone]', [(a.get('p') or {}).get('problem'), (a.get('p') or {}).get('result'), (a.get('p') or {}).get('trigger'), (a.get('p') or {}).get('quote_ok'), pg.evaluate(HAS('#lc150-ask'))])
     pg.evaluate("window.dispatchEvent(new CustomEvent('lc119-game', { detail: { x: { ana: { bl: 0, mi: 0, acc: 91 } } } }))"); pg.wait_for_timeout(3500)
     out('D4 never twice [no second card]', pg.evaluate(HAS('#lc150-ask')))
-    out('D5 the rules [first day no, a week apart, once per moment]', pg.evaluate("[LC150._t.askDue({ first: Date.now() - 1e3 }, 'record'), LC150._t.askDue({ first: 1, last: Date.now() - 2 * 864e5 }, 'record'), LC150._t.askDue({ first: 1, asked: { record: 1 } }, 'record'), LC150._t.askDue({ first: 1 }, 'record')]"))
+    out('D5 the rules [first day no, a week apart, once per moment]', pg.evaluate("[LC209._t.askDue({ first: Date.now() - 1e3 }, 'record'), LC209._t.askDue({ first: 1, last: Date.now() - 2 * 864e5 }, 'record'), LC209._t.askDue({ first: 1, asked: { record: 1 } }, 'record'), LC209._t.askDue({ first: 1 }, 'record')]"))
     # ---------- E. a member's schedule into the history ----------
     pg.evaluate("window.dispatchEvent(new CustomEvent('lc138-built', { detail: { est: { est: 1300 }, analysed: 20, wps: [{ k: 'M', elo: 60, share: .4 }], mistakes: [], phases: [] } }))"); pg.wait_for_timeout(1500)
     a = last('lc150_plan_put') or {}
@@ -208,7 +208,7 @@ with sync_playwright() as p:
     c, pg = page(br, 'member', APP + '#content-studio', MEMBER, 1280, 900)
     pg.wait_for_timeout(4000); pg.evaluate(CLOSE)
     out('G1 a member [the lock line, no queue asked]', [('Kyenzo' in pg.evaluate(TXT('.lc150-page'))), len(calls('lc150_queue'))])
-    out('H1 build [lc150 inline equal, init + afterRender wired, lc79 / lc123 equal, stage.html, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
+    out('H1 build [lc150 inline equal, init + afterRender wired, lc79 / lc123 equal, stage.html, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
       const st = await (await fetch('/stage.html')).text();
       return [await one('lc150'), html.indexOf('LC150.init()') > 0 && html.indexOf('LC150.afterRender(route)') > 0, (await one('lc79')) && (await one('lc123')), st.indexOf('lc150-stage') > 0 && st.indexOf('requestFullscreen') > 0, CONFIG.version]; })()"""))
     c.close()

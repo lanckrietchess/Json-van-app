@@ -19,10 +19,7 @@ const LC150=(()=>{
         with a localStorage fallback; clicks and arrow keys on the stage come back. Board / Schedule (+ before vs now) / Proof /
         Feedback, 9:16, 4:5, 1:1 or 16:9, fullscreen with F. OBS: capture the pop-out WINDOW (Window Capture); a Browser Source
         is another browser and cannot hear the app.
-     6. In the app (every player): ONE short feedback question at the right moment (a clean game, a new rating record, 10+ days
-        on the training schedule): "your problem or favourite feature" and "the result you notice", with an UNTICKED box "Kyenzo
-        may read this out in a video (without my name)" (lc150_feedback_add). Once per moment, at most once a week.
-     7. A signed-in member's training schedule is kept as history too (lc150_plan_put), so "before vs now" also works for them.
+     6. and 7. (the feedback question in the app, and a member's schedule as history) are in lc209.js: they are for players.
      Without data the lists show EXAMPLE items; every example scene carries a ribbon "EXAMPLE · not a real student" that cannot be
      switched off, so an example is never recorded as real proof. The estimate line ("not a promise") stays on every scene with
      an expected gain. Ratings are always written as "1480 Elo" / "+120 Elo", never shortened. */
@@ -609,67 +606,7 @@ const LC150=(()=>{
     if(k==="p"||k==="P"){popOut();return}
   }
 
-  /* ================= 6. the feedback question in the app ================= */
-  const TRIG={good_game:"After a clean game",record:"After a new rating record",schedule:"After 10+ days on the schedule"};
-  /* pure: may this trigger ask now? s = lc150 state on the device */
-  function askDue(s,trig,now){
-    s=s||{};now=now||Date.now();
-    if(!TRIG[trig])return false;if((s.asked||{})[trig])return false;
-    if(s.first&&now-s.first<86400000)return false;                       /* never on the first day */
-    if(s.last&&now-s.last<7*86400000)return false;                      /* at most once a week */
-    if(s.sent&&now-s.sent<30*86400000)return false;                     /* they answered in the last 30 days */
-    return true;
-  }
-  const st=()=>ls.get(K,{})||{},put=o=>{const s=Object.assign(st(),o);ls.set(K,s);return s};
-  function busyNow(){try{if(Q(".sheet-wrap")||Q("#lc132-lock")||Q("#lc150-ask")||W.__lc42Busy||W.__lcSim)return true;if(typeof LC132!=="undefined"&&LC132.running&&LC132.running())return true}catch(e){}return/^(studio|content-studio|dm|coach-chat)$/.test(route())}
-  let PEND=null;
-  function ask(trig,o){
-    o=o||{};if(owner()||W.__lcSim)return false;const s=st();if(!askDue(s,trig))return false;
-    if(busyNow()){PEND={trig:trig,o:o};return false}
-    put({last:Date.now(),asked:Object.assign({},s.asked||{},{[trig]:Date.now()})});
-    const el=D.createElement("div");el.id="lc150-ask";el.setAttribute("role","dialog");el.setAttribute("aria-label","A quick question from Kyenzo");
-    el.innerHTML='<style>#lc150-ask{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));z-index:9000;background:#0f172a;border:1px solid #38bdf8;border-radius:16px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.55);color:#e2e8f0}'
-      +'#lc150-ask h3{margin:0 0 4px;font-size:1rem;font-weight:800}#lc150-ask p{margin:0 0 8px;font-size:.82rem;color:#94a3b8}#lc150-ask label{display:block;font-size:.8rem;color:#cbd5e1;margin:.45rem 0 .2rem}'
-      +'#lc150-ask input[type=text]{width:100%;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:.5rem;font-size:.9rem;min-height:40px}#lc150-ask .ck{display:flex;gap:.5rem;align-items:flex-start;font-size:.8rem;color:#cbd5e1;margin:.6rem 0}'
-      +'#lc150-ask .ck input{width:18px;height:18px;accent-color:#38bdf8;margin-top:1px}#lc150-ask .bt{display:flex;gap:8px;justify-content:flex-end}#lc150-ask button{border-radius:10px;padding:.45rem .8rem;font-weight:700;font-size:.85rem;min-height:40px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer}#lc150-ask button.pri{background:#38bdf8;color:#04111f;border-color:#38bdf8}</style>'
-      +"<h3>A quick question from Kyenzo</h3><p>"+E(o.lead||"One short sentence is enough. It helps me build what you need.")+"</p>"
-      +'<label for="lc150-a1">What was your problem, or your favourite feature?</label><input id="lc150-a1" type="text" maxlength="400" data-lc150-a1 placeholder="For example: I kept hanging pieces">'
-      +'<label for="lc150-a2">What result do you notice already?</label><input id="lc150-a2" type="text" maxlength="400" data-lc150-a2 placeholder="For example: fewer blunders, +40 Elo">'
-      +'<label class="ck"><input type="checkbox" data-lc150-q> <span>Kyenzo may read this out in a video (without my name)</span></label>'
-      +'<div class="bt"><button type="button" data-lc150-later>Not now</button><button type="button" class="pri" data-lc150-send>Send</button></div>';
-    D.body.appendChild(el);
-    el.addEventListener("click",async e=>{
-      if(e.target.closest("[data-lc150-later]")){el.remove();return}
-      if(!e.target.closest("[data-lc150-send]"))return;
-      const a1=(Q("[data-lc150-a1]",el).value||"").trim(),a2=(Q("[data-lc150-a2]",el).value||"").trim();
-      if(a1.length<3&&a2.length<3){toast2("Write one short sentence first.","info");return}
-      const b=e.target.closest("button");b.disabled=true;
-      const v=inv(),r=await anon("lc150_feedback_add",{p_device:device(),p_token:v?v.t:null,p:{problem:a1,result:a2,trigger:trig,quote_ok:!!Q("[data-lc150-q]",el).checked,feature:o.feature||""}});
-      if(r&&r.ok){put({sent:Date.now()});el.remove();toast2("Thank you. I read every answer myself.")}else{b.disabled=false;toast2("That did not send. Try again in a moment.","warn")}
-    });
-    return true;
-  }
-  /* the moments */
-  function onGame(e){
-    try{const x=e&&e.detail&&e.detail.x,a=x&&x.ana;if(!a)return;if((+a.bl||0)===0&&(+a.mi||0)<=1&&(+a.acc||0)>=80)setTimeout(()=>ask("good_game",{lead:"Your last game was clean: no blunders. Nice work.",feature:"review"}),2500)}catch(x){}
-  }
-  function ratingNow(){try{const r=+V34.myRating();if(r>0)return r}catch(e){}try{return +(App.profile||{}).elo||0}catch(e){return 0}}
-  function checkRecord(){
-    const r=ratingNow();if(!(r>0))return;const s=st();
-    if(!s.peak){put({peak:r});return}
-    if(r>=s.peak+10){put({peak:r});ask("record",{lead:"New rating record: "+elo(r)+". Well done.",feature:"rating"})}
-  }
-  function checkSchedule(){
-    const p=ls.get("lc126-plan",null);if(!p||!p.at||Date.now()-p.at<10*86400000)return;
-    const done=Object.keys(p.done||{}).length;if(done<3)return;ask("schedule",{lead:"You have been on your training schedule for "+Math.floor((Date.now()-p.at)/86400000)+" days.",feature:"schedule"});
-  }
-  /* a signed-in member's schedule into the history (the DM road sends its own through LC147) */
-  let PUT=0;
-  async function putPlan(M){
-    if(!M||M.example||owner()||W.__lcSim||inv()||!signed()||Date.now()-PUT<120000)return false;
-    let s=null;try{s=LC147._t.snapshot(M)}catch(e){s=null}if(!s||(!s.analysed&&!(s.mistakes||[]).length))return false;
-    PUT=Date.now();const r=await rpc("lc150_plan_put",{p_device:device(),p_plan:s});return!!(r&&r.ok);
-  }
+  /* 6. and 7. (the feedback question and the schedule history of a player) live in lc209.js since 9.143.0: a player never downloads this file */
 
   /* ================= 9.116.0: the content IN the Creator Studio's recording =================
      The Studio (screen 1) draws the current scene into its own canvas, where the board sits (Classic) or in the input block (Scene 2:
@@ -1158,11 +1095,6 @@ const LC150=(()=>{
     filmInit();wrapTake();setTimeout(wrapTake,3000);
     busOn(onBus);
     setInterval(()=>{try{if(!canUse())return;if(route()==="studio")busSend({t:"beat",role:"rec"});paintStrip();paintAir()}catch(e){}},2000);
-    W.addEventListener("lc119-game",onGame);
-    W.addEventListener("lc138-built",e=>{putPlan(e&&e.detail).catch(()=>{})});
-    const s=st();if(!s.first)put({first:Date.now()});
-    setTimeout(()=>{checkRecord();checkSchedule()},20000);
-    setInterval(()=>{checkRecord();checkSchedule()},30*60000);
   }
   function paintAir(){
     const b=Q("[data-lc150-airtoggle]");if(b){b.className="lc150-btn"+(ON?" on":"");b.innerHTML=ic("video")+(ON?" On the Creator Studio board":" Put on the Creator Studio board")}
@@ -1171,13 +1103,12 @@ const LC150=(()=>{
   }
   function afterRender(){
     try{paintStrip();if(route()==="studio"&&canUse()&&!afterRender._w){afterRender._w=1;busOn(onBus);busSend({t:"want",role:"rec"})}if(route()!=="studio")afterRender._w=0}catch(e){}
-    if(PEND&&!busyNow()){const p=PEND;PEND=null;setTimeout(()=>ask(p.trig,p.o),1500)}
   }
-  return{init:init,recorded:recorded,sent:sent,reelNote:REEL_NOTE,afterRender:afterRender,mount:mount,fold:fold,pen:{on:()=>!!ui().draw,set:v=>{ui().draw=!!v;saveUI();publish();paintStrip();paintAir()},undo:annUndo,clear:annClear,n:annCount},version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,drawOver:drawOver,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
+  return{init:init,recorded:recorded,sent:sent,reelNote:REEL_NOTE,afterRender:afterRender,mount:mount,fold:fold,pen:{on:()=>!!ui().draw,set:v=>{ui().draw=!!v;saveUI();publish();paintStrip();paintAir()},undo:annUndo,clear:annClear,n:annCount},version:VERSION,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,drawOver:drawOver,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
     appOn:appOn,openApp:openApp,navApp:navApp,filmApp:filmApp,showApp:showApp,
     _t:{scoreSchedule:scoreSchedule,scoreProof:scoreProof,scoreFeedback:scoreFeedback,rank:rank,diffWps:diffWps,alias:alias,nameOf:nameOf,potential:potential,
-      elo:elo,delta:delta,examples:examples,askDue:askDue,newBoard:newBoard,boardSq:boardSq,boardNav:boardNav,boardMove:boardMove,model:model,ui:ui,
-      setData:d=>{DATA=Object.assign({_at:Date.now()},d)},board:()=>B,busSend:busSend,quoteOf:quoteOf,solOf:solOf,ASPECTS:ASPECTS,SIZES:SIZES,CH:CH,LSK:LSK,stageOn:stageOn,putPlan:putPlan,select:selectMistake,key:key,square:square,canvasBlocks:canvasBlocks,stack:stack,applySync:applySync,snap:snap,boardRect:()=>BR,recOn:recOn,ctlOn:ctlOn,setOn:v=>{ON=!!v},
+      elo:elo,delta:delta,examples:examples,newBoard:newBoard,boardSq:boardSq,boardNav:boardNav,boardMove:boardMove,model:model,ui:ui,
+      setData:d=>{DATA=Object.assign({_at:Date.now()},d)},board:()=>B,busSend:busSend,quoteOf:quoteOf,solOf:solOf,ASPECTS:ASPECTS,SIZES:SIZES,CH:CH,LSK:LSK,stageOn:stageOn,select:selectMistake,key:key,square:square,canvasBlocks:canvasBlocks,stack:stack,applySync:applySync,snap:snap,boardRect:()=>BR,recOn:recOn,ctlOn:ctlOn,setOn:v=>{ON=!!v},
       whereOf:whereOf,helpOf:helpOf,toggleIn:toggleIn,annOf:annOf,ann:()=>ANN,setAnn:a=>{ANN=a},annUndo:annUndo,annClear:annClear,fk:fk,PENC:PENC,APPV:APPV,NAV:NAV,airOf:airOf,lastAir:()=>LASTAIR,REEL_NOTE:REEL_NOTE}};
 })();
 /*@@end lc150*/

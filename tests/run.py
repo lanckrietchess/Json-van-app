@@ -2438,6 +2438,9 @@ EXPECT['r9145'] = [re.escape(x) for x in [
   "Y2 and on the page of the month, also when it is the first page of the day [her number with the way to the year, the end of the month too]: ['From a 4 to a 6.', 1]",
   "Y3 day 1: her own words come first, and nothing is asked twice [the first goal, no question about the number, no empty box]: ['An opening I trust | You said: “I forget my openings”', 0, 0]",
 ]]
+EXPECT['r9150'] = [re.escape(x) for x in [
+  'ERRORS 0',
+]]
 EXPECT['r9149'] = [re.escape(x) for x in [
   "A1 twelve skills, the ones of this week first, and nothing to check yet [skills, the first three, the words]: [12, 'Say the advice first / Word, text and picture say one thing / Talk to one player', True]",
   'A2 a skill says what, why, what to do, ten minutes and when you have it: [True, 4]',

@@ -186,7 +186,7 @@ with sync_playwright() as p:
     c, pg = page2(br, 'member', APP + '#partner-hub', MEMBER, 1280, 900)
     pg.wait_for_timeout(4500); pg.evaluate(CLOSE)
     out('B15 a member [not a partner, the dashboard says it is for partners, no Studio access]', [pg.evaluate("LC151.isPartner()"), 'business partners' in pg.evaluate(TXT('[data-lc151-page]')), pg.evaluate("!!V71.studio().business")])
-    out('C1 build [lc150 / lc151 / lc79 / lc123 inline equal, init + afterRender wired, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
+    out('C1 build [lc150 / lc151 / lc79 / lc123 inline equal, init + afterRender wired, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
       return [await one('lc150'), await one('lc151'), (await one('lc79')) && (await one('lc123')), html.indexOf('LC151.init()') > 0 && html.indexOf('LC151.afterRender(route)') > 0, CONFIG.version]; })()"""))
     c.close()
     br.close()

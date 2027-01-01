@@ -9,14 +9,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), read = (p) => 
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } };
 const { ACTIONS } = await import('data:text/javascript;base64,' + Buffer.from(read('arena/arena.js') + '\nexport { ACTIONS };').toString('base64'));
 const have = new Set(Object.keys(ACTIONS).concat(['coach_voice', 'verify']));   // these two are answered before the table (audio; the licence check)
-const app = read('app.html'), sql = readdirSync(join(ROOT, 'sql')).filter((f) => f.endsWith('.sql')).sort().map((f) => read('sql/' + f)).join('\n');
+const app = read('app.html') + '\n' + read('owner.js'), sql = readdirSync(join(ROOT, 'sql')).filter((f) => f.endsWith('.sql')).sort().map((f) => read('sql/' + f)).join('\n');
 
 /* ---- 1. actions ---- */
 const line = (s, i) => s.slice(0, i).split('\n').length, asked = [];
 const defs = []; for (const m of app.matchAll(/(?:const|let|var) api\s*=\s*\(?[\w,\s]*\)?\s*=>[^\n]{0,160}|function api\([\w,\s]*\)\s*\{[^\n]{0,200}(?:\n[^\n]{0,200}){0,3}/g)) defs.push([m.index, /Quota\.call|V5Net\.url|secret\(\)/.test(m[0])]);
 for (const m of app.matchAll(/\bapi\(\s*["']([a-z][a-z0-9_]{2,40})["']/g)) { const d = defs.filter((x) => x[0] < m.index).pop(); if (d && d[1]) asked.push([m[1], line(app, m.index)]); }
 for (const m of app.matchAll(/\bQuota\.call\(\s*["']([a-z][a-z0-9_]{2,40})["']/g)) asked.push([m[1], line(app, m.index)]);
-for (const f of ['app.html', 'index.html']) { const s = read(f); for (const m of s.matchAll(/(?:V5Net\.url\(\)|fetch\(AR)[^\n]{0,260}?action\s*:\s*["']([a-z][a-z0-9_]{2,40})["']/g)) asked.push([m[1], f + ':' + line(s, m.index)]); }
+for (const f of ['app.html', 'owner.js', 'index.html']) { const s = read(f); for (const m of s.matchAll(/(?:V5Net\.url\(\)|fetch\(AR)[^\n]{0,260}?action\s*:\s*["']([a-z][a-z0-9_]{2,40})["']/g)) asked.push([m[1], f + ':' + line(s, m.index)]); }
 ok(asked.length > 60, asked.length + ' calls to the Arena found in the app and the landing page');
 const community = (a) => /^c(39|46)_/.test(a) && new RegExp('function\\s+public\\.lc65_' + a + '\\b', 'i').test(sql);   // LC65 answers these from the database
 /* the live-stream extras (LC38) have tables but never had a server: the app switches the whole bar off when the server does not know them (deadCheck) */

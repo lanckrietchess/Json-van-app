@@ -100,7 +100,7 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'phone', APP + '#smm', OWNER, 390, 844)
     tab(pg, 'accounts'); out('P1 phone accounts [overflow-x]', pg.evaluate(OVER))
     tab(pg, 'bulk'); out('P2 phone bulk [overflow-x]', pg.evaluate(OVER))
-    out('E1 embedded copy of lc122 + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text(); const f = (await (await fetch('/lc122.js')).text()).trimEnd(); return [html.indexOf(f) >= 0, LC122.version]; })()"))
+    out('E1 embedded copy of lc122 + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const f = (await (await fetch('/lc122.js')).text()).trimEnd(); return [html.indexOf(f) >= 0, LC122.version]; })()"))
     c.close()
     br.close()
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))

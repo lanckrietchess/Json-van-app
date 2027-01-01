@@ -181,7 +181,7 @@ with sync_playwright() as p:
     CALLS.clear()
     c, pg = fresh(br, 'self', BASE + '/?start=dm-onboarding&source=tiktok', OWNER, 1280, 900, 4000)
     out('X3 the owner opening his own link [no session, no name question]', [len(calls('lc136_session')), pg.evaluate("!document.querySelector('[data-lc136-name]')")])
-    out('E1 embedded copies [lc136, lc122, lc129] + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc136'), await one('lc122'), await one('lc129'), LC136.version, CONFIG.version]; })()"))
+    out('E1 embedded copies [lc136, lc122, lc129] + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc136'), await one('lc122'), await one('lc129'), LC136.version, CONFIG.version]; })()"))
     c.close()
     br.close()
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))

@@ -35,13 +35,13 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 12. The landing page informs and installs. Money lives in the app and on `/newyear`, `/pro` and `/gift`.
 
 **What it is made of**
-1. The app is one file, `app.html`: vanilla JavaScript, Tailwind from its CDN, chess.js and chessboard.js from cdnjs. No framework, no bundler, no npm packages for the site.
+1. The app is one file, `app.html`, plus `owner.js`: the tools of Kyenzo and his partners (the Creator Studio closure, LC79, LC122, LC150, LC202, LC206, LC208), which only their devices load (LC209, 9.143.0). Vanilla JavaScript, Tailwind from its CDN, chess.js and chessboard.js from cdnjs. No framework, no bundler, no npm packages for the site.
 2. Course content comes only from `content.json`. It started as Kyenzo's ChessTempo exports; on 26 Dec 2026 he allowed changes to the moves themselves: one move of his own per position (`tools/one_line.py`), weak moves replaced by what Stockfish plays (`tools/stronger.py`, report in `tools/stronger.md`), answers to replies that were missing (`tools/gap_lines.py`, `tools/first_moves.py`), and small courses made from games (London, Bird, Dutch: `tools/small_course_apply.py`). Colle, Caro-Kann and Semi-Slav always stand first. Never change a move, chapter, order or level by hand: use the tools, then run `python3 tests/course_moves.test.py`, `python3 tests/notes.test.py` and `python3 tools/bridge_lines.py --write`. What was allowed so far (generated drill texts, the merged export, popularity order, the Labs, Kids and Calm content, cleaned notes) is written out under "The rules as they stood" in `docs/HISTORY.md`. Every other change to a course is Kyenzo's decision.
 3. Admin settings live in the `v5` section of `content.json` (Publish in the app) or in `lc89_cfg` / `lc129_cfg` in the database. Do not hardcode them.
 4. Stockfish runs in the player's browser (`engine/`), one job at a time: a new job ends the running one (`superseded`), so wait and retry.
 5. Rights are decided by the server (`public.is_admin()`, `admin_users`), never by an e-mail in localStorage.
 6. Owner tools stay: the switcher `LC49` and "Test as Owner / Pro / Free" (`LC53`), never removed or covered. The owner account is lanckrietchess@gmail.com.
-7. `sw.js` is network-first for `/app.html`. Never cache-first again.
+7. `sw.js` is network-first for `/app.html` and `/owner.js`. Never cache-first again.
 8. A text on the landing page has its own `data-cms` key: never reuse or renumber one, his published texts are stored by key.
 9. TikTok's screen for a post from the app (`LC179`) and what the platforms' reviewers try (`LC183`, `LC184`) are contract: never loosen one.
 
@@ -51,15 +51,15 @@ The code wins over all three. `HANDOFF.md`, `README.md` and the `LC3x_NOTES.md` 
 `index.html` landing · `app.html` app · `newyear.html` `/newyear` · `pro.html` `/pro` · `gift.html` `/gift` · `g.html` `/g/<code>` (unwrap a gift) · `buy.html` `/buy/pro|vip|ebook` · `learn.html` `/learn`, `/learn/think|openings|plans|endgames|review|time[/<code>]` (free lessons) · `l.html` `/l/<code>[/<name>]`, `/r/<name>` · `kids.html` · `seniors.html` · `clubs.html` · `creators.html` · `connect.html` (Google's way back) · `stage.html` (second screen) · `privacy.html` · `terms.html` · `delete-account.html` · `mail-off.html` · `reset.html` · `404.html`. Rewrites: `vercel.json`; `tools/build-site.mjs` makes `_redirects` and `_headers` from it for Cloudflare.
 
 ### Folders
-- `lcNN.js` in the root: the readable source of a module; the same text stands in `app.html` between `/*@@module lcNN*/` and `/*@@end lcNN*/`.
+- `lcNN.js` in the root: the readable source of a module; the same text stands in `app.html` between `/*@@module lcNN*/` and `/*@@end lcNN*/` (`tools/modsync.py` knows which ones stand in `owner.js`). The Creator Studio closure itself has no other source: edit it in `owner.js`.
 - `functions/<name>/`: Supabase Edge Functions. `arena/` (root): the function `arena`. `sql/`: every migration, by date.
 - `data/`: made by tools (freemium, Labs, blueprint, model games, positions, kids, i18n). `assets/`: pictures, voice clips, brand icons.
 - `tools/`: scripts (below). `tests/`: suites. `sources/`: his raw exports and the book, never public (`.vercelignore`, `build-site.mjs`).
 
 ### Modules
-Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC209**.
+Read the root file, not `app.html`. Modules are `const`, never `window.X`: check `typeof LC155 !== "undefined"`. The next free number is **LC210**. `app.html` may use LC79, LC122, LC150, LC202, LC206, LC208 and `LanckrietStudio` only behind a `typeof` (or in a try): on a player's device they do not exist. Something a PLAYER needs never goes into one of them.
 
-*Older layers without markers (inline in `app.html`):* LC19 quests, local game log, Wrapped · LC25 auto-advance, `alt.check` (Stockfish judges another move) · LC26 levels and locks, sign-in (`sync`), `pop.came()` · LC27, LC28 live and creator pages (old) · LC29 the `?` help · LC31, LC32, LC33, LC33S captions, LC35S cloud library, LC54S scenes: the Creator Studio closure · LC79T coach tone and Sparring (`const LC79` is the Creator Studio: always write `LC79T.x` for the other) · LC80 first run, `scan.analyseGame` · LC81 "Train now", progress backup.
+*Older layers without markers (inline in `app.html`):* LC19 quests, local game log, Wrapped · LC25 auto-advance, `alt.check` (Stockfish judges another move) · LC26 levels and locks, sign-in (`sync`), `pop.came()` · LC27, LC28 live and creator pages (old) · LC29 the `?` help · LC31, LC32, LC33, LC33S captions, LC35S cloud library, LC54S scenes: the Creator Studio closure (in `owner.js`) · LC79T coach tone and Sparring (`const LC79` in `owner.js` is the Creator Studio: always write `LC79T.x` for the other) · LC80 first run, `scan.analyseGame` · LC81 "Train now", progress backup.
 
 *The road of a new person*
 - LC87 first script of both pages: in-app browsers (Instagram, TikTok), install state, `__lcSite` · LC177 errors on phones reach the owner · LC159 the very first screen (one question: the chess name)
@@ -81,6 +81,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 - LC79 Creator Studio 2.0 (editor, captions, export) · **LC202 film a browser: his live game cut out, moved, with its sound (scene `web`)** · **LC206 the student behind a video: who won Elo first, their Elo in the picture, the video itself into their chat at the export** · **LC208 the Skills tab, the skill check on a take, the shared library (hooks, titles, outlines, ideas: rows from `data/studio-library.json`)** · LC66 its sections · LC150 Content Studio and `/stage` · LC147 student games, framework video · LC179 one video, every channel · LC114 his own socials · LC121 readiness for the social APIs
 
 *Owner and partners*
+- **LC209 who loads `owner.js` and when (owner, partner, business account, Social Media Manager only; `lc-own` on the device for 30 days); the short feedback question and the schedule history of players, which were in LC150**
 - LC122 Social Media Manager `#smm` · LC123 Admin menu · **LC197 `#overview`: who trained, who needs a nudge, map, groups, sales, the month** · LC137 Growth dashboard `#growth` · LC168 nightly copy `#backups` · LC176 own web address · LC30, LC49, LC53 admin and switcher · LC67 simulate a first login · LC59 verified rating, milestones · LC57 opt-in mail
 
 *Small older helpers:* LC36, LC37, LC40, LC41, LC43, LC45, LC47, LC48, LC50, LC51, LC52, LC71: each says what it does in its first comment. LC102 stands only in `index.html` and does nothing any more.
@@ -107,7 +108,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 
 **A server function.** Deploy through the Supabase connector: `index.ts` as in the repo, the other files as one line `export * from "https://cdn.jsdelivr.net/gh/lanckrietchess/Json-van-app@<commit>/functions/<name>/<file>.js"`, pinned to a pushed commit. Once the repo is private jsDelivr stops working: run the workflow "Function code" on `main` and import from `https://wllljllajadiwjdsageu.supabase.co/functions/v1/feed/code/<commit>/<path>` within the hour. A changed secret raises every version number by one: that is not a deploy. After a deploy, look at it live (`net.http_get`).
 
-**A release.** One version everywhere: `python3 tools/bump.py 9.133.0 9.134.0` (app.html, index.html, manifest, version.json, `tests/run.py`; a module's own `VERSION` stays). One line in the map above when a module is new, the full bullet in `docs/HISTORY.md`, new expectations in `tests/run.py`. Pull request, tests, his yes, squash merge, then look at the live app.
+**A release.** One version everywhere: `python3 tools/bump.py 9.133.0 9.134.0` (app.html, owner.js, index.html, manifest, version.json, `tests/run.py`; a module's own `VERSION` stays). One line in the map above when a module is new, the full bullet in `docs/HISTORY.md`, new expectations in `tests/run.py`. Pull request, tests, his yes, squash merge, then look at the live app.
 
 **Look at the live app.** The shell cannot reach the site, Supabase or Stripe. Use the cloud browser with `?test=1&lc94=0` (that device never counts; its rows are removed after 6 hours) or `net.http_get` in SQL. No real payments, no accounts, no codes.
 
@@ -120,6 +121,7 @@ Read the root file, not `app.html`. Modules are `const`, never `window.X`: check
 - `python tests/run.py <suite> ...` runs browser suites (Playwright, port 8765) and compares their lines with `EXPECT`. `bash tests/one.sh 8801 r9135 r9122` runs them in an own copy on an own port, so two batches can run next to each other. Busy computer: `LC_SLOW=1.7`.
 - `tests/all.txt` is the full list for a release: suites, Node tests, Python tests, SQL tests (local PostgreSQL 16). Run what your change touches, and the whole list before a big release. Node tests need `npm install` in `tests/`.
 - A change in `lc83.js`: `coach_truth`, `course_text`, `lc158_unit`, `lc162_unit`. In a checkout: every `*_stripe` test, then the route `ops` > `selftest`. In the road: `r9136 r9135 r9134 r9132 r9131 r9126 r9122 r9105`. In the Social Media Manager: `smm988`, `smm.test.mjs`, `r9132`, `r9133`.
+- A suite that names one of the modules of `owner.js` starts on a device of Kyenzo (`OWNDEV` in `tests/harness.py`); who gets the file is the work of `r9150` and `lc209_unit`.
 - The harness starts with an onboarded state: a real new person needs `lc-hub-v2` with `onboarded: false`, and a stand-in for Supabase that answers `is_admin: false`.
 - A suite that misses a line under load is run again alone before it counts as broken.
 
