@@ -52,7 +52,7 @@ const LC128=(()=>{
     return'<section class="panel lc128-gps" data-lc128-gps><h2>'+ic("route")+' Raw engine data vs your personal GPS</h2><p class="small">A game review on Chess.com tells you <b>what</b> went wrong. The app tells you <b>why</b> it keeps happening and <b>what to do about it</b>.</p>'
       +'<table><thead><tr><th></th><th>Engine review</th><th>The app</th></tr></thead><tbody>'+GPS.map(r=>"<tr><td>"+E(r[0])+"</td><td>"+E(r[1])+"</td><td><b>"+E(r[2])+"</b></td></tr>").join("")+"</tbody></table></section>";
   }
-  function giftHTML(){return'<div class="panel lc128-gift" data-lc128-gift><div><b>'+ic("gift")+' Gift a Friend</b><small>A month or a year of Pro as a surprise. You get a card to send or print, and their time only starts when they open it.</small></div><button type="button" class="btn btn-gold btn-sm" data-lc128="gift">Gift Pro</button></div>'}
+  function giftHTML(){return'<div class="panel lc128-gift" data-lc128-gift><div><b>'+ic("gift")+' Gift a Friend</b><small>A month of Pro or lifetime access, as a surprise. You get a card to send or print, and their time only starts when they open it.</small></div><button type="button" class="btn btn-gold btn-sm" data-lc128="gift">Gift Pro</button></div>'}
   async function paintUpgrades(){
     const v=Q("#view");if(!v||route()!=="upgrades")return;
     if(!Q("[data-lc128-gift]",v)){const g=D.createElement("div");g.innerHTML=giftHTML();v.insertBefore(g.firstChild,v.firstChild)}

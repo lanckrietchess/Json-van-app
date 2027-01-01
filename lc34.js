@@ -230,9 +230,9 @@ const LC34=(()=>{
       const rate=r.locked_cents?eur(r.locked_cents)+"/year":"";
       try{LC155.paidNow(session)}catch(e){}
       const save=(()=>{try{return LC155.savedHTML()}catch(e){return""}})();   /* 9.132.0: paid without an account: the next step is one sign-in with the same address, before anything else (inside Instagram Pro would only live in that window) */
-      const h2=Q(".sheet-head h2",sheet.el);if(h2)h2.textContent=r.founding?"Welcome, Founding Member":r.early?"Welcome, Early Adopter":"Welcome to Pro";
-      done('<p class="lc34-lead"><b>'+(acc&&acc.ok?"Everything is open now.":"Your payment came through.")+"</b></p>"+
-        (r.founding||r.early?'<p class="lc34-pills">'+(r.founding?'<span class="lc34-pill is-founding">'+ic("crown")+" Founding Member</span> ":"")+'<span class="lc34-pill is-early">'+ic("rocket")+" Early Adopter</span></p>":"")+
+      const h2=Q(".sheet-head h2",sheet.el);if(h2)h2.textContent=r.plan==="lifetime"?"You have lifetime access":r.founding?"Welcome, Founding Member":r.early?"Welcome, Early Adopter":"Welcome to Pro";
+      done('<p class="lc34-lead"><b>'+(acc&&acc.ok?"Everything is open now.":"Your payment came through.")+"</b></p>"+(r.plan==="lifetime"?"<p>You paid once. Nothing renews, and everything I add to Pro is yours too. Thank you: you help me build this.</p>":"")+
+        (r.plan!=="lifetime"&&(r.founding||r.early)?'<p class="lc34-pills">'+(r.founding?'<span class="lc34-pill is-founding">'+ic("crown")+" Founding Member</span> ":"")+'<span class="lc34-pill is-early">'+ic("rocket")+" Early Adopter</span></p>":"")+
         (()=>{try{return LC203.paidHTML()}catch(e){return""}})()+   /* 9.139.0: their own number of /start, and where they want to be */
         (r.locked_cents&&r.tranche>0&&r.tranche<3&&r.plan==="yearly"?'<p>Your rate is locked at <b>'+rate+"</b> for as long as your subscription stays active.</p>":"")+
         save

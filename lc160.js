@@ -41,7 +41,7 @@ const LC160=(()=>{
       out.push({id:"start",k:ny?"New Year sale"+(o.ends_at?" · until "+day(o.ends_at):""):cut?"Your first month":"The entry price",price:eur(+o.first_cents),per:cut?"your first month":"a month",
         lines:[cut?"Then "+eur(+o.std_cents)+" a month, until you cancel.":"Every month, until you cancel.",free?(o.why==="sign_in"?"A new account gets "+free+" free days first.":free+" free days first: you pay €0 today."):"","Full Pro. Once per account."+(life?" It comes off the lifetime price later.":"")].filter(Boolean),
         cta:free&&o.why!=="sign_in"?"Start for €0 today":cut?"Start for "+eur(+o.first_cents):"Start Pro",act:"offer"})}
-    else if(trial!==false&&!(o&&o.why==="used"))out.push({id:"trial",k:"Try it first",price:"€0",per:"for 7 days",lines:["Full Pro. You see the price and the date before you confirm.","Cancel in the free days and you pay nothing."],cta:"Try Pro free",act:"trial"});
+    else if(trial!==false&&!(o&&o.why==="used"))out.push({id:"trial",k:"Try it first",price:"€0",per:"for 14 days",lines:["Full Pro. You see the price and the date before you confirm.","Cancel in the free days and you pay nothing."],cta:"Try Pro free",act:"trial"});
     else if(m)out.push({id:"month",k:"Month by month",price:eur(m),per:"a month",lines:["Full Pro, every month until you cancel."],cta:"Start Pro",act:"month"});
     if(y&&o&&o.why==="used"&&!life){const cap=p.caps&&p.caps[t-1]||100,left=p.left&&p.left[t-1],taken=left!=null?cap-left:0;
       out.push({id:"year",best:1,k:"The lowest price: "+eur(Math.round(y/52))+" a week",price:eur(y),per:"a year",
