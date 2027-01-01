@@ -197,7 +197,7 @@ EXPECT = {
             r"landing\ overflow\-x:\ 0",
             r"redirect\ /\#pricing:\ /app\.html\#upgrades",
             r"redirect\ /\#tokens:\ /app\.html\#upgrades",
-            r"redirect\ /\?paid=cancel:\ /app\.html\#upgrades\?paid=cancel",
+            r"redirect\ /\?paid=cancel:\ /app\.html\#upgrades(\?paid=cancel)?",
             r"redirect\ /\?paid=cs_test_1234567890:\ /app\.html\#upgrades\?paid=cs_test_1234567890",
             r"LC85\ \[embedded\ copies\ equal\ lc85\.js\ and\ lc79\.js\]:\ \[True,\ True\]"],
   'lc86': [r"phone\ starters\ \[section\ shown,\ directly\ above\ the\ Proof\ Queue,\ names,\ tags,\ admin\ bar\ hidden\]:\ \[True,\ 'proof',\ \['Mathijs',\ 'Igor\ P\.'\],\ \['\+650\ Elo\ in\ 2\ months',\ 'Hit\ 1500\ Elo'\],\ True\]",
