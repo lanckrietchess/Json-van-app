@@ -2207,6 +2207,7 @@ BCLOSE);
     el.innerHTML='<div class="rv-card" role="dialog" aria-modal="true" aria-labelledby="lc79-rv-h" tabindex="-1">'
       +'<h3 id="lc79-rv-h">Keep this take?</h3><p class="rv-meta"><b>'+esc(t.name||"Take")+'</b> · '+fmt(D)+(sil&&sil.n?' · '+sil.n+' silence'+(sil.n===1?'':'s')+' cut':'')+'</p>'
       +'<video src="'+esc(t.url||"")+'" controls playsinline preload="metadata" muted></video>'
+      +(typeof LC208!=="undefined"?LC208.reviewLine(t):"")
       +'<label class="rv-f"><span>Send it to</span><select data-rv="pid" aria-label="Project">'+opts+'</select></label>'
       +'<div class="rv-act"><button type="button" class="rv-b rv-send" data-rv="send">✓ Send to project</button><button type="button" class="rv-b rv-del" data-rv="del">🗑 Delete this take</button></div>'
       +'<button type="button" class="rv-b rv-next" data-rv="next" title="Send it, then find the next position for the next video">✓ Send &amp; next position ♞</button>'
@@ -3319,7 +3320,7 @@ BCLOSE);
     /* 9.54.0: take review */
     +".lc79-rv{position:absolute;inset:0;z-index:90;background:rgba(5,7,10,.74);display:flex;align-items:center;justify-content:center;padding:12px;font:14px/1.45 Sora,system-ui,sans-serif;color:#e5e7eb}"
     +".rv-card{width:min(460px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:#0A0B0E;border:1px solid rgba(0,229,255,.45);box-shadow:0 20px 50px rgba(0,0,0,.6)}"
-    +".rv-card h3{margin:0;font-size:18px;color:#fff}.rv-meta{margin:0;font-size:12.5px;color:#94a3b8}.rv-meta b{color:#e5e7eb}.rv-card video{width:100%;max-height:34vh;border-radius:10px;background:#000}"
+    +".rv-card h3{margin:0;font-size:18px;color:#fff}.rv-meta{margin:0;font-size:12.5px;color:#94a3b8}.rv-meta b{color:#e5e7eb}.rv-skill{margin:0;font-size:12.5px;line-height:1.5;color:#cbd5e1}.rv-skill b{color:#7dd3fc}.rv-skill span{color:#fbbf24}.rv-card video{width:100%;max-height:34vh;border-radius:10px;background:#000}"
     +".rv-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}.rv-f select{min-height:44px;border-radius:10px;background:#14171d;color:#e5e7eb;border:1px solid rgba(255,255,255,.2);padding:0 8px;font:600 14px Sora,system-ui,sans-serif}"
     +".rv-act{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rv-b{min-height:52px;border-radius:12px;font:700 15px Sora,system-ui,sans-serif;cursor:pointer;border:1px solid transparent}.rv-send{background:#00E5FF;color:#04141a}.rv-next{background:rgba(0,229,255,.1);color:#e6fbff;border-color:rgba(0,229,255,.6)!important}.rv-del{background:rgba(239,68,68,.12);color:#fca5a5;border-color:rgba(239,68,68,.6)}"
     +".rv-b:focus-visible,.rv-later:focus-visible{outline:2px solid #fff;outline-offset:2px}.rv-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}"
