@@ -2452,13 +2452,13 @@ EXPECT['r9149'] = [re.escape(x) for x in [
   'B4 after a cut the check reads the video, not the take [the new first sentence]: “Count the pieces that are still sleeping on his side of the board.”',
   "B6 the tools on the left step aside while a library is open [hidden now, back after]: ['none', True]",
   "B5 Train it opens the skill: ['Say the advice first']",
-  "C1 the shared hooks are there through the account, with their kind and why [cards, the first one, signed in]: [37, 'You can [the thing everybody fears] without [what everybody says you need]. | Take a side | Shared | Permission plus a broken rule in one sentence. 19.7x at Lanckriet Chess.', ['Bearer ']]",
+  "C1 the shared hooks are there through the account, with their kind and why [cards, the first one, signed in]: [39, 'You can [the thing everybody fears] without [what everybody says you need]. | Take a side | Shared | Permission plus a broken rule in one sentence. 19.7x at Lanckriet Chess.', ['Bearer ']]",
   'C2 one kind at a time: [5, 5]',
   "C3 what it did goes to everybody: ['viral']",
   'C4 the Content Bot never opens with a last sentence: 0',
   "C5 the outlines too: ['Side, proof, rule (60 s) / The low point first (1:30 to 2:30)']",
   'D1 a partner has the Skills tab on his phone, nothing sideways [skills, wider than the screen]: [12, False]',
-  'D2 and the shared hooks, to copy, not to change [shared, a copy button, no edit]: [37, True, 0]',
+  'D2 and the shared hooks, to copy, not to change [shared, a copy button, no edit]: [39, True, 0]',
   'ERRORS 0',
 ]]
 EXPECT['r9148'] = [re.escape(x) for x in [
