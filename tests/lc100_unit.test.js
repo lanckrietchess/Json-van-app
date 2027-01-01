@@ -56,8 +56,8 @@ t('the TikTok set draws the TikTok text', /link in bio/.test(calls.filter((c) =>
 proj.wmcta.on = false; calls.length = 0; S.drawFrame(g, 1080, 1920, null, null, 0, proj, 2);
 t('switched off: drawFrame draws no CTA', !calls.some((c) => c[0] === 'fillText' && /roadmap/.test(c[1][0])));
 
-// ---------- Pause seams (in the Studio code of app.html) ----------
-const app = src('app.html'), i = app.indexOf('function findSilences('), j = app.indexOf('function markerCut(', i);
+// ---------- Pause seams (in the Studio code of owner.js) ----------
+const app = src('owner.js'), i = app.indexOf('function findSilences('), j = app.indexOf('function markerCut(', i);
 const helpers = new Function(app.slice(i, j) + ';return{findSilences:findSilences,pauseSeams:pauseSeams};')();
 const env = [-20, -20, -20, -55, -55, -55, -20, -20, -60, -60, -20, -20];   // 0.1 s per step; a pause at 0.3 s and one at 0.8 s
 const seams = helpers.pauseSeams([0.3, 0.8], env, 0.1, -40, 0);
