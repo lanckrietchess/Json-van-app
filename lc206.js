@@ -41,8 +41,8 @@ const LC206=(()=>{
     ctx.save();ctx.textBaseline="middle";ctx.textAlign="left";let fs,pad,h,w1,w2,gap,w;
     /* big enough to read on a phone; a long line gets smaller until it fits */
     for(let k=.046;k>.024;k-=.003){fs=Math.round(m*k);pad=fs*.55;h=Math.round(fs*1.7);f(700,fs);w1=e?ctx.measureText(e).width:0;w2=g?ctx.measureText(g).width:0;gap=e&&g?fs*.6:0;w=pad*2+w1+gap+w2;if(w<=Math.max(b.w*W,m*.5))break}
-    /* above the board when there is room, else on the bottom edge of the board: never over the captions on the seam and never over the face */
-    let x=Math.max(m*.03,b.x*W),y=b.y*H-h-m*.014;if(y<m*.02)y=(b.y+b.h)*H-h/2;if(y+h>H)y=H-h-m*.02;
+    /* above the board when there is room; with the board at the top (Split) under the captions on the seam, at the left of the camera; else on the bottom edge of the board */
+    let x=Math.max(m*.03,b.x*W),y=b.y*H-h-m*.014;if(y<m*.02){const e2=(b.y+b.h)*H,u=e2+H*.07;y=u+h<H*.8?u:e2-h/2}if(y+h>H)y=H-h-m*.02;
     ctx.fillStyle="rgba(11,18,32,.9)";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,h/2);else ctx.rect(x,y,w,h);ctx.fill();
     if(e){ctx.fillStyle="#f8fafc";ctx.fillText(e,x+pad,y+h/2+fs*.04)}if(g){ctx.fillStyle="#4ade80";ctx.fillText(g,x+pad+w1+gap,y+h/2+fs*.04)}ctx.restore();draw.last={x:x,y:y,w:w,h:h}}
 
