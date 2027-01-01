@@ -13,6 +13,12 @@ create table if not exists public.lc207_tries(
 alter table public.lc207_puzzles enable row level security;
 alter table public.lc207_tries enable row level security;
 revoke all on public.lc207_puzzles, public.lc207_tries from public, anon, authenticated;
+-- "Delete my account" and "Delete my data" take both along (lc164_list, read by _lc164_wipe)
+do $$ begin
+  if to_regclass('public.lc164_list') is not null then
+    insert into public.lc164_list (tbl, col, k, acct) values ('lc207_puzzles', 'device', 'd', ''), ('lc207_tries', 'device', 'd', '') on conflict do nothing;
+  end if;
+end $$;
 
 -- a first name, and nothing that could be a message or an address
 create or replace function public._lc207_name(p text) returns text language sql immutable as $$
