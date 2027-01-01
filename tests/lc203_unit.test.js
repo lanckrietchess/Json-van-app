@@ -38,7 +38,7 @@ t("a 4, but an 8", L.an("You gave your chess a <b>8</b>, and you want a 9. A 8. 
 const Y = JSON.parse(rd("data/learn/start.json")), html = rd("learn.html"), KINDS = ["think", "openings", "plans", "endgames", "review", "time"], all = JSON.stringify(Y);
 t("six lessons and their own words", Y.opts.map(o => o[0]).sort().join() === KINDS.concat("other").sort().join() && KINDS.every(k => fs.existsSync(path.join(ROOT, "data/learn/" + k + ".json")) && Y.gets[k]));
 t("an answer for every number", [1, 3, 4, 6, 7, 9, 10].every(n => Y.re.some(x => n <= x[0])) && Y.re[Y.re.length - 1][0] === 10);
-t("no promise nobody can keep", !/lifetime|forever|guarantee|for life|no brainer|limited spots|only \d+ (left|spots)/i.test(all) && /Results differ per person/.test(Y.chart.cap));
+t("no promise nobody can keep", !/forever|guarantee|for life|no brainer|limited spots|only \d+ (left|spots)/i.test(all) && /Results differ per person/.test(Y.chart.cap));
 t("the climb of Mathijs is 650 points", Y.chart.to - Y.chart.from === 650 && /^525 → 1175 in two months, in 403 rated games/.test(Y.chart.cap));
 t("the wire from every lesson to their own game", KINDS.every(k => { const s = JSON.parse(rd("data/learn/" + k + ".json")).steps, b = s[s.length - 1]; return b.k === "bridge" && /username/.test(b.x.join(" ")) && /last lost game/.test(b.x.join(" ")) || k === "time" && /lost your last game/.test(b.x.join(" ")); }));
 const grab = (src, name) => { const i = src.indexOf("function " + name + "("), j = src.indexOf("\n", i); return src.slice(i, j); };

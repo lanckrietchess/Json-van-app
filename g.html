@@ -88,7 +88,7 @@ function go(c){look(c).then(function(r){
   if(!r.ok)return ask(r.error==="rate_limited"?"Too many tries. Wait an hour and try again.":"I do not know this code. Look at the card once more.",c);
   try{history.replaceState(null,"","/g/"+c)}catch(e){}
   if(r.state==="gone")return other("This card does not work any more","Ask the person who gave it to you.",[btn("To the app","/app.html","gh")]);
-  if(r.state==="mine")return other("This gift is yours","It was unwrapped already. You have Pro until "+day(r.until)+".",[btn("Open the app","/app.html#my-gift")]);
+  if(r.state==="mine")return other("This gift is yours","It was unwrapped already. "+(r.plan==="life"?"You have lifetime access to Pro.":"You have Pro until "+day(r.until)+"."),[btn("Open the app","/app.html#my-gift")]);
   if(r.state==="opened")return other("This gift was unwrapped already","Was that you? Open the app and sign in with the same account.",[btn("Open the app","/app.html"),el("p","Somebody else has it? Then ask the person who gave you the card.","mu sm")]);
   wrapped(c,r)})}
 
@@ -98,9 +98,9 @@ function wrapped(c,g){
   var done=false,open=function(){if(done)return;done=true;main.className="open";box.setAttribute("aria-hidden","true");box.tabIndex=-1;put([]);burst();setTimeout(function(){inside(c,g)},matchMedia("(prefers-reduced-motion: reduce)").matches?0:850)};
   b.onclick=open;box.onclick=open}
 function inside(c,g){
-  var y=g.plan==="year",fr=(g.from_name||"").trim(),ul=el("ul");["Every course: openings, middlegame and endgame, every level","A training schedule made from your own Chess.com or Lichess games","Deep coaching on your games, every day"].forEach(function(t){ul.appendChild(el("li",t))});
-  var note=(g.note||"").trim(),a=btn(y?"Start my year":"Start my month","/app.html?gift="+c+"#my-gift");
-  put([el("h1",(y?"A whole year":"A month")+" of chess training"),el("p",(fr?fr+" gave you ":"You got ")+"Lanckriet Chess Pro, the training app of coach Kyenzo Lanckriet (2105 on Chess.com).","mu"),note?el("blockquote",note):null,ul,a,el("p","You sign in with your own e-mail address. No card, nothing renews. Your "+(y?"year":"month")+" starts when you do, so later is fine too.","mu sm")]);out.className="in";a.focus({preventScroll:true})}
+  var y=g.plan==="year",li=g.plan==="life",fr=(g.from_name||"").trim(),ul=el("ul");["Every course: openings, middlegame and endgame, every level","A training schedule made from your own Chess.com or Lichess games","Deep coaching on your games, every day"].forEach(function(t){ul.appendChild(el("li",t))});
+  var note=(g.note||"").trim(),a=btn(li?"Start now":y?"Start my year":"Start my month","/app.html?gift="+c+"#my-gift");
+  put([el("h1",li?"Chess training, for good":(y?"A whole year":"A month")+" of chess training"),el("p",(fr?fr+" gave you ":"You got ")+(li?"lifetime access to ":"")+"Lanckriet Chess Pro, the training app of coach Kyenzo Lanckriet (2105 on Chess.com).","mu"),note?el("blockquote",note):null,ul,a,el("p","You sign in with your own e-mail address. No card, nothing renews. "+(li?"Lifetime means: Pro for as long as Lanckriet Chess exists.":"Your "+(y?"year":"month")+" starts when you do, so later is fine too."),"mu sm")]);out.className="in";a.focus({preventScroll:true})}
 
 /* chess pieces and paper for two seconds */
 function burst(){

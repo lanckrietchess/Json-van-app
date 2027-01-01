@@ -1,6 +1,9 @@
 {
  "about": "What's new for players (LC199), newest first: one plain sentence per update. The first one of the newest version is shown on the start page.",
  "items": [
+  {"v": "9.140.0", "d": "2027-01-02", "t": "Lifetime access is here: you pay once, and all of Pro is yours.", "href": "#lifetime"},
+  {"v": "9.140.0", "d": "2027-01-02", "t": "Ask somebody to give you Pro, with a page they understand without playing chess.", "href": "#lifetime"},
+  {"v": "9.140.0", "d": "2027-01-02", "t": "Let me remind you about Pro on a day you pick yourself.", "href": "#lifetime"},
   {"v": "9.139.0", "d": "2026-12-30", "t": "Give your chess a number from 1 to 10, and get the free lesson that fits.", "href": "/start"},
   {"v": "9.139.0", "d": "2026-12-30", "t": "Your month of Pro starts with what you said holds you back.", "href": "#my-month"},
   {"v": "9.138.0", "d": "2026-12-30", "t": "The bot plays like a person of the rating you pick now, mistakes included.", "href": "#bot"},

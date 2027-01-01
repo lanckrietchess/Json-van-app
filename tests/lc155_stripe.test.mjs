@@ -4,7 +4,7 @@ import { makeStripeHandler } from '../functions/stripe/stripe.js';
 import { createHmac } from 'node:crypto';
 let pass = 0, fail = 0; const t = (n, c) => { if (c) { pass++; console.log('  ok  ' + n); } else { fail++; console.log('  FAIL ' + n); } };
 const seen = [], S = {}; let forms = [], failOn = '', coupons = new Set();
-const reset = () => Object.assign(S, { offer: { why: 'ok', newyear: true, std_cents: 3900, month_cents: 1999, first_cents: 999, trial_ok: false, trial_days: 7 }, hold: { ok: true }, sale: null });
+const reset = () => Object.assign(S, { offer: { why: 'ok', newyear: true, std_cents: 3900, month_cents: 1999, first_cents: 999, trial_ok: false, trial_days: 14 }, hold: { ok: true }, sale: null });
 reset();
 const sql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
     if (/lc_ops_tokens/.test(q)) r = a[0] === 'tok_live_abcdefghijklmnopqrstuvwxyz' ? [{ ok: 1 }] : [];
@@ -12,6 +12,7 @@ const sql = { unsafe: async (q, a) => { seen.push([q, a]); let r = [];
     else if (/_lc155_open/.test(q)) r = [{ h: S.hold }];
     else if (/SELECT session_id FROM public\.lc155_claims/.test(q)) r = S.open ? [{ session_id: 'cs_test_open' + S.open }] : [];
     else if (/SELECT customer_id FROM public\.lc73_customers/.test(q)) r = S.cus ? [{ customer_id: S.cus }] : [];
+    else if (/_lc204_offer/.test(q)) r = [{ o: { why: 'ok', step: 1, full_cents: 20000, credit_cents: 0, cents: 20000 } }];
     else if (/_lc171_new/.test(q)) r = [{ g: { ok: true, id: 9, key: 'c'.repeat(40) } }];
     else if (/_lc155_year/.test(q)) r = [{ y: S.year }];
     else if (/SELECT subscription_id AS id FROM arena/.test(q)) r = (S.mine || []).map((id) => ({ id }));
@@ -39,21 +40,21 @@ t('signed out: sign in first', (await call({})).reason === 'sign_in');
 for (const w of ['off', 'used', 'already_member']) { fresh(); S.offer = { why: w }; t('the database says ' + w + ': refused, no checkout', (await call(B())).reason === w && !co()); }
 fresh(); S.offer = 'throw'; t('missing SQL: closed', (await call(B())).reason === 'not_ready' && !co());
 fresh(); reset(); t('no ticked box: refused', (await call(B({ consent: false }))).reason === 'consent' && !co());
-t('the page showed another price: refused', (await call(B({ std_cents: 999 }))).reason === 'changed' && (await call(B({ trial_days: 7 }))).reason === 'changed' && !co());
+t('the page showed another price: refused', (await call(B({ std_cents: 999 }))).reason === 'changed' && (await call(B({ trial_days: 14 }))).reason === 'changed' && !co());
 fresh(); let j = await call(B()), f = co();
 t('trial used: 39 a month with 29.01 off the first payment', j.ok && f.get('mode') === 'subscription' && f.get('line_items[0][price_data][unit_amount]') === '3900' && f.get('line_items[0][price_data][recurring][interval]') === 'month' && f.get('discounts[0][coupon]') === 'LC-NY2901' && !f.get('subscription_data[trial_period_days]'));
 let c = forms.find((x) => x[0] === 'coupons')[1]; t('that coupon is 29.01, once, named after the sale', c.get('amount_off') === '2901' && c.get('duration') === 'once' && /New Year price/.test(c.get('name')));
 t('the text on the Stripe page names both prices', /EUR 9\.99 for your first month, then EUR 39\.00 a month until you cancel/.test(f.get('custom_text[submit][message]')));
 t('the Sprint price is not stacked on top, and the session is stored', !f.get('metadata[sprint]') && ran(/_lc155_session/) && f.get('metadata[offer]') === 'lc155');
 t('the consent is stored under a flow the table accepts', seen.some(([q, a]) => /_lc99_consent/.test(q) && a[1] === 'monthly'));
-fresh(); S.offer.trial_ok = true; j = await call(B({ trial_days: 7 })); f = co(); c = forms.find((x) => x[0] === 'coupons')[1];
-t('trial not used: 7 free days first', j.ok && f.get('subscription_data[trial_period_days]') === '7' && f.get('metadata[trial]') === '1' && f.get('payment_method_collection') === 'always');
+fresh(); S.offer.trial_ok = true; j = await call(B({ trial_days: 14 })); f = co(); c = forms.find((x) => x[0] === 'coupons')[1];
+t('trial not used: 14 free days first', j.ok && f.get('subscription_data[trial_period_days]') === '14' && f.get('metadata[trial]') === '1' && f.get('payment_method_collection') === 'always');
 t('its coupon runs one month, so the EUR 0 invoice cannot use it up', f.get('discounts[0][coupon]') === 'LC-NY2901T' && c.get('duration') === 'repeating' && c.get('duration_in_months') === '1');
-t('the text says EUR 0 today', /EUR 0 today\. After 7 free days you pay EUR 9\.99 for your first month, then EUR 39\.00 a month/.test(f.get('custom_text[submit][message]')) && f.get('custom_text[submit][message]').length <= 1200);
+t('the text says EUR 0 today', /EUR 0 today\. After 14 free days you pay EUR 9\.99 for your first month, then EUR 39\.00 a month/.test(f.get('custom_text[submit][message]')) && f.get('custom_text[submit][message]').length <= 1200);
 /* 9.139.0: the road of /start asks for the first month today; the free days are for who wants to try it first */
 fresh(); reset(); coupons.clear(); S.offer.trial_ok = true; j = await call(B({ pay_now: true })); f = co(); c = (forms.find((x) => x[0] === 'coupons') || [0, new Map()])[1];
 t('pay today although the free days are still there: 9.99 now, no trial, the coupon of a first payment', j.ok && j.trial_days === 0 && !f.get('subscription_data[trial_period_days]') && !f.get('metadata[trial]') && f.get('discounts[0][coupon]') === 'LC-NY2901' && c.get('duration') === 'once' && /Today: EUR 9\.99 for your first month, then EUR 39\.00 a month/.test(f.get('custom_text[submit][message]')));
-fresh(); t('a page that shows free days cannot ask to pay today, and the other way round', (await call(B({ pay_now: true, trial_days: 7 }))).reason === 'changed' && (await call(B({ trial_days: 0 }))).reason === 'changed' && !co());
+fresh(); t('a page that shows free days cannot ask to pay today, and the other way round', (await call(B({ pay_now: true, trial_days: 14 }))).reason === 'changed' && (await call(B({ trial_days: 0 }))).reason === 'changed' && !co());
 fresh(); reset(); S.offer.trial_ok = true; j = await call(B({ token: '', guest_email: 'new.player@example.com', pay_now: true, ret: 'start' })); f = co();
 t('from /start with only an address: paid today, and leaving the payment page leads back to the same chat', j.ok && !f.get('subscription_data[trial_period_days]') && f.get('metadata[guest]') === '1' && /\/start\?back=1$/.test(f.get('cancel_url')) && /app\.html#upgrades\?paid=/.test(f.get('success_url').replace('%23', '#')));
 fresh(); reset(); S.offer.first_cents = 1999; S.offer.newyear = false; j = await call(B({ first_cents: 1999 })); f = co();
@@ -62,9 +63,9 @@ t('after 10 January: one month at 19.99, then 39, a coupon with its own name, co
 t('all your money back in the first 14 days, on the Stripe page and the receipt', /Withdraw within 14 days and you get all your money back/.test(f.get('custom_text[submit][message]')) && /you get all your money back/.test(f.get('subscription_data[description]')));
 fresh(); reset(); S.hold = { ok: false, reason: 'in_progress', url: 'https://checkout.stripe.com/c/pay/open' }; j = await call(B()); t('an open checkout is reused', j.ok && j.reused && !co());
 /* 9.132.0: without an account, with only an e-mail address */
-{ const G = (o) => B(Object.assign({ token: '', guest_email: ' New.Player@Example.com ', trial_days: 7 }, o));
+{ const G = (o) => B(Object.assign({ token: '', guest_email: ' New.Player@Example.com ', trial_days: 14 }, o));
   fresh(); reset(); S.offer.trial_ok = true; S.cus = 'cus_old'; j = await call(G()); f = co();
-  t('a typed address opens the checkout: 7 free days, the address on it, marked as a guest', j.ok && f.get('customer_email') === 'new.player@example.com' && f.get('subscription_data[trial_period_days]') === '7' && f.get('metadata[guest]') === '1' && f.get('metadata[offer]') === 'lc155');
+  t('a typed address opens the checkout: 14 free days, the address on it, marked as a guest', j.ok && f.get('customer_email') === 'new.player@example.com' && f.get('subscription_data[trial_period_days]') === '14' && f.get('metadata[guest]') === '1' && f.get('metadata[offer]') === 'lc155');
   t('never the customer (and the saved card) of somebody who has that address', !f.get('customer') && !ran(/SELECT customer_id FROM public\.lc73_customers/));
   t('the consent is stored with the address', seen.some(([q, a]) => /_lc99_consent/.test(q) && a[0] === 'new.player@example.com'));
   for (const w of ['used', 'already_member']) { fresh(); reset(); S.offer = { why: w, trial_ok: false }; t('an address that ' + w + ': one answer, sign in first', (await call(G())).reason === 'known' && !co()); }
@@ -80,7 +81,7 @@ fresh(); failOn = 'checkout'; j = await call(B()); t('Stripe down: refused and r
 { fresh(); reset(); const op = async (token) => (await h(new Request('https://x.supabase.co/functions/v1/stripe/ops', { method: 'POST', body: JSON.stringify({ token, op: 'selftest' }) }))).json();
   t('the self-test needs the one-time token', (await op('tok_wrong_abcdefghijklmnopqrstuvwxyz')).reason === 'forbidden' && !co());
   const r = await op('tok_live_abcdefghijklmnopqrstuvwxyz'), made = forms.filter((x) => x[0] === 'checkout/sessions');
-  t('it makes the three checkouts and the two gifts and expires each one', r.runs.map((x) => x.name).join() === 'trial,today,year,gift-month,gift-year' && made.length === 5 && made[3][1].get('mode') === 'payment' && made[3][1].get('line_items[0][price_data][unit_amount]') === '999' && ran(/DELETE FROM public\.lc171_gifts/) && made[0][1].get('subscription_data[trial_period_days]') === '7' && !made[1][1].get('subscription_data[trial_period_days]') && made[2][1].get('line_items[0][price_data][recurring][interval]') === 'year' && forms.filter((x) => /\/expire$/.test(x[0])).length === 5);
+  t('it makes the three checkouts, lifetime and the three gifts and expires each one', r.runs.map((x) => x.name).join() === 'trial,today,year,lifetime,gift-month,gift-year,gift-life' && made.length === 7 && made[3][1].get('mode') === 'payment' && made[3][1].get('line_items[0][price_data][unit_amount]') === '20000' && made[4][1].get('line_items[0][price_data][unit_amount]') === '999' && ran(/DELETE FROM public\.lc171_gifts/) && made[0][1].get('subscription_data[trial_period_days]') === '14' && !made[1][1].get('subscription_data[trial_period_days]') && made[2][1].get('line_items[0][price_data][recurring][interval]') === 'year' && forms.filter((x) => /\/expire$/.test(x[0])).length === 7);
   t('it stores no consent', !ran(/_lc99_consent/)); }
 const hook = async (ev) => { const raw = JSON.stringify(ev), ts = Math.floor(Date.now() / 1000); return h(new Request('https://x.supabase.co/functions/v1/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': 't=' + ts + ',v1=' + createHmac('sha256', env.STRIPE_WEBHOOK_SECRET).update(ts + '.' + raw).digest('hex') }, body: raw })); };
 fresh(); S.sale = { session_id: 'cs_test_ny', email: 'a@b.co', plan: 'monthly', tier: 2, amount_cents: 3900, device: '' };

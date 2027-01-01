@@ -77,8 +77,9 @@ const LC174=(()=>{
   const ticks=(done,w)=>[0,1,2].filter(i=>done&&done[id(w,i)]).length;
   const kindWord=s=>s.kind==="year"?"year":"month";
   function headline(span,c){
-    if(span.kind==="year")return"You have the whole year. Take it one month at a time.";
-    if(span.kind==="trial"&&c.day<=7)return"Free day "+c.day+" of 7. After that your first month starts"+(span.end?", until "+date(span.end):"")+".";
+    if(span.kind==="year")return span.life?"You have lifetime access. Take it one month at a time.":"You have the whole year. Take it one month at a time.";
+    if(span.life)return"You have lifetime access. This is your first month: day "+c.day+" of "+c.days+".";
+    if(span.kind==="trial"&&c.day<=(+span.free||7))return"Free day "+c.day+" of "+(+span.free||7)+". After that your first month starts"+(span.end?", until "+date(span.end):"")+".";
     return span.first?"Day "+c.day+" of "+c.days+(c.left<=5?". "+(c.left<=1?"The last day":c.left+" days left")+".":"."):"Your next month of Pro"+(span.end?", until "+date(span.end):"")+"."}
   const date=x=>new Date(x).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"Europe/Brussels"});
 
@@ -186,7 +187,7 @@ const LC174=(()=>{
   const ago=x=>{if(!x)return"never";const d=Math.floor((Date.now()-Date.parse(x))/DAY);return d<1?"today":d===1?"yesterday":d+" days ago"};
   function ownerRow(x){
     const c=clock(x,Date.now()),R=rows(x.base,x.cur),g=GOALS[x.goal],end=x.end?date(x.end):"no end";
-    return'<li><div><b>'+E(x.name)+"</b> "+(x.vip?"VIP":"Pro")+", "+E(x.kind==="trial"?"free days":x.kind==="year"?"year":x.kind==="gift"?"a gift":x.kind==="given"?"given by you":"month")+"<br><small>"+(c.days&&x.kind!=="year"?"Day "+c.day+" of "+c.days+". ":"")+"Ends "+E(end)+(x.renews?" and renews":"")+". Last sign-in "+E(ago(x.seen))+".</small></div><p>"+(g?E(g.t)+", "+(+x.ticks||0)+" of 12 steps":"<em>No goal picked yet</em>")+(R.length?"<br>"+R.map(r=>E(r.t)+" "+E(String(r.from)+r.u)+" → <b>"+E(String(r.to)+r.u)+"</b>").join(", "):"")+"</p>"
+    return'<li><div><b>'+E(x.name)+"</b> "+(x.vip?"VIP":"Pro")+", "+E(x.life?"lifetime access":x.kind==="trial"?"free days":x.kind==="year"?"year":x.kind==="gift"?"a gift":x.kind==="given"?"given by you":"month")+"<br><small>"+(c.days&&x.kind!=="year"?"Day "+c.day+" of "+c.days+". ":"")+"Ends "+E(end)+(x.renews?" and renews":"")+". Last sign-in "+E(ago(x.seen))+".</small></div><p>"+(g?E(g.t)+", "+(+x.ticks||0)+" of 12 steps":"<em>No goal picked yet</em>")+(R.length?"<br>"+R.map(r=>E(r.t)+" "+E(String(r.from)+r.u)+" → <b>"+E(String(r.to)+r.u)+"</b>").join(", "):"")+"</p>"
       +(x.kind!=="year"&&c.left!=null&&c.left<=7?'<p class="lc174-due">'+ic("bell")+" The month ends in "+c.left+" days: a good moment for a personal message.</p>":"")+"</li>"}
   function ownerHTML(){setTimeout(ownerLoad,60);return'<h4>Members now</h4><p class="small muted">Everybody with Pro or VIP, the month that ends first on top: their goal, their steps and their own numbers.</p><div data-lc174-own><p class="small muted">Loading…</p></div>'}
   async function ownerLoad(){const r=await rpc("lc174_admin"),b=Q("[data-lc174-own]");if(!b)return;if(!r||!r.ok){b.innerHTML='<p class="small muted">Not loaded. Sign in as the owner and open this page again.</p>';return}

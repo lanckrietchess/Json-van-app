@@ -23,7 +23,7 @@ const LC171=(()=>{
     let c=null;try{c=CONFIG.features.supabase}catch(e){}if(!c||!/^https:\/\//.test(c.url||"")||!c.anonKey)return null;let t="";try{t=sess()?await LC26.sync.token():""}catch(e){}
     try{const r=await fetch(String(c.url).replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json",apikey:c.anonKey,Authorization:"Bearer "+(t||c.anonKey)},body:JSON.stringify(args||{})});return r.ok?await r.json():null}catch(e){return null}
   }
-  const what=p=>p==="year"?"year":"month",dev=()=>{try{return deviceId()}catch(e){return""}};
+  const what=p=>p==="year"?"year":"month",LF=g=>!!g&&g.plan==="life",name1=p=>p==="life"?"lifetime access":"1 "+what(p),dev=()=>{try{return deviceId()}catch(e){return""}};
 
   /* ---------- receiving ---------- */
   let G=null,DONE=null,BUSY=false,ERR="",THX="";
@@ -42,24 +42,24 @@ const LC171=(()=>{
     const r=await rpc("lc171_open",{p_code:c});BUSY=false;
     if(r&&r.ok){DONE=r;G=null;put({code:"",go:0,last:c});await claim();try{W.dispatchEvent(new Event("lc171-opened"))}catch(e){}}
     else{const x=r&&r.error||"network";if(x==="sign_in"){paint();return signIn()}
-      ERR={month_once:"You already had a gift month on this account. The card still works for somebody else, so give it to a friend.",opened:"This gift was started on another account already.",gone:"This card does not work any more. Ask the person who gave it to you.",unknown:"I do not know this code. Look at the card once more.",rate_limited:"Too many tries. Wait an hour and try again."}[x]||"No connection. Your gift is safe: try again in a moment."}
+      ERR={month_once:"You already had a gift month on this account. The card still works for somebody else, so give it to a friend.",opened:"This gift was started on another account already.",has_life:"You have lifetime access already. The card still works for somebody else, so give it to a friend.",gone:"This card does not work any more. Ask the person who gave it to you.",unknown:"I do not know this code. Look at the card once more.",rate_limited:"Too many tries. Wait an hour and try again."}[x]||"No connection. Your gift is safe: try again in a moment."}
     paint();
   }
   const alone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
   const next=p=>'<h3>Start here</h3><div class="btn-row"><a class="btn btn-primary" href="#my-month">'+ic("bullseye")+' Pick my goal for this '+E(p)+'</a><a class="btn btn-ghost" href="#system">'+ic("calendar-check")+" Make my training schedule</a>"+(alone()?"":'<button type="button" class="btn btn-ghost" data-lc107="install">'+ic("download")+" Install the app</button>")+"</div>";
   function html(){
     const who=g=>g&&g.from_name?E(g.from_name):"",wrap=h=>'<div class="lc171-page"><section class="panel pad lc171-card">'+h+"</section></div>";
-    if(DONE){const p=what(DONE.plan),f=who(DONE);return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>Your "+p+" of Pro has started</h2><p>It runs until <b>"+E(day(DONE.until))+"</b> and stops by itself. No card, nothing renews."+(DONE.later?" You already had Pro, so this "+p+" comes after the time you had.</p><p>Is your Pro a subscription? Stop it under <a href=\"#account\">Account</a>, so you do not pay while your gift runs.":"")+"</p>"
+    if(DONE){const p=what(DONE.plan),f=who(DONE);return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>"+(LF(DONE)?"You have lifetime access to Pro":"Your "+p+" of Pro has started")+"</h2><p>"+(LF(DONE)?"Every course, for as long as Lanckriet Chess exists. No card, nothing renews. Do you still have a monthly plan? Stop it under <a href=\"#account\">Account</a>, or it keeps renewing.":"It runs until <b>"+E(day(DONE.until))+"</b> and stops by itself. No card, nothing renews.")+(DONE.later&&!LF(DONE)?" You already had Pro, so this "+p+" comes after the time you had.</p><p>Is your Pro a subscription? Stop it under <a href=\"#account\">Account</a>, so you do not pay while your gift runs.":"")+"</p>"
       +(DONE.can_thank&&!THX?'<form class="lc171-thx" data-lc171-thx><label class="field"><span class="field-label">Say thank you'+(f?" to "+f:"")+'</span><textarea class="input" name="t" rows="2" maxlength="600" placeholder="Thank you! See you on the board."></textarea></label><button type="submit" class="btn btn-ghost">Send it</button></form>':THX?'<p class="lc171-ok">'+ic("check")+" "+E(THX)+"</p>":"")+next(p))}
     if(!G)return wrap('<p class="muted">Looking for your gift…</p>');
     const type='<form class="lc171-code" data-lc171-code><label class="field"><span class="field-label">The code on your card</span><input class="input" name="c" maxlength="16" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKMN"></label><button type="submit" class="btn btn-primary">Open my gift</button></form>';
     const err=ERR?'<p class="lc171-err" role="alert">'+E(ERR)+"</p>":"";
     if(G.ok&&G.state==="ready"){const p=what(G.plan),f=who(G);
-      return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>"+(f?f+" gave you":"You got")+" a "+p+" of Pro</h2>"+(G.note?'<p class="lc171-note">'+E(G.note)+"</p>":"")
-        +(sess()?"<p>It starts on the account <b>"+E(mail())+"</b>, right when you tap.</p>"+err+'<button type="button" class="btn btn-primary lc171-go" data-lc171-start'+(BUSY?" disabled":"")+">"+(BUSY?"One moment…":"Start my "+p+" now")+'</button><button type="button" class="btn btn-ghost btn-sm" data-lc171-other>Use another account</button>'
-          :"<p>One step left: sign in, so your gift has a home. Your "+p+" starts right after.</p>"+err+'<button type="button" class="btn btn-primary lc171-go" data-lc171-start>'+ic("user")+" Sign in and start</button>")
+      return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>"+(f?f+" gave you":"You got")+(LF(G)?" lifetime access to Pro":" a "+p+" of Pro")+"</h2>"+(G.note?'<p class="lc171-note">'+E(G.note)+"</p>":"")
+        +(sess()?"<p>It starts on the account <b>"+E(mail())+"</b>, right when you tap.</p>"+err+'<button type="button" class="btn btn-primary lc171-go" data-lc171-start'+(BUSY?" disabled":"")+">"+(BUSY?"One moment…":LF(G)?"Start now":"Start my "+p+" now")+'</button><button type="button" class="btn btn-ghost btn-sm" data-lc171-other>Use another account</button>'
+          :"<p>One step left: sign in, so your gift has a home. "+(LF(G)?"It starts right after.":"Your "+p+" starts right after.")+"</p>"+err+'<button type="button" class="btn btn-primary lc171-go" data-lc171-start>'+ic("user")+" Sign in and start</button>")
         +'<p class="small muted">No card, nothing renews. Not today? The gift waits for you.</p>')}
-    if(G.ok&&G.state==="mine")return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>This gift is yours</h2><p>You have Pro until <b>"+E(day(G.until))+"</b>. It stops by itself.</p>"+next());
+    if(G.ok&&G.state==="mine")return wrap('<span class="lc171-ic">'+ic("gift")+"</span><h2>This gift is yours</h2><p>"+(LF(G)?"You have lifetime access to Pro.":"You have Pro until <b>"+E(day(G.until))+"</b>. It stops by itself.")+"</p>"+next());
     if(G.ok&&G.state==="opened")return wrap("<h2>This gift was opened already</h2><p>Was that you? Then sign in with the same account.</p>"+(sess()?"":'<button type="button" class="btn btn-primary" data-lc171-start>'+ic("user")+" Sign in</button>")+"<h3>Another card?</h3>"+type);
     if(G.ok&&G.state==="gone")return wrap("<h2>This card does not work any more</h2><p>Ask the person who gave it to you.</p>"+type);
     if(G.error==="network")return wrap('<h2>No connection</h2><p>Your gift is safe. Try again in a moment.</p><button type="button" class="btn btn-primary" data-lc171-again>Try again</button>');
@@ -80,24 +80,24 @@ const LC171=(()=>{
 
   /* ---------- giving ---------- */
   let MINE=null,MAT=0,MP=null;
-  const state=g=>g.status==="opened"?"Opened. Runs until "+day(g.until):g.status==="refunded"?"Money back":g.seen?"Looked at, not started yet":"Still wrapped";
+  const state=g=>g.status==="opened"?(LF(g)?"Opened":"Opened. Runs until "+day(g.until)):g.status==="refunded"?"Money back":g.seen?"Looked at, not started yet":"Still wrapped";
   async function mine(){
     const v=Q("#view");if(route()!=="account"||!v||!sess())return;if(!MINE||Date.now()-MAT>3e5){if(!MP)MP=rpc("lc171_mine",{}).then(r=>{MAT=Date.now();MINE=r&&r.gifts||[];MP=null});await MP}
     if(route()!=="account"||Q("[data-lc171-mine]",v)||!MINE.length)return;
     const d=D.createElement("section");d.className="panel pad";d.setAttribute("data-lc171-mine","");d.style.margin="14px 0";
-    d.innerHTML="<h2>"+ic("gift")+' Gifts you gave</h2><div class="lc171-list">'+MINE.map(g=>'<a href="/gift?k='+E(g.key)+'"><b>'+E(g.to_name||"Your friend")+" · 1 "+what(g.plan)+"</b><small>"+E(state(g))+"</small></a>").join("")+'</div><a class="btn btn-ghost btn-sm" href="/gift">Give another one</a>';
+    d.innerHTML="<h2>"+ic("gift")+' Gifts you gave</h2><div class="lc171-list">'+MINE.map(g=>'<a href="/gift?k='+E(g.key)+'"><b>'+E(g.to_name||"Your friend")+" · "+name1(g.plan)+"</b><small>"+E(state(g))+"</small></a>").join("")+'</div><a class="btn btn-ghost btn-sm" href="/gift">Give another one</a>';
     const m=Q("[data-lc155-mcard]",v);if(m)m.after(d);else v.appendChild(d);
   }
 
   /* ---------- the owner ---------- */
   let A=null;
-  const dmText=()=>"Still looking for a gift for a chess player? 🎁\n\nYou can give my Pro now: a month or a whole year. You pay once and you get a card with a secret link, ready within a minute. You can send it or print it.\n\nThey unwrap it when you want, and only then their time starts. Nothing renews, not for you and not for them. Not happy in the first 14 days? You get all your money back.\n\n👉 "+PROD+"/gift";
+  const dmText=()=>"Still looking for a gift for a chess player? 🎁\n\nYou can give my Pro now: a month, or everything for good. You pay once and you get a card with a secret link, ready within a minute. You can send it or print it.\n\nThey unwrap it when you want, and only then it starts. Nothing renews, not for you and not for them. Not happy in the first 14 days? You get all your money back.\n\n👉 "+PROD+"/gift";
   function hubHTML(){const l=PROD+"/gift",cp=(v,t)=>'<button type="button" class="btn btn-primary btn-sm" data-lc155-copy="'+E(v)+'">'+ic("copy")+" "+t+"</button>";
     return'<div data-lc171-hub><h4>Pro as a gift</h4><div class="lc155-l"><div><b>Give Pro to somebody else</b> <em class="lc155-b is-ok">Live</em><input readonly aria-label="Gift link" value="'+l+'"></div><span class="btn-row">'+cp(l,"Copy")+'</span></div>'
     +'<details class="lc122-det"><summary class="small">'+ic("comment")+' DM or story text: Pro as a gift</summary><textarea readonly rows="10" class="lc155-dm" aria-label="Gift message">'+E(dmText())+"</textarea>"+cp(dmText(),"Copy message")+'</details><div data-lc171-admin>'+adminHTML()+"</div></div>"}
   function adminHTML(){
     if(!A)return'<button type="button" class="btn btn-ghost btn-sm" data-lc171-load>'+ic("gift")+" See the gifts</button>";if(!A.ok)return'<p class="small muted">The list did not load.</p>';
-    return'<p class="small">'+(A.paid?"<b>"+A.paid+"</b> gift"+(A.paid===1?"":"s")+" paid ("+E(eur(+A.cents||0))+"), <b>"+A.opened+"</b> opened":"No gifts yet.")+(A.refunded?", "+A.refunded+" refunded":"")+"</p>"+((A.rows||[]).length?'<div class="lc171-list">'+A.rows.map(g=>"<div><b>"+E(g.from_name||g.from_email)+" → "+E(g.to_name||g.to_email||"?")+" · 1 "+what(g.plan)+" · "+E(eur(+g.cents))+"</b><small>"+E(state(g))+(g.opened_email?" · "+E(g.opened_email):"")+"</small></div>").join("")+"</div>":"");
+    return'<p class="small">'+(A.paid?"<b>"+A.paid+"</b> gift"+(A.paid===1?"":"s")+" paid ("+E(eur(+A.cents||0))+"), <b>"+A.opened+"</b> opened":"No gifts yet.")+(A.refunded?", "+A.refunded+" refunded":"")+"</p>"+((A.rows||[]).length?'<div class="lc171-list">'+A.rows.map(g=>"<div><b>"+E(g.from_name||g.from_email)+" → "+E(g.to_name||g.to_email||"?")+" · "+name1(g.plan)+" · "+E(eur(+g.cents))+"</b><small>"+E(state(g))+(g.opened_email?" · "+E(g.opened_email):"")+"</small></div>").join("")+"</div>":"");
   }
 
   /* ---------- glue ---------- */

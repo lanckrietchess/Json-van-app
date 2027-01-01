@@ -244,7 +244,7 @@ const LC72=(()=>{
     if(m.owner)return paintInbox(host,quiet);
     const r=await rpc("lc72_chat_get",{});const d=r.data||{};
     const head='<header class="lc72-ch"><span class="lc69-face">'+face(["calm","neutral"],48)+'</span><div><h1>Coach Kyenzo</h1><p class="small muted">'+(m.title?'<span class="lc72-mine is-'+m.code+'">'+esc(m.title)+"</span> ":"")+"Direct messages with Kyenzo. He reads every message himself.</p></div></header>";
-    if(!d.allowed){host.innerHTML=head+'<div class="panel pad lc72-up"><h2>Talk to Kyenzo directly</h2><p>The coach chat opens with Pro, VIP, the 7-day trial or any book or course from the Books Vault. Ask about your games, your Working Points or your plan.</p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc72="trial">Start the 7-day trial</button><a class="btn btn-primary" href="#upgrades">See Pro and VIP</a><a class="btn btn-ghost" href="#books">Books Vault</a></div><p class="small muted">The trial: €0 today, then €39 a month until you cancel.</p></div>';return}
+    if(!d.allowed){host.innerHTML=head+'<div class="panel pad lc72-up"><h2>Talk to Kyenzo directly</h2><p>The coach chat opens with Pro, VIP, the free trial or any book or course from the Books Vault. Ask about your games, your Working Points or your plan.</p><div class="btn-row"><button type="button" class="btn btn-gold" data-lc72="trial">Start my 14 free days</button><a class="btn btn-primary" href="#upgrades">See Pro and VIP</a><a class="btn btn-ghost" href="#books">Books Vault</a></div><p class="small muted">The trial: €0 today, then €39 a month until you cancel.</p></div>';return}
     const msgs=d.msgs||[],list=Q(".lc72-msgs",host),atBottom=!list||list.scrollTop+list.clientHeight>=list.scrollHeight-40,draft=Q("[data-lc72-draft]",host);const keep=draft?draft.value:"";
     if(quiet&&list&&list.getAttribute("data-n")==String(msgs.length))return;
     host.innerHTML=head+(typeof LC135!=="undefined"?LC135.chatTop():"")+'<div class="lc72-msgs" data-n="'+msgs.length+'">'+(msgs.length?msgs.map(x=>bubble(x,!x.owner)).join(""):'<p class="muted small">No messages yet. Say hi and tell Kyenzo what you want to improve.</p>')+"</div>"
@@ -272,7 +272,7 @@ const LC72=(()=>{
   }
   async function paintAuto(host){
     const r=await rpc("lc72_auto_get",{}),d=r.data||{},m=await me();
-    const L={welcome:"Welcome: the first time a member is signed in",trial:"After the 7-day trial starts",pro:"After Pro starts",vip:"After VIP starts",buyer:"After a book or course purchase",
+    const L={welcome:"Welcome: the first time a member is signed in",trial:"After the free trial starts",pro:"After Pro starts",vip:"After VIP starts",buyer:"After a book or course purchase",
       inv_hello:"Personal link: after sign-in, with the card of their biggest blunder ({move}, {mistake})",inv_fixed:"They found the better move ({tendency})",schedule:"They made their training schedule ({schedule})",
       day2:"Day 2: a mistake from their latest game ({move}, {mistake}, with its card)",day3:"Day 3: check-in on the schedule ({schedule})",day7:"Day 7: one month of Pro, with their own progress ({progress}); not for members",
       elo50:"+50 Elo ({gain}, {start}, {now}, {upsell})",challenge:"A finished challenge ({challenge}, {upsell})"};

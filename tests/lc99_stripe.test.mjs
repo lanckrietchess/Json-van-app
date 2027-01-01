@@ -61,7 +61,7 @@ S.consentThrows = false;
 
 // ---------- the trial records the waiver ----------
 fresh(); seen.length = 0; j = await call('trial', { token: TOK, plan: 'monthly', consent: true, consent_v: 'w1-2026-11-22', consent_text: 'I want Pro to start right away. €0 today, then the plan I picked from day 8 until I cancel. Because Pro starts at once, I give up my 14-day right of withdrawal.' }); f = forms.pop();
-t('trial with consent: subscription with the trial, the waiver in metadata and on the invoices', j.ok === true && f.get('mode') === 'subscription' && f.get('subscription_data[trial_period_days]') === '7'
+t('trial with consent: subscription with the trial, the waiver in metadata and on the invoices', j.ok === true && f.get('mode') === 'subscription' && f.get('subscription_data[trial_period_days]') === '14'
   && f.get('subscription_data[metadata][withdrawal_waiver]') === 'w1-2026-11-22' && /Withdraw within 14 days/.test(f.get('subscription_data[description]') || ''));
 t('trial: the waiver is stored with the session (flow trial)', ran(/_lc99_consent\(/).some(([, a]) => a[1] === 'trial' && a[4] === 'cs_test_year1234567'));
 fresh(); seen.length = 0; j = await call('trial', { token: TOK, plan: 'monthly' }); f = forms.pop();

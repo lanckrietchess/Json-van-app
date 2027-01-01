@@ -49,7 +49,7 @@ const LC90=(()=>{
     subtitle:"From today your account goes back to 1 token a day.",
     body:"For 7 days you trained with 3 tokens a day. Keep that pace: lock in the {rate_name} rate while it is open. A year costs {yearly} now and {yearly_old} after the first 300 members, and your rate stays the same for as long as your subscription stays active.",
     badge:"First 100 members only · {left} places left",
-    use_live:true,price_yearly:"€199.50",price_yearly_old:"€399",price_month_equiv:"€16.63",price_monthly:"€39",discount_pct:50,trial_days:7,
+    use_live:true,price_yearly:"€199.50",price_yearly_old:"€399",price_month_equiv:"€16.63",price_monthly:"€39",discount_pct:50,trial_days:14,
     stripe_price_yearly:"",stripe_price_monthly:"",
     pro_name:"Pro · {rate_name}",pro_tag:"Everything unlocked, every day",
     features:[{t:"10 tokens a day instead of 1 (more than the 3 of your intro week)",on:true},{t:"Every level unlocked: the Intermediate, Advanced and Master openings and courses",on:true},

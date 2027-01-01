@@ -1,0 +1,20 @@
+/* LC205 (9.140.0): ask somebody to buy it, remind me, and what the owner sees. Pure parts of lc205.js. node tests/lc205_unit.test.js */
+const fs = require('fs'), path = require('path'); const src = fs.readFileSync(path.join(__dirname, '..', 'lc205.js'), 'utf8');
+let pass = 0, fail = 0; const t = (n, c, x) => { if (c) { pass++; console.log('  ok  ' + n); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' ' + JSON.stringify(x).slice(0, 300))); } };
+const P = { on: true }, LC205 = new Function('window', 'localStorage', 'LC204', 'LC155', 'LC26', src + ';return LC205')({}, { getItem: () => null, setItem() {} }, { on: () => P.on, offer: () => ({ full_cents: 20000 }) }, { state: () => ({ offer: { why: 'ok', first_cents: 999 } }) }, { sync: { session: () => null } }), _t = LC205._t;
+const at = s => _t.dm(_t.nextFirst(Date.parse(s)));
+t('the first of the next month, in Brussels', at('2027-01-01T10:00:00Z') === '1 February' && at('2027-01-31T23:30:00Z') === '1 March' && at('2026-12-31T22:30:00Z') === '1 January' && at('2026-12-31T23:30:00Z') === '1 February', [at('2027-01-31T23:30:00Z'), at('2026-12-31T23:30:00Z')]);
+t('the message with the link is theirs to send: one link, no price, no chess words needed', (x => /Would you give it to me\?/.test(x) && (x.match(/https:/g) || []).length === 1 && !/€/.test(x))(_t.askText('https://lanckrietchess.com/for/ABC')));
+t('both wishes with today\'s price, lifetime first', /value="life" checked/.test(_t.askForm()) && /€200/.test(_t.askForm()) && /€9\.99/.test(_t.askForm())); P.on = false; t('lifetime is not for sale: no choice to make', !/type="radio"/.test(_t.askForm())); P.on = true;
+t('what somebody types is never code', !/<img/.test(_t.askForm({ name: '<img src=x>', note: '<img src=x>' })) && !/<img/.test(_t.learnedHTML([{ text: '<img src=x>', who: '<img src=x>' }])));
+t('a day they pick is tomorrow at the earliest and at most half a year away', (m => m && (Date.parse(m[2]) - Date.parse(m[1])) / 864e5 === 189)(/min="([\d-]+)" max="([\d-]+)"/.exec(_t.remindForm('pro'))));
+t('a mail only when they want it', /One mail, nothing else/.test(_t.remindDone({ at: '2027-02-01', mail: true, email: false }, 'pro')) && !/type="email"/.test(_t.remindDone({ at: '2027-02-01', mail: false, email: false }, 'pro')) && /one mail that day/.test(_t.remindDone({ at: '2027-02-01', mail: true, email: true }, 'pro')));
+const L = _t.learnedHTML([{ text: 'Look first', who: 'Priya', ok: true, score: 8 }, { text: 'Slower', who: 'Tom', ok: false, score: 4 }]);
+t('a sentence may only be shown when they said so', (L.match(/You may show it/g) || []).length === 1 && (L.match(/Not to show/g) || []).length === 1 && /1 of them may be shown, without the name/.test(L) && /gave an 8/.test(L), L);
+t('nothing to show: no empty boxes', _t.learnedHTML([]) === '' && _t.remindList([]) === '' && LC205.ownerHTML({ ok: false }) === '');
+t('his hello: a button to film it, or the video with a way to hide it', /Choose or film a video/.test(_t.helloHTML({})) && !/<video/.test(_t.helloHTML({})) && /<video/.test(_t.helloHTML({ hello_video: 'https://x/y.mp4' })) && /Hide it for now/.test(_t.helloHTML({ hello_video: 'https://x/y.mp4' })) && /Show it again/.test(_t.helloHTML({ hello_video: 'https://x/y.mp4', hello_on: false })));
+/* the chat page says the same things */
+const Y = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'learn', 'start.json'), 'utf8')), F = k => (o => { let r; (function w(v) { if (v && typeof v === 'object') { if (k in v && r === undefined) r = v[k]; Object.values(v).forEach(w); } })(o); return r; })(Y);
+t('the question after the lesson has a yes, a no and words for both', (x => x && x.yes && x.no && /next game/.test(x.y) && /I read it myself/.test(x.n) && /without my name/.test(x.ok))(F('took')));
+t('the two ways to pay have their price in the button', (x => /\{life\}/.test(x.life) && /\{first\}/.test(x.month) && /How do you want to do this\?/.test(x.ways[1]))(F('ask')));
+console.log('lc205_unit: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

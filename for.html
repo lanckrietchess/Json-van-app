@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Somebody asked you for a gift · Lanckriet Chess</title>
+<meta name="description" content="Somebody who plays chess wants to get better and asked you to help. You pay once, and they get the training.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lanckriet Chess">
+<meta property="og:title" content="Would you give me this?">
+<meta property="og:description" content="I want to get better at chess. This is the training I would love to have.">
+<meta property="og:image" content="https://lanckrietchess.com/assets/og/for.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="referrer" content="same-origin">
+<meta name="theme-color" content="#0f172a">
+<meta name="lc-sb-url" content="https://wllljllajadiwjdsageu.supabase.co">
+<meta name="lc-sb-key" content="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbGxqbGxhamFkaXdqZHNhZ2V1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4ODAyOTUsImV4cCI6MjEwNjQ1NjI5NX0.dTLGb1e9zr74vYvGX6hypkrtSPMHZK7Necu2GIBJcOo">
+<link rel="icon" href="/icons/icon-192.png?v=9.110.0" sizes="192x192">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:#38bdf8}button,input,textarea{font:inherit}
+.w{max-width:1040px;margin:0 auto;padding:0 18px}
+header{border-bottom:1px solid #1e293b}header .w{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
+header a{display:inline-flex;align-items:center;min-height:44px}
+.brand{font-weight:800;color:#e2e8f0;text-decoration:none}.brand span{color:#38bdf8;margin-left:.3em}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:500;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,7.4vw,52px)}h2{font-size:27px}h3{margin:0 0 4px;font-size:17px}
+.lead{color:#cbd5e1;font-size:18px;margin:14px 0 0;max-width:36em}
+.two{display:grid;gap:26px;padding:28px 0 34px;align-items:start}
+.two>*{min-width:0}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:48px;padding-top:44px}.side{position:sticky;top:24px}}
+.pic{margin:22px 0 0}.pic canvas{display:block;width:100%;max-width:min(340px,64vw);height:auto;margin:0 auto;border-radius:18px;box-shadow:0 22px 60px rgba(2,6,23,.65)}
+.panel{background:#1e293b;border:1px solid #334155;border-radius:18px;padding:18px}
+form{display:grid;gap:16px}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend,.lb{font-weight:600;font-size:15px;padding:0;margin:0 0 7px;display:block}
+.opt{display:grid;gap:10px}
+.opt label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:#0f172a;border:2px solid #334155;border-radius:14px;padding:13px 14px;cursor:pointer}
+.opt input{width:20px;height:20px;margin:0;accent-color:#38bdf8}
+.opt b{font-size:17px}.opt .pr{font-size:22px;font-weight:800;color:#38bdf8;white-space:nowrap}.opt small{grid-column:2/-1;color:#94a3b8;font-size:14px;line-height:1.35}
+.opt label:has(input:checked){border-color:#38bdf8;background:#0b2234}
+.in{width:100%;color:#e2e8f0;background:#0f172a;border:1px solid #475569;border-radius:12px;padding:12px;font-size:16px}
+.in:focus-visible,.btn:focus-visible,summary:focus-visible,a:focus-visible,.chip:focus-visible,.opt label:focus-within{outline:3px solid #7dd3fc;outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{color:#94a3b8;font-size:14px;margin:6px 0 0;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.chip{border:1px solid #475569;background:none;color:#cbd5e1;border-radius:99px;padding:0 14px;min-height:40px;cursor:pointer;font-size:14px}
+details{border-top:1px solid #334155;padding-top:4px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";margin-left:auto;font-size:22px;color:#38bdf8;font-weight:400}details[open]>summary::after{content:"–"}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:12px;padding:0 20px;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;background:#38bdf8;color:#0f172a}
+.btn[disabled]{opacity:.55;cursor:default}.btn.big{width:100%;min-height:56px;font-size:18px}.btn.gh{background:none;border:1px solid #475569;color:#e2e8f0}
+.safe{font-size:14px;color:#cbd5e1;margin:0;line-height:1.45}
+.msg{margin:0;font-weight:600}.msg:empty{display:none}.bad{color:#fca5a5}.ok{color:#86efac}
+section.b{padding:38px 0;border-top:1px solid #1e293b}section.b>h2{margin-bottom:14px}section.b p{max-width:36em;color:#cbd5e1;margin:0 0 14px}
+.inside{display:grid;gap:12px;margin:0;padding:0;list-style:none}.inside li{padding-left:30px;position:relative}.inside li::before{content:"♞";position:absolute;left:0;top:-2px;color:#38bdf8;font-size:20px}
+.faq details{border-top:1px solid #334155}.faq p{margin:0 0 14px;color:#cbd5e1}
+footer{border-top:1px solid #1e293b;padding:14px 0 calc(18px + env(safe-area-inset-bottom));color:#94a3b8;font-size:14px}footer a{color:#cbd5e1;display:inline-flex;min-height:44px;align-items:center;margin-right:16px}
+blockquote{margin:22px 0 0;padding:0 0 0 18px;border-left:3px solid #38bdf8;font:italic 400 24px/1.38 Newsreader,Georgia,serif;overflow-wrap:anywhere;max-width:22em}blockquote cite{display:block;margin-top:8px;font:400 15px/1.4 "Schibsted Grotesk",system-ui,sans-serif;color:#94a3b8}
+.opt em{grid-column:2/-1;justify-self:start;font-style:normal;font-weight:600;font-size:14px;color:#0f172a;background:#7dd3fc;border-radius:99px;padding:2px 11px;margin-top:4px}
+.me{display:grid;grid-template-columns:84px minmax(0,1fr);gap:18px;align-items:center}.me img{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#1e293b}.me p{margin:0}
+figure{margin:0 0 14px;max-width:560px}figure svg{display:block;width:100%;height:auto}figcaption{color:#94a3b8;font-size:14px;margin-top:8px}
+#wait{min-height:60vh;padding:60px 0}.solo{min-height:60vh;padding:48px 0;display:grid;gap:16px;align-content:start;justify-items:start;max-width:34em}.solo p{margin:0;color:#cbd5e1}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="/">Lanckriet<span>Chess</span></a></div></header>
+<main class="w">
+<div id="wait" role="status">One moment…</div>
+<div id="solo" class="solo" hidden></div>
+<div id="page" hidden>
+<div class="two">
+<div>
+<h1><span data-n></span> wants to get good at chess</h1>
+<p class="lead">And asked if you want to help. You pay once, <span data-n></span> gets the whole training, and I tell you when it is opened.</p>
+<blockquote id="q" hidden><span id="qt"></span><cite><span data-n></span></cite></blockquote>
+</div>
+<form class="panel" id="f" novalidate>
+<p class="msg" id="back" hidden>Nothing was charged. You can still give it.</p>
+<fieldset><legend>What do you give?</legend><div class="opt" id="o"></div></fieldset>
+<label><span class="lb">Your name</span><input class="in" name="from_name" maxlength="40" autocomplete="given-name" placeholder="So they know who it is from"></label>
+<label><span class="lb">Your e-mail address</span><input class="in" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="130" required><span class="hint">For the receipt. No advertising.</span></label>
+<details><summary>Add a few words</summary><label><textarea class="in" name="note" rows="3" maxlength="300" aria-label="Your message"></textarea><span class="hint">They read it when they open the gift.</span></label></details>
+<p class="msg bad" id="err" role="alert"></p>
+<button class="btn big" type="submit" id="go" disabled>Loading the price…</button>
+<p class="safe"><b>One payment, nothing renews.</b> In the first 14 days you can get all your money back. Stripe handles the payment: I never see your card. <a href="/terms.html">Terms</a></p>
+</form>
+</div>
+<section class="b"><h2>What is it?</h2>
+<p>Most people who play chess play one game after the other and keep making the same mistakes. This app reads the games <span data-n></span> plays online, shows which move cost the most, and makes a training for exactly that.</p>
+<ul class="inside"><li>A training schedule made from their own games, about an hour a week</li><li>Every course I have: how to start a game, what to do in the middle, and how to finish it</li><li>Real explanations after every game, in plain words</li><li>I answer their questions myself</li></ul></section>
+<section class="b"><h2>Does it work?</h2>
+<p>Everybody who plays chess online has a number. When you win it goes up, when you lose it goes down. This is the number of my best friend Mathijs, in the two months after I taught him my system.</p>
+<figure><svg viewBox="0 0 320 128" role="img" aria-label="Rating of Mathijs on Chess.com: from 525 on 14 September to 1175 on 10 November 2024"><path d="M0 100H320M0 62H320M0 24H320" stroke="#334155" stroke-width="1"/><path d="M2 105.1 L7.5 98.2 L13.1 101 L24.2 100.1 L35.3 97.5 L40.8 95.7 L46.4 94.7 L68.5 92.9 L79.6 91 L85.2 89.9 L90.7 87.2 L96.2 85.6 L101.8 83.5 L107.3 82.7 L112.9 80.8 L118.4 78.7 L124 73.4 L129.5 72.5 L135.1 73.3 L140.6 71.3 L146.1 70.4 L151.7 67.5 L157.2 68.3 L162.8 67.4 L168.3 62.7 L173.9 58.7 L179.4 50.6 L184.9 52.5 L190.5 55.3 L196 55.3 L201.6 57.1 L207.1 56.9 L212.7 56.7 L218.2 44.8 L223.8 44.9 L229.3 40.3 L234.8 46.7 L240.4 47.2 L245.9 45.1 L251.5 46.2 L262.6 43.4 L268.1 47 L273.6 44.2 L279.2 43.2 L284.7 43.1 L290.3 43.1 L295.8 44 L301.4 41 L306.9 39.1 L312.5 35.1 L318 30.9V112H2.0Z" fill="rgba(56,189,248,.12)"/><path d="M2 105.1 L7.5 98.2 L13.1 101 L24.2 100.1 L35.3 97.5 L40.8 95.7 L46.4 94.7 L68.5 92.9 L79.6 91 L85.2 89.9 L90.7 87.2 L96.2 85.6 L101.8 83.5 L107.3 82.7 L112.9 80.8 L118.4 78.7 L124 73.4 L129.5 72.5 L135.1 73.3 L140.6 71.3 L146.1 70.4 L151.7 67.5 L157.2 68.3 L162.8 67.4 L168.3 62.7 L173.9 58.7 L179.4 50.6 L184.9 52.5 L190.5 55.3 L196 55.3 L201.6 57.1 L207.1 56.9 L212.7 56.7 L218.2 44.8 L223.8 44.9 L229.3 40.3 L234.8 46.7 L240.4 47.2 L245.9 45.1 L251.5 46.2 L262.6 43.4 L268.1 47 L273.6 44.2 L279.2 43.2 L284.7 43.1 L290.3 43.1 L295.8 44 L301.4 41 L306.9 39.1 L312.5 35.1 L318 30.9" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g font-family="Newsreader,Georgia,serif" font-size="19" fill="#fff"><text x="2" y="96.1">525</text><text x="318" y="22.9" text-anchor="end">1175</text></g><g font-family="system-ui,sans-serif" font-size="10" fill="#94a3b8"><text x="2" y="125">14 Sep 2024</text><text x="318" y="125" text-anchor="end">10 Nov 2024</text></g></svg><figcaption>403 games on Chess.com in two months. Results differ per person.</figcaption></figure>
+<p>I did it too: from 304 to 2105, in 2 years and 10 months.</p></section>
+<section class="b"><h2>Who do you pay?</h2><div class="me"><img src="/assets/images/coach/small/happy/10.webp" alt="Kyenzo Lanckriet" width="84" height="84" loading="lazy"><p>Me: Kyenzo Lanckriet, chess coach and student from Belgium. I built this training, and a question comes to me, not to a help desk. <a href="mailto:lanckrietchess@gmail.com">lanckrietchess@gmail.com</a></p></div></section>
+<section class="b faq"><h2>Good to know</h2>
+<details><summary>I know nothing about chess. What do I pick?</summary><p>What they asked for. Not sure they will stick with it? Then give the month: everything is open for a month, and it stops by itself.</p></details>
+<details id="lq"><summary>What does lifetime mean?</summary><p>You pay once and the training is theirs for as long as Lanckriet Chess exists, with everything I add to it. Separate courses I may sell later are not part of it. If I ever had to stop the app, the access stops with it.</p></details>
+<details><summary>What happens after I pay?</summary><p>They get a message in the app right away, with your name on it, and they open it themselves. You get a page with a gift card too, in case you want to give it in person. Their time starts when they open it.</p></details>
+<details><summary>Is it a subscription?</summary><p>No. You pay once. Nothing renews, not for you and not for them.</p></details>
+<details><summary>Can I get my money back?</summary><p>Yes. In the first 14 days you get everything back, also when they opened it. <a href="/app.html#withdraw">Ask it here</a> or send me a mail.</p></details>
+<details><summary>Is it for a young child?</summary><p>For children who still have to learn the rules there is a separate page, with its own lessons and a corner for parents: <a href="/kids">Kids</a>.</p></details></section>
+</div>
+</main>
+<footer><div class="w"><a href="/gift">Give it as a surprise</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/app.html#withdraw">Money back</a></div></footer>
+<script>
+/* LC205 (9.140.0, asked by Kyenzo on 1 Jan 2027: "koop mij dit cadeau ... maak dan een mooie betaalpagina voor niet-schakers"): /for/<code>. Somebody asked for this in the app
+   (lc205_wish_make) and sent the link to a parent, a partner or a friend. The page only knows a first name, a wish and a message. The payment is the gift of LC171 (the `gift` route
+   of the stripe function decides the price), with the code of the wish in it: then the gift goes straight to who asked. */
+(function(){"use strict";
+var $=function(i){return document.getElementById(i)},meta=function(n){return document.querySelector('meta[name="'+n+'"]').content},U=meta("lc-sb-url"),A=meta("lc-sb-key"),P=new URLSearchParams(location.search);
+var code=((location.pathname.match(/\/for\/([^/]+)/)||[])[1]||P.get("c")||"").replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,12);
+var rd=function(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},wr=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+var dev=rd("lc-hub-device");if(!/^[A-Za-z0-9_-]{8,64}$/.test(dev||"")){dev="d-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),function(b){return(b<36?"0":"")+b.toString(36)}).join("").slice(0,20);wr("lc-hub-device",dev)}
+var eur=function(c){return"€"+(c%100?(c/100).toFixed(2):c/100)},f=$("f"),W=null,L=[];
+function post(u,b,h){return fetch(u,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},h||{}),body:JSON.stringify(b)}).then(function(r){return r.json()}).catch(function(){return null})}
+function wish(){return post(U+"/rest/v1/rpc/lc205_wish",{p_code:code,p_device:dev},{apikey:A,Authorization:"Bearer "+A})}
+function pay(path,b){return post(U+"/functions/v1/stripe/"+path,Object.assign({token:""},b||{}))}
+function solo(h,t,a){$("wait").hidden=true;$("page").hidden=true;var s=$("solo");s.hidden=false;s.textContent="";var x=document.createElement("h1");x.textContent=h;var p=document.createElement("p");p.textContent=t;s.append(x,p);(a||[]).forEach(function(z){var b=document.createElement("a");b.className="btn"+(z[2]?" gh":"");b.href=z[1];b.textContent=z[0];s.appendChild(b)})}
+var S={life:["Lifetime access","The whole training, for as long as the app exists."],year:["One year","Everything open for a whole year. It stops by itself."],month:["One month","Everything open for a month. It stops by itself."]};
+function opts(q){var A2=[];if(+q.life_cents>0){A2.push(["life",+q.life_cents]);S.life[1]="The whole training, for as long as the app exists."+(+q.life_next>+q.life_cents?" Later it costs "+eur(+q.life_next)+".":"")}else if(+q.amount>0)A2.push(["year",+q.amount]);if(+q.month_cents>0)A2.push(["month",+q.month_cents]);
+  var w=W.plan==="month"?"month":A2[0]&&A2[0][0];A2.sort(function(a,b){return(b[0]===w)-(a[0]===w)});L=A2;var o=$("o");o.textContent="";
+  A2.forEach(function(x){var l=document.createElement("label"),i=document.createElement("input"),b=document.createElement("b"),p=document.createElement("span"),m=document.createElement("small"),e=document.createElement("small");i.type="radio";i.name="plan";i.value=x[0];i.checked=x[0]===w;b.textContent=S[x[0]][0];p.className="pr";p.textContent=eur(x[1]);e.textContent=S[x[0]][1];m.setAttribute("data-eur",x[1]);l.append(i,b,p);if(x[0]===w){var t=document.createElement("em");t.textContent="What "+W.name+" asked for";l.appendChild(t)}l.append(e,m);o.appendChild(l)});
+  $("lq").hidden=!(+q.life_cents>0);if(window.LCMoney)LCMoney.paint();label()}
+function cents(){var p=f.elements.plan&&f.elements.plan.value,x=L.filter(function(z){return z[0]===p})[0];return x?x[1]:0}
+function label(){var c=cents();$("go").disabled=!c;$("go").textContent=c?"Give it to "+W.name+" for "+eur(c):"Loading the price…"}
+function quote(n){pay("gift_quote").then(function(q){if(q&&q.ok&&(+q.life_cents>0||+q.amount>0))return opts(q);if(n<3)return setTimeout(function(){quote(n+1)},1500*(n+1));$("go").textContent="The price did not load";$("err").textContent="Check your connection and load this page again. Nothing was charged."})}
+function show(w){W=w;if(w.given)return solo("Somebody gave it already",w.name+" has it. Thank you for looking.",[["Give something to somebody else","/gift",1]]);
+  document.title=w.name+" asked you for a gift · Lanckriet Chess";[].forEach.call(document.querySelectorAll("[data-n]"),function(e){e.textContent=w.name});if(w.note){$("qt").textContent="“"+w.note+"”";$("q").hidden=false}
+  if(P.get("cancel"))$("back").hidden=false;$("wait").hidden=true;$("page").hidden=false;
+  f.addEventListener("change",label);f.addEventListener("submit",function(e){e.preventDefault();var er=$("err"),v=f.elements,m=v.email.value.trim();er.textContent="";
+    if(!/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,24}$/.test(m)){er.textContent="Fill in your e-mail address: the receipt goes there.";v.email.focus();return}
+    var b=$("go"),c=cents();if(!c)return;b.disabled=true;b.textContent="Opening the payment…";
+    pay("gift",{plan:v.plan.value,cents:c,wish:code,email:m,from_name:v.from_name.value.trim(),to_name:W.name,note:v.note.value.trim()}).then(function(r){
+      if(r&&r.ok&&/^https:\/\/checkout\.stripe\.com\//.test(r.url||"")){location.href=r.url;return}
+      er.textContent={changed:"The price just changed. Look at the new price and tap again.",bad_email:"Check your e-mail address.",slow_down:"Too many tries. Wait a minute and tap again.",off:"This one is not for sale any more. Pick another one."}[r&&r.reason]||"The payment did not open. Nothing was charged. Try again in a minute.";
+      if(r&&(r.reason==="changed"||r.reason==="off"))quote(0);label()})});
+  quote(0)}
+(function look(n){if(!code)return location.replace("/gift");wish().then(function(w){if(w&&w.ok)return show(w);if(!w&&n<3)return setTimeout(function(){look(n+1)},1500*(n+1));if(w&&w.error==="unknown")return solo("This link does not work","Ask for the link again. Maybe a letter is missing.",[["Give it as a surprise instead","/gift",1]]);solo("No connection","Check your connection and load this page again.",[["Try again",location.pathname]])})})(0);
+})();
+</script>
+<script src="/assets/money.js" defer></script>
+</body>
+</html>

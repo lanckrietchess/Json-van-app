@@ -146,15 +146,16 @@ const LC186=(()=>{
     let k="wait";try{k=LC173.kind()}catch(e){}
     if(k!=="first"&&k!=="wait"){try{return LC173.cardHTML({from:"road",cat:(leaksOf(M)[0]||{}).cat})}catch(e){return""}}
     const p=price();if(!p)return'<div class="lc173"><h2>Do these four weeks with everything open</h2><p class="muted">'+ic("spinner fa-spin")+" Loading the price…</p></div>";
-    let pr="",ge="",pay="",q="";try{pr=LC173.priceHTML();ge=LC173.getsHTML("");pay=LC155.payHTML();q=LC173.quoteHTML(LC173.proof("trim"))}catch(e){}
-    return'<div class="lc173"><h2>Do these four weeks with everything open</h2>'+pr+ge+'<div class="lc186-pay" data-lc186-pay>'+pay+"</div>"+(typeof LC203!=="undefined"?'<p class="lc186-no2">'+LC203.noHTML()+"</p>":"")+q+"</div>"}
+    let pr="",ge="",pay="",q="";try{const L=typeof LC204!=="undefined"&&LC204.on()?LC204:null;pr=LC173.priceHTML();ge=LC173.getsHTML("");pay=LC155.payHTML();if(L&&pay){pr=L.choiceHTML(p.first)+L.priceHTML()+L.wrap(pr);pay=L.payHTML()+L.wrap(pay)}q=LC173.quoteHTML(LC173.proof("trim"))}catch(e){}
+    return'<div class="lc173"><h2>Do these four weeks with everything open</h2>'+pr+ge+'<div class="lc186-pay" data-lc186-pay>'+pay+"</div>"+(typeof LC203!=="undefined"?'<p class="lc186-no2">'+LC203.noHTML()+(typeof LC205!=="undefined"?" "+LC205.askHTML():"")+"</p>":"")+q+"</div>"}
   function faqHTML(){const p=price();if(!p)return"";return'<h2>Good to know</h2>'+FAQ.map(x=>"<details><summary>"+E(x[0])+"</summary><p>"+E(x[1](p))+(x[2]?' <a href="'+x[2][0]+'" target="_blank" rel="noopener">'+E(x[2][1])+"</a>":"")+"</p></details>").join("")}
   function footHTML(){return'<div class="lc186-foot"><button type="button" class="btn btn-ghost" data-lc186-full>'+ic("table-columns")+' See my full schedule</button><button type="button" class="lc173-lnk" data-lc173-tour>2-minute tour of the app</button><button type="button" class="lc173-lnk" data-lc173-ask>Ask me a question</button></div>'}
   function stickHTML(){const p=price();if(!p)return"";let k="";try{k=LC173.kind()}catch(e){}if(k!=="first")return"";
+    if(typeof LC204!=="undefined"&&LC204.on())return"<div>"+LC204.alt("<b>"+E(LC204.eur(+LC204.offer().cents))+"</b> <small>once, lifetime access</small>","<b>"+E(p.first)+"</b> <small>your first month</small>")+"</div>"+'<button type="button" class="btn btn-primary" data-lc186-jump>Start</button>';
     return"<div><b>"+E(p.first)+"</b> "+(p.cut?"<s>"+E(p.std)+"</s> ":"")+"<small>your first month"+(p.days?" · "+p.days+" free days first":"")+'</small></div><button type="button" class="btn btn-primary" data-lc186-jump>'+(p.days?"Start free":"Start")+"</button>"}
   const PARTS=[["head",headHTML],["leaks",leaksHTML],["weeks",weeksHTML],["offer",offerHTML],["faq",faqHTML],["ring",()=>""],["foot",footHTML]];   /* ring (9.134.0): LC166 asks there, once, if it may write after their next game */
   /* a part that is being used (an address half typed, a ticked box) is left alone */
-  const busyPart=b=>{const a=D.activeElement;return !!(b&&((a&&b.contains(a)&&a.matches("input,textarea,select"))||Q("input[type=checkbox]:checked",b)||(m=>m&&m.value.trim())(Q("[data-lc155-mail]",b))))};
+  const busyPart=b=>{const a=D.activeElement;return !!(b&&((a&&b.contains(a)&&a.matches("input,textarea,select"))||Q("input[type=checkbox]:checked",b)||Array.from(b.querySelectorAll("[data-lc155-mail],[data-lc204-mail]")).some(m=>m.value.trim())))};
   function paint(){
     const box=Q("[data-lc186]");if(!box)return;
     PARTS.forEach(x=>{const b=Q('[data-p="'+x[0]+'"]',box);if(!b)return;let h="";try{h=x[1]()}catch(e){console.error("lc186 "+x[0],e)}if(DRAWN[x[0]]===h||(!FORCE&&busyPart(b)))return;const open=[].map.call(b.querySelectorAll("details"),d=>d.open);DRAWN[x[0]]=h;b.innerHTML=h;[].forEach.call(b.querySelectorAll("details"),(d,i)=>{if(open[i])d.open=true})});
@@ -164,7 +165,7 @@ const LC186=(()=>{
   function open(){
     const v=Q("#view");if(!v)return;
     if(!Q("[data-lc186]",v)){DRAWN={};const d=D.createElement("section");d.className="lc186";d.setAttribute("data-lc186","");d.innerHTML=PARTS.map(x=>'<div class="lc186-p lc186-'+x[0]+'" data-p="'+x[0]+'"></div>').join("")+'<div class="lc186-stick" data-lc186-stick></div>';v.insertBefore(d,v.firstChild);
-      if(!st().at)put({at:Date.now()});try{LC155.load().then(paint,paint)}catch(e){}}
+      if(!st().at)put({at:Date.now()});try{Promise.all([LC155.load(),typeof LC204!=="undefined"?LC204.load():0]).then(paint,paint)}catch(e){}}
     if(!M)M=quick();
     v.classList.add("lc186-on");D.documentElement.classList.add("lc186-page");paint();
     clearTimeout(RT);RT=setTimeout(()=>{try{if(on())LC166.askSched(Q('[data-lc186] [data-p="ring"]'))}catch(e){}},5000);
