@@ -49,11 +49,11 @@ const LC173=(()=>{
     if(!o)return"wait";if(o.why==="used")return"back";return o.why==="ok"||o.why==="sign_in"?"first":"off"}
   function plan(o){try{return LC155._t.plan(o.why==="sign_in"?Object.assign({},o,{trial_ok:true}):o,Date.now())}catch(e){return null}}
   /* one line for a chat, a card or a tour: always the month, never a number that is not the server's */
-  function line(){const o=offer(),k=kindOf(o,false);if(k==="first"){const p=plan(o);if(p)return"Your first month of Pro: "+eur(p.first)+(p.cut?", then "+eur(p.std)+" a month":" a month")+". Cancel any time."}return"Pro: "+eur(normal())+" a month. Cancel any time."}
+  function line(){const o=offer(),k=kindOf(o,false),l=typeof LC204!=="undefined"?LC204.line():"";if(k==="first"){const p=plan(o);if(p&&l)return l+" Or one month first, for "+eur(p.first)+".";if(p)return"Your first month of Pro: "+eur(p.first)+(p.cut?", then "+eur(p.std)+" a month":" a month")+". Cancel any time."}return"Pro: "+eur(normal())+" a month. Cancel any time."}
   /* 9.130.0: the smaller Pro buttons (a locked position, a round that is over, the community). "Try Pro free" only while this account still has its free days */
   function small(){const o=offer(),k=kindOf(o,false),p=k==="first"&&plan(o);return p&&!p.days?"Start for "+eur(p.first):k==="back"?"Start Pro":"Try Pro free"}
   const smallHTML=()=>'<span data-lc173-small>'+E(small())+"</span>";
-  function cta(){const o=offer(),k=kindOf(o,false),p=k==="first"&&plan(o);return p?(p.days?"Start with "+p.days+" free days":"Start my first month · "+eur(p.first)):"Start Pro"}
+  function cta(){const o=offer(),k=kindOf(o,false),p=k==="first"&&plan(o);return p&&typeof LC204!=="undefined"&&LC204.on()?"Open everything":p?(p.days?"Start with "+p.days+" free days":"Start my first month · "+eur(p.first)):"Start Pro"}
 
   /* true words only. The two TikTok quotes: from DMs to Kyenzo, December 2026, without a name because their yes for a name was not asked */
   const PROOF=[{t:"I actually think your MSPC is more advanced, and in my opinion works better than CCA.",by:"A player on TikTok. CCA: checks, captures, attacks",on:"think"},{t:"There are lots of mistakes I did and didn't notice until now.",by:"A player on TikTok, after trying the app",on:"trim"},
@@ -68,7 +68,7 @@ const LC173=(()=>{
     const L=[c?c.promise+".":""];
     if(x&&x.op)L.push("My full opening repertoire: "+nf(x.groups)+" openings, "+nf(x.op)+" chapters, "+nf(x.lines)+" lines",x.mg?nf(x.mg)+" middlegame chapters, so you always have a plan":"",x.eg?nf(x.eg)+" endgame chapters, so you know how to finish a winning game":"",x.games?nf(x.games)+" of my own games as examples, with positions to solve":"");
     else L.push("Every course and every level open.");
-    L.push("My MSPC thinking system, and a training schedule that follows every game you play, with 10 deep reviews a day","At the end of the month you see your own numbers: before and after");
+    L.push("My MSPC thinking system, and a training schedule that follows every game you play, with 10 deep reviews a day","After a month you see your own numbers: before and after");
     return L.filter(Boolean)}
   function getsHTML(c){let x=null;try{x=LC155.counts()}catch(e){}
     return'<ul class="lc173-get">'+getsOf(c&&c.promise?c:c?cat(c):null,x).map(t=>"<li>"+ic("check")+" <span>"+E(t)+"</span></li>").join("")+"</ul>"}
@@ -82,19 +82,21 @@ const LC173=(()=>{
   function sheetHTML(m){
     const c=m.cat,q=proof(c&&c.ttt),head=m.label?'<p class="lc173-leak is-lock">'+ic("lock")+" <span>"+E(m.label)+" is part of Pro.</span></p>":c?'<p class="lc173-leak">'+ic("triangle-exclamation")+" <span>"+E(c.pain)+(m.elo?" <b>≈ "+E(m.elo)+" Elo</b>":"")+"</span></p>":"";
     const foot='<p class="lc173-foot"><button type="button" class="lc173-lnk" data-lc173-tour>2-minute tour first</button><button type="button" class="lc173-lnk" data-lc173-ask>Ask me a question</button></p>';
-    if(m.kind==="first"&&m.p)return'<div class="lc173" data-lc173="first">'+head+"<h3>"+(c&&!m.label?"Give this one month.":"One month. Your own games. Every course.")+"</h3>"+priceHTML(m.o,m.p)+(m.gain||"")+getsHTML(c)+quoteHTML(q)+(m.pay||"")+foot+(m.pay?'<div class="lc173-stick" data-lc173-stick><button type="button" class="btn btn-primary" data-lc173-jump>'+E(m.p.days?"Start with "+m.p.days+" free days":"Start for "+eur(m.p.first))+'</button></div>':"")+"</div>";
-    return'<div class="lc173" data-lc173="'+E(m.kind)+'">'+head+"<h3>"+(m.kind==="back"?"Good to see you back.":"Full Pro, every course.")+'</h3><div class="lc173-price"><p class="lc173-now"><b>'+E(eur(m.month))+"</b> <span>a month</span>"+localHTML(m.month)+"</p>"+goalHTML()+'<p class="lc173-then">Until you cancel. Not happy in the first 14 days? You get all your money back.</p>'+byHTML()+"</div>"+(m.gain||"")+getsHTML(c)+quoteHTML(q)
-      +'<button type="button" class="btn btn-primary lc173-go" data-lc173-buy="monthly">'+ic("lock")+" Start Pro for "+E(eur(m.month))+" a month</button>"+(m.kind==="back"&&m.year?'<button type="button" class="btn btn-ghost lc173-go" data-lc173-buy="yearly">Or a whole year for '+E(eur(m.year))+"</button>":"")+foot+"</div>"}
+    if(m.kind==="first"&&m.p){const L=m.life,wr=h=>L?L.wrap(h):h,h3=c&&!m.label?"Give this one month.":"One month. Your own games. Every course.",go=E(m.p.days?"Start with "+m.p.days+" free days":"Start for "+eur(m.p.first));
+      /* 9.140.0 (LC204): two ways to pay, one choice: once (lifetime access) or one month first */
+      return'<div class="lc173" data-lc173="first">'+head+"<h3>"+(L?L.alt("All of Pro. You pay once.",h3):h3)+"</h3>"+(L?L.choiceHTML(eur(m.p.first))+L.priceHTML():"")+wr(priceHTML(m.o,m.p))+(m.gain||"")+getsHTML(c)+quoteHTML(q)+(L?L.payHTML():"")+wr(m.pay||"")+foot+(m.pay?'<div class="lc173-stick" data-lc173-stick><button type="button" class="btn btn-primary" data-lc173-jump>'+(L?L.alt("Get it for "+E(L.eur(+L.offer().cents)),go):go)+'</button></div>':"")+"</div>"}
+    return'<div class="lc173" data-lc173="'+E(m.kind)+'">'+head+"<h3>"+(m.kind==="back"?"Good to see you back.":"Full Pro, every course.")+'</h3><div class="lc173-price"><p class="lc173-now"><b>'+E(eur(m.month))+"</b> <span>a month</span>"+localHTML(m.month)+"</p>"+goalHTML()+'<p class="lc173-then">Until you cancel. Not happy in the first 14 days? You get all your money back.</p>'+byHTML()+"</div>"+(m.gain||"")+getsHTML(c)+quoteHTML(q)+(m.life&&m.kind==="back"?m.life.raw():"")
+      +'<button type="button" class="btn '+(m.life&&m.kind==="back"?"btn-ghost":"btn-primary")+' lc173-go" data-lc173-buy="monthly">'+ic("lock")+" Start Pro for "+E(eur(m.month))+" a month</button>"+(m.kind==="back"&&m.year&&!m.life?'<button type="button" class="btn btn-ghost lc173-go" data-lc173-buy="yearly">Or a whole year for '+E(eur(m.year))+"</button>":"")+foot+"</div>"}
   const yearNow=()=>{const m=ls.get("lc155-month",null);return m&&+m.y>0?+m.y:19950};
   let SH=null,OPT=null;
   function modelOf(o){const f=offer(),k=kindOf(f,false);let gain="",pay="";try{gain=LC145.gainHTML()}catch(e){}try{pay=LC155.payHTML()}catch(e){}
-    return{kind:k==="wait"?"off":k,o:f,p:k==="first"?plan(f):null,cat:cat(o.cat||ROUTE_CAT[String(o.route||"")]),label:String(o.label||"").slice(0,60),elo:+o.elo||0,gain:gain,pay:pay,month:normal(),year:yearNow()}}
+    return{kind:k==="wait"?"off":k,o:f,p:k==="first"?plan(f):null,cat:cat(o.cat||ROUTE_CAT[String(o.route||"")]),label:String(o.label||"").slice(0,60),life:typeof LC204!=="undefined"&&LC204.on()?LC204:null,elo:+o.elo||0,gain:gain,pay:pay,month:normal(),year:yearNow()}}
   async function open(o){
     o=o||{};OPT=o;if(member()&&!owner()){say("You already have Pro. Enjoy it.");return null}
     try{if(typeof LC139!=="undefined")LC139.reason("offer","open_"+String(o.from||"button").replace(/[^a-z0-9_]/gi,"_").toLowerCase().slice(0,24))}catch(e){}
     try{if(typeof LC94!=="undefined")LC94.step("paywall_seen")}catch(e){}
     let done=false;const wait=setTimeout(()=>{if(!done)say("One moment…","")},900);
-    try{await Promise.race([Promise.all([LC155.load(),Promise.resolve(typeof LC145!=="undefined"&&LC145.refreshGain?LC145.refreshGain():0).catch(()=>0)]),new Promise(r=>setTimeout(r,4000))])}catch(e){}done=true;clearTimeout(wait);
+    try{await Promise.race([Promise.all([LC155.load(),typeof LC204!=="undefined"?LC204.load():0,Promise.resolve(typeof LC145!=="undefined"&&LC145.refreshGain?LC145.refreshGain():0).catch(()=>0)]),new Promise(r=>setTimeout(r,4000))])}catch(e){}done=true;clearTimeout(wait);
     const m=modelOf(o);if(m.kind==="member"){say("You already have Pro. Enjoy it.");return null}
     if(typeof openSheet!=="function"){location.hash="#new-year";return null}
     openSheet({title:o.title||"Pro",cls:"lc173-sheet",noFocus:true,html:'<div data-lc173-box>'+sheetHTML(m)+"</div>",onMount(s){SH=s;stick()},onClose(){SH=null;if(o.onClose)o.onClose()}});
@@ -108,13 +110,13 @@ const LC173=(()=>{
   /* the start button stays in reach at the bottom of the sheet and steps aside when the real pay button (or the sign-in button) is on screen */
   let IO=null;
   function stick(){
-    setTimeout(()=>{const k=Q("[data-lc173-stick]"),pay=Q("[data-lc173-box] .lc155-pay");if(IO){IO.disconnect();IO=null}if(!k||!pay||!W.IntersectionObserver)return;
-      const t=Q("[data-lc155-ok]",pay)||Q("button",pay);IO=new IntersectionObserver(l=>{k.classList.toggle("is-off",l[l.length-1].isIntersecting)},{threshold:.4});IO.observe(t)},60)}
+    setTimeout(()=>{const k=Q("[data-lc173-stick]"),pay=QA("[data-lc173-box] .lc155-pay").find(x=>x.offsetParent)||Q("[data-lc173-box] .lc155-pay");if(IO){IO.disconnect();IO=null}if(!k||!pay||!W.IntersectionObserver)return;
+      const t=Q("[data-lc155-ok],[data-lc204-ok]",pay)||Q("button",pay);IO=new IntersectionObserver(l=>{k.classList.toggle("is-off",l[l.length-1].isIntersecting)},{threshold:.4});IO.observe(t)},60)}
   /* the card on the schedule and in the chat: the leak, the month, one button */
   function cardHTML(o){
-    o=o||{};if(member()&&!o.preview)return"";const f=offer(),k=kindOf(f,false),p=k==="first"&&plan(f),c=cat(o.cat);let g="";try{g=LC145.gainHTML()}catch(e){}
-    return'<aside class="lc173-card" data-lc173-card data-c="'+E(o.cat||"")+'" data-f="'+E(o.from||"card")+'"><p class="lc173-k">'+ic("route")+" "+(o.from==="my-month"?"Start your month":c?"The fastest way to fix this":"The fastest way to fix these leaks")+"</p><h3>"+(p?"One month of Pro for "+E(eur(p.first)):"Pro, "+E(eur(normal()))+" a month")+localHTML(p?p.first:normal())+"</h3><p>"+E(c?c.promise+".":(o.from==="my-month"?"Every course and every level":"Every course and level that closes the leaks above")+", and 10 deep reviews of your own games a day.")+"</p>"+g
-      +(p&&p.days?'<p class="lc173-then"><b>'+p.days+" free days first.</b> Not happy in the 14 days after you start? You get all your money back.</p>":'<p class="lc173-then">Not happy in the first 14 days? You get all your money back.</p>')
+    o=o||{};if(member()&&!o.preview)return"";const f=offer(),k=kindOf(f,false),p=k==="first"&&plan(f),c=cat(o.cat),l=p&&typeof LC204!=="undefined"&&LC204.on()?LC204:null;let g="";try{g=LC145.gainHTML()}catch(e){}
+    return'<aside class="lc173-card" data-lc173-card data-c="'+E(o.cat||"")+'" data-f="'+E(o.from||"card")+'"><p class="lc173-k">'+ic("route")+" "+(o.from==="my-month"?"Start your month":c?"The fastest way to fix this":"The fastest way to fix these leaks")+"</p><h3>"+(l?E(l.eur(+l.offer().cents))+" once, or "+E(eur(p.first))+" for one month":p?"One month of Pro for "+E(eur(p.first)):"Pro, "+E(eur(normal()))+" a month")+(l?"":localHTML(p?p.first:normal()))+"</h3><p>"+E(c?c.promise+".":(o.from==="my-month"?"Every course and every level":"Every course and level that closes the leaks above")+", and 10 deep reviews of your own games a day.")+"</p>"+g
+      +(p&&p.days&&!l?'<p class="lc173-then"><b>'+p.days+" free days first.</b> Not happy in the 14 days after you start? You get all your money back.</p>":'<p class="lc173-then">Not happy in the first 14 days? You get all your money back.</p>')
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc173-open="'+E(o.from||"card")+'" data-c="'+E(o.cat||"")+'">'+E(cta())+'</button><button type="button" class="btn btn-quiet btn-sm" data-lc173-tour>See it first: 2-minute tour</button></div></aside>'}
 
   /* ---------- 2. the net under the older buttons ---------- */
@@ -134,7 +136,7 @@ const LC173=(()=>{
 
   function onClick(e){const t=e.target;if(!t||!t.closest)return;let b;
     if(b=t.closest("[data-lc173-open]")){e.preventDefault();e.stopPropagation();try{if(typeof LC138!=="undefined")LC138.step("pro_click").catch(()=>{})}catch(x){}open({from:b.getAttribute("data-lc173-open"),cat:b.getAttribute("data-c")||"",elo:+b.getAttribute("data-elo")||0});return}
-    if(t.closest("[data-lc173-jump]")){e.preventDefault();const x=Q("[data-lc173-box] .lc155-pay");if(x){const s=Q("[data-lc155-signin]",x);if(s)return s.click();x.scrollIntoView({block:"start",behavior:W.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});const c=Q("[data-lc155-ok]",x);if(c)setTimeout(()=>c.focus({preventScroll:true}),420)}return}
+    if(t.closest("[data-lc173-jump]")){e.preventDefault();const x=QA("[data-lc173-box] .lc155-pay").find(y=>y.offsetParent);if(x){/* 9.140.0: to the payment, also without an account (it opened the sign-in) */x.scrollIntoView({block:"start",behavior:W.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});const c=Q("[data-lc155-ok],[data-lc204-ok]",x);if(c)setTimeout(()=>c.focus({preventScroll:true}),420)}return}
     if(b=t.closest("[data-lc173-buy]")){e.preventDefault();const y=b.getAttribute("data-lc173-buy")==="yearly";try{if(SH)SH.close()}catch(x){}try{LC44.checkout(y?"yearly":"monthly",2,{go:true,year:y})}catch(x){location.hash="#upgrades"}return}
     if(t.closest("[data-lc173-tour]")){e.preventDefault();try{if(SH)SH.close()}catch(x){}try{LC132.start("offer","","pro")}catch(x){location.hash="#pro-tour"}return}
     if(t.closest("[data-lc173-ask]")){e.preventDefault();try{if(SH)SH.close()}catch(x){}setTimeout(()=>{try{LC129.open()}catch(x){location.hash="#coach-chat"}},120)}

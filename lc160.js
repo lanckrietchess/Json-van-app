@@ -32,16 +32,18 @@ const LC160=(()=>{
      o: LC155's offer for this account {why, newyear, first_cents, std_cents, ends_at, trial_ok, trial_days} or null; p: LC34's pricing or null;
      trial: true / false / null (LC97: may this account still start the free trial?) */
   /* 9.129.0 (asked by Kyenzo on 24 Dec 2026): always the first month of Pro. The year is offered after it; here only to somebody who had the first month before */
-  function choices(o,p,trial){
+  function choices(o,p,trial,life){
     const out=[],ok=p&&p.ok&&Array.isArray(p.yearly),t=ok?(p.tranche||4):4,y=ok?+p.yearly[t-1]||+p.base||0:0,m=ok?+p.monthly||0:0;
     const open=o&&(o.why==="ok"||o.why==="sign_in")&&+o.first_cents>0&&+o.std_cents>0,free=open&&(o.trial_ok||o.why==="sign_in")?+o.trial_days||0:0;
+    /* 9.140.0 (LC204): lifetime access first, as long as there are places; the first month next to it */
+    if(life)out.push({id:"life",best:1,k:"Lifetime access",price:eur(+life.cents),per:"once",lines:["No subscription, nothing renews.",life.ladder,+life.credit_cents>0?"What you already paid for Pro is taken off.":"All of Pro, for as long as Lanckriet Chess exists."],cta:"Get lifetime access",act:"life"});
     if(open){const cut=+o.first_cents<+o.std_cents,ny=!!o.newyear;
       out.push({id:"start",k:ny?"New Year sale"+(o.ends_at?" · until "+day(o.ends_at):""):cut?"Your first month":"The entry price",price:eur(+o.first_cents),per:cut?"your first month":"a month",
-        lines:[cut?"Then "+eur(+o.std_cents)+" a month, until you cancel.":"Every month, until you cancel.",free?(o.why==="sign_in"?"A new account gets "+free+" free days first.":free+" free days first: you pay €0 today."):"","Full Pro. Once per account."].filter(Boolean),
+        lines:[cut?"Then "+eur(+o.std_cents)+" a month, until you cancel.":"Every month, until you cancel.",free?(o.why==="sign_in"?"A new account gets "+free+" free days first.":free+" free days first: you pay €0 today."):"","Full Pro. Once per account."+(life?" It comes off the lifetime price later.":"")].filter(Boolean),
         cta:free&&o.why!=="sign_in"?"Start for €0 today":cut?"Start for "+eur(+o.first_cents):"Start Pro",act:"offer"})}
     else if(trial!==false&&!(o&&o.why==="used"))out.push({id:"trial",k:"Try it first",price:"€0",per:"for 7 days",lines:["Full Pro. You see the price and the date before you confirm.","Cancel in the free days and you pay nothing."],cta:"Try Pro free",act:"trial"});
     else if(m)out.push({id:"month",k:"Month by month",price:eur(m),per:"a month",lines:["Full Pro, every month until you cancel."],cta:"Start Pro",act:"month"});
-    if(y&&o&&o.why==="used"){const cap=p.caps&&p.caps[t-1]||100,left=p.left&&p.left[t-1],taken=left!=null?cap-left:0;
+    if(y&&o&&o.why==="used"&&!life){const cap=p.caps&&p.caps[t-1]||100,left=p.left&&p.left[t-1],taken=left!=null?cap-left:0;
       out.push({id:"year",best:1,k:"The lowest price: "+eur(Math.round(y/52))+" a week",price:eur(y),per:"a year",
         lines:["Paid once a year, until you cancel.",t===1?"Founding rate, only for the first "+cap+" members"+(taken>=10&&left>0?": "+left+" places left.":"."):t<4&&left>0?"Launch rate for "+cap+" members"+(taken>=10?": "+left+" places left.":"."):"",t<4?"Your price stays the same for as long as your subscription stays active.":""].filter(Boolean),
         cta:"Get the whole year",act:"year"})}
@@ -51,7 +53,7 @@ const LC160=(()=>{
   function boxHTML(L,p){
     const m=p&&p.ok&&+p.monthly||0,hasMonth=L.some(x=>x.id==="month");
     return'<section class="lc160-box" data-lc160-box aria-labelledby="lc160-h"><h2 id="lc160-h">'+(L.length>1?"How do you want to start?":"Start with one month")+'</h2><div class="lc160-two'+(L.length>1?"":" is-one")+'">'
-      +L.map(x=>'<article class="lc160-c'+(x.best?" is-best":"")+'"><p class="lc160-k">'+E(x.k)+'</p><p class="lc160-p"><b>'+E(x.price)+"</b> <span>"+E(x.per)+"</span>"+fx(x.price)+"</p><ul>"+x.lines.map(l=>"<li>"+E(l)+"</li>").join("")+'</ul><button type="button" class="btn '+(x.id==="year"&&L.length>1?"btn-ghost":"btn-primary")+'" data-lc160="'+x.act+'">'+E(x.cta)+"</button></article>").join("")
+      +L.map(x=>'<article class="lc160-c'+(x.best?" is-best":"")+'"><p class="lc160-k">'+E(x.k)+'</p><p class="lc160-p"><b>'+E(x.price)+"</b> <span>"+E(x.per)+"</span>"+fx(x.price)+"</p><ul>"+x.lines.map(l=>"<li>"+E(l)+"</li>").join("")+'</ul><button type="button" class="btn '+(x.id==="year"&&L.length>1||L[0].id==="life"&&x.id!=="life"?"btn-ghost":"btn-primary")+'" data-lc160="'+x.act+'">'+E(x.cta)+"</button></article>").join("")
       +'</div><p class="lc160-more">'+(m&&!hasMonth&&!L.some(x=>x.id==="start")?'<button type="button" data-lc160="month">Or '+E(eur(m))+" a month</button>":"")
       +'<a href="#vip">VIP: your tokens upfront, first access to new courses</a><a href="/buy/ebook?src=upgrades">Just the book, €9.99</a><a href="#trim">Stay on Free: every review is free</a></p>'
       +'<p class="small muted">Secure payment with Stripe. You read the terms and tick the box before you pay. <b>Not happy in the first 14 days? You get all your money back.</b></p></section>'}
@@ -79,12 +81,13 @@ const LC160=(()=>{
   function opened(v){return String(v.getAttribute("data-lc160-open")||"").split(" ").filter(Boolean)}
   function toggle(id,force){const v=view();if(!v)return;const L=opened(v),i=L.indexOf(id),want=force==null?i<0:force;if(want&&i<0)L.push(id);if(!want&&i>=0)L.splice(i,1);v.setAttribute("data-lc160-open",L.join(" "));QA("[data-lc160-fold]",v).forEach(b=>b.setAttribute("aria-expanded",L.indexOf(b.getAttribute("data-lc160-fold"))>=0?"true":"false"))}
   function trial(){try{return LC97.trialEligible()}catch(e){return null}}
+  const life=()=>{try{return LC204.on()?Object.assign({ladder:LC204._t.ladder(LC204.offer())},LC204.offer()):null}catch(e){return null}};
   function offer(){try{const s=LC155.state();return s&&s.offer||null}catch(e){return null}}
   function paint(){
     const v=view();if(!v)return;
     if(!on()){v.classList.remove("lc160");QA("[data-lc160-box],[data-lc160-fold]",v).forEach(x=>x.remove());return}
     v.classList.add("lc160");
-    const L=choices(offer(),P,trial()),h=boxHTML(L,P);let b=Q("[data-lc160-box]",v);
+    const L=choices(offer(),P,trial(),life()),h=boxHTML(L,P);let b=Q("[data-lc160-box]",v);
     if(!b){const t=D.createElement("div");t.innerHTML=h;b=t.firstElementChild;b.__h=h;v.appendChild(b)}
     else if(b.__h!==h){const t=D.createElement("div");t.innerHTML=h;const n=t.firstElementChild;n.__h=h;b.replaceWith(n)}
     FOLD.forEach(f=>{let x=Q('[data-lc160-fold="'+f[0]+'"]',v);if(!x){x=D.createElement("button");x.type="button";x.className="lc160-fold is-"+f[0];x.setAttribute("data-lc160-fold",f[0]);x.setAttribute("aria-expanded","false");x.innerHTML="<span>"+E(f[2])+'</span><i aria-hidden="true">＋</i>';v.appendChild(x)}
@@ -97,11 +100,13 @@ const LC160=(()=>{
   }
   async function load(){
     if(busy)return;busy=true;
-    try{const r=await Promise.all([Promise.race([LC34._t.pricing(),new Promise(z=>setTimeout(()=>z(null),6000))]).catch(()=>null),LC155.load().catch(()=>null)]);if(r[0])P=r[0]}catch(e){}
+    try{const r=await Promise.all([Promise.race([LC34._t.pricing(),new Promise(z=>setTimeout(()=>z(null),6000))]).catch(()=>null),LC155.load().catch(()=>null),typeof LC204!=="undefined"?LC204.load().catch(()=>null):0]);if(r[0])P=r[0]}catch(e){}
     finally{busy=false}
     paint();
   }
   function go(act){
+    if(act==="life"){location.hash="#lifetime";return}
+    if(act==="offer"&&life())try{LC204.setPick("month")}catch(e){}
     if(act==="offer"||act==="pro"){try{LC173.open({from:"upgrades"})}catch(e){location.hash="#new-year"}return}
     if(act==="vip"){location.hash="#vip";return}
     if(act==="trial"){try{LC90.open({from:"upgrades"})}catch(e){}return}

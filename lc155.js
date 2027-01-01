@@ -114,7 +114,7 @@ const LC155=(()=>{
       +'<ul class="lc155-rules"><li><b>Renews:</b> '+E(eur(p.std))+" a month, by itself, until you cancel in Account > Manage subscription.</li>"
       +"<li><b>Not happy?</b> In the first 14 days you get all your money back.</li></ul>"
       +'<details class="lc155-more"><summary>Good to know: cancel, once per account, a whole year</summary><ul class="lc155-rules">'
-      +(p.cut?"<li><b>Or a whole year:</b> after your first month you can switch to "+E(eur(yr().y))+" a year. That is "+E(eur(Math.round(yr().y/12)))+" a month.</li>":"")
+      +(p.cut&&!(typeof LC204!=="undefined"&&LC204.on())?"<li><b>Or a whole year:</b> after your first month you can switch to "+E(eur(yr().y))+" a year. That is "+E(eur(Math.round(yr().y/12)))+" a month.</li>":"")
       +"<li><b>Once per account:</b> "+(p.cut?"the "+E(eur(p.first))+" first month":"this entry price")+(p.days?" and the "+p.days+" free days":"")+". If you cancel and come back later, you pay the normal price of that moment.</li>"
       +"<li><b>Cancel any time.</b> "+(p.days?"Cancel before "+E(date(p.pay1))+" and you pay nothing.":"You keep Pro until the end of the month you paid.")+"</li></ul></details></div>"}
   function priceHTML(o,p){const m=monthly();
@@ -159,7 +159,7 @@ const LC155=(()=>{
   /* 9.124.1: nobody is pulled off the offer page. Someone whose DM road is not finished was sent to #dm on every start and after signing in,
      right before paying. While #new-year is open, or the sign-in that started there comes back, the DM opens only from their own tap
      outside the page (the Kyenzo chip, a note, the menu). Asked by LC129.openSheet, LC140.openDm and LC140.afterSign. */
-  let TAP=0,GO=0;const own=()=>["new-year","race","my-gift"].indexOf(route())>=0;W.__lcOwnPage=own;   /* 9.128.0: nothing opens by itself in front of these pages */
+  let TAP=0,GO=0;const own=()=>["new-year","lifetime","race","my-gift"].indexOf(route())>=0;W.__lcOwnPage=own;   /* 9.128.0: nothing opens by itself in front of these pages */
   D.addEventListener("click",e=>{const t=e.target;if(e.isTrusted!==false&&t&&t.closest&&!t.closest("#view,.sheet-wrap"))TAP=Date.now()},true);
   const onCame=()=>{try{const c=LC26.pop.came();return !!c&&c===route()}catch(e){return false}};   /* 9.126.0: a link to a page shows that page, not the DM */
   W.__lcHoldDm=()=>(own()||onCame()||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
@@ -167,7 +167,7 @@ const LC155=(()=>{
   const paid=()=>{try{return LC145.paying()}catch(e){return false}};
   function signIn(send){comeBack(paid()?"my-month":["system","my-plan","dm"].indexOf(route())>=0?route():"");try{LC40._t.openAuth(st().mail||"",send===true)}catch(e){location.hash="#account"}}
   /* Stripe's "back": the page the payment started on, not the plans page */
-  const cancelTo=()=>{const f=st().from;return["system","my-plan","new-year","dm","my-month"].indexOf(f)>=0?f:""};
+  const cancelTo=()=>{const f=st().from;return["system","my-plan","new-year","lifetime","dm","my-month"].indexOf(f)>=0?f:""};
   /* after a payment without an account: Pro is open on this phone; one sign-in with the same address opens it everywhere (LC34's welcome shows it) */
   /* right after paying without an account. One sign-in and Pro is on every device: with any account, because the purchase moves to it (lc186_claim_sale, the id
      of the paid session is the key). Inside Instagram / TikTok Google refuses to sign anybody in and that window forgets everything: first to Safari / Chrome. */
@@ -199,6 +199,7 @@ const LC155=(()=>{
   /* the 13th month somebody earned in the 2-week Sprint: the route `newyear-year` adds it (LC106) */
   const bonus13=()=>{try{const b=LC106.bonus&&LC106.bonus();return !!(b&&b.kind==="month")}catch(e){return false}};
   function yearHTML(){
+    if(typeof LC204!=="undefined"&&LC204.on())return LC204.afterHTML(+(S&&S.offer&&S.offer.std_cents)||3900);   /* 9.140.0: lifetime access instead of the year, as long as there are places */
     const y=yr(),std=+(S&&S.offer&&S.offer.std_cents)||3900,a=S&&S.after,save=std*12-y.y,left=S&&S.founding_left,n=RATE[y.t]||"Pro",c=counts()||{},end=a&&a.month_ends?date(a.month_ends):"";
     return'<div class="lc155-af"><p class="lc155-k">'+ic("crown")+" "+E(n)+(y.t===1?" · for the first 100 members":"")+"</p><h3>Keep everything for a full year</h3>"+(typeof LC174!=="undefined"?LC174.yearLine():"")
       +'<div class="lc155-price"><span class="lc155-now"><b>'+E(eur(y.y))+"</b><small>a year = "+E(eur(Math.round(y.y/12)))+" a month</small></span><span class=\"lc155-std\"><b>"+E(eur(std*12))+"</b><small>12 months at "+E(eur(std))+"</small></span></div>"
@@ -215,7 +216,7 @@ const LC155=(()=>{
       +'<label class="lc99-ok"><input type="checkbox" data-lc155-yok> <span data-lc155-ywords>'+E(yearWords(y))+'</span></label><button type="button" class="btn btn-primary lc155-go" data-lc155-af="pay" disabled>'+ic("lock")+" Pay "+E(eur(y.y))+' securely</button><button type="button" class="lc155-quiet" data-lc155-af="back">Back</button><p class="lc155-err" data-lc155-err role="alert"></p></div>'}
   let AF=null,busyAf=false;
   async function openAfter(o){
-    o=o||{};if(AF||Q(".sheet-wrap"))return null;const pv=!!o.preview;
+    o=o||{};if(AF||Q(".sheet-wrap"))return null;try{if(typeof LC204!=="undefined")await Promise.race([LC204.load(),new Promise(r=>setTimeout(r,2500))])}catch(e){}if(AF||Q(".sheet-wrap"))return null;const pv=!!o.preview;
     let picked=false;
     const paint=h=>{const b=Q("[data-lc155-afbox]",AF&&AF.el);if(b){b.innerHTML=(pv?'<p class="lc155-prev">Preview: nothing is sent or paid.</p>':"")+h;try{AF.el.querySelector(".sheet").scrollTop=0}catch(e){}}};
     /* the app may hold an automatic sheet back for a moment (LC83: one at a time), so everything hangs on onMount; it is marked shown when it is really there */
@@ -260,7 +261,7 @@ const LC155=(()=>{
     const sh=openSheet({title:"Manage subscription",cls:"lc155-msheet",noFocus:true,html:'<div data-lc155-mbox><p class="muted">Loading…</p></div><p class="lc155-err" data-lc155-err role="alert"></p><p class="small muted">Bought it less than 14 days ago with a link in a chat? <a href="#withdraw">Withdraw from the contract</a> and get all your money back.</p>'}),box=Q("[data-lc155-mbox]",sh.el),err=Q("[data-lc155-err]",sh.el);
     if(!box)return sh; /* this sheet is already open (LC88 never stacks two with the same title) */
     const draw=async()=>{const r=await post("mysub",{op:"get"});if(!r||!r.ok){box.innerHTML='<p>I could not load your subscription. Try again in a minute, or message me in the <a href="#coach-chat">coach chat</a> and I stop it for you.</p>';return}
-      box.innerHTML=r.subs.length?r.subs.map(subHTML).join(""):'<p>There is no running subscription on this account. Paid with another e-mail? Sign in with that one, or message me in the <a href="#coach-chat">coach chat</a>.</p>'};
+      box.innerHTML=r.life&&typeof LC204!=="undefined"?LC204.lifeHTML(r.life)+r.subs.map(subHTML).join(""):r.subs.length?r.subs.map(subHTML).join(""):'<p>There is no running subscription on this account. Paid with another e-mail? Sign in with that one, or message me in the <a href="#coach-chat">coach chat</a>.</p>'};
     sh.el.addEventListener("click",async e=>{const b=e.target.closest("[data-lc155-ms]");if(!b)return;const w=b.closest("[data-lc155-sub]"),a=b.getAttribute("data-lc155-ms"),sure=Q("[data-lc155-sure]",w);err.textContent="";
       const only=q=>QA(".lc155-sure",w).forEach(z=>{z.hidden=!q||!z.matches(q)||!z.hidden});
       if(a==="ask"){only("[data-lc155-sure]");return}if(a==="askpause"){only("[data-lc155-pause]");return}if(a==="askmoney"){only("[data-lc155-money]");return}if(a==="no"){only("");return}
@@ -449,7 +450,7 @@ const LC155=(()=>{
       +"<h4>Partner and ref links</h4>"+(H.partners||[]).map(x=>linkRow(x.name||x.slug,PROD+"/l/"+x.slug,x.active?badge("Live","ok"):badge("Stopped","bad"))).join("")+list("ref")+(!(H.partners||[]).length&&!list("ref")?'<p class="small muted">No partners yet. <a href="#partners-admin">Add a partner</a></p>':"")
       +'<form data-lc155-linkform><details class="lc122-det"'+(items.length?"":" open")+'><summary class="small">'+ic("pen")+" Fill in or change links</summary>"+rows.map(form).join("")+'<p class="small muted">Empty the name to remove a row.</p><button class="btn btn-primary btn-sm" type="submit">Save links</button><p class="lc155-err" data-lc155-err role="alert"></p></details></form>'
       +'<form data-lc155-exform><details class="lc122-det"><summary class="small">'+ic("pen")+" Extra number cards on the offer page</summary>"+ex.map(x=>'<div class="lc155-f"><input name="value" maxlength="20" placeholder="Number" aria-label="Number" value="'+E(x.value||"")+'"><input name="label" maxlength="60" placeholder="What it counts" aria-label="What it counts" value="'+E(x.label||"")+'"></div>').join("")+'<p class="small muted">Only fill in numbers that are true. Empty cards stay hidden.</p><button class="btn btn-ghost btn-sm" type="submit">Save cards</button></details></form>'}
-  function hubHTML(){setTimeout(()=>loadHub(false),0);return'<div class="lc155-hub" data-lc155-hub>'+hubInner()+"</div>"}
+  function hubHTML(){setTimeout(()=>loadHub(false),0);return(typeof LC204!=="undefined"?LC204.hubHTML():"")+'<div class="lc155-hub" data-lc155-hub>'+hubInner()+"</div>"}
   let HP=false,HAT=0;
   async function loadHub(force){if(HP||(!force&&H&&Date.now()-HAT<6e4))return;HP=true;try{if(!(S&&S.counts))await load(true);   /* 9.132.2: the counts stand in the messages: never "0 of my own games" because the app was quicker */
     const r=await rpc("lc155_admin",{});if(r&&r.ok){H=r;HAT=Date.now();HE="";const z=await rpc("lc200_seasons",{});H.seasons=z&&z.ok?z.seasons:[]}else HE="The links could not be loaded. Is sql/20261223100000_lc155 live, and are you signed in as the owner?"}finally{HP=false}
@@ -513,7 +514,7 @@ const LC155=(()=>{
     try{css();if(typeof MOUNT!=="undefined")Object.keys(PAGES).forEach(k=>{MOUNT[k]=v=>{mount(v,k);return()=>{}}});if(typeof DOC_TITLES!=="undefined"){DOC_TITLES["new-year"]="New Year offer";DOC_TITLES.race="Elo race"}
       try{const lv=LC26.levels,o=lv.minLevel;lv.minLevel=r=>PAGES[r]?1:o(r)}catch(e){}
       /* every Pro feature opens during this offer's free days too (LC111 holds the deepest levels back in the plain trial) */
-      try{const A=window.__lcAccess,h=A&&A.trialHold;if(h)A.trialHold=function(){return st().claimed||(S&&S.after)?false:h.apply(A,arguments)}}catch(e){}
+      try{const A=window.__lcAccess,h=A&&A.trialHold;/* LC204: fourteen free days now, so the two deepest levels wait for the first payment there too (LC111) */if(h)A.trialHold=function(){return S&&S.after&&S.after.in_trial?h.apply(A,arguments):st().claimed||(S&&S.after)?false:h.apply(A,arguments)}}catch(e){}
       /* 9.124.1: someone new who came for the offer (or comes back from Stripe) gets that page: the first-run questions and the DM start wait for their next visit */
       const START=String(location.hash||""),here=()=>own()||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){return here()?v:f.apply(this,arguments)}}catch(e){}};
       if(typeof LC94!=="undefined")skip(LC94,"deepStart",true);skip(W.LC80,"firstRun",true);skip(W,"openOnboarding");if(typeof LC30!=="undefined")skip(LC30.level0,"ask");
@@ -528,6 +529,6 @@ const LC155=(()=>{
   function watch(){const v=Q("#view");if(!v||typeof MutationObserver==="undefined"||(MO&&MO.__v===v))return;if(MO)MO.disconnect();
     MO=new MutationObserver(()=>{if(MT||["upgrades","home","community","account"].indexOf(route())<0||(Q("[data-lc155-cards]",v)&&Q("[data-lc155-mcard]",v)))return;MT=setTimeout(()=>{MT=0;try{if(S){paintCards();paintManage()}}catch(e){}},250)});MO.__v=v;MO.observe(v,{childList:true})}
   function afterRender(){watch();try{if(["upgrades","home","community","account"].indexOf(route())>=0)setTimeout(()=>load().then(()=>{paintCards();paintManage()}).catch(()=>{}),500);if(CALM.test(route()))setTimeout(checkAfter,6000)}catch(e){}}
-  return{init:init,afterRender:afterRender,version:VERSION,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,takeFree:takeFree,savedHTML:savedHTML,paidNow:paidNow,cancelTo:cancelTo,paused:paused,fairPrice:fairPrice,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
+  return{init:init,afterRender:afterRender,version:VERSION,rpc:rpc,post:post,relic:relic,signIn:signIn,hubHTML:hubHTML,race:race,manage:manage,openAfter:openAfter,payHTML:payHTML,takeFree:takeFree,savedHTML:savedHTML,paidNow:paidNow,cancelTo:cancelTo,paused:paused,fairPrice:fairPrice,counts:()=>counts(),best:best,comeBack:comeBack,renewText:renewText,state:()=>S,load:load,_t:{slip:slip,guestPlan:guestPlan,guestHTML:guestHTML,raceFrom:raceFrom,raceGain:raceGain,mailHTML:mailHTML,yearWords:yearWords,yearHTML:yearHTML,subHTML:subHTML,dmText:dmText,plan:plan,words:words,linesOf:linesOf,addMonth:addMonth,cd:cd,eur:eur,counts:counts,offerHTML:offerHTML,gwHTML:gwHTML,valueHTML:valueHTML,lastDay:lastDay,setS:s=>{S=s;SAT=Date.now()}}};
 })();
 /*@@end lc155*/
