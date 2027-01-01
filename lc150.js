@@ -1043,7 +1043,7 @@ const LC150=(()=>{
 #lc150-strip .lab{font-size:.72rem;font-weight:800;color:#f87171;letter-spacing:.04em}#lc150-strip .lab.idle{color:#94a3b8}#lc150-strip .who{font-size:.8rem;color:#cbd5e1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #lc150-strip .sep{width:100%;height:1px;background:#334155;flex:none}#lc150-strip .full{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#lc150-strip .full>.sep{margin:2px 0}
 #lc150-strip .st{font-size:.7rem;color:#94a3b8}#lc150-strip .st.on{color:#86efac}#lc150-strip.idle{border-color:#334155}
-#lc150-strip.min{width:auto;max-height:none}html.lc202-on #lc150-strip.min,html.lc79-pos-open #lc150-strip{display:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
+#lc150-strip.min{width:auto;max-height:none}html.lc202-on #lc150-strip.min,html.lc79-pos-open #lc150-strip,html.lc-pop #lc150-strip{display:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
 #lc150-strip .lc150-b{justify-content:center}#lc150-strip .lc150-b:disabled{opacity:.4;cursor:not-allowed}#lc150-strip .lc150-sel{background:#0f172a;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:0 .4rem;width:100%}
 #lc150-strip .row2{display:flex;gap:6px;align-items:center}#lc150-strip .row2>*{flex:1}
 @media(max-width:760px){#lc150-strip{left:6px;right:6px;width:auto;top:auto;bottom:160px;transform:none;max-height:38vh}#lc150-strip.min{left:auto;right:8px}}`;

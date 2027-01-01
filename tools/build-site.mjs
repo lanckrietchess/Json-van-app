@@ -31,14 +31,19 @@ export function headersFile(v) {
 }
 /* 9.135.0: the rules without a star first, and never two rules with a star that fit the same address. Seen live on 26 Dec 2026: Cloudflare keeps the rules with a star
    sorted by name, not in the order of this file, so "/learn/*" won from "/learn/openings/*" and every lesson showed the general title and picture in a chat */
-export function redirectsFile(v, lessons = []) {
+/* 9.142.0: "/guide/:slug" -> "/guide/:slug.html" is one rule per page here. Seen live on 1 Jan 2027: as "/guide/*" with the literal ":slug" in the address behind it, every
+   guide page sent the browser round in circles (ERR_TOO_MANY_REDIRECTS). pages(dir) gives the names of the .html files in that folder of dist/ */
+export function redirectsFile(v, lessons = [], pages = () => []) {
   const plain = ['/ /index.html 200'], star = [];
   const add = (from, rest) => { const line = from + ' ' + rest, L = from.includes('*') ? star : plain; if (!L.includes(line)) L.push(line); };
   /* 9.139.0 (LC203): /start, /start/ig, /start/tt/<code> ... the one link for everybody is a copy of the same page with its own title and picture */
   for (const k of lessons) { const at = k === 'start' ? '/start' : `/learn/${k}`; add(at, `/learn-${k}.html 200`); add(`${at}/*`, `/learn-${k}.html 200`); }
+  /* 9.142.0: a friend's puzzle (/p/<code> sends people to /learn/friend/<code>): the lessons have a rule of their own, this one was forgotten, a 404 on Cloudflare */
+  if (lessons.length) add('/learn/friend/*', '/learn.html 200');
   for (const r of v.redirects || []) add(r.source, r.destination + ' ' + (r.permanent ? 308 : 307));
   /* "/l/:code" and "/l/:code/:rest*" are one rule here (/l/*); "/r/:rest*" has only the second form: until 25 Dec 2026 it was left out, a 404 on Cloudflare */
-  for (const r of v.rewrites || []) { const from = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*'); if (/^\/start(\/\*)?$/.test(from) && lessons.includes('start')) continue; if (from === '/learn/*' && lessons.length) add('/learn/', r.destination + ' 200'); else add(from, r.destination + ' 200'); }
+  for (const r of v.rewrites || []) { const own = /^(\/[\w/-]+\/):(\w+)$/.exec(r.source); if (own && r.destination === own[1] + ':' + own[2] + '.html') { for (const n of pages(own[1])) add(own[1] + n, own[1] + n + '.html 200'); continue; }
+    const from = r.source.replace(/(\/:\w+)*\/:\w+\*?$/, '/*'); if (/^\/start(\/\*)?$/.test(from) && lessons.includes('start')) continue; if (from === '/learn/*' && lessons.length) add('/learn/', r.destination + ' 200'); else add(from, r.destination + ' 200'); }
   return plain.concat(star).join('\n') + '\n';
 }
 /* 9.134.0 (LC187): a link to a free lesson shows that lesson's own question and position in Instagram, WhatsApp and Messenger. Those apps read only the head of
@@ -66,7 +71,7 @@ export function build(out = OUT) {
     bytes += s; copyFileSync(join(ROOT, f), join(out, f)); }
   const v = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
   const lessons = lessonPages(out);
-  writeFileSync(join(out, '_headers'), headersFile(v)); writeFileSync(join(out, '_redirects'), redirectsFile(v, lessons));
+  writeFileSync(join(out, '_headers'), headersFile(v)); writeFileSync(join(out, '_redirects'), redirectsFile(v, lessons, (d) => existsSync(join(out, d)) ? readdirSync(join(out, d)).filter((n) => n.endsWith('.html') && n !== 'index.html').map((n) => n.slice(0, -5)).sort() : []));
   return { files, bytes };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) { const r = build(); console.log(r.files.length + ' files, ' + (r.bytes / 1048576).toFixed(1) + ' MB in dist/'); }
