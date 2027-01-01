@@ -1013,38 +1013,16 @@ const LC150=(()=>{
   async function loadSent(){if(!owner())return;const r=await rpc("lc152_reel_list",{});if(r&&r.ok)SENT=r.sent||{}}
   const realName=it=>it&&it.names&&(it.names.chess||it.names.dm)||alias(it&&it.ref);
   const REEL_NOTE="I made a short video about your training schedule: where you lose, what to think instead, and how we fix it. Watch it here.\n\nWant your name on my next video? Switch on “Use my chess username” in the bar at the top of this chat. If you leave it off, you stay anonymous.";
+  /* 9.141.0 (LC206): nothing is asked after a take any more. A take with a schedule, a result or feedback on the board remembers who it is about; the export has the tick */
+  function airOf(air){const it=air&&find(air.kind,air.ref);return it&&!it.example&&owner()?{mode:"reel",ref:air.ref,kind:air.kind,label:realName(it)}:null}
   function wrapTake(){
     try{if(typeof LC79==="undefined"||!LC79.afterTake||LC79.afterTake.__lc150)return;const o=LC79.afterTake;
-      const f=function(t){let r,err=null;try{r=o.apply(this,arguments)}catch(e){err=e}try{
-        const busy=typeof LC148!=="undefined"&&LC148._t&&LC148._t.sr&&LC148._t.sr();
-        if(!busy&&canUse()&&t&&t.blob&&!/\((export|edited)\)/.test(String(t.name||""))&&LASTAIR&&(ON||Date.now()-LASTAIR.at<20*60000))setTimeout(()=>reelPanel(t,LASTAIR),700)}catch(e){}if(err)throw err;return r};
+      const f=function(t){try{if(typeof LC206!=="undefined")LC206.onTake(t,canUse()&&LASTAIR&&(ON||Date.now()-LASTAIR.at<20*60000)?airOf(LASTAIR):null)}catch(e){}return o.apply(this,arguments)};
       f.__lc150=1;LC79.afterTake=f}catch(e){}
   }
-  function reelPanel(t,air){
-    if(typeof openSheet!=="function"||!air)return;const it=find(air.kind,air.ref);if(!it)return;
-    const mb=Math.round((t.blob.size||0)/1048576),big=mb>48,nm=realName(it);
-    if(it.example){openSheet({title:"Send this reel",cls:"lc150-sheet",noFocus:true,html:'<p class="small">This take was about the EXAMPLE, not a real student: there is nobody to send it to.</p><div class="btn-row"><button type="button" class="btn btn-quiet" data-close>Close</button></div>'});return}
-    if(!owner()){openSheet({title:"Your reel",cls:"lc150-sheet",noFocus:true,html:'<p class="small">Download the take from the take list and share it with <b>'+E(nm)+'</b> yourself (Partner dashboard → Message).</p><div class="btn-row"><button type="button" class="btn btn-quiet" data-close>Close</button></div>'});return}
-    openSheet({title:"Send this reel to "+nm,cls:"lc150-sheet",noFocus:true,html:'<div data-lc150-reel><p class="small">It goes into <b>'+E(nm)+'</b>’s messages in the app, with this note. Not the right take? Tap Later.</p>'
-      +(big?'<p class="small">This take is '+mb+' MB, too big to upload here (50 MB). Paste the link of the unlisted YouTube video instead.</p>':'<p class="small muted">'+mb+" MB, uploads straight from here.</p>")
-      +'<label class="small">Note<textarea data-lc150-rnote rows="5" maxlength="1500" style="width:100%">'+E(REEL_NOTE)+'</textarea></label>'
-      +'<label class="small">Or a YouTube link<input type="url" data-lc150-ryt placeholder="https://youtube.com/shorts/…"></label>'
-      +'<label class="small" style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-lc150-rmark checked> Mark as recorded</label>'
-      +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc150-rgo>'+ic("paper-plane")+' Send the reel</button><button type="button" class="btn btn-quiet" data-close>Later</button></div><p class="small" data-lc150-rmsg aria-live="polite"></p></div>',
-      onMount(sh){const b=Q("[data-lc150-rgo]",sh.el);if(b)b.addEventListener("click",()=>reelSend(sh.el,t,air,big))}});
-  }
-  async function reelSend(el,t,air,big){
-    const msg=Q("[data-lc150-rmsg]",el),b=Q("[data-lc150-rgo]",el),yt=String((Q("[data-lc150-ryt]",el)||{}).value||"").trim(),note=String((Q("[data-lc150-rnote]",el)||{}).value||""),mk=!!(Q("[data-lc150-rmark]",el)||{}).checked;
-    if(big&&!yt){msg.textContent="Paste the YouTube link first.";return}
-    b.disabled=true;msg.textContent=yt?"Sending…":"Uploading…";
-    try{let url=yt;if(!url){if(!(typeof LC148!=="undefined"&&LC148._t&&LC148._t.upload))throw new Error("The upload is not available in this build.");url=await LC148._t.upload(t.blob)}
-      const r=await rpc("lc152_reel_send",{p_ref:air.ref,p_url:url,p_note:note});
-      if(!r||!r.ok)throw new Error(r&&r.error==="bad_url"?"That link is not a YouTube video link.":r&&r.error==="unknown"?"This person has no chat to send it to.":"Not sent: "+(r&&r.error||"no answer (is the LC152 SQL live?)"));
-      if(SENT)SENT[air.ref]=new Date().toISOString();
-      if(mk)await markRec(air.kind,air.ref,true);
-      msg.textContent=r.to==="none"?"Saved, but they have no chat yet.":"Sent to their messages.";b.textContent="✓ Sent";
-    }catch(e){msg.textContent=String(e&&e.message||e);b.disabled=false}
-  }
+  /* exported = recorded (LC79); sent = the picker says so (LC152) */
+  function sent(ref){if(ref){SENT=SENT||{};SENT[ref]=new Date().toISOString()}}
+  function recorded(d){if(d&&d.ref&&d.kind)markRec(d.kind,d.ref,true).catch(()=>{})}
   function openCtl(){
     let win=null;try{win=W.open("/app.html#"+ROUTE,"lc150ctl","popup=yes,width=1280,height=900")}catch(e){win=null}
     if(!win){toast2("The browser blocked the pop-up: open "+location.origin+"/app.html#"+ROUTE+" in a second window.","warn");return false}
@@ -1065,7 +1043,7 @@ const LC150=(()=>{
 #lc150-strip .lab{font-size:.72rem;font-weight:800;color:#f87171;letter-spacing:.04em}#lc150-strip .lab.idle{color:#94a3b8}#lc150-strip .who{font-size:.8rem;color:#cbd5e1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #lc150-strip .sep{width:100%;height:1px;background:#334155;flex:none}#lc150-strip .full{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#lc150-strip .full>.sep{margin:2px 0}
 #lc150-strip .st{font-size:.7rem;color:#94a3b8}#lc150-strip .st.on{color:#86efac}#lc150-strip.idle{border-color:#334155}
-#lc150-strip.min{width:auto;max-height:none}html.lc202-on #lc150-strip.min{display:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
+#lc150-strip.min{width:auto;max-height:none}html.lc202-on #lc150-strip.min,html.lc79-pos-open #lc150-strip{display:none}#lc150-strip.min .full,#lc150-strip.min .who{display:none}
 #lc150-strip .lc150-b{justify-content:center}#lc150-strip .lc150-b:disabled{opacity:.4;cursor:not-allowed}#lc150-strip .lc150-sel{background:#0f172a;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:0 .4rem;width:100%}
 #lc150-strip .row2{display:flex;gap:6px;align-items:center}#lc150-strip .row2>*{flex:1}
 @media(max-width:760px){#lc150-strip{left:6px;right:6px;width:auto;top:auto;bottom:160px;transform:none;max-height:38vh}#lc150-strip.min{left:auto;right:8px}}`;
@@ -1195,11 +1173,11 @@ const LC150=(()=>{
     try{paintStrip();if(route()==="studio"&&canUse()&&!afterRender._w){afterRender._w=1;busOn(onBus);busSend({t:"want",role:"rec"})}if(route()!=="studio")afterRender._w=0}catch(e){}
     if(PEND&&!busyNow()){const p=PEND;PEND=null;setTimeout(()=>ask(p.trig,p.o),1500)}
   }
-  return{init:init,afterRender:afterRender,mount:mount,fold:fold,pen:{on:()=>!!ui().draw,set:v=>{ui().draw=!!v;saveUI();publish();paintStrip();paintAir()},undo:annUndo,clear:annClear,n:annCount},version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,drawOver:drawOver,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
+  return{init:init,recorded:recorded,sent:sent,reelNote:REEL_NOTE,afterRender:afterRender,mount:mount,fold:fold,pen:{on:()=>!!ui().draw,set:v=>{ui().draw=!!v;saveUI();publish();paintStrip();paintAir()},undo:annUndo,clear:annClear,n:annCount},version:VERSION,ask:ask,sceneHTML:sceneHTML,STAGE_CSS:STAGE_CSS,onAir:onAir,drawIn:drawIn,drawOver:drawOver,putOn:putOn,offAir:offAir,openPicker:openPicker,canUse:canUse,
     appOn:appOn,openApp:openApp,navApp:navApp,filmApp:filmApp,showApp:showApp,
     _t:{scoreSchedule:scoreSchedule,scoreProof:scoreProof,scoreFeedback:scoreFeedback,rank:rank,diffWps:diffWps,alias:alias,nameOf:nameOf,potential:potential,
       elo:elo,delta:delta,examples:examples,askDue:askDue,newBoard:newBoard,boardSq:boardSq,boardNav:boardNav,boardMove:boardMove,model:model,ui:ui,
       setData:d=>{DATA=Object.assign({_at:Date.now()},d)},board:()=>B,busSend:busSend,quoteOf:quoteOf,solOf:solOf,ASPECTS:ASPECTS,SIZES:SIZES,CH:CH,LSK:LSK,stageOn:stageOn,putPlan:putPlan,select:selectMistake,key:key,square:square,canvasBlocks:canvasBlocks,stack:stack,applySync:applySync,snap:snap,boardRect:()=>BR,recOn:recOn,ctlOn:ctlOn,setOn:v=>{ON=!!v},
-      whereOf:whereOf,helpOf:helpOf,toggleIn:toggleIn,annOf:annOf,ann:()=>ANN,setAnn:a=>{ANN=a},annUndo:annUndo,annClear:annClear,fk:fk,PENC:PENC,APPV:APPV,NAV:NAV,reelPanel:reelPanel,lastAir:()=>LASTAIR,REEL_NOTE:REEL_NOTE}};
+      whereOf:whereOf,helpOf:helpOf,toggleIn:toggleIn,annOf:annOf,ann:()=>ANN,setAnn:a=>{ANN=a},annUndo:annUndo,annClear:annClear,fk:fk,PENC:PENC,APPV:APPV,NAV:NAV,airOf:airOf,lastAir:()=>LASTAIR,REEL_NOTE:REEL_NOTE}};
 })();
 /*@@end lc150*/

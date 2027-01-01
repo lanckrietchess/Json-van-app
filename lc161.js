@@ -155,10 +155,12 @@ const LC161=(()=>{
     if(!c.again){const s=st(),r=grade(recOf(x,s.m),clean,Date.now());x.ids.forEach(i=>{s.m[i]=r});if(r.ok>=2){s.fixed=(+s.fixed||0)+1;S.fixed++}ls.set(KEY,s);if(clean){S.right++;try{V6.addXp("think",r.ok>=2?15:10,{noBench:true,noFw:true})}catch(e){}}
       if(!clean)S.q.push({x:x,again:true});c.r=r}
     const r=c.r,head=S.shown?"<b>The better move: "+E(label(x,san))+".</b> You see it again at the end.":"<b>Yes: "+E(label(x,san))+".</b> "+(also?"That is just as good as "+E(x.bestSan)+". ":"")+(c.again?"Tomorrow it comes back once.":r&&r.ok>=2?"Fixed for good.":clean?"It comes back in 3 days.":"You see it again at the end.");
-    S.shown=false;say(head+'<div data-lc161-why class="lc161-why"></div>',"good");btn("hint",false);btn("show",false);btn("next",true);const nb=Q('[data-lc161="next"]',S.box);if(nb){nb.textContent=S.i+1<S.q.length?"Next mistake":"Finish";try{nb.focus({preventScroll:true})}catch(e){}}
+    S.shown=false;say(head+'<div data-lc161-why class="lc161-why"></div>'+friend(x),"good");btn("hint",false);btn("show",false);btn("next",true);const nb=Q('[data-lc161="next"]',S.box);if(nb){nb.textContent=S.i+1<S.q.length?"Next mistake":"Finish";try{nb.focus({preventScroll:true})}catch(e){}}
     const L=await within(lines(x),9000),w=Q("[data-lc161-why]",me.box);if(S!==me||!w||!L)return;
     try{const k=LC145.concrete(L.x);if(k&&k.diag&&k.diag.train&&!c.again)(S.like=S.like||[]).push(k.diag.train.theme);if(k){w.innerHTML=LC145.concreteHTML(k,{})+(typeof LC158!=="undefined"?LC158.bar(k.diag,{fen:x.fen,flip:x.color==="b",played:L.x.played}):"");if(typeof LC158!=="undefined")LC158.attach(w,{set:(f,m)=>{if(S===me)S.B.set(f,m?[m.from,m.to]:[])}})}}catch(e){}
   }
+  /* LC207: the one you just fixed is a good puzzle for a friend */
+  function friend(x){try{if(typeof LC207==="undefined")return"";const m=new Chess(x.fen).move(x.san,{sloppy:true}),v=x.color==="b"?-1:1;return m?LC207.link({fen:x.fen,played:m.from+m.to+(m.promotion||""),best:x.best,san:m.san,no:x.num,cost:LC207._t.costOf((+x.before||0)*v,(+x.after||0)*v)}):""}catch(e){return""}}
   function reveal(){
     const x=S.q[S.i].x;S.shown=true;S.busy=true;try{S.B.set(x.fen);S.B.move({from:x.best.slice(0,2),to:x.best.slice(2,4),promotion:x.best[4]||"q"})}catch(e){}solved(x.bestSan);
   }

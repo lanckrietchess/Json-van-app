@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|learn\\.html|buy\\.html|newyear\\.html|for\\.html|lifetime\\.html|race\\.html|pro\\.html|gift\\.html|g\\.html|kids\\.html|creators\\.html|connect\\.html|seniors\\.html|stage\\.html)",
+      "source": "/(app\\.html|index\\.html|sw\\.js|version\\.json|manifest\\.webmanifest|reset\\.html|content\\.json|l\\.html|learn\\.html|buy\\.html|newyear\\.html|for\\.html|p\\.html|lifetime\\.html|race\\.html|pro\\.html|gift\\.html|g\\.html|kids\\.html|creators\\.html|connect\\.html|seniors\\.html|stage\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -82,6 +82,14 @@
       "destination": "/l.html"
     },
     {
+      "source": "/guide",
+      "destination": "/guide/index.html"
+    },
+    {
+      "source": "/guide/:slug",
+      "destination": "/guide/:slug.html"
+    },
+    {
       "source": "/learn",
       "destination": "/learn.html"
     },
@@ -120,6 +128,10 @@
     {
       "source": "/for/:code",
       "destination": "/for.html"
+    },
+    {
+      "source": "/p/:code",
+      "destination": "/p.html"
     },
     {
       "source": "/lifetime",
