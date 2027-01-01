@@ -38,6 +38,13 @@ try { if (!localStorage.getItem('lc-hub-v2')) localStorage.setItem('lc-hub-v2', 
 window.__cls = 0; window.__shifts = [];
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (!e.hadRecentInput) { window.__cls += e.value; window.__shifts.push([Math.round(performance.now()), +e.value.toFixed(4)]); } } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
 """
+# 9.143.0 (LC209): the tools of Kyenzo and his partners are in owner.js, which a player's device never loads. A suite that speaks to them starts on a device that is
+# known to be theirs; who gets the file, and when, is the work of the suite r9150 (it says no to this).
+import re as _reh
+try: _me = open(__file__, encoding='utf-8').read()
+except Exception: _me = ''
+OWNDEV = bool(_reh.search('(?<![A-Za-z])(?:LC' + r'(?:79|122|150|202|206|208)(?!T)\b|Lanckriet' + 'Studio)', _me)) and 'OWN' + 'DEV = False' not in _me
+if OWNDEV: INIT += "try { localStorage.setItem('lc-own', String(Date.now())); } catch (e) {}\n"
 # 9.135.0 (LC188, LC189): the suites see the calm pages, as a player does. A row that a test needs open: unfold(pg). A suite about the older arrangement itself
 # (the banner of LC88 on every page) starts with INIT += INIT_OLD.
 INIT_OLD="try { localStorage.setItem('lc189-off', '1'); localStorage.setItem('lc188-off', '1'); } catch (e) {}\n"

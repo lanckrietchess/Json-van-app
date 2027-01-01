@@ -221,7 +221,7 @@ with sync_playwright() as p:
     out('giveaway page heading', pg.evaluate("(document.querySelector('.lc82-page h1') || {}).textContent || ''"))
     c.close()
     br.close()
-app_ = open(REPO + '/app.html', encoding='utf-8').read()
+app_ = open(REPO + '/app.html', encoding='utf-8').read(); app_ += open(REPO + '/owner.js', encoding='utf-8').read()
 same = [open(REPO + '/' + n + '.js', encoding='utf-8').read().strip() in app_ for n in ('lc100', 'lc99', 'lc95', 'lc44', 'lc79', 'lc82')]
 out('LC100 [embedded copies equal lc100 / lc99 / lc95 / lc44 / lc79 / lc82, init + afterRender wired, Board tells its position, no 15-day copy, build]',
     same + ['try{LC100.init()}' in app_, 'LC100.afterRender(route)' in app_, 'dispatchEvent(new CustomEvent("lc-fen"' in app_, 'in 15 days' not in app_ and '15-day ELO' not in app_, __import__('re').search(r'CONFIG=\{version:"([^"]+)"', app_).group(1)])

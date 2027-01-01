@@ -103,7 +103,7 @@ with sync_playwright() as p:
     for u in ['/#pricing','/#tokens','/?paid=cancel','/?paid=cs_test_1234567890']:
         pg.goto('http://127.0.0.1:8765'+u);pg.wait_for_timeout(1500);print('redirect '+u+':',pg.url.replace('http://127.0.0.1:8765',''))
     c.close();br.close()
-mod = open(REPO + '/lc85.js', encoding='utf-8').read().strip(); m79 = open(REPO + '/lc79.js', encoding='utf-8').read().strip(); app = open(REPO + '/app.html', encoding='utf-8').read()
+mod = open(REPO + '/lc85.js', encoding='utf-8').read().strip(); m79 = open(REPO + '/lc79.js', encoding='utf-8').read().strip(); app = open(REPO + '/app.html', encoding='utf-8').read() + open(REPO + '/owner.js', encoding='utf-8').read()
 print('LC85 [embedded copies equal lc85.js and lc79.js]:', [mod in app, m79 in app], flush=True)
 bad = [e for e in errs if 'PAGEERROR' in e]
 print('ERRORS', len(bad)); [print(' ', e[:300]) for e in bad][:8]

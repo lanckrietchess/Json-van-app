@@ -163,7 +163,7 @@ with sync_playwright() as p:
     out('S4 the A/B test shows its planned end', 'Planned run' in pg.evaluate(TXT('[data-lc122-abend]')))
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(600)
     out('S5 phone [no overflow]', pg.evaluate(OVER))
-    out('E1 embedded copies [lc139, lc42, lc94, lc122, lc132] + content path + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc139'), await one('lc42'), await one('lc94'), await one('lc122'), await one('lc132'), CONFIG.remote.path, CONFIG.remote.paths, LC139.version, CONFIG.version]; })()"))
+    out('E1 embedded copies [lc139, lc42, lc94, lc122, lc132] + content path + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc139'), await one('lc42'), await one('lc94'), await one('lc122'), await one('lc132'), CONFIG.remote.path, CONFIG.remote.paths, LC139.version, CONFIG.version]; })()"))
     c.close()
     br.close()
 errs = [e for e in errs if 'Failed to load resource' not in e and 'navigator.vibrate' not in e]

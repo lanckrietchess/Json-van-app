@@ -4,7 +4,7 @@
    Run: node tests/content_hub.test.js */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'owner.js'), 'utf8');
 const a = src.indexOf('const LC35S=(()=>{'), b = src.indexOf('})();', src.indexOf('_t:{why:why', a)) + 5;
 if (a < 0 || b < 5) { console.log('RESULT 0 passed 1 failed (LC35S not found)'); process.exit(1); }
 let pass = 0, fail = 0;

@@ -164,7 +164,7 @@ with sync_playwright() as p:
     c.close()
     c = mkctx(br, 390, 844, True); pg = c.new_page()
     pg.goto(BASE + '/version.json')
-    out('E1 embedded copies', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc72'), await one('lc122'), await one('lc129'), await one('lc132')]; })()"))
+    out('E1 embedded copies', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc72'), await one('lc122'), await one('lc129'), await one('lc132')]; })()"))
     c.close()
     br.close()
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))

@@ -143,7 +143,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.sheet-wrap [data-close]').forEach(b => b.click())")
     out('D6 phone [the strip fits]', (pg.set_viewport_size({'width': 390, 'height': 844}) or pg.wait_for_timeout(800) or pg.evaluate("(() => { const s = document.getElementById('lc150-strip'); return s ? s.getBoundingClientRect().right <= 391 : false; })()")))
     pg.screenshot(path=SHOTS + '/r9117-studio-phone.png')
-    out('E1 build [lc150 / lc126 / lc138 / lc147 / lc148 inline equal, the frame hook, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
+    out('E1 build [lc150 / lc126 / lc138 / lc147 / lc148 inline equal, the frame hook, version]', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; };
       return [(await one('lc150')) && (await one('lc126')) && (await one('lc138')) && (await one('lc147')) && (await one('lc148')), html.indexOf('LC150.drawOver(ctx,W,H)') > 0, CONFIG.version]; })()"""))
     c.close()
     br.close()

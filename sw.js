@@ -20,6 +20,7 @@
    assets    /assets/*: coach photos, help.json, help audio: opens from cache, refreshed in the background every time.
    data      /data/*.json (kids, labs, exercises, cards, news): the newest when the network answers within 4 seconds, else the copy of last time, so you can
              train without a connection (9.138.0). The courses themselves are kept by the page (localStorage).
+   owner.js  (9.143.0) the tools of Kyenzo and his partners: like a data file, kept in this build's own cache. A player's device never asks for it.
    push      server-sent Web Push: shows the coach's message (title, body, same-site link) and opens the app on tap.
    never     content.json, /json, version.json, sw.js, reset.html, GitHub, Supabase, the Arena server, Lichess, fonts. */
 'use strict';
@@ -105,8 +106,8 @@ async function assetSwr(event, request) {
 }
 
 /* a data file: the newest first, the copy of last time when there is no (quick) answer. One copy per file: the ?v= in the address does not count */
-async function dataFirst(event, request, path) {
-  const cache = await caches.open(DATA_CACHE), hit = await cache.match(path);
+async function dataFirst(event, request, path, store) {
+  const cache = await caches.open(store || DATA_CACHE), hit = await cache.match(path);
   const net = fetch(request).then(async (res) => {
     const tag = res.headers.get('etag');
     if (cacheable(res) && !(hit && tag && tag === hit.headers.get('etag'))) await cache.put(path, res.clone()).catch(() => {});
@@ -134,6 +135,8 @@ self.addEventListener('fetch', (event) => {
     if (request.mode === 'navigate' && p === APP) { event.respondWith(page(event)); return; }   // the APP. "/" is the landing page and always comes from the network
     if (p.startsWith(SCOPE + 'assets/')) { event.respondWith(assetSwr(event, request)); return; }
     if (p.startsWith(SCOPE + 'data/') && p.endsWith('.json')) { event.respondWith(dataFirst(event, request, p)); return; }
+    /* 9.143.0: the tools of Kyenzo and his partners. Only their devices ask for it; the copy belongs to this build (?v=), so the page and its tools are always one release */
+    if (p === SCOPE + 'owner.js') { event.respondWith(dataFirst(event, request, p + '?v=' + (url.searchParams.get('v') || ''), SHELL_CACHE)); return; }
     if (p.startsWith(SCOPE + 'engine/') || p.startsWith(SCOPE + 'maia/')) { event.respondWith(cacheFirst(request, LIB_CACHE)); return; }
     if (p.startsWith(SCOPE + 'icons/') || p === SCOPE + 'manifest.webmanifest') { event.respondWith(cacheFirst(request, SHELL_CACHE)); return; }
     return;                                                                   // content.json, /json, sw.js, version.json, reset.html, anything else: network

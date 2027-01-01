@@ -203,7 +203,7 @@ with sync_playwright() as p:
     out('A1 the owner card [the texts, the bonus, the links]', [pg.evaluate(HAS('[data-lc138-cfg] [name=offer_body]')), pg.evaluate("document.querySelector('[data-lc138-cfg] [name=bonus_tokens]').value"), pg.evaluate("document.querySelector('[data-lc138-cfg] [name=book_href]').value")])
     pg.evaluate("document.querySelector('[data-lc138-cfg] [name=bonus_minutes]').value = '45'"); click(pg, '[data-lc138-cfg] button[type=submit]', 900)
     out('A2 save [the settings sent]', [(x.get('p') or {}).get('bonus_minutes') for x in calls('lc138_cfg_save')][-1:])
-    out('A3 embedded copies [lc138, lc135, lc129, lc72, lc132, lc122] + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc138'), await one('lc135'), await one('lc129'), await one('lc72'), await one('lc132'), await one('lc122'), LC138.version, CONFIG.version]; })()"))
+    out('A3 embedded copies [lc138, lc135, lc129, lc72, lc132, lc122] + build', pg.evaluate("(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd(); return html.indexOf(f) >= 0; }; return [await one('lc138'), await one('lc135'), await one('lc129'), await one('lc72'), await one('lc132'), await one('lc122'), LC138.version, CONFIG.version]; })()"))
     c.close()
     br.close()
 print('ERRORS', len([e for e in errs if 'Failed to load resource' not in e]))

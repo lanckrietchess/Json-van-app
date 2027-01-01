@@ -7,7 +7,7 @@
    Run: node tests/captions_timing.test.js */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'owner.js'), 'utf8');
 const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + 1); if (a < 0 || b < 0) throw new Error('code not found: ' + from); return src.slice(a, b); };
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } };

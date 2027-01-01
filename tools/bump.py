@@ -17,6 +17,7 @@ def sub(path, pats):
 sub('version.json', [(r'"build":"OLD"', 1)])
 sub('manifest.webmanifest', [(r'\?v=OLD"', 1)])
 sub('index.html', [(r'\?v=OLD"', 1), (r'Site build OLD</p>', 1)])
-sub('app.html', [(r'\?v=OLD(?=["\'])', 2), (r'const CONFIG=\{version:"OLD"(?=,)', 1), (r'assetVersion:"OLD"', 1)])
+sub('owner.js', [(r'__lcOwnerV="OLD"', 1)])
+sub('app.html', [(r'\?v=OLD(?=["\'])', 3), (r'const CONFIG=\{version:"OLD"(?=,)', 1), (r'assetVersion:"OLD"', 1)])
 sub('tests/run.py', [(r"version\]: \[True, True, 'OLD'\]", 0)])
 print('%s -> %s: %d places%s' % (old, new, total, ' (only counted)' if dry else ''))

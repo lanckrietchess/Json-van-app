@@ -287,7 +287,7 @@ with sync_playwright() as p:
     out('no sideways scroll', pg.evaluate(OVER))
     out('data briefing [no Paying share card, the compact Growth dashboard, no old DM Sales card]', pg.evaluate("""(async () => { const d = document.createElement('div'); d.innerHTML = LC36.brief.adminHTML({kpi: {paying_pct: 2, total_members: 100}, members: {}, intake: {}}); document.getElementById('view').appendChild(d);
       await new Promise(r => setTimeout(r, 1800)); return [d.innerText.indexOf('Paying share') < 0, !!d.querySelector('[data-lc137="compact"] .lc137-kpis'), /Open the Growth dashboard/.test(d.innerText), /DM Sales, last 30 days/.test(d.innerText)]; })()"""))
-    out('embedded [lc122 equals its file, init + afterRender wired, build]', pg.evaluate("""(async () => { const f = await (await fetch('/lc122.js')).text(); const h = await (await fetch('/app.html')).text();
+    out('embedded [lc122 equals its file, init + afterRender wired, build]', pg.evaluate("""(async () => { const f = await (await fetch('/lc122.js')).text(); const h = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text();
       const a = h.indexOf('/*@@module lc122*/'), b = h.indexOf('/*@@end lc122*/'); return [h.slice(a, b + 15) === f.trim(), h.indexOf('LC122.init()') > 0, h.indexOf('LC122.afterRender(route)') > 0, CONFIG.version]; })()"""))
     c.close()
     br.close()

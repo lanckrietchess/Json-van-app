@@ -180,7 +180,7 @@ with sync_playwright() as p:
     c, pg = fresh(br, 'phone', APP + '#growth', OWNER, 390, 844)
     pg.evaluate(CLOSE); pg.wait_for_timeout(800)
     out('P1 phone [cards, funnel, no sideways scroll]', [len(pg.evaluate(CARDS)), pg.evaluate("document.querySelectorAll('.lc137-fs').length"), pg.evaluate(OVER)])
-    out('E1 embedded copies [lc137, lc122, lc123, lc136] + init + build', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd();
+    out('E1 embedded copies [lc137, lc122, lc123, lc136] + init + build', pg.evaluate("""(async () => { const html = await (await fetch('/app.html')).text() + await (await fetch('/owner.js')).text(); const one = async n => { const f = (await (await fetch('/' + n + '.js')).text()).trimEnd();
       return html.indexOf(f) >= 0; }; return [await one('lc137'), await one('lc122'), await one('lc123'), await one('lc136'), html.indexOf('LC137.init()') > 0, html.indexOf('LC137.afterRender(route)') > 0, CONFIG.version]; })()"""))
     c.close()
     br.close()

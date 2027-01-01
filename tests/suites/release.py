@@ -20,6 +20,7 @@ out('assetlinks [relation, package]', [_al[0]['relation'][0], _al[0]['target']['
 for _t in ['tests/sw.test.js', 'tests/sw.test.mjs', 'tests/stripe.test.mjs']:
     _r = _sp.run(['node', _t], cwd=REPO, capture_output=True, text=True, timeout=120)
     out('node ' + _t, (_r.stdout.strip().splitlines() or ['no output'])[-1] + ('' if _r.returncode == 0 else ' (exit ' + str(_r.returncode) + ')'))
+_src += open(REPO + '/owner.js', encoding='utf-8').read()   # 9.143.0: the Studio is in owner.js
 out('studio [silence default, auto subtitles button]', [_re.search(r'thr:-45,minSil:([.\d]+),', _src).group(1), 'id:"lc33-auto",text:autoState.busy?"Stop writing subtitles":"Write captions"' in _src])
 with sync_playwright() as p:
     br = p.chromium.launch()

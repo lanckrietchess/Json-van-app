@@ -75,11 +75,7 @@ t("the example positions are legal and their moves too", ex.schedules[0].plan.mi
 
 /* the feedback question */
 const N = Date.now(), DAY = 864e5;
-t("ask: not on the first day", !T.askDue({ first: N - 1000 }, "record", N));
-t("ask: once a week at most", !T.askDue({ first: 1, last: N - 3 * DAY }, "record", N) && T.askDue({ first: 1, last: N - 8 * DAY }, "record", N));
-t("ask: once per moment", !T.askDue({ first: 1, asked: { good_game: 1 } }, "good_game", N) && T.askDue({ first: 1, asked: { good_game: 1 } }, "schedule", N));
-t("ask: not again within 30 days of an answer", !T.askDue({ first: 1, sent: N - 10 * DAY }, "schedule", N));
-t("ask: unknown moments never", !T.askDue({ first: 1 }, "random", N));
+/* the feedback question: tests/lc209_unit.test.js */
 
 /* the bus and stage.html */
 const st = fs.readFileSync(path.join(ROOT, "stage.html"), "utf8");
