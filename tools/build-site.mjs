@@ -38,6 +38,8 @@ export function redirectsFile(v, lessons = [], pages = () => []) {
   const add = (from, rest) => { const line = from + ' ' + rest, L = from.includes('*') ? star : plain; if (!L.includes(line)) L.push(line); };
   /* 9.139.0 (LC203): /start, /start/ig, /start/tt/<code> ... the one link for everybody is a copy of the same page with its own title and picture */
   for (const k of lessons) { const at = k === 'start' ? '/start' : `/learn/${k}`; add(at, `/learn-${k}.html 200`); add(`${at}/*`, `/learn-${k}.html 200`); }
+  /* 9.142.0: a friend's puzzle (/p/<code> sends people to /learn/friend/<code>): the lessons have a rule of their own, this one was forgotten, a 404 on Cloudflare */
+  if (lessons.length) add('/learn/friend/*', '/learn.html 200');
   for (const r of v.redirects || []) add(r.source, r.destination + ' ' + (r.permanent ? 308 : 307));
   /* "/l/:code" and "/l/:code/:rest*" are one rule here (/l/*); "/r/:rest*" has only the second form: until 25 Dec 2026 it was left out, a 404 on Cloudflare */
   for (const r of v.rewrites || []) { const own = /^(\/[\w/-]+\/):(\w+)$/.exec(r.source); if (own && r.destination === own[1] + ':' + own[2] + '.html') { for (const n of pages(own[1])) add(own[1] + n, own[1] + n + '.html 200'); continue; }
