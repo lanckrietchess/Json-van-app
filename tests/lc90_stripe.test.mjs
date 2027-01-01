@@ -34,12 +34,12 @@ let h = mk();
 const call = async (path, body) => (await h(new Request('https://x.supabase.co/functions/v1/stripe/' + path, { method: 'POST', body: JSON.stringify(body) }))).json();
 const TOK = 'good.token.abcdefghijklmnopqrstuvwxyz';
 
-// no owner config: the LC73 defaults (7 days, built-in prices)
+// no owner config: the LC73 defaults (14 days since 9.140.0, built-in prices)
 let j = await call('trial', { token: TOK, plan: 'yearly' }); let f = forms.pop();
-t('Founding Trial on the yearly plan: 7 days, card required', j.ok && f.get('subscription_data[trial_period_days]') === '7' && f.get('payment_method_collection') === 'always');
+t('Founding Trial on the yearly plan: 14 days, card required', j.ok && f.get('subscription_data[trial_period_days]') === '14' && f.get('payment_method_collection') === 'always');
 t('yearly trial: the live Founding rate 199.50 a year, built-in price', f.get('line_items[0][price_data][unit_amount]') === '19950' && f.get('line_items[0][price_data][recurring][interval]') === 'year' && j.tranche === 1);
-t('yearly trial: the checkout text says "a year" and day 8', /From day 8 Pro costs EUR 199\.50 a year/.test(f.get('custom_text[submit][message]') || ''));
-t('the trial metadata carries trial_days', f.get('metadata[trial]') === '1' && f.get('metadata[trial_days]') === '7');
+t('yearly trial: the checkout text says "a year" and day 15', /From day 15 Pro costs EUR 199\.50 a year/.test(f.get('custom_text[submit][message]') || ''));
+t('the trial metadata carries trial_days', f.get('metadata[trial]') === '1' && f.get('metadata[trial_days]') === '14');
 t('a Founding place is held for the trial', seen.some(([q, a]) => /INSERT INTO arena\.lc34_pro_sales/.test(q) && a && a.includes(1) && a.includes('yearly')));
 j = await call('trial', { token: TOK }); f = forms.pop();
 t('no plan given: the monthly trial as before (39 a month)', j.ok && f.get('line_items[0][price_data][unit_amount]') === '3900' && /a month/.test(f.get('custom_text[submit][message]') || ''));
@@ -71,7 +71,7 @@ j = await call('trial', { token: TOK, plan: 'yearly' });
 t('trial length 0: the trial is switched off', j.ok === false && j.reason === 'no_trial');
 state.cfg = { trial_days: 'x' }; h = mk();
 j = await call('trial', { token: TOK, plan: 'monthly' }); f = forms.pop();
-t('a broken trial length falls back to 7', f.get('subscription_data[trial_period_days]') === '7');
+t('a broken trial length falls back to 14', f.get('subscription_data[trial_period_days]') === '14');
 
 // webhook: the trial licence follows the trial length; a cancelled, unconverted trial frees its place
 const hook = async (ev) => { const raw = JSON.stringify(ev), ts = Math.floor(Date.now() / 1000), sig = 't=' + ts + ',v1=' + createHmac('sha256', env.STRIPE_WEBHOOK_SECRET).update(ts + '.' + raw).digest('hex');

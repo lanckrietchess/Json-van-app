@@ -80,7 +80,8 @@ def walk(pg, kind, upto=99, wrong=False, log=None):
         if k == 'bridge': return i
     return i
 def end(pg, now=4, goal=7):
-    """9.139.0: the end behind every lesson: their number, where they want to be, not right now, and then the username"""
+    """9.139.0: the end behind every lesson: their number, where they want to be, not right now, and then the username. 9.140.0: first "Did you get something out of this?" """
+    pg.wait_for_selector('.opt [data-v=yes]', timeout=12000); pg.wait_for_timeout(40); pg.click('.opt [data-v=yes]'); pg.wait_for_selector('.frm [data-skip]', timeout=12000); pg.click('.frm [data-skip]')
     for v in (now, goal): pg.wait_for_selector('.st:last-child .num [data-n="%d"]' % v, timeout=12000); pg.wait_for_timeout(40); pg.locator('.st:last-child .num [data-n="%d"]' % v).click()
     pg.wait_for_selector('#act .go.alt', timeout=12000); pg.wait_for_timeout(60); t = pg.inner_text('.st:last-child'); pg.click('#act .go.alt'); pg.wait_for_selector('.frm input#u', timeout=9000); return t
 names = lambda f: [c[1] for c in CALLS if c[0] == f]
@@ -90,7 +91,7 @@ with sync_playwright() as p:
     # ================= L. the lessons =================
     for k in KINDS:
         CALLS.clear(); c, pg = lesson(br, 'L-' + k, k); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); n = pg.evaluate('window.__lc187.X.steps.length'); i = walk(pg, k); q = end(pg); d = names('lc187_done'); S_ = pg.evaluate("(() => { const s = JSON.parse(localStorage.getItem('lc187')).r['%s']; return [!!s.done, s.sum] })()" % k)
-        out('L1 ' + k + ' [the result, the question, a no, and then the username; the result is kept and sent once, how far, no sideways scroll]', [i == n - 4 and 'Could you put 10 to 20 euros into your chess' in q and 'last lost game' in pg.inner_text('.st:last-child'), S_[0] and len(d) == 1 and d[0]['p_result']['after'] == S_[1], len(names('lc187_step')) >= 2, pg.evaluate(OVER)])
+        out('L1 ' + k + ' [the result, the question, a no, and then the username; the result is kept and sent once, how far, no sideways scroll]', [i == n - 5 and 'Could you put 10 to 20 euros into your chess' in q and 'last lost game' in pg.inner_text('.st:last-child'), S_[0] and len(d) == 1 and d[0]['p_result']['after'] == S_[1], len(names('lc187_step')) >= 2, pg.evaluate(OVER)])
         print('   ', k, n, 'steps ·', S_[1]); pg.screenshot(path=SHOTS + '/r9137-%s.png' % k); c.close()
     for k in KINDS:
         LOG = []; c, pg = lesson(br, 'W-' + k, k, w=360, h=640); pg.wait_for_function('window.__lc187 && window.__lc187.X', timeout=9000); walk(pg, k, wrong=True, log=LOG); end(pg)
