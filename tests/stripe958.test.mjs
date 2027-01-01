@@ -1,5 +1,5 @@
 /* 9.58.0: the Stripe function never breaks on a missing table, takes Stripe's big events, and records the paid step of the funnel.
-   - lc89_cfg missing (its SQL not run): the Founding Trial still starts with the built-in 7 days and prices
+   - lc89_cfg missing (its SQL not run): the Founding Trial still starts with the built-in 14 days and prices
    - /webhook accepts bodies up to 512 KB (an invoice with lines and tax is often over 20 KB); the browser routes keep 20 KB
    - a paid checkout writes lc94_funnel (device, 'paid'); a missing lc94_funnel is logged and never stops the licence
    node tests/stripe958.test.mjs */
@@ -35,7 +35,7 @@ const hook = async (ev, pad) => { if (pad) ev.data.object.padding = 'x'.repeat(p
 let r = await call('trial', { token: 'good.token.abcdefghijklmnopqrstuvwxyz', plan: 'monthly', device: state.device });
 let f = forms.pop();
 t('lc89_cfg missing: the trial route answers 200, not 500', r.status === 200 && r.j.ok === true);
-t('lc89_cfg missing: the built-in 7-day trial is used', f && f.get('subscription_data[trial_period_days]') === '7');
+t('lc89_cfg missing: the built-in 14-day trial is used', f && f.get('subscription_data[trial_period_days]') === '14');
 t('lc89_cfg missing: the reason is in the logs, with the SQL file to run', errs.some((e) => /lc89_cfg/.test(e) && /20261116100000/.test(e)));
 t('the device is sent to Stripe as client_reference_id', f && f.get('client_reference_id') === state.device);
 

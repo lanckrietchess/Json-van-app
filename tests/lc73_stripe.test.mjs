@@ -49,7 +49,7 @@ state.soldT1 = 0; state.ownT = 0;
 j = await call('trial', {});
 t('trial needs sign-in', j.reason === 'sign_in');
 j = await call('trial', { token: TOK }); let f = forms.pop();
-t('trial: 7 days, card required, monthly 39', j.ok && f.get('subscription_data[trial_period_days]') === '7' && f.get('payment_method_collection') === 'always' && f.get('line_items[0][price_data][unit_amount]') === '3900' && f.get('metadata[trial]') === '1');
+t('trial: 14 days, card required, monthly 39', j.ok && f.get('subscription_data[trial_period_days]') === '14' && f.get('payment_method_collection') === 'always' && f.get('line_items[0][price_data][unit_amount]') === '3900' && f.get('metadata[trial]') === '1');
 t('trial: the EUR 0 today / then 39 a month text is on the checkout', /EUR 0 today/.test(f.get('custom_text[submit][message]') || ''));
 state.trialUsed = true; j = await call('trial', { token: TOK });
 t('one trial per e-mail', j.reason === 'trial_used'); state.trialUsed = false;
