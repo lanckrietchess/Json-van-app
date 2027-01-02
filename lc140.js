@@ -131,7 +131,9 @@ const LC140=(()=>{
   /* LC30's own question sheet (a signed-in newcomer who never did the first review): the source comes from the link too */
   const source=()=>{if(on())attribution((typeof LC94!=="undefined"&&LC94.src&&LC94.src())||"")};
   /* 9.126.0: the road of the first day is over (signed in, the review is there, a night later): the app opens as it does for every member */
-  const roadDone=()=>{const v=inv(),f=flowState();return mem()&&reviewHas()&&Date.now()-Math.max(+(v&&(v.arrived||v.at))||0,+(f&&f.at)||0)>72e6};
+  /* 9.144.0: also without an account. Before, somebody who said no and never signed in stayed on this road for good: no session of the day, no week, on day five the
+     old start page with everything on it */
+  const roadDone=()=>{const v=inv(),f=flowState();return !W.__lcSim&&reviewHas()&&Date.now()-Math.max(+(v&&(v.arrived||v.at))||0,+(f&&f.at)||0)>72e6};
   let STARTED=0;
   function startDm(){
     if(STARTED)return true;STARTED=Date.now();
@@ -197,7 +199,7 @@ const LC140=(()=>{
   let ORIG_FR=null,ORIG_ONB=null;
   function wrapBoot(){
     try{if(typeof LC94!=="undefined"&&!LC94.__lc140){const prev=LC94.deepStart;LC94.__lc140=1;
-      LC94.deepStart=function(){if(newPerson())return startDm();return prev.apply(LC94,arguments)}}}catch(e){}
+      LC94.deepStart=function(){if(W.LC210&&W.LC210.on())return W.LC210.boot();if(newPerson())return startDm();return prev.apply(LC94,arguments)}}}catch(e){}
     try{if(W.LC80&&!W.LC80.__lc140){const f=W.LC80.firstRun;ORIG_FR=f;W.LC80.__lc140=1;W.LC80.firstRun=function(){if(dmActive()){openDm();return true}return f.apply(this,arguments)}}}catch(e){}
     try{if(typeof W.openOnboarding==="function"&&!W.openOnboarding.__lc140){const f=W.openOnboarding;ORIG_ONB=f;const g=function(first){if(first&&dmActive()){openDm();return}return f.apply(this,arguments)};g.__lc140=1;W.openOnboarding=g}}catch(e){}
     /* V71's "How did you find Lanckriet Chess?" is not asked: the link already says it */
@@ -647,10 +649,12 @@ const LC140=(()=>{
   }
   /* ================= 9.109.0: the DM road, checked end to end ================= */
   /* the old two-step questionnaire (LC30's level-0 "Step 2 of 2 · Connect") never shows on the DM road: the DM asks for the account */
-  const dmFirst=()=>on()&&!owner()&&(!!flowState()||!!inv()||newPerson());
+  const dmFirst=()=>on()&&!owner()&&(!!(W.LC210&&W.LC210.on())||!!flowState()||!!inv()||newPerson());
   /* 9.139.0: still on the road of a DM link? It ends with Pro, and otherwise on the second day after the review. Before, a phone that once opened his link stayed on it
      for good: no step to the year at the end of the month (LC155), no question of the week (LC188), no week in review (LC167), for exactly his own customers */
-  const dmRoad=()=>dmFirst()&&!roadDone()&&!(()=>{try{return LC145.paying()}catch(e){return false}})();
+  const dmRoad=()=>dmFirst()&&!roadDone()&&!freeRoad()&&!(()=>{try{return LC145.paying()}catch(e){return false}})();
+  /* 9.144.0: they chose to train for free (LC203 "Not right now"): from then on the app is a training app, not an offer */
+  const freeRoad=()=>{try{return LC186.free()}catch(e){return false}};
   function noLevel0(){
     try{
       const L=typeof LC30!=="undefined"&&LC30.level0;if(!L||L.__lc140)return;L.__lc140=1;

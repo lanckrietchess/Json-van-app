@@ -1,6 +1,7 @@
 {
  "about": "What's new for players (LC199), newest first: one plain sentence per update. The first one of the newest version is shown on the start page.",
  "items": [
+  {"v": "9.144.0", "d": "2027-01-03", "t": "Train five minutes a day for free: one thing, on the days you pick.", "href": "#today"},
   {"v": "9.141.0", "d": "2027-01-03", "t": "Send your own mistake to a friend as a puzzle, and see who finds the move.", "href": "#my-mistakes"},
   {"v": "9.140.0", "d": "2027-01-02", "t": "Lifetime access is here: you pay once, and all of Pro is yours.", "href": "#lifetime"},
   {"v": "9.140.0", "d": "2027-01-02", "t": "Ask somebody to give you Pro, with a page they understand without playing chess.", "href": "#lifetime"},

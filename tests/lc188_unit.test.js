@@ -29,6 +29,9 @@ t('nothing known yet: positions of his games, an endgame, a first review', P[0].
 P = T.plan({ due: 0, n: 0, opening: '', lesson: null, game: null, games: true, step: 'P' });
 t('no own mistakes: the step of MSPC that costs them most, on its own page', P[0].h === '#steps' && P[0].step === 'P' && /check, capture and attack/.test(P[0].t) && P[0].need === 0);
 t('every part says where it leads and what counts', [0, 1, 2, 3, 4].every(n => T.plan({ due: n, n, lesson: n % 2 ? lesson : null, game: null, games: n > 2, opening: 'Semi-Slav' }).every(p => p.t && (p.h || p.run) && typeof p.need === 'number')));
+/* 9.144.0: five minutes a day for free is ONE of the parts, the next one every session */
+const P5 = T.plan({ due: 9, n: 0, opening: 'Caro-Kann', lesson, game: null, games: true });
+t('five minutes: one part a day, the next one the day after, and round again', [0, 1, 2, 3].map(n => T.plan5(P5, n).map(p => p.k).join()).join(' ') === 'think theory trim think' && T.plan5([], 3).length === 0);
 /* the questions */
 const Z = { w: { '2026-W52': ['2026-12-22'] } };
 t('Sunday asks about this week', T.askWeek(Z, at('2026-12-27')) === '2026-W52');

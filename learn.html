@@ -46,7 +46,7 @@ main{max-width:560px;margin:0 auto;padding:16px 14px 0}
 .lt{display:flex;align-items:center;gap:12px;margin:2px 0 10px;animation:in .22s ease both}
 .lt i{font:500 30px/48px Newsreader,Georgia,serif;width:48px;height:48px;text-align:center;border-radius:14px;background:var(--ac);color:#04121c;flex:none}
 .lt span{font:400 22px/1.2 Newsreader,Georgia,serif;color:#fff}
-.bd{position:relative;width:100%;max-width:min(460px,calc(100svh - 262px));min-width:240px;aspect-ratio:1;margin:2px auto 8px;border-radius:10px;overflow:hidden;background:var(--sd);animation:in .25s ease both;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:0 0 0 1px #0b1222,0 10px 30px rgba(2,6,23,.45)}
+.bd{position:relative;width:100%;max-width:min(460px,calc(100svh - 262px),var(--room,460px));min-width:240px;aspect-ratio:1;margin:2px auto 8px;border-radius:10px;overflow:hidden;background:var(--sd);animation:in .25s ease both;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:0 0 0 1px #0b1222,0 10px 30px rgba(2,6,23,.45)}
 .bd.sm{max-width:min(340px,calc(100svh - 398px))}.bd.go{cursor:pointer}.bd svg.sq,.bd svg.ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.bd svg.ar{z-index:3}
 .bd .mk{position:absolute;inset:0;pointer-events:none}.bd .mk span{position:absolute;width:12.5%;height:12.5%}
 .mk .last{background:rgba(250,204,21,.38)}.mk .sel{background:rgba(56,189,248,.55)}.mk .good{background:rgba(52,211,153,.6)}.mk .bad{background:rgba(251,113,133,.55)}.mk .tip{background:rgba(56,189,248,.42);animation:tip 1.1s ease-in-out infinite}.mk .zone{background:rgba(56,189,248,.34)}
@@ -80,7 +80,7 @@ main{max-width:560px;margin:0 auto;padding:16px 14px 0}
 .res ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.res li{padding-left:27px;position:relative}.res li::before{content:"";position:absolute;left:3px;top:7px;width:13px;height:7px;border-left:2.5px solid var(--ok);border-bottom:2.5px solid var(--ok);transform:rotate(-45deg)}.res li.h::before{border-color:var(--mut)}
 .res q{display:block;quotes:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);font:400 19px/1.4 Newsreader,Georgia,serif;color:#fff}
 .frm label{display:block;font-weight:700;margin:4px 0 7px}.frm input{width:100%;min-height:52px;padding:0 15px;border-radius:14px;border:1px solid #475569;background:var(--deep);color:#fff;font-size:17px}
-.frm .er{color:var(--no);margin:8px 0 0;font-size:15px}.frm .er:empty{display:none}.frm .go{margin-top:10px}.frm .nt{color:var(--mut);font-size:14px;margin:10px 0 0;text-align:center}.frm .ln{display:block;margin:2px auto 0;min-height:44px;background:none;border:0;color:#7dd3fc;text-decoration:underline;font-size:15px}
+.frm .er{color:var(--no);margin:8px 0 0;font-size:15px}.frm .er:empty{display:none}.frm .go{margin-top:10px}.frm .nt{color:var(--mut);font-size:14px;margin:10px 0 0;text-align:center}.cap2 .ln{min-height:44px;padding:0;background:none;border:0;color:#7dd3fc;text-decoration:underline;font-size:15px}.frm .ln{display:block;margin:2px auto 0;min-height:44px;background:none;border:0;color:#7dd3fc;text-decoration:underline;font-size:15px}
 .ls{display:grid;gap:10px;margin:6px 0 24px;padding:0;list-style:none}.ls a{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-height:76px}.ls a:hover{border-color:var(--ac)}.ls b{display:block;color:#fff;font-size:18px;line-height:1.3}.ls small{color:var(--mut);font-size:14.5px;line-height:1.4;display:block}.ls .ok{color:var(--ok);font-weight:700;font-size:14px;flex:none}
 h1{font:400 30px/1.18 Newsreader,Georgia,serif;color:#fff;margin:8px 0 6px;text-wrap:balance}.lead{color:var(--mut);margin:0 0 16px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -93,11 +93,24 @@ h1{font:400 30px/1.18 Newsreader,Georgia,serif;color:#fff;margin:8px 0 6px;text-
 .of .k{margin:0 0 4px;color:#fbbf24;font-weight:700;font-size:14.5px}.of h2{margin:0 0 6px}.of .pp{margin:0 0 4px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}.of .pp b{font:500 46px/1 Newsreader,Georgia,serif;color:#fff}.of .pp s{color:var(--mut);font-size:20px}.of .pp small{color:var(--mut);font-size:14.5px}
 .of .go2{margin:0 0 14px;color:#cbd5e1}.of table{width:100%;border-collapse:collapse;margin:16px 0 4px;font-size:15px}.of th,.of td{text-align:left;padding:8px 8px 8px 0;border-top:1px solid var(--line);vertical-align:top;font-weight:400}.of th{color:var(--mut);white-space:nowrap}.of td b{color:#fff}
 .of .ok2{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;font-size:14.5px;line-height:1.45;color:#cbd5e1;cursor:pointer}.of .ok2 input{width:26px;height:26px;margin:0;flex:none;accent-color:var(--ac)}.of .ok2.hot{color:#fff;outline:2px solid var(--no);outline-offset:6px;border-radius:6px}.of .sf{margin:10px 0 0;font-size:14.5px;color:#cbd5e1}.of .sf b{color:var(--ok)}
+/* 9.144.0 (LC210): /start is the page with his messages in the app: the menu of the app stands on top (the same height, the same names) */
+.ab{display:none}html.app{--ab:53px}html.app .ab{position:fixed;top:0;left:0;right:0;z-index:7;height:53px;display:flex;align-items:stretch;gap:4px;padding:0 8px;background:#0f172a;border-bottom:1px solid var(--line)}
+.ab a{color:var(--mut);text-decoration:none;font-size:10px;font-weight:600;display:grid;place-content:center;justify-items:center;gap:4px;flex:1;min-width:0}.ab a:hover{color:#fff}.ab svg{width:18px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ab .lg{flex:none;width:30px;margin-right:4px}.ab .lg i{width:30px;height:30px;border-radius:9px;background:var(--ac);display:grid;place-content:center}.ab .lg svg{width:24px;height:24px;stroke:none}.ab .me2{flex:none;width:58px}.ab .me2 i{width:44px;height:36px;border-radius:18px;border:1px solid var(--line);background:#131c2f;color:var(--ac);display:grid;place-content:center}
+html.app body{padding-top:53px}html.app .top{top:53px}html.app .st{scroll-margin-top:125px}html.app .bd{max-width:min(460px,calc(100svh - 315px),var(--room,460px))}html.app .bd.sm{max-width:min(340px,calc(100svh - 451px))}
+@media(min-width:900px){.ab a{flex:none;width:72px;font-size:11.5px}.ab .me2{margin-left:auto}html.app .ab{padding:0 max(8px,calc(50vw - 560px))}}
 @media(max-width:359px){body{font-size:16px}.b{margin-right:8px;max-width:calc(100% - 8px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<script>/* LC210: his one link opens the app on the page with his messages. Inside the app itself (a frame) the menu is there already */try{if((/^\/start(\/|$)/.test(location.pathname)||/[?&]start=1(&|$)/.test(location.search))&&window.parent===window)document.documentElement.className="app"}catch(e){}</script>
+<nav class="ab" id="ab" aria-label="Lanckriet Chess"><a class="lg" href="/app.html?menu=social#community" aria-label="Lanckriet Chess, the app"><i><svg viewBox="0 0 45 45" aria-hidden="true"><use href="#bN"/></svg></i></a>
+<a href="/app.html?menu=social#community"><svg viewBox="0 0 24 20" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M6 18c0-3.500 2.500-5.500 6-5.500s6 2 6 5.500M4.500 8.500a2 2 0 1 1 1-3.800M19.500 8.500a2 2 0 1 0-1-3.800M1.500 15c0-2 1-3 2.500-3.500M22.500 15c0-2-1-3-2.500-3.500"/></svg>Social</a>
+<a href="/app.html?menu=3t#community"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M12 3v15M12 4.500C11 2 7.500 2 7 4.500 4.500 4.500 4 7.500 5.300 9 3.500 10.500 4 14 6.500 14.300 7 17.500 11 18 12 16M12 4.500C13 2 16.500 2 17 4.500c2.500 0 3 3 1.700 4.500 1.800 1.500 1.300 5-1.200 5.300-.5 3.200-4.500 3.700-5.500 1.700"/></svg>Train</a>
+<a href="/app.html?menu=ranked#community"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M7 2h10v6a5 5 0 0 1-10 0zM7 4H3.500c0 3 1.500 5 4 5M17 4h3.500c0 3-1.500 5-4 5M12 13v3M8.500 18h7"/></svg>Ranked</a>
+<a href="/app.html?menu=learn#community"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M12 3 1.500 7.500 12 12l10.500-4.500zM6 9.800V14c1.500 1.800 3.500 2.500 6 2.500s4.500-.7 6-2.500V9.800M22.500 8v5"/></svg>Learn</a>
+<a class="me2" href="/app.html#account" aria-label="Your account"><i><svg viewBox="0 0 24 20" aria-hidden="true"><circle cx="12" cy="6" r="3.500"/><path d="M5 18c0-4 3-6 7-6s7 2 7 6"/></svg></i></a></nav>
 <header class="top"><div class="in"><img src="/assets/images/coach/small/happy/10.webp" alt="" width="40" height="40" decoding="async"><div class="who"><b>Kyenzo</b><small id="sub">Free lesson</small></div><div class="ltr" id="ltr" hidden aria-hidden="true"><i>M</i><i>S</i><i>P</i><i>C</i></div></div><div class="pg" role="progressbar" aria-label="How far you are" aria-valuemin="0" aria-valuemax="100" id="pg"><i></i></div></header>
 <main id="th"></main>
 <div class="pad" id="pad" aria-hidden="true"></div>
@@ -137,6 +150,10 @@ function rd(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){r
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function meta(n){var e=$('meta[name="'+n+'"]');return e?e.getAttribute("content")||"":""}
 var Q;try{Q=new URLSearchParams(L.search)}catch(e){Q=new URLSearchParams("")}
+/* 9.144.0 (LC210): the conversation runs inside the app (app.html#dm) in a frame. What leaves this page goes to the app around it: nothing is loaded twice */
+var FR=null;try{if(W.parent!==W&&W.parent.LC210)FR=W.parent.LC210}catch(e){}
+function out(u){if(FR)return FR.out(u);if(START&&/^\/app\.html/.test(u)){var z=rd("lc210");if(z&&z.v===1){z.over=Date.now();wr("lc210",z)}}L.href=u}
+if(FR)D.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(!a||e.defaultPrevented)return;var h=a.getAttribute("href")||"";if(!h||/^(#|\/learn(\/|$))/.test(h))return;e.preventDefault();if(/^\/(privacy|terms)/.test(h)){W.open(h,"_blank","noopener");return}out(h)});
 var seg=L.pathname.replace(/^\/+|\/+$/g,"").split("/"),own=seg[0]==="learn";
 var kind=String(own&&seg[1]||Q.get("k")||"").toLowerCase(),tok=String(own&&seg[2]||Q.get("t")||"");
 var FP=null,START=seg[0]==="start"||Q.get("start")==="1",RD=START,C=null,Y=null;
@@ -169,6 +186,8 @@ function Board(host,o){
   var g=new Chess(),flip=o.flip,el=D.createElement("div"),ps={},sel="",leg={},side="",cb=null,tapcb=null,last=o.last||null,marks=o.marks||[],arr=o.arrows||[],cur="",drag=null;
   g.load(o.fen);el.className="bd";el.innerHTML=squares(flip)+'<div class="mk"></div><div class="ps"></div><svg class="ar" viewBox="0 0 8 8" aria-hidden="true"></svg>';
   var mk=$(".mk",el),pb=$(".ps",el),ar=$(".ar",el);host.appendChild(el);
+  /* the whole board in sight, between the words of this step and the bar: on a small phone with the menu of the app on top its last row was under the bar (9.144.0) */
+  if(sec&&host===sec)el.style.setProperty("--room",Math.max(264,Math.floor(W.innerHeight-HB-72-(el.offsetTop-sec.offsetTop)-Math.max(68,act.hidden?0:act.offsetHeight)-12))+"px");
   function xy(s){var f=FL.indexOf(s[0]),r=+s[1]-1;return flip?[7-f,r]:[f,7-r]}
   function at(e){var b=el.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)/b.width*8),y=Math.floor((e.clientY-b.top)/b.height*8);if(x<0||y<0||x>7||y>7)return"";return FL[flip?7-x:x]+(flip?y+1:8-y)}
   function put(e,s){var p=xy(s);e.style.left=p[0]*12.5+"%";e.style.top=p[1]*12.5+"%";e.dataset.sq=s}
@@ -221,10 +240,11 @@ function Board(host,o){
   sync();paint();return api}
 
 /* ---------- the thread and the bar at the bottom ---------- */
-function fit(){var h=act.hidden?0:act.offsetHeight,s=sec?sec.offsetHeight:0;pad.style.height=Math.max(h+18,W.innerHeight-72-s)+"px"}
+var HB=D.documentElement.className==="app"?53:0;   /* the menu of the app on top */
+function fit(){var h=act.hidden?0:act.offsetHeight,s=sec?sec.offsetHeight:0;pad.style.height=Math.max(h+18,W.innerHeight-72-HB-s)+"px"}
 function top(){if(!sec)return;fit();try{sec.scrollIntoView({block:"start",behavior:fast||calm?"auto":"smooth"})}catch(e){sec.scrollIntoView()}}
 function seen(el){                                         /* keep what matters above the bar, without pushing the top of the step out of sight */
-  fit();if(!el)return;var lim=W.innerHeight-act.offsetHeight-8,r=el.getBoundingClientRect();if(r.bottom>lim)W.scrollBy({top:Math.min(r.bottom-lim,Math.max(0,r.top-70)),behavior:fast||calm?"auto":"smooth"})}
+  fit();if(!el)return;var lim=W.innerHeight-act.offsetHeight-8,r=el.getBoundingClientRect();if(r.bottom>lim)W.scrollBy({top:Math.min(r.bottom-lim,Math.max(0,r.top-70-HB)),behavior:fast||calm?"auto":"smooth"})}
 function foot(html,cls){act.className="act "+(cls||"");$(".in",act).innerHTML=html;act.hidden=!html;fit()}
 function btn(t,f,alt){return function(){var b=D.createElement("button");b.type="button";b.className="go"+(alt?" alt":"");b.textContent=t;b.addEventListener("click",function(){if(b.dataset.on)return;b.dataset.on=1;f()});return b}}
 function bar(text,cls,label,f,el){foot('<p class="'+(cls||"")+'">'+text+"</p>",cls);$(".in",act).appendChild(btn(label||"Continue",f)());if(text)say(act.textContent);fit();if(el!==false)seen(el||(B&&B.el))}
@@ -363,13 +383,13 @@ function ask(url){return new Promise(function(res){var c=null,done=false,end=fun
   try{fetch(url,c?{signal:c.signal}:{}).then(function(r){end(r.ok?1:r.status===404?-1:0)},function(){end(0)})}catch(e){end(0)}})}
 function parse(v){v=String(v||"").trim();if(!v)return null;var m=v.match(/(chess\.com\/(?:[a-z-]+\/)?(?:member|players?)\/|lichess\.org\/(?:@\/)?)([A-Za-z0-9_-]{2,30})/i);if(m)return{u:m[2],site:/lichess/i.test(m[1])?"lichess":"chesscom"};v=v.replace(/^@/,"");return NAME.test(v)?{u:v,site:""}:null}
 T.bridge=function(s){
-  if(known()){bubbles(s.back||["You know the app already. Your own games and your training schedule wait there."],function(){bar("","","Open my training schedule",function(){L.href="/app.html#system"},sec.lastElementChild);more()});return}
+  if(known()){bubbles(s.back||["You know the app already. Your own games and your training schedule wait there."],function(){bar("","","Open my training schedule",function(){out("/app.html#system")},sec.lastElementChild);more()});return}
   bubbles(s.x,function(){foot("");var d=D.createElement("form");d.className="frm";d.noValidate=true;
     d.innerHTML='<label for="u">Your Chess.com or Lichess username</label><input id="u" name="u" placeholder="Username or profile link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="go" value="'+E(S.u||"")+'"><p class="er" role="alert"></p><div data-two></div><button class="go" type="submit">'+E(s.b||"Show me my own game")+'</button><p class="nt">Free. No e-mail, no password: your games are public.</p><button type="button" class="ln" data-no>I have no account there</button>'+(Y&&Y.rem&&RD&&C.ask&&!C.pay&&!C.rem?'<button type="button" class="ln" data-rem>'+E(Y.rem.a)+"</button>":"");
     sec.appendChild(d);var rb=$("[data-rem]",d);if(rb)rb.addEventListener("click",function(){rb.remove();remindMe()});fit();more();if(sec.getBoundingClientRect().bottom>W.innerHeight)top();
     var i=$("input",d),er=$(".er",d),go=$(".go",d);
     function off(on){go.disabled=!on;go.textContent=on?s.b||"Show me my own game":"Looking you up…"}
-    function start(u,site){S.u=u;S.site=site;R.named=Date.now();save();if(RD)put({review:true,u:u,site:site});var h=toApp(u,site),x=false,on=function(){if(x)return;x=true;L.href=h};go.disabled=true;go.textContent="Opening your last lost game…";rpc("lc187_name",{p_run:R.run||null,p_device:dev(),p_kind:kind,p_token:tok||S.tok||C&&C.dm||"",p_u:u,p_site:site},true).then(on);setTimeout(on,900)}
+    function start(u,site){S.u=u;S.site=site;R.named=Date.now();save();if(RD)put({review:true,u:u,site:site});var h=toApp(u,site),x=false,on=function(){if(x)return;x=true;out(h)};go.disabled=true;go.textContent="Opening your last lost game…";rpc("lc187_name",{p_run:R.run||null,p_device:dev(),p_kind:kind,p_token:tok||S.tok||C&&C.dm||"",p_u:u,p_site:site},true).then(on);setTimeout(on,900)}
     d.addEventListener("submit",function(e){e.preventDefault();var p=parse(i.value);er.textContent="";$("[data-two]",d).innerHTML="";
       if(!p){er.textContent=i.value.trim()?"That does not look like a username: letters, numbers, - and _ only.":"Type your Chess.com or your Lichess username.";i.focus();return}
       if(p.site)return start(p.u,p.site);off(false);
@@ -377,7 +397,8 @@ T.bridge=function(s){
         if(r[0]<0&&r[1]<0){off(true);er.textContent="I can't find “"+p.u+"” on Chess.com or Lichess. Check the spelling, or paste your profile link.";i.focus();return}
         if(r[0]>0&&r[1]>0){off(true);var t=$("[data-two]",d);t.innerHTML='<p style="margin:10px 0 8px">'+E(p.u)+' is on both sites. Which one is you?</p><div class="opt two"><button type="button" data-w="chesscom">Chess.com</button><button type="button" data-w="lichess">Lichess</button></div>';t.onclick=function(z){var w=z.target.closest("[data-w]");if(w)start(p.u,w.dataset.w)};return}
         start(p.u,r[1]>0?"lichess":"chesscom")})});
-    $("[data-no]",d).addEventListener("click",function(){if(RD)put({review:true});L.href=toApp("","")})})};
+    $("[data-no]",d).addEventListener("click",function(){if(RD)put({review:true});if(!Y||!Y.acc)return out(toApp("",""));
+      d.remove();mine(Y.acc.me);talk([Y.acc.q],function(){opts(Y.acc.o,function(v){var u=toApp("","");out(u+(u.indexOf("?")<0?"?":"&")+"demo="+v)})})})})};
 function more(){var d=D.createElement("p");d.className="cap2";d.style.marginTop="18px";d.innerHTML='<a href="/learn">Another free lesson</a>';sec.appendChild(d);fit()}
 
 /* ================= LC203: /start, one link for everybody (the texts: data/learn/start.json) ================= */
@@ -398,15 +419,16 @@ function road(){
   var n=String(Q.get("n")||"").trim().split(" ")[0],ig=String(Q.get("ig")||"").trim().replace(/^@/,""),s=+Q.get("s");
   if(/^[^\d\W_][^\d<>{}"&]{0,19}$/.test(n)||/^[\u00c0-\uffff][^\d<>{}"&]{0,19}$/.test(n)){C.n=n;S.name=n}if(/^[A-Za-z0-9._]{2,30}$/.test(ig))C.ig=ig;
   if(src&&!C.src)C.src=src;if(src&&!rd("lc94-src"))wr("lc94-src",src);save();
+  if(!FR&&!member())wr("lc210",{v:1,at:Date.now(),src:C.src||"",t:S.tok||"",over:0});   /* the app goes on with this conversation on the page with his messages (LC210) */
   HP=put({open:1});HP.then(function(j){if(j&&j.ok)wr("lc205-hello",{v:j.hello&&j.hello.v||"",at:Date.now()});return j});
   fetch("/data/learn/start.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){Y=j;var i;
-    HP.then(answered);sec=D.createElement("section");sec.className="st";th.appendChild(sec);
-    if(member())return node("div","b",md(Y.member)),bar("","",Y.memberb,function(){L.href="/app.html"},false);
+    HP.then(function(){answered()});sec=D.createElement("section");sec.className="st";th.appendChild(sec);
+    if(member())return node("div","b",md(Y.member)),bar("","",Y.memberb,function(){out("/app.html")},false);
     if(C.kind&&S.r[C.kind]){kind=C.kind;R=S.r[kind];return lesson().then(function(){i=Math.min(R.i||0,X.steps.length-1);
       if(Q.get("back")==="1"){put({back:1});try{history.replaceState(null,"",L.pathname+(START&&seg[0]!=="start"?"?start=1":""))}catch(e){}i=at("offer");sec.remove();return step(i,Y.back)}
       if(i===0)R.res={};sec.remove();step(i,Y.again)})}
     if(C.score){node("div","b",md(fill(Y.back1)));return q2(true)}
-    if(known()&&!want){node("div","b",md(Y.known));bar("","",Y.memberb,function(){L.href="/app.html"},false);var kb=btn(Y.knownb,function(){foot("");first()},true)();kb.style.marginTop="8px";$(".in",act).appendChild(kb);fit();return}
+    if(known()&&!want){node("div","b",md(Y.known));bar("","",Y.memberb,function(){out("/app.html")},false);var kb=btn(Y.knownb,function(){foot("");first()},true)();kb.style.marginTop="8px";$(".in",act).appendChild(kb);fit();return}
     if(s>=1&&s<=10&&s===Math.floor(s)){node("div","b",md(Y.hi[0]));mine(String(s));put({score:s});return q2()}
     first()
   }).catch(function(){th.innerHTML='<section class="st"><div class="b">This page did not load. Check your connection and <a href="">try again</a>.</div></section>'})}
@@ -418,16 +440,16 @@ function hv(u){var b=node("button","hv",'<video src="'+E(u)+'#t=0.1" playsinline
   v.addEventListener("error",function(){b.remove();fit()});v.addEventListener("ended",function(){b.classList.remove("on")});b.addEventListener("click",function(){if(v.paused){v.currentTime=v.currentTime>.3&&!v.ended?v.currentTime:0;v.muted=false;var p=v.play();if(p)p.catch(function(){});b.classList.add("on")}else{v.pause();b.classList.remove("on")}})}
 function first(){var c=rd("lc205-hello"),done=0,go=function(u){if(done)return;done=1;if(d)d.remove();if(u)hv(u);first0()},d=null;if(quiet&&!excl||!excl&&c&&Date.now()-c.at<864e5)return go(c&&c.v);
   d=node("div","b dots","<i></i><i></i><i></i>");setTimeout(function(){go("")},350);HP.then(function(j){go(j&&j.hello&&j.hello.v)})}
-function first0(){Y.hi.forEach(function(x){node("div","b",md(x))});say(Y.hi.join(" "));
+function first0(){if(FR)FR.seen();Y.hi.forEach(function(x){node("div","b",md(x))});say(Y.hi.join(" "));
   var g=nums(1,10,function(n){g.remove();l.remove();ti.remove();mine(String(n));put({score:n});q2()}),l=node("div","numl","<span>"+E(Y.low)+"</span><span>"+E(Y.high)+"</span>"),ti=node("p","tiny",Y.tiny);fit();seen(g)}
-function q2(quick){var r=(Y.re.filter(function(x){return C.score<=x[0]})[0]||Y.re[Y.re.length-1])[1],go=function(){opts(Y.opts,function(k){if(k==="other")return own2();put({struggle:k});take(k)})};
+function q2(quick){warm();var r=(Y.re.filter(function(x){return C.score<=x[0]})[0]||Y.re[Y.re.length-1])[1],go=function(){opts(Y.opts,function(k){if(k==="other")return own2();put({struggle:k});take(k)})};
   if(want){return talk([r],function(){put({struggle:want});take(want)})}
   (quick?bubbles:talk)(quick?[Y.q2]:[r,Y.q2],go)}
 /* something we have no lesson for: their own words go to his DM, he answers himself, and a new lesson can come out of it */
 function own2(){talk([Y.o.x],function(){var f=node("form","frm",'<textarea name="w" rows="3" maxlength="600" aria-label="'+E(Y.o.ph)+'" placeholder="'+E(Y.o.ph)+'"></textarea><p class="er" role="alert"></p><button class="go" type="submit">'+E(Y.o.b)+"</button>");f.noValidate=true;seen(f);try{$("textarea",f).focus({preventScroll:true})}catch(e){}
   f.addEventListener("submit",function(e){e.preventDefault();var v=$("textarea",f).value.trim();if(v.length<3){$(".er",f).textContent=Y.o.er;return}f.remove();mine(v);
     var p=put({struggle:"other",words:v}),on=function(){p.then(function(j){var k=j&&KINDS[j.kind]?j.kind:"think";talk([j&&KINDS[j.kind]?Y.o.fits:Y.o.els],function(){take(k)})})};
-    talk([Y.o.got],function(){if(C.ig||S.tok)return on();var w=node("form","frm",'<label for="wh">'+E(Y.o.where)+'</label><input id="wh" name="w" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+E(Y.o.wph)+'"><button class="go" type="submit">'+E(Y.o.wb)+'</button><button type="button" class="ln" data-skip>'+E(Y.o.skip)+"</button>");w.noValidate=true;seen(w);
+    talk([Y.o.got],function(){answered(true);if(C.ig||S.tok)return on();var w=node("form","frm",'<label for="wh">'+E(Y.o.where)+'</label><input id="wh" name="w" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+E(Y.o.wph)+'"><button class="go" type="submit">'+E(Y.o.wb)+'</button><button type="button" class="ln" data-skip>'+E(Y.o.skip)+"</button>");w.noValidate=true;seen(w);
       w.addEventListener("submit",function(e){e.preventDefault();var z=$("input",w).value.trim();w.remove();if(z){mine(z);put({reach:z})}on()});$("[data-skip]",w).addEventListener("click",function(){w.remove();on()})})})})}
 function lesson(){                                         /* the lesson of data/learn/<kind>.json between the chat before it and the end of the road */
   return Promise.all([fetch("/data/learn/"+kind+".json").then(function(r){if(!r.ok)throw 0;return r.json()}),chess()]).then(function(r){X=r[0];X.steps[0].x=X.steps[0].x.slice(1);tail();$("#pg").style.visibility="";$("#sub").textContent="Free lesson · "+(X.min||5)+" minutes";prog()})}
@@ -482,14 +504,14 @@ function remindMe(){var t=Y.rem,send=function(w,m){return rpc("lc205_remind",{p_
 function wishFor(box){var t=Y.wish,w=D.createElement("div");w.className="frm wi";w.innerHTML="<p><b>"+E(t.t)+"</b><br>"+E(t.x)+'</p><label for="wn">'+E(t.n)+'</label><input id="wn" maxlength="20" autocomplete="given-name" value="'+E(S.name||C.n||"")+'"><label for="wt">'+E(t.w)+'</label><textarea id="wt" rows="2" maxlength="240" placeholder="'+E(t.ph)+'"></textarea><p class="er" role="alert"></p><button type="button" class="go alt" data-wm>'+E(t.b)+"</button>";box.appendChild(w);
   $("[data-wm]",w).addEventListener("click",function(){var n=$("#wn",w).value.trim(),b=this;if(n.length<2){$(".er",w).textContent=t.en;return}b.disabled=true;rpc("lc205_wish_make",{p_device:dev(),p:{name:n,note:$("#wt",w).value.trim(),plan:C.way==="life"&&LF?"life":"month",tok:C.dm||S.tok||""}},true).then(function(j){b.disabled=false;if(!j||!j.ok){$(".er",w).textContent=j&&j.error==="name"?t.en:t.er;return}
     var l="https://lanckrietchess.com/for/"+j.code;w.innerHTML="<p><b>"+E(t.ok)+'</b></p><input readonly aria-label="'+E(t.t)+'" value="'+E(l)+'"><div class="opt two" style="margin-top:8px"><button type="button" data-ws>'+E(t.share)+'</button><button type="button" data-wc>'+E(t.copy)+"</button></div>";
-    $("[data-ws]",w).addEventListener("click",function(){var x=t.msg+l;if(navigator.share)navigator.share({text:x}).catch(function(){});else L.href="https://wa.me/?text="+encodeURIComponent(x)});
+    $("[data-ws]",w).addEventListener("click",function(){var x=t.msg+l;if(navigator.share)navigator.share({text:x}).catch(function(){});else out("https://wa.me/?text="+encodeURIComponent(x))});
     $("[data-wc]",w).addEventListener("click",function(){var c=this,i=$("input",w);i.select();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).catch(function(){try{D.execCommand("copy")}catch(e){}}).then(function(){c.textContent=t.done})})})})}
 T.ask=function(s,ok){foot("");offer();
   /* two ways to pay, and they pick one: that is their yes. The price stands on the button */
   function ways(){talk(Y.ask.ways.map(function(x){return fill(x)}),function(){put({ask:1});opts([["life","**"+Y.ask.life.replace("{life}",eur(+LF.cents))+"**"],["month",Y.ask.month.replace("{first}",eur(O.first))],["no",Y.ask.nope]],function(v){if(v==="no"){put({answer:"no"});return step(at("bridge"))}C.way=v;put({answer:"yes",way:v});ok()})})}
   bubbles(Y.ask.a.map(function(x){return fill(x)}),function(){chart();seen(sec.lastElementChild);wait(2400,function(){var got=0,go=function(){if(got)return;got=1;if(LF&&O&&Y.ask.ways)return ways();talk(Y.ask.b.map(function(x){return fill(x,{ask:askFor(O)})}),function(){put({ask:1});var a=function(v,t){return function(){foot("");mine(t);put({answer:v});if(v==="yes")ok();else step(at("bridge"))}};
   foot("");var h=$(".in",act);h.appendChild(btn(Y.ask.yes,a("yes",Y.ask.yes))());var n=btn(Y.ask.nope,a("no",Y.ask.nope),true)();n.style.marginTop="8px";h.appendChild(n);act.hidden=false;fit();seen(sec.lastElementChild)})};offer().then(go);setTimeout(go,2500)})})};
-T.offer=function(s,ok){foot("");offer(!O).then(function(p){if(!p){bubbles([Y.of.off],function(){bar("","",Y.of.offb,function(){L.href="/pro?src="+encodeURIComponent(C.src||"start")},sec.lastElementChild)});return}
+T.offer=function(s,ok){foot("");offer(!O).then(function(p){if(!p){bubbles([Y.of.off],function(){bar("","",Y.of.offb,function(){out(FR?"/app.html#upgrades":"/pro?src="+encodeURIComponent(C.src||"start"))},sec.lastElementChild)});return}
   var L1=C.way==="life"&&LF;bubbles(R.back?[]:[L1?Y.of.lhi:LF&&C.way==="month"?Y.of.mhi:Y.of.hi],function(){R.back=0;
     var last=p.ny&&p.o.ends_at?new Date(p.o.ends_at).getTime()-1000:0,g=[Y.gets[kind]].concat(Y.gets.all.filter(function(x){return!(x.not||"").split(" ").includes(kind)}).map(function(x){return x.x})),
       rows=p.days?[["Today","€0","Your "+p.days+" free days start, with full Pro"],[day(p.p1),eur(p.first),"Your first paid month"]]:[["Today",eur(p.first),"Your first month"]];rows.push([day(p.p2),eur(p.std),"Every month from here, until you cancel"]);
@@ -502,23 +524,28 @@ T.offer=function(s,ok){foot("");offer(!O).then(function(p){if(!p){bubbles([Y.of.
     d.noValidate=true;var wi=$("[data-wi]",d);if(wi)wi.addEventListener("click",function(){wi.remove();wishFor(d);seen(d.lastElementChild)});if(W.LCMoney)LCMoney.paint();put({offer:1});rpc("lc94_step",{p_aid:dev(),p_step:"paywall_seen",p_src:C.src||null});
     var er=D.createElement("p"),lab=L1?"Get lifetime access for "+eur(+L1.cents):p.days?"Start free, then "+eur(p.first):"Get Pro for "+eur(p.first),bx=$("[name=ok]",d),ml=$("[name=mail]",d),busy=false;
     bx.addEventListener("change",function(){$(".ok2",d).classList.remove("hot");er.textContent=""});
-    function err(m,el){er.innerHTML=m;busy=false;var b=$(".go",act);if(b){b.disabled=false;delete b.dataset.on;b.textContent=lab}if(el)try{el.focus()}catch(e){}var r=(el||er).getBoundingClientRect();if(r.top<80||r.bottom>W.innerHeight-act.offsetHeight)W.scrollBy({top:r.top-W.innerHeight/3,behavior:calm?"auto":"smooth"})}
+    function err(m,el){er.innerHTML=m;busy=false;var b=$(".go",act);if(b){b.disabled=false;delete b.dataset.on;b.textContent=lab}if(el)try{el.focus()}catch(e){}var r=(el||er).getBoundingClientRect();if(r.top<80+HB||r.bottom>W.innerHeight-act.offsetHeight)W.scrollBy({top:r.top-W.innerHeight/3,behavior:calm?"auto":"smooth"})}
     function pay(){if(busy)return;var m=ml.value.trim(),b=$(".go",act);if(!MAIL.test(m))return err(E(m?Y.of.mail2:Y.of.mail1),ml);if(!bx.checked){$(".ok2",d).classList.add("hot");return err(E(Y.of.box),bx)}
       busy=true;er.textContent="";b.disabled=true;b.textContent="One moment…";C.mail=m;save();var f=p.o.fair;
       fetch(U+"/functions/v1/stripe/"+(L1?"lifetime":"newyear"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(L1?{token:"",device:dev(),ret:"start",guest_email:m,consent:true,consent_v:CV,consent_text:lifeWords(L1),cents:+L1.cents}:{token:"",device:dev(),ret:"start",guest_email:m,consent:true,consent_v:CV,consent_text:words(p),first_cents:p.first,std_cents:p.std,trial_days:p.days,pay_now:true,fair:f?{c:f.c,sig:f.sig}:undefined})}).then(function(r){return r.json()}).catch(function(){return{reason:"network"}}).then(function(j){
-        if(j&&j.ok&&/^https:\/\/checkout\.stripe\.com\//.test(j.url||"")){put({pay:1});rpc("lc94_step",{p_aid:dev(),p_step:"checkout_started",p_src:C.src||null},true);R.back=1;save();try{var k=rd("lc155")||{};k.mail=m;k.from="start";wr("lc155",k)}catch(e){}if(/^cs_/.test(j.session||""))wr("lc34-pending",{session:j.session,at:Date.now(),plan:L1?"lifetime":"monthly",guest:1});L.href=j.url;return}
+        if(j&&j.ok&&/^https:\/\/checkout\.stripe\.com\//.test(j.url||"")){put({pay:1});rpc("lc94_step",{p_aid:dev(),p_step:"checkout_started",p_src:C.src||null},true);R.back=1;save();try{var k=rd("lc155")||{};k.mail=m;k.from="start";wr("lc155",k)}catch(e){}if(/^cs_/.test(j.session||""))wr("lc34-pending",{session:j.session,at:Date.now(),plan:L1?"lifetime":"monthly",guest:1});out(j.url);return}
         var w=j&&j.reason||"network";if(w==="changed")return offer(true).then(function(){d.remove();busy=false;T.offer(s,ok)});
         err(w==="known"?E(Y.of.known)+' <a href="/app.html#'+(L1?"lifetime":"new-year")+'">Sign in</a>':E(Y.of.er[w]||Y.of.er.x))})}
     d.addEventListener("submit",function(e){e.preventDefault();pay()});
     foot("");var h=$(".in",act),b=D.createElement("button"),l=D.createElement("p");er.className="no err";er.setAttribute("role","alert");h.appendChild(er);b.type="button";b.className="go";b.textContent=lab;b.addEventListener("click",pay);h.appendChild(b);
     l.className="two";l.innerHTML='<button type="button" class="ln" data-q>'+E(Y.of.q)+'</button><button type="button" class="ln" data-no>'+E(L1?Y.of.lmonth:Y.of.no)+"</button>";h.appendChild(l);act.hidden=false;top();
-    $("[data-no]",l).addEventListener("click",function(){foot("");if(L1){mine(Y.of.lmonth);C.way="month";put({way:"month"});d.remove();return T.offer(s,ok)}mine(Y.of.no);X.steps[at("bridge")].x=Y.no2.concat(X.own);step(at("bridge"))});
+    $("[data-no]",l).addEventListener("click",function(){foot("");if(L1){mine(Y.of.lmonth);C.way="month";put({way:"month"});d.remove();return T.offer(s,ok)}mine(Y.of.no);C.no2=1;save();X.steps[at("bridge")].x=Y.no2.concat(X.own);step(at("bridge"))});
     /* a question first: it goes to his DM, and the offer stays where it is */
     $("[data-q]",l).addEventListener("click",function(){if($("[data-ask]"))return seen($("[data-ask]"));var f=node("form","frm",'<label for="qq">'+E(Y.of.qx)+'</label><textarea id="qq" rows="2" maxlength="600"></textarea><button class="go alt" type="submit" style="margin-top:8px">'+E(Y.o.b)+"</button>");f.setAttribute("data-ask","");f.noValidate=true;seen(f);try{$("textarea",f).focus({preventScroll:true})}catch(e){}
-      f.addEventListener("submit",function(e){e.preventDefault();var v=$("textarea",f).value.trim();if(v.length<3)return;f.remove();mine(v);if(C.dm||S.tok)rpc("lc129_say",{p_token:C.dm||S.tok,p_text:v});C.words=C.words||v;save();talk([Y.of.qa],function(){})})})})})};
-/* he wrote back: his answer stands on top of the page, and the rest of the talk is in the DM of the app */
-function answered(){if(!C.dm||!C.words)return;rpc("lc129_thread",{p_token:C.dm}).then(function(j){var l=(j&&j.messages||[]).filter(function(m){return m.owner&&m.kind==="owner"}),m=l[l.length-1];if(!m||C.ans===m.id&&Date.now()-(C.ansAt||0)>7*864e5)return;if(C.ans!==m.id){C.ans=m.id;C.ansAt=Date.now()}save();
-  var d=D.createElement("section");d.className="st";d.innerHTML='<div class="b" style="border-color:var(--ac)"><strong>'+E(Y.o.ans)+"</strong><br>"+md(m.body)+'</div><p class="cap2" style="text-align:left"><a href="/app.html#dm">'+E(Y.o.ansb)+"</a></p>";th.insertBefore(d,th.firstChild);W.scrollTo(0,0)})}
+      f.addEventListener("submit",function(e){e.preventDefault();var v=$("textarea",f).value.trim();if(v.length<3)return;f.remove();mine(v);if(C.dm||S.tok)rpc("lc129_say",{p_token:C.dm||S.tok,p_text:v});C.words=C.words||v;save();answered(true);talk([Y.of.qa],function(){})})})})})};
+/* he wrote back: his answer stands on top when they open the chat again, and comes in by itself while they are here (9.144.0). They write back on the spot */
+function his(m){var d=D.createElement("div");d.innerHTML='<div class="b" style="border-color:var(--ac)"><strong>'+E(Y.o.ans)+"</strong><br>"+md(m.body)+'</div><p class="cap2" style="text-align:left"><button type="button" class="ln bk">'+E(Y.o.ansb)+"</button></p>";
+  $(".bk",d).addEventListener("click",function(){var f=D.createElement("form");f.className="frm";f.noValidate=true;f.innerHTML='<textarea rows="2" maxlength="600" aria-label="'+E(Y.o.ansb)+'"></textarea><button class="go alt" type="submit" style="margin:8px 0 12px">'+E(Y.o.b)+"</button>";this.parentNode.replaceWith(f);$("textarea",f).focus({preventScroll:true});seen(f);
+    f.addEventListener("submit",function(e){e.preventDefault();var v=$("textarea",f).value.trim();if(v.length<2)return;rpc("lc129_say",{p_token:C.dm,p_text:v});C.words=C.words||v;save();var b=D.createElement("div");b.className="b me";b.textContent=v;f.replaceWith(b);fit()})});return d}
+var HT=0;
+function answered(live){if(!C.dm||!C.words)return;if(!HT)HT=setInterval(function(){if(!D.hidden)answered(true)},2e4);
+  rpc("lc129_thread",{p_token:C.dm}).then(function(j){var l=(j&&j.messages||[]).filter(function(m){return m.owner&&m.kind==="owner"}),m=l[l.length-1];if(!m||C.ans===m.id&&(live===true||Date.now()-(C.ansAt||0)>7*864e5))return;if(C.ans!==m.id){C.ans=m.id;C.ansAt=Date.now()}save();
+    var d=his(m);if(live===true&&sec){sec.appendChild(d);return seen(d)}var t=D.createElement("section");t.className="st";t.appendChild(d);th.insertBefore(t,th.firstChild);W.scrollTo(0,0)})}
 
 /* ================= LC207: /p/<code>, the mistake of a friend as a puzzle (p.html sends them here) ================= */
 function friend(code){
@@ -542,7 +569,7 @@ T.friend=function(s,ok){var f=FP,me=f.fen.split(" ")[1],who=f.who,bad=0,busy=fal
 
 /* ---------- running a lesson ---------- */
 function open(){if(!sec)return;sec.style.minHeight=""}
-function step(i,back){
+function step(i,back){if(FR)FR.seen();
   if(i>=X.steps.length)return;R.i=i;R.seen=Math.max(R.seen||0,i);save();prog();letters();if(i&&i%3===0||X.steps[i].k==="bridge")rpc("lc187_step",{p_run:R.run||null,p_device:dev(),p_step:i,p_of:X.steps.length});
   if(START&&i===0&&sec&&!back)foot("");else{open();sec=D.createElement("section");sec.className="st";sec.dataset.i=i;th.appendChild(sec);foot("")}B=null;
   if(back){var b=D.createElement("div");b.className="b";b.innerHTML=md(back);sec.appendChild(b)}
@@ -559,7 +586,7 @@ function run(){
   step(i,i>0?"Welcome back"+(S.name?" "+S.name:"")+". We were here.":"")}
 function again(){sec=D.createElement("section");sec.className="st";th.appendChild(sec);bubbles(["Hey{name}, you did this lesson already"+(R.sum?": "+R.sum:"")+"."],function(){
   bar("","","Do it again",function(){var k=R.run;S.r[kind]=R={i:0,res:{},at:Date.now(),t0:Date.now(),run:k,done:R.done,sum:R.sum};save();step(0)},sec.lastElementChild);
-  var b=btn(known()?"Open my training schedule":"Look at my own game",function(){if(known())L.href="/app.html#system";else step(X.steps.length-1)},true)();b.style.marginTop="8px";$(".in",act).appendChild(b);more()})}
+  var b=btn(known()?"Open my training schedule":"Look at my own game",function(){if(known())out("/app.html#system");else step(X.steps.length-1)},true)();b.style.marginTop="8px";$(".in",act).appendChild(b);more()})}
 function choose(){
   $("#sub").textContent="Free lessons, about 5 minutes each";$("#pg").style.visibility="hidden";
   var ic={think:"M",openings:"1",plans:"?",endgames:"♔",review:"3",time:"5"};

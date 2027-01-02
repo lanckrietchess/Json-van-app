@@ -159,7 +159,7 @@ const LC155=(()=>{
   /* 9.124.1: nobody is pulled off the offer page. Someone whose DM road is not finished was sent to #dm on every start and after signing in,
      right before paying. While #new-year is open, or the sign-in that started there comes back, the DM opens only from their own tap
      outside the page (the Kyenzo chip, a note, the menu). Asked by LC129.openSheet, LC140.openDm and LC140.afterSign. */
-  let TAP=0,GO=0;const own=()=>["new-year","lifetime","race","my-gift"].indexOf(route())>=0;W.__lcOwnPage=own;   /* 9.128.0: nothing opens by itself in front of these pages */
+  let TAP=0,GO=0;const own=()=>["new-year","lifetime","race","my-gift"].indexOf(route())>=0||!!(W.LC210&&W.LC210.up());W.__lcOwnPage=own;   /* 9.128.0: nothing opens by itself in front of these pages */
   D.addEventListener("click",e=>{const t=e.target;if(e.isTrusted!==false&&t&&t.closest&&!t.closest("#view,.sheet-wrap"))TAP=Date.now()},true);
   const onCame=()=>{try{const c=LC26.pop.came();return !!c&&c===route()}catch(e){return false}};   /* 9.126.0: a link to a page shows that page, not the DM */
   W.__lcHoldDm=()=>(own()||onCame()||Date.now()-GO<12e3||Date.now()-(+st().back||0)<18e5&&signed())&&Date.now()-TAP>2500;
@@ -516,7 +516,7 @@ const LC155=(()=>{
       /* every Pro feature opens during this offer's free days too (LC111 holds the deepest levels back in the plain trial) */
       try{const A=window.__lcAccess,h=A&&A.trialHold;/* LC204: fourteen free days now, so the two deepest levels wait for the first payment there too (LC111) */if(h)A.trialHold=function(){return S&&S.after&&S.after.in_trial?h.apply(A,arguments):st().claimed||(S&&S.after)?false:h.apply(A,arguments)}}catch(e){}
       /* 9.124.1: someone new who came for the offer (or comes back from Stripe) gets that page: the first-run questions and the DM start wait for their next visit */
-      const START=String(location.hash||""),here=()=>own()||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){return here()?v:f.apply(this,arguments)}}catch(e){}};
+      const START=String(location.hash||""),here=()=>own()||/[?&]paid=/.test(START),skip=(ob,k,v)=>{try{const f=ob&&ob[k];if(typeof f==="function")ob[k]=function(){const chat=k==="deepStart"&&W.LC210&&W.LC210.on();/* 9.144.0: an unfinished conversation starts the app itself */return here()&&!chat?v:f.apply(this,arguments)}}catch(e){}};
       if(typeof LC94!=="undefined")skip(LC94,"deepStart",true);skip(W.LC80,"firstRun",true);skip(W,"openOnboarding");if(typeof LC30!=="undefined")skip(LC30.level0,"ask");
       const q=new URLSearchParams(location.search);if(q.get("gw")==="mail"){put({mailLink:true});q.delete("gw");const s=q.toString();history.replaceState(history.state,"",location.pathname+(s?"?"+s:"")+location.hash)}
       D.addEventListener("click",onClick);D.addEventListener("change",onChange);D.addEventListener("input",onInput);D.addEventListener("submit",onSubmit);setInterval(tick,1000);

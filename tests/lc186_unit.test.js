@@ -8,6 +8,9 @@ const L = require("../lc186.js"), T = L._t, R = require("../lc185.js")._t, DAY =
 t("on the road: the short schedule, for three days", T.wants({ road: true }, NOW) && T.wants({ road: true, at: NOW - 2 * DAY }, NOW) && !T.wants({ road: true, at: NOW - 4 * DAY }, NOW));
 t("not for a member, the owner or somebody else; not after \"See my full schedule\"", !T.wants({ road: false }, NOW) && !T.wants({ road: true, full: NOW }, NOW));
 t("a later visit without a page opens on it, a link to a page does not", T.starts({ road: true, reviewed: true, hash: "" }, NOW) && !T.starts({ road: true, reviewed: true, hash: "new-year" }, NOW) && !T.starts({ road: true, reviewed: false, hash: "" }, NOW));
+t("their schedule opens on the first evening; from the second day on the training of the day does", T.starts({ road: true, reviewed: true, hash: "", at: NOW - 36e5 }, NOW) && !T.trains({ road: true, reviewed: true, hash: "", at: NOW - 36e5 }, NOW) && !T.starts({ road: true, reviewed: true, hash: "", at: NOW - DAY }, NOW) && T.trains({ road: true, reviewed: true, hash: "", at: NOW - DAY }, NOW));
+t("who chose free training gets it at once, and keeps it", T.trains({ road: true, reviewed: true, hash: "", free: NOW, at: NOW }, NOW) && !T.starts({ road: true, reviewed: true, hash: "", free: NOW, at: NOW }, NOW) && !T.trains({ road: true, reviewed: true, hash: "openings", free: NOW }, NOW) && !T.trains({ road: false, reviewed: true, hash: "" }, NOW));
+t("who said no in the chat sees the free days first", T.declined({ answer: "no" }) && T.declined({ no2: 1 }) && !T.declined({ answer: "yes" }) && !T.declined(null));
 
 /* 2. what holds them back */
 const W = (k, elo) => ({ k, elo }), m = (k, ph, o) => Object.assign({ k, ph, fen: "x", from: "e2", to: "e4", san: "e4" }, o);

@@ -51,6 +51,9 @@ const LC188=(()=>{
       :{k:"trim",t:"Review your last game",s:"Your Chess.com or Lichess name is all I need.",h:"#trim",need:0,mod:""});
     return o;
   }
+  /* pure, 9.144.0: who came through his link and did not pay (yet) gets one part a day, five minutes: the first day the thinking, then each part in turn */
+  const plan5=(P,total)=>{const p=P[(+total||0)%P.length];return p?[p]:P};
+  const totalOf=s=>Object.keys(s&&s.w||{}).reduce((a,k)=>a+(s.w[k]||[]).length,0);
   /* the three questions: which week they are about. Sunday asks about the week that ends; Monday to Wednesday still ask when nobody answered */
   function askWeek(s,t){
     const d=new Date(t).getDay(),cur=weekKey(t),prev=weekBack(t,1),q=s&&s.q||{},hid=s&&s.qx||"";
@@ -67,6 +70,8 @@ const LC188=(()=>{
   const linked=()=>{try{const a=typeof Elo!=="undefined"&&Elo.acct||{};return !!(a.chesscom||a.lichess||App.profile&&(App.profile.chesscom||App.profile.lichess))}catch(e){return false}};
   const owner=()=>{try{return !!((typeof LC49!=="undefined"&&LC49.owner())||Admin.active)}catch(e){return false}};
   const calm=()=>{try{return !!(W.__lcSim||(typeof LC132!=="undefined"&&LC132.running&&LC132.running())||(typeof LC140!=="undefined"&&LC140.dmRoad&&LC140.dmRoad()))}catch(e){return false}};
+  const five=()=>{try{return typeof LC186!=="undefined"&&(LC186.free()||LC186.road())&&!LC145.paying()}catch(e){return false}};
+  const today=c=>{const P=plan(c);return five()?plan5(P,totalOf(st())):P};
   const off=()=>{try{return /[?&]lc188=0/.test(location.search)||ls.get("lc188-off",0)===1}catch(e){return false}};
   const within=(p,ms,d)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(d),ms))]);
   const OPEN=()=>{try{return[LC104.groups()[0]].concat(LC104.blackGroups())}catch(e){return["Colle-Koltanowski","Caro-Kann","Semi-Slav"]}};
@@ -89,7 +94,7 @@ const LC188=(()=>{
     return'<header class="lc188-hd"><h1>'+E(hello(t))+(nm?", "+E(nm):"")+'</h1><p>'+dots(x)+" <span>"+E(weekLine(x))+"</span></p></header>"
       +(g?'<p class="lc188-goal">'+ic("bullseye")+" <span>This week: "+E(g)+"</span></p>":"")
       +(done&&!run?'<div class="lc188-box"><p class="lc188-k">Done for today</p><p class="lc188-big">See you '+E(dayName(t,nextDay(s,t)))+'.</p><p class="lc188-sub">'+(x.left?"Rest is part of training. ":"Three sessions a week is all it takes. ")+'Feel like more?</p><button type="button" class="btn btn-ghost" data-lc188="start">One more session</button></div>'
-        :'<div class="lc188-box"><p class="lc188-k">Today · 15 minutes</p><ol class="lc188-parts">'+P.map((p,n)=>'<li class="'+(run&&run.done&&run.done[p.k]?"is-done":n===i?"is-now":"")+'"><span class="lc188-ic">'+ic(run&&run.done&&run.done[p.k]?"check":PART[p.k][0])+'</span><span><small>'+PART[p.k][1]+"</small><b>"+E(p.t)+"</b></span></li>").join("")+'</ol><button type="button" class="btn btn-primary lc188-go" data-lc188="start">'+(run?"Go on with today’s session":"Start today’s session")+"</button></div>");
+        :'<div class="lc188-box"><p class="lc188-k">Today · '+(P.length<2?"5":"15")+' minutes</p><ol class="lc188-parts">'+P.map((p,n)=>'<li class="'+(run&&run.done&&run.done[p.k]?"is-done":n===i?"is-now":"")+'"><span class="lc188-ic">'+ic(run&&run.done&&run.done[p.k]?"check":PART[p.k][0])+'</span><span><small>'+PART[p.k][1]+"</small><b>"+E(p.t)+"</b></span></li>").join("")+'</ol><button type="button" class="btn btn-primary lc188-go" data-lc188="start">'+(run?"Go on with today’s session":"Start today’s session")+"</button>"+(P.length<2&&typeof LC203!=="undefined"?LC203.daysHTML():"")+"</div>");
   }
   let CTX=null,PAINT=0;
   async function paint(){
@@ -97,14 +102,14 @@ const LC188=(()=>{
     const v=Q("#view");if(!v||Q(".landing",v))return;const me=++PAINT;
     let host=Q(":scope>[data-lc188-card]",v);if(!host){host=D.createElement("section");host.className="lc188";host.setAttribute("data-lc188-card","");v.prepend(host)}
     if(!CTX||now()-CTX.at>12e4)CTX={at:now(),c:await context()};if(me!==PAINT||!host.isConnected)return;
-    const s=st(),t=now(),h=cardHTML(s.run&&s.run.d===ymd(t)&&s.run.p?s.run.p:plan(CTX.c),s,t)+askHTML(s,t);if(host.innerHTML!==h)host.innerHTML=h;
+    const s=st(),t=now(),h=cardHTML(s.run&&s.run.d===ymd(t)&&s.run.p?s.run.p:today(CTX.c),s,t)+askHTML(s,t);if(host.innerHTML!==h)host.innerHTML=h;
     D.documentElement.classList.add("lc188-home");
   }
 
   /* ================= a session ================= */
   const running=()=>{const r=st().run;return r&&r.d===ymd(now())&&!r.end?r:null};
   async function start(){
-    let r=running();if(!r){if(!CTX)CTX={at:now(),c:await context()};r={d:ymd(now()),p:plan(CTX.c),i:0,done:{},n:0,at:now()};put({run:r})}
+    let r=running();if(!r){if(!CTX)CTX={at:now(),c:await context()};r={d:ymd(now()),p:today(CTX.c),i:0,done:{},n:0,at:now()};put({run:r})}
     step(r.i);
   }
   function step(i){
@@ -134,9 +139,12 @@ const LC188=(()=>{
     const did=r.p.map(p=>'<li class="'+(r.done[p.k]?"is-done":"")+'"><span class="lc188-ic">'+ic(r.done[p.k]?"check":"minus")+"</span><span><small>"+PART[p.k][1]+"</small><b>"+E(p.t)+"</b></span></li>").join("");
     try{openSheet({title:n?"Done for today":"Next time",cls:"lc188-sheet",html:'<ol class="lc188-parts">'+did+'</ol><p class="lc188-wk">'+dots(x)+" <span>"+E(weekLine(x))+'</span></p><p class="lc188-next"><b>What now?</b> '
       +(n?(x.left?"Rest. The next one is "+E(dayName(t,nextDay(st(),t)))+".":"Rest, or play a game. This week is full.")+(g?" In every game until then: "+E(g.charAt(0).toLowerCase()+g.slice(1)):" In your next game: one look at what their last move attacks, before every move of yours."):"Nothing counted this time. Even one part counts as a session.")+"</p>"
+      +(n&&x.n>=NORM&&tryIt()?'<p class="lc188-try">You trained '+x.n+' times this week. <button type="button" class="lc173-lnk" data-close data-lc188="try">Try every course for free</button></p>':"")
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-close data-lc188="home">Finish</button><button type="button" class="btn btn-quiet" data-close data-lc188="play">I’m going to play a game</button></div>'})}catch(e){}
     try{D.dispatchEvent(new CustomEvent("lc188-session",{detail:{parts:n,week:x.n}}))}catch(e){}
   }
+  /* 9.144.0: a full week is the moment to show the free days again, for who has none of it yet */
+  const tryIt=()=>{try{return five()&&+(LC186._t.price()||{}).has>0}catch(e){return false}};
   function stop(){const r=running();if(!r)return;const n=Object.keys(r.done||{}).length;if(n)finish();else{put({run:null});bar();paint()}}
   function bar(){
     if(!D||!D.body)return;const r=running(),r0=route(),show=!!r&&r0!=="community"&&r0!=="home"&&!off();let b=D.getElementById("lc188-bar");D.documentElement.classList.toggle("lc188-on",show);
@@ -202,17 +210,20 @@ const LC188=(()=>{
     if(a==="week"){e.preventDefault();saveWeek();return}
     if(a==="noweek"){e.preventDefault();const w=askWeek(st(),now());put({qx:w});A=null;paint();return}
     if(a==="home"){location.hash="#community";return}
+    if(a==="try"){try{LC155.takeFree()}catch(x){}setTimeout(()=>{location.hash="#new-year"},300);return}
     if(a==="play"){setTimeout(()=>{try{LC126.preGame()}catch(x){}},120)}
   }
   let wired=false;
   function init(){
     if(wired||!D)return;wired=true;D.addEventListener("click",click);D.addEventListener("submit",submit);
     try{const o=V6.recordAnswer;if(o&&!o.__lc188){V6.recordAnswer=function(m){const r=o.apply(this,arguments);try{answered(m)}catch(e){}return r};V6.recordAnswer.__lc188=1}}catch(e){}
+    /* 9.144.0: #today, the button under the message of a training day: the start page, and the session starts */
+    const go=()=>{if(route()!=="today")return;location.replace("#community");setTimeout(()=>{if(calm()||off())return;start()},900)};W.addEventListener("hashchange",go);go();
     D.addEventListener("lc-part",()=>partDone());D.addEventListener("lc119-game",()=>{CTX=null});
     const s=D.createElement("style");s.id="lc188-css";s.textContent=CSS;D.head.appendChild(s);
   }
   function afterRender(){D.documentElement.classList.remove("lc188-home");bar();paint().catch(()=>{})}
-  const CSS=".lc188{display:grid;gap:18px;margin:4px 0 26px}.lc188-hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px}.lc188-hd h1{font-size:clamp(25px,6.4vw,34px);line-height:1.12;margin:0;font-weight:650;letter-spacing:-.022em}.lc188-hd p,.lc188-wk{display:flex;align-items:center;gap:9px;margin:0;color:var(--fog);font-size:14.5px}"
+  const CSS=".lc188-try{margin:0 0 14px;color:#cbd5e1}.lc188{display:grid;gap:18px;margin:4px 0 26px}.lc188-hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px}.lc188-hd h1{font-size:clamp(25px,6.4vw,34px);line-height:1.12;margin:0;font-weight:650;letter-spacing:-.022em}.lc188-hd p,.lc188-wk{display:flex;align-items:center;gap:9px;margin:0;color:var(--fog);font-size:14.5px}"
     +".lc188-dots{display:inline-flex;gap:5px}.lc188-dots i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--dim)}.lc188-dots i.on{background:var(--accent);box-shadow:none}"
     +".lc188-goal{display:flex;gap:10px;margin:0;color:var(--chalk);font-size:15px;line-height:1.5}.lc188-goal i{color:var(--accent);margin-top:4px}"
     +".lc188-box{display:grid;gap:14px;padding:22px 20px;border-radius:20px;background:var(--surface)}.lc188-k{margin:0;color:var(--fog);font-size:13.5px}.lc188-big{margin:0;font-size:21px;font-weight:650;letter-spacing:-.015em}.lc188-sub{margin:0;color:var(--fog);line-height:1.55}.lc188-box .btn{justify-self:start}.lc188-box .lc188-go{justify-self:stretch;min-height:54px;font-size:17px}"
@@ -223,6 +234,6 @@ const LC188=(()=>{
     +"#lc188-bar{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100vw - 20px));display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 9px 8px 6px;border-radius:17px;background:rgba(24,35,58,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(2,6,23,.55),inset 0 0 0 1px rgba(148,163,184,.14)}#lc188-bar.is-done{box-shadow:0 14px 40px rgba(2,6,23,.55),inset 0 0 0 1px rgba(74,222,128,.4)}"
     +".lc188-x{width:36px;height:40px;border:0;background:none;color:var(--fog);font-size:21px;cursor:pointer}.lc188-bt{min-width:0}.lc188-bt small{display:block;color:var(--fog);font-size:12.5px;line-height:1.3}.lc188-bt b{display:block;font-size:14.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lc188-bar .btn{min-height:42px;padding:0 17px}"
     +"html.lc188-on body{padding-bottom:84px}html.lc188-on #lc129-chip,html.lc188-on #lc119-pill,html.lc188-on #lc88{display:none!important}.lc188-sheet .lc188-next{line-height:1.6}.lc188-sheet .lc188-wk{margin:14px 0}@media(max-width:420px){.lc188-box{padding:20px 17px}}";
-  return{init:init,afterRender:afterRender,version:VERSION,personHTML:personHTML,textsHTML:textsHTML,paint:paint,start:start,running:running,_t:{weekKey:weekKey,week:week,plan:plan,nextDay:nextDay,askWeek:askWeek,goalNow:goalNow,dayName:dayName,step:step,next:next,finish:finish,partDone:partDone,answered:answered,st:st,put:put,COST:COST,NORM:NORM}};
+  return{init:init,afterRender:afterRender,version:VERSION,personHTML:personHTML,textsHTML:textsHTML,paint:paint,start:start,running:running,_t:{plan5:plan5,totalOf:totalOf,weekKey:weekKey,week:week,plan:plan,nextDay:nextDay,askWeek:askWeek,goalNow:goalNow,dayName:dayName,step:step,next:next,finish:finish,partDone:partDone,answered:answered,st:st,put:put,COST:COST,NORM:NORM}};
 })();
 /*@@end lc188*/

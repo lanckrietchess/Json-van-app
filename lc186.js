@@ -32,9 +32,12 @@ const LC186=(()=>{
   /* the first review was gone through (LC42 finished it, or they went on to the schedule) */
   const reviewed=()=>{if(st().at)return true;try{const s=LC42._t.st();return !!(s&&s.m&&s.m.fin&&(s.m.list||[]).length)}catch(e){return false}};
   /* pure: a later visit without a page in the address (the same link again, or the app itself) opens on their schedule, not on the home page of a member */
-  const starts=(o,now)=>!o.hash&&o.reviewed&&wants(o,now);
+  const NIGHT=72e6,starts=(o,now)=>!o.hash&&o.reviewed&&!o.free&&wants(o,now)&&!(o.at&&now-o.at>NIGHT);
+  /* pure, 9.144.0: from the second day on, and for who chose to train for free, the app opens on the session of today (LC188), not on the offer again */
+  const trains=(o,now)=>!!(!o.hash&&o.reviewed&&o.road&&(o.free||o.at&&now-o.at>NIGHT));
+  const free=()=>!!st().free;
   let STARTED=false;
-  function start(){if(STARTED)return;STARTED=true;try{const s=st();if(starts({hash:route()==="home"?"":route(),reviewed:reviewed(),road:road(),full:s.full,at:s.at},Date.now()))location.replace("#system")}catch(e){}}
+  function start(){if(STARTED)return;STARTED=true;try{const s=st();const o={hash:route()==="home"?"":route(),reviewed:reviewed(),road:road(),full:s.full,free:s.free,at:s.at},n=Date.now();if(starts(o,n))location.replace("#system");else if(trains(o,n))location.replace("#community")}catch(e){}}
   const want=()=>{const s=st();return route()==="system"&&wants({road:road(),full:s.full,at:s.at},Date.now())};
   const on=()=>{const v=D&&Q("#view");return !!(v&&v.classList.contains("lc186-on"))};
   /* 9.132.1: "Try 3 positions for free" opens the free part of week 1 with nothing else around it: the way back on top, the board under it, and at the end
@@ -142,7 +145,14 @@ const LC186=(()=>{
     return'<div class="panel pad lc186-done"><h2>'+E(doneTitle(+ok||0,3))+'</h2><p>Week 1 is ten of these a day, until it is a habit: their last move first, then your own checks and captures.</p>'
       +(p?"<p><b>Go on today?</b> With everything open your first month costs "+E(p.first)+(p.days?", and the first "+p.days+" days are free":"")+".</p>":"")
       +'<div class="btn-row"><button type="button" class="btn btn-primary" data-lc186-topay>'+(p&&p.days?"Start free":"Start my first month")+'</button><a class="btn btn-ghost" href="#system">Back to my schedule</a></div><p class="small muted">Or come back tomorrow: three new ones every day, free.</p></div>'}
+  /* 9.144.0 (Kyenzo, 2 Jan 2027: a no gets the review, the schedule, the free trial, and otherwise the free training of every day). Pure: did they say no in the chat? */
+  const declined=s=>!!(s&&(s.answer==="no"||s.no2));
+  let TOOK=false;
+  /* who said no to the price in the chat sees the free days first here (once; the month and lifetime access stay one tap away) */
+  function freeFirst(){if(TOOK)return;const p=price();if(!p||!(p.has>0)||p.days||!declined((ls.get("lc187",{})||{}).st))return;TOOK=true;
+    try{if(typeof LC204!=="undefined")LC204.setPick("month")}catch(e){}ls.set("lc155-free",Date.now())}
   function offerHTML(){
+    freeFirst();
     let k="wait";try{k=LC173.kind()}catch(e){}
     if(k!=="first"&&k!=="wait"){try{return LC173.cardHTML({from:"road",cat:(leaksOf(M)[0]||{}).cat})}catch(e){return""}}
     const p=price();if(!p)return'<div class="lc173"><h2>Do these four weeks with everything open</h2><p class="muted">'+ic("spinner fa-spin")+" Loading the price…</p></div>";
@@ -205,7 +215,7 @@ const LC186=(()=>{
     }catch(e){console.error("lc186",e)}
   }
   function afterRender(){start();if(want())open();else close();bar()}
-  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,road:road,on:on,reviewed:reviewed,trying:trying,level:level,doneHTML:doneHTML,quiet:()=>on()||trying()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:f=>{if(!on())return;FORCE=!!f;try{paint()}finally{FORCE=false}},_t:{price:price,wants:wants,starts:starts,tries:tries,doneTitle:doneTitle,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
+  return{init:init,afterRender:afterRender,version:VERSION,MAX:MAX,free:free,goFree:()=>{put({free:Date.now(),full:Date.now()});close()},road:road,on:on,reviewed:reviewed,trying:trying,level:level,doneHTML:doneHTML,quiet:()=>on()||trying()||Date.now()-GO<5000,stepHTML:stepHTML,endHTML:endHTML,repaint:f=>{if(!on())return;FORCE=!!f;try{paint()}finally{FORCE=false}},_t:{price:price,wants:wants,starts:starts,trains:trains,declined:declined,tries:tries,doneTitle:doneTitle,leaksOf:leaksOf,weeksOf:weeksOf,madeFrom:madeFrom,inPro:inPro,example:example,demo:demo,PAIN:PAIN,WEEK:WEEK,FAQ:FAQ,st:st,put:put,go:go,want:want}};
 })();
 if(typeof module!=="undefined")module.exports=LC186;
 /*@@end lc186*/
