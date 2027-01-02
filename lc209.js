@@ -69,7 +69,7 @@ const LC209=(()=>{
   /* the end of app.html: go() starts every module and draws the first page */
   function start(go){
     let ran=false;const run=()=>{if(ran)return;ran=true;inited=ready();go();started=true;if(!inited&&ready())need()};
-    if(!may()&&!flag())return run();
+    if(!may()&&!flag())return W.LC210?W.LC210.hold(run):run();   /* 9.144.0: the first question of the conversation first */
     if(may())stamp();
     const t=setTimeout(run,WAIT);load().then(()=>{clearTimeout(t);if(ran)need();else run()});
   }

@@ -29,6 +29,8 @@
   }
   function kind(){
     if(q.lc159==="0")return"";
+    if(+q.demo>0&&+q.demo<3000){S.demo=+q.demo;S.fresh=true;return"busy"}   /* 9.144.0: no account, the rating was asked in the chat of his link (LC210) */
+    if(W.LC210&&W.LC210.on()&&/^(|home|dm)$/.test(hash))return"";   /* 9.144.0: the conversation of his link stands there already */
     var hub=rd("lc-hub-v2"),onb=rd("lc42-onb"),flow=rd("lc136-start"),cfg=(rd("lc140-cfg")||{}).v||{},st=rd("lc140")||{},au=rd("lc26-auth");
     var kid=rd("lc125")||{};
     if(hash==="studio"||q.film)return"";
@@ -127,14 +129,14 @@
   }
   W.LC159={version:"9.132.2",on:function(){return!!el},state:function(){return{kind:S.kind,u:S.u,site:S.site,sent:S.sent,typed:S.typed}},close:close,
     /* LC140: the app runs. h.claim(u, site) starts the review, h.type(text) looks a name up while it is typed */
-    ready:function(h){S.hook=h||null;S.ready=Date.now();if(S.sent&&!S.fresh&&h&&h.claim){h.claim(S.u,S.site);return}if(el&&S.kind==="box"&&!q1("[data-more]")){var n=q1(".n");if(n)n.insertAdjacentHTML("afterend",MORE);var i=q1("input");if(i&&i.value&&h&&h.type)try{h.type(i.value)}catch(e){}}tick()},
+    ready:function(h){S.hook=h||null;S.ready=Date.now();if(S.demo&&h&&h.demo){var dm=S.demo;S.demo=0;S.t1=Date.now();h.demo(dm);return}if(S.sent&&!S.fresh&&h&&h.claim){h.claim(S.u,S.site);return}if(el&&S.kind==="box"&&!q1("[data-more]")){var n=q1(".n");if(n)n.insertAdjacentHTML("afterend",MORE);var i=q1("input");if(i&&i.value&&h&&h.type)try{h.type(i.value)}catch(e){}}tick()},
     fail:function(msg,v){if(el)box(v==null?S.u:v,msg)},_t:{name:name,kind:kind}};
   S.kind=kind();if(!S.kind)return;
   try{
     var st=D.createElement("style");st.id="lc159-css";st.textContent=CSS;(D.head||D.documentElement).appendChild(st);
     el=D.createElement("div");el.id="lc159";el.setAttribute("data-lc117-skip","");el.innerHTML='<div class="b"></div>';
     if(S.kind!=="load"){el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Kyenzo, chess coach")}
-    if(S.kind==="box")paint(boxHTML("",""));else if(S.kind==="busy"){busy();warmUp()}else paint('<img src="icons/icon-192.png" alt="" width="64" height="64"><p role="status">Loading your training…</p><div class="bar" aria-hidden="true"><i></i></div>',"is-load");
+    if(S.kind==="box")paint(boxHTML("",""));else if(S.kind==="busy"){if(S.demo){S.u="Kyenzo";S.sent=true;paint(busyHTML("Opening one of my own lost games…","From when I played at about your rating."))}else busy();warmUp()}else paint('<img src="icons/icon-192.png" alt="" width="64" height="64"><p role="status">Loading your training…</p><div class="bar" aria-hidden="true"><i></i></div>',"is-load");
     (D.body||D.documentElement).appendChild(el);
     el.addEventListener("submit",function(e){e.preventDefault();submit()});
     el.addEventListener("input",function(e){S.typed=true;var t=q1("[data-two]");if(t)t.innerHTML="";var er=q1(".e");if(er)er.textContent="";if(S.hook&&S.hook.type)try{S.hook.type(e.target.value)}catch(x){}});

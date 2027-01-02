@@ -85,6 +85,7 @@ const LC129=(()=>{
   let TH=null,poll=0,busy=false;
   async function arrive(){
     const v=inv();if(!v||!fresh(v)||owner())return;
+    if(W.LC210&&W.LC210.on())return;              /* 9.144.0: they are talking already */
     if(v.done&&v.result==="ok")return;            /* signed in: the coach chat has it all */
     const r=await anon("lc129_arrive",{p_token:v.t,p_device:dev()});
     if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}
@@ -116,10 +117,11 @@ const LC129=(()=>{
     const v=inv();if(!v||busy)return;busy=true;
     try{const r=await anon("lc129_thread",{p_token:v.t});if(r&&!r.ok&&r.error==="unknown"){gone(v.t);return}if(r&&r.ok){TH=Object.assign(TH||{},r);if(r.claimed){v.done=v.done||Date.now();v.result="ok";ls.set(K_INV,v)}chip();paintSheet(true)}}finally{busy=false}
   }
-  const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
+  const unread=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.filter(x=>x.owner&&x.kind!=="import"&&x.kind!=="start"&&x.id>s).length};   /* 9.100.0: the imported Instagram / Messenger chat is not "new" */
   const mine=()=>{const m=(TH&&TH.messages)||[],s=+ls.get(K_SEEN,0)||0;return m.some(x=>x.owner&&x.kind==="owner"&&x.id>s)};   /* 9.132.0: Kyenzo wrote himself (not an automatic message): that one is shown on every page */
   function chip(){
     const v=inv();let c=Q("#lc129-chip");
+    if(W.LC210&&W.LC210.on()){if(c)c.remove();W.LC210.chip();return}
     /* 9.130.1: not on the pages where somebody works (the Social Media Manager and its log-in, the Creator Studio ...): a partner or a reviewer sees his tool there */
     if(!v||!fresh(v)||owner()||!TH||route()===DMR||typeof LC88!=="undefined"&&LC88.work&&LC88.work(route())){if(c)c.remove();return}
     if(!c){c=D.createElement("button");c.type="button";c.id="lc129-chip";c.setAttribute("data-lc129-open","1");D.body.appendChild(c)}
@@ -134,8 +136,10 @@ const LC129=(()=>{
       +(m.cta&&m.cta.href?'<a class="btn btn-gold btn-sm" href="'+E(m.cta.href)+'"'+(/^https:/.test(m.cta.href)?' target="_blank" rel="noopener noreferrer"':"")+" data-lc129-cta>"+E(m.cta.label||"Open")+"</a>":"")
       +(m.cta&&m.cta.lc138&&typeof LC138!=="undefined"?LC138.ctaHTML(m):"")   /* 9.102.0: the tour buttons, the schedule card, the Pro offer, the book / free choice */
       +(m.cta&&Array.isArray(m.cta.opts)&&m.cta.opts.length?'<div class="lc129-opts">'+m.cta.opts.slice(0,6).map(o=>'<button type="button" class="btn btn-ghost btn-sm" data-lc129-opt="'+E(String(o.say||"").slice(0,20))+'">'+E(String(o.label||o.say||"").slice(0,40))+"</button>").join("")+"</div>":"")
-      +"<small>"+(m.owner&&m.kind!=="owner"&&m.kind!=="import"?"<i class=\"lc129-auto\">Automatic</i> · ":"")+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small></div>";   /* 9.134.0: what the app sends says so */
+      +(m.kind==="start"?"":"<small>"+(m.owner&&m.kind!=="owner"&&m.kind!=="import"?"<i class=\"lc129-auto\">Automatic</i> · ":"")+E(new Date(m.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+"</small>")+"</div>";   /* 9.134.0: what the app sends says so */
   }
+  /* 9.144.0 (LC210): the talk of his link stands in the messages, question by question; one line above it says that the questions are automatic */
+  const startLine=(m,i)=>m[i].kind==="start"&&!(i&&m[i-1].kind==="start")?'<p class="lc129-day">'+E(new Date(m[i].at).toLocaleDateString("en-GB",{day:"numeric",month:"long"}))+" · the questions are automatic, your answers go to me</p>":"";
   /* 9.110.0: the DM is a real page (#dm), never a pop-up. The page uses the same markup with .lc129-page, so every module that
      looks for .lc129-sheet (LC135, LC138, LC140, LC141) works on it unchanged. */
   const DMR="dm";
@@ -147,7 +151,7 @@ const LC129=(()=>{
     return(page?'<div class="lc129-sheet lc129-page" role="region" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+'<b>Kyenzo <small class="lc129-sub">Coach · usually answers within a day</small></b></span><a class="btn btn-ghost btn-sm" href="#feedback" data-lc129-fb>'+ic("star")+" Feedback</a></header>"
       :'<div class="lc129-sheet" role="dialog" aria-modal="true" aria-label="Messages from Kyenzo"><div class="lc129-box"><header><span class="lc129-who">'+face()+"<b>Kyenzo</b></span><button type=\"button\" class=\"btn btn-quiet btn-sm\" data-lc129-close aria-label=\"Close\">×</button></header>")
       +'<div class="lc129-top">'+(typeof LC135!=="undefined"?LC135.topHTML():"")+"</div>"
-      +'<div class="lc129-list" data-lc129-list>'+(typeof LC135!=="undefined"?LC135.listTop():"")+(m.length?m.map(bubble).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+(typeof LC140!=="undefined"?LC140.dmBottom():"")+"</div>"
+      +'<div class="lc129-list" data-lc129-list>'+(typeof LC135!=="undefined"?LC135.listTop():"")+(m.length?m.map((x,i)=>startLine(m,i)+bubble(x)).join(""):'<p class="small muted">Your messages with Kyenzo show here.</p>')+(typeof LC140!=="undefined"?LC140.dmBottom():"")+"</div>"
       +(claimed?'<p class="small">Your chat is in the coach chat now. <a href="#coach-chat" data-lc129-close>Open it</a></p>'
         :'<form class="lc129-form" data-lc129-say><input name="t" maxlength="1000" autocomplete="off" placeholder="Write to Kyenzo…" aria-label="Your message"><button class="btn btn-primary btn-sm" type="submit">Send</button></form>'
         +(sess()?"":'<p class="small muted">Tip: sign in (Account) to keep this chat with your progress.</p>'))
@@ -163,6 +167,7 @@ const LC129=(()=>{
     const w=D.createElement("div");w.innerHTML=sheetHTML(false);D.body.appendChild(w.firstChild);afterOpen();
   }
   function mountDm(el){
+    if(W.LC210&&W.LC210.mount(el)){D.documentElement.classList.add("lc129-dmr");return()=>{D.documentElement.classList.remove("lc129-dmr");W.LC210.leave()}}   /* 9.144.0: the conversation of his link runs on this page */
     /* a signed-in member talks to Kyenzo in the coach chat; a guest (and a simulation) here */
     if(sess()&&!owner()&&!W.__lcSim&&(!inv()||(TH&&TH.claimed))){setTimeout(()=>{location.replace("#coach-chat")},0);el.innerHTML='<p class="small muted">Opening your messages…</p>';return}
     el.innerHTML=sheetHTML(true);afterOpen();
@@ -308,9 +313,9 @@ const LC129=(()=>{
       +".lc129-page header b{display:flex;flex-direction:column;gap:1px}.lc129-sub{font-weight:400;color:#94a3b8;font-size:12px}html.lc129-dmr #lc88,html.lc129-dmr #lc129-chip{display:none!important}.lc129-who{display:flex;align-items:center;gap:10px;min-width:0}.lc129-face{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}"
       +"@media(max-width:560px){html.lc129-dmr .top-actions{display:none!important}:root.lc129-dmr{--head:98px}}"   /* the DM has its own Feedback button: the chat gets that row */
       +".lc129-box header{display:flex;justify-content:space-between;align-items:center}.lc129-list{overflow:auto;display:grid;align-content:start;gap:8px;padding:4px 2px;min-height:80px;flex:1 1 auto}@media (min-width:700px){.lc129-sheet{align-items:center}.lc129-box{border-radius:16px}}"
-      +".lc129-m{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px 10px;max-width:92%;min-width:0}.lc129-m p{margin:0 0 4px;overflow-wrap:anywhere}.lc129-m small{color:#94a3b8;font-size:11px;display:block}.lc129-auto{font-style:normal}.lc129-m.is-me{justify-self:end;background:#0c4a6e;border-color:#0369a1}"
+      +".lc129-day{margin:4px 0 6px;text-align:center;color:#94a3b8;font-size:12.5px}.lc129-m{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px 10px;max-width:92%;min-width:0}.lc129-m p{margin:0 0 4px;overflow-wrap:anywhere}.lc129-m small{color:#94a3b8;font-size:11px;display:block}.lc129-auto{font-style:normal}.lc129-m.is-me{justify-self:end;background:#0c4a6e;border-color:#0369a1}"
       +".lc129-m.is-draft{border-style:dashed;border-color:#fbbf24;max-width:100%}.lc129-m textarea,.lc129 textarea,.lc129 input,.lc129 select{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px;font:inherit}"
-      +".lc129-form{display:flex;gap:8px}.lc129-form input{flex:1;min-height:44px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:0 10px}"
+      +".lc129-form{display:flex;gap:8px}.lc129-form input{flex:1;min-width:0;min-height:44px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:0 10px}"
       +".lc129{display:grid;gap:14px;max-width:920px;margin:0 auto}.lc129 h1{margin:2px 0 0}.lc129-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#38bdf8}"
       +".lc129-card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px 16px;display:grid;gap:10px;min-width:0}.lc129-card h2{margin:0;font-size:17px}"
       +".lc129-step{display:grid;gap:6px;border:1px solid #334155;border-radius:12px;padding:10px;background:#0f172a}.lc129-step input[type=number]{width:72px;display:inline-block}.lc129-step small{color:#94a3b8}"
